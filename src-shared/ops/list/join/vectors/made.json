@@ -1,0 +1,429 @@
+{
+  "source": "Made for task 131; every expected value is from Python's bytes operations (scripts/bitsmixer/list-oracle.py: splitlines, split, join, len, indexing, slicing)",
+  "made": true,
+  "cases": [
+    {
+      "name": "lines (text)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              },
+              {
+                "text": "c"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "610a620a63"
+        }
+      }
+    },
+    {
+      "name": "a comma (text)",
+      "params": {
+        "separator": {
+          "text": ","
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a,b"
+        }
+      }
+    },
+    {
+      "name": "no separator (text)",
+      "params": {
+        "separator": {
+          "text": ""
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcd"
+        }
+      }
+    },
+    {
+      "name": "one item (text)",
+      "params": {
+        "separator": {
+          "text": ", "
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "x"
+        }
+      }
+    },
+    {
+      "name": "empty items (text)",
+      "params": {
+        "separator": {
+          "text": "-"
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": ""
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "--"
+        }
+      }
+    },
+    {
+      "name": "an empty list (text)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "UTF-8 (text)",
+      "params": {
+        "separator": {
+          "text": "·"
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "α"
+              },
+              {
+                "text": "β"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "α·β"
+        }
+      }
+    },
+    {
+      "name": "lines (bytes)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              },
+              {
+                "text": "c"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "610a620a63"
+        }
+      }
+    },
+    {
+      "name": "a comma (bytes)",
+      "params": {
+        "separator": {
+          "text": ","
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a,b"
+        }
+      }
+    },
+    {
+      "name": "no separator (bytes)",
+      "params": {
+        "separator": {
+          "text": ""
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcd"
+        }
+      }
+    },
+    {
+      "name": "one item (bytes)",
+      "params": {
+        "separator": {
+          "text": ", "
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "x"
+        }
+      }
+    },
+    {
+      "name": "empty items (bytes)",
+      "params": {
+        "separator": {
+          "text": "-"
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": ""
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "--"
+        }
+      }
+    },
+    {
+      "name": "an empty list (bytes)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "UTF-8 (bytes)",
+      "params": {
+        "separator": {
+          "text": "·"
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "α"
+              },
+              {
+                "text": "β"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "α·β"
+        }
+      }
+    },
+    {
+      "name": "bytes: a separator past ASCII",
+      "params": {
+        "separator": {
+          "hex": "ff00"
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "02"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01ff0002"
+        }
+      }
+    },
+    {
+      "name": "texts: a separator that isn't UTF-8",
+      "params": {
+        "separator": {
+          "hex": "c3"
+        }
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.join.join.errors.separatorNotText",
+        "values": {}
+      }
+    }
+  ]
+}

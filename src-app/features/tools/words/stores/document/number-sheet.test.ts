@@ -1,13 +1,14 @@
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
-import { NumberSheetV2, Resolution, normalizeNumberDefinitions } from '@shared/format/document';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { NumberSheetV2, Resolution, normalizeNumberDefinitions } from '@shared/format/words';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { createNumberSheet } from './sheets';
 import {
   applyWordOperation,
   colorOf,
   isSigned,
   mergeLowBits,
+  numberSheetHasContent,
   setColor,
   setColorPart,
   setNumberDefinitions,
@@ -24,6 +25,16 @@ import {
 } from './number-sheet';
 
 const sheet = () => ({ ...createNumberSheet('a', 'Number A'), int: 0x1122334455667788n });
+
+it('recognizes number values and custom settings as sheet content', () => {
+  const empty = createNumberSheet('a', 'Number A');
+  expect(numberSheetHasContent(empty)).toBe(false);
+  expect(numberSheetHasContent(sheet())).toBe(true);
+  expect(numberSheetHasContent(setNumberResolution(empty, 32))).toBe(true);
+  expect(numberSheetHasContent(setNumberSigns(empty, { '0:64': true }))).toBe(true);
+  expect(numberSheetHasContent(setNumberFormats(empty, []))).toBe(true);
+  expect(numberSheetHasContent(setNumberDefinitionVisible(empty, 'integer', 8, false))).toBe(true);
+});
 
 /** A sheet at `resolution` with a value that has every kind of byte (top bits set too) */
 function sheetAt(resolution: Resolution, signMap: Record<string, boolean> = {}): NumberSheetV2 {
@@ -163,7 +174,7 @@ describe('number sheet', () => {
       (int: BitInt, i: number, bits: number) => void
     > = {
       none: (int, i, bits) => int.setWordOf(i, bits, 0n),
-      // What the "all" button writes (task 33: no floating point, so it works at 1024 bits)
+      // What the "all" button writes (no floating point, so it works at 1024 bits)
       all: (int, i, bits) => int.setWordOf(i, bits, (1n << BigInt(bits)) - 1n),
       'bitwise-not': (int, i, bits) => int.bitwiseNotWord(i, bits),
       'shift-left': (int, i, bits) => int.shiftWordLeft(i, bits, 1),

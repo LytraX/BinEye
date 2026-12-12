@@ -211,7 +211,7 @@ function pageHelpers() {
 
   /** The mounted calculator sheet's engine, from the React fiber of its container */
   function engine() {
-    let el = document.querySelector('[data-calculator-container]');
+    let el = document.querySelector('[data-node-canvas-container]');
     while (el) {
       const key = Object.keys(el).find(k => k.startsWith('__reactFiber$'));
       if (key) {
@@ -229,13 +229,15 @@ function pageHelpers() {
 
   const STORES = '/features/tools/words/stores/';
   const EXPORT = '/features/tools/words/features/calculator/export/';
+  // The export's walker is the node canvas library's
+  const CANVAS_EXPORT = '/features/node-canvas/export/';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
   /** Open a document (its text) and show one of its sheets */
   async function loadDocument(text, sheetId) {
     const { parseDocument } = await mod(
-      `/@fs/${window.__e2eRoot}/src-shared/typescript/format/document/parse.ts`
+      `/@fs/${window.__e2eRoot}/src-shared/typescript/format/words/parse.ts`
     );
     const actions = await mod(STORES + 'sheet-actions.ts');
     const views = await mod(STORES + 'view-state-store.ts');
@@ -247,7 +249,7 @@ function pageHelpers() {
     for (let i = 0; i < 80; i++) {
       await sleep(100);
       const shown = useCalculatorSheetId() === sheetId && engine();
-      if (shown && (document.querySelector('[data-calculator-node]') || i > 20)) return true;
+      if (shown && (document.querySelector('[data-node-canvas-node]') || i > 20)) return true;
       if (i === 10) {
         [...document.querySelectorAll('[role=tab]')]
           .find(x => x.textContent.includes(name))
@@ -297,22 +299,27 @@ function pageHelpers() {
 
   /** The scene as measured now (call after an export, which prepares the sheet) */
   async function scene() {
-    const { measureScene } = await mod(EXPORT + 'measure-scene.ts');
+    const { measureScene } = await mod(CANVAS_EXPORT + 'measure-scene.ts');
     return measureScene(engine(), await nodeIds());
+  }
+
+  /** An export's image bounds: the scene's, plus the watermark's band every export draws */
+  async function exportBounds(s) {
+    return (await mod(CANVAS_EXPORT + 'watermark.ts')).exportBounds(s);
   }
 
   /** The node roots' world rects, in DOM order */
   function nodeRects() {
     const e = engine();
-    return [...document.querySelectorAll('[data-calculator-node]')].map(el => ({
-      id: el.dataset.calculatorNode,
-      ...e.getNodeRect(el.dataset.calculatorNode),
+    return [...document.querySelectorAll('[data-node-canvas-node]')].map(el => ({
+      id: el.dataset.nodeCanvasNode,
+      ...e.getNodeRect(el.dataset.nodeCanvasNode),
     }));
   }
 
   /** The sheet container's box on screen */
   function containerRect() {
-    const r = document.querySelector('[data-calculator-container]').getBoundingClientRect();
+    const r = document.querySelector('[data-node-canvas-container]').getBoundingClientRect();
     return { x: r.left, y: r.top, width: r.width, height: r.height };
   }
 
@@ -384,6 +391,7 @@ function pageHelpers() {
     setViewport,
     exportAs,
     scene,
+    exportBounds,
     nodeRects,
     containerRect,
     exportButton,

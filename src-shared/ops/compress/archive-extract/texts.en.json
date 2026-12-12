@@ -1,0 +1,145 @@
+{
+  "title": "Extract file",
+  "description": "One entry's bytes from a ZIP, a tar, a 7z or a RAR, by its name (as List archive gives it, so a pinned name wires in) and its occurrence. A stored entry is a range of the archive, read straight from it; a compressed one is decompressed, its size and CRC-32 checked. 7z's and RAR's data is decoded by libarchive; an entry in a solid block needs the block's earlier entries decoded first. Nothing is written to a disk: a path is only a name",
+  "ports": {
+    "in": {
+      "label": "Archive",
+      "tooltip": "The archive's bytes"
+    },
+    "out": {
+      "label": "Bytes",
+      "tooltip": "The entry's bytes, as they were before they went in"
+    },
+    "password": {
+      "label": "Password",
+      "tooltip": "An encrypted entry's password, as bytes (ZipCrypto or WinZip AES; a 7z's encrypted header and entries, 7zAES). A text wired in is its UTF-8 bytes, unless its chip says another encoding: the password's encoding is yours to choose, never guessed (a 7z's is text: its UTF-8 bytes are read as Unicode). The op never stores it: it's kept only where you keep it (an Input node, by its own rules). A 7z's encrypted entries (7zAES) are read when they're LZMA or LZMA2, with a filter or none; 7z keeps no check of a password, so a wrong one is said with damage in the same words. RAR's encrypted entries aren't read here"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum), a ZIP's end record, or a 7z's or RAR's signature at 0 (a self-extracting archive, its signature further in, isn't searched for). It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP, tar, 7z or RAR read that format alone, and bytes of another fail, saying what they are. RAR is RAR5 or RAR 1.5 to 4.x, by its signature",
+      "values": {
+        "detect": "Detect",
+        "zip": "ZIP",
+        "tar": "tar",
+        "sevenZip": "7z",
+        "rar": "RAR"
+      }
+    },
+    "entry": {
+      "label": "Entry",
+      "tooltip": "The entry's name, its full path as the archive holds it (List archive's name), compared byte for byte. A 7z's or a RAR's entry in a solid block (List archive's solid: true) is read by decoding its block from its start: the entries before it in the block are decoded first, and dropped",
+      "fromRecord": "Pin the entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry"
+    },
+    "occurrence": {
+      "label": "Occurrence",
+      "tooltip": "Which entry of that name, from 1, for an archive that holds a name more than once. A name held twice isn't a guess: 1, the first in the archive's order, is the one given unless this says another"
+    },
+    "index": {
+      "label": "Index",
+      "tooltip": "The entry by its place instead of its name: from 0, in the archive's order, as List archive lists it and its Tree view shows it ([3]). For an entry whose name can't be read (List archive's name: null, with nameHex). Empty, the entry is chosen by its name; Occurrence counts names only"
+    },
+    "maxEntries": {
+      "label": "Most entries",
+      "tooltip": "More entries than this is an error, so a hostile index can't fill the memory"
+    },
+    "maxOutput": {
+      "label": "Most output",
+      "tooltip": "The most bytes an entry may give: one whose size is larger fails before it's read, so a decompression bomb stops at once, by its own words"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: a {{format}} needs its headers",
+    "notFormat": "This isn't a {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't a {{format}}: it starts with {{head}}, {{other}}",
+    "notFormatTar": "This isn't a ZIP: it's a tar ({{kind}} header at 0). Choose tar, or Detect",
+    "notFormatZip": "This isn't a tar: it's a ZIP (its end record at {{offset}}). Choose ZIP, or Detect",
+    "detectBoth": "This is both a ZIP (an end record at {{offset}}) and a tar ({{kind}} header at 0): choose which to read, ZIP or tar",
+    "detectNone": "This is none of a ZIP, a tar, a 7z or a RAR: it starts with {{head}}. An old tar, from before ustar, has no signature: choose tar to read one",
+    "detectNoneIs": "This is none of a ZIP, a tar, a 7z or a RAR: it starts with {{head}}, {{other}}. An old tar, from before ustar, has no signature: choose tar to read one",
+    "noEnd": "This ZIP has no end record in its last 65,557 bytes, where its index ends: it's cut short. Its entries aren't searched for, which would be a guess",
+    "multiDisk": "This ZIP is one part of an archive split into several: those aren't read here",
+    "cdOutside": "The ZIP's end record puts its central directory at {{offset}}, {{size}} bytes long, past where it can end ({{end}})",
+    "cdShifted": "The ZIP's central directory is {{shift}} bytes later than its end record says ({{offset}}): bytes come before the ZIP (a self-extracting program?), and its offsets aren't moved here",
+    "cdHeader": "No central directory header at {{offset}}, where the ZIP's index goes on",
+    "cdCount": "The ZIP's central directory holds {{found}} entries, and its end record says {{said}}",
+    "zip64": "The ZIP64 record or field at {{offset}} isn't one, or is cut short",
+    "extraField": "The extra field at {{offset}} runs past its length",
+    "localHeader": "No local header at {{offset}}, where the central directory puts {{name}}'s",
+    "dataOutside": "The data of {{name}} would end at {{end}}, past where the entries end (the central directory, at {{cd}})",
+    "paxNotUtf8": "The tar's pax record at {{offset}} isn't UTF-8, as pax says its values are (a name or a link's target that isn't is listed with its bytes, nameHex)",
+    "tarChecksum": "The tar header at {{offset}} doesn't match its checksum",
+    "tarNumber": "The tar header at {{offset}}: its {{field}} isn't a number (octal, or GNU's base-256)",
+    "tarPax": "The pax header at {{offset}} has a record that isn't one",
+    "tarLong": "The pax or GNU long-name header at {{offset}} is longer than {{limit}} bytes",
+    "tarTruncated": "The tar ends inside the entry or header at {{offset}}: it's cut short",
+    "tarLoneZero": "A zero block at {{offset}} with a header after it: a tar ends with two",
+    "aesField": "The WinZip AES extra field at {{offset}} isn't one: an entry with method 99 needs it",
+    "encryptedDirectory": "This ZIP's central directory is encrypted (PKWARE's strong encryption): not read here",
+    "limitEntries": "More than {{limit}} entries: raise Most entries",
+    "noEntry": "Choose an entry: its name, as List archive gives it, or its Index",
+    "encryptedMethod": "{{name}} is encrypted (7zAES) and compressed with {{method}}: under 7zAES only LZMA and LZMA2, with the filters liblzma has (BCJ, ARM, ARMT, ARM64, PPC, SPARC, IA64, RISC-V, Delta), are read here",
+    "sevenZipWrongPassword": "Wrong password, or {{name}} is damaged: 7z keeps no check of a password, so its data doesn't decode or its CRC-32 fails, and no byte of it is given",
+    "sevenZipKey": "The 7zAES key of {{name}} can't be made: {{why}}",
+    "entryAndIndex": "Entry or Index, not both: an entry is chosen by its name or by its place",
+    "indexNotNumber": "Index is {{index}}: an entry's place is a whole number from 0",
+    "indexPast": "Index is {{index}}, and the archive has {{count}} entries: the last one's is one less",
+    "notFound": "No entry {{name}} in the archive",
+    "notFoundOccurrence": "{{name}} is in the archive {{count}} times, not {{occurrence}}",
+    "folder": "{{name}} is a folder",
+    "link": "{{name}} is a link to {{target}}",
+    "linkUnread": "{{name}} is a link",
+    "special": "{{name}} is a device or a FIFO: it has no data",
+    "noPassword": "{{name}} is encrypted ({{scheme}}): wire its password into Password",
+    "wrongPassword": "Wrong password, or {{name}} is damaged: its ZipCrypto check or CRC-32 fails, and no byte of it is given",
+    "wrongPasswordAes": "Wrong password for {{name}}: its WinZip AES password check fails",
+    "badMac": "{{name}} fails its WinZip AES authentication code: it's damaged (or the password is wrong), and no byte of it is given",
+    "encryptedShort": "{{name}} is shorter than its encryption's header and check",
+    "strongEncryption": "{{name}} uses PKWARE's strong encryption: not read here",
+    "method": "{{name}} is compressed with {{method}} (method {{number}}): not read here",
+    "methodUnknown": "{{name}} is compressed with method {{number}}, which APPNOTE doesn't name: not read here",
+    "sparse": "{{name}} is a GNU sparse file: not read here",
+    "storedSizes": "{{name}} is stored, and its two sizes differ: {{size}} and {{compressed}} bytes",
+    "mostOutputSize": "{{name}} is {{size}} bytes, more than Most output ({{limit}}): raise Most output to read it",
+    "damaged": "The data of {{name}} is damaged at {{offset}}",
+    "truncated": "The data of {{name}} ends at {{offset}}, inside its stream",
+    "trailing": "The data of {{name}} has {{count}} bytes after its stream ends, from {{offset}}",
+    "notMethod": "The data of {{name}} isn't {{method}}: it starts with {{head}}",
+    "badCheck": "The data of {{name}} fails its {{check}} at {{offset}}",
+    "badCrc": "The CRC-32 of {{name}} is {{crc}}, and the archive says {{expected}}: its data is damaged",
+    "sizeMore": "{{name}} gives more than the {{said}} bytes the archive says it has",
+    "sizeLess": "{{name}} gives {{size}} bytes, and the archive says {{said}}",
+    "lzmaHeader": "The LZMA header of {{name}} at {{offset}} isn't one",
+    "window": "{{name}} is a Zstandard frame that asks for a {{window}}-byte window, more than {{max}}",
+    "dictionary": "{{name}} needs {{need}} bytes for its decoder (a dictionary, a model or a window), more than {{max}}",
+    "memory": "There isn't the memory to decompress {{name}} here",
+    "detectTwo": "This is both a {{one}} (its signature at 0) and a {{two}}: choose which to read",
+    "szVersion": "This 7z is of version {{major}}.{{minor}} of the format: only version 0 is read here",
+    "szStartCrc": "The 7z's start header fails its CRC-32 ({{crc}}, and it says {{expected}}): it's damaged",
+    "szHeaderOutside": "The 7z's header is at {{offset}}, {{size}} bytes long, past the data's end ({{end}}): it's cut short, or it's the first volume of a split 7z (.7z.001), whose other volumes aren't read here",
+    "szHeaderCrc": "The 7z's header at {{offset}} fails its CRC-32: it's damaged",
+    "szHeader": "The 7z's header at {{offset}} isn't one: {{what}}",
+    "szPacked": "The 7z's header, packed at {{offset}}, isn't one at its byte {{at}} once unpacked: {{what}}",
+    "szHeaderMethod": "The 7z's header is packed with {{method}}: not read here",
+    "szHeaderPassword": "The 7z's header is encrypted (7zAES): without the password even its names can't be listed. Wire it into Password",
+    "szHeaderWrongPassword": "Wrong password for the 7z's encrypted header, or the header is damaged",
+    "szHeaderKey": "The 7z's encrypted header can't be read here: {{why}}",
+    "szHeaderLarge": "The 7z's header would take {{size}} bytes, more than {{limit}}",
+    "szHeaderDamaged": "The 7z's packed header at {{offset}} doesn't unpack ({{method}}): it's damaged",
+    "szPackOutside": "A packed stream of the 7z at {{offset}}, {{size}} bytes long, runs past its data's end ({{end}})",
+    "rarOld": "This is a RAR 1.4 archive (its signature RE~^): not read here",
+    "rarHeaderCrc": "The RAR header at {{offset}} fails its CRC: it's damaged",
+    "rarTruncated": "The RAR ends inside the header or data at {{offset}}: it's cut short",
+    "rarHeader": "The RAR header at {{offset}} isn't one: {{what}}",
+    "rarVolume": "This RAR is volume {{number}} of a set: its entries go on in the other volumes, and a set of volumes isn't read here",
+    "rarVolumeFirst": "This RAR is the first volume of a set (.part1.rar): its entries go on in the other volumes, and a set of volumes isn't read here",
+    "rarVolumeOther": "This RAR is a volume of a set, not its first: its entries go on in the other volumes, and a set of volumes isn't read here",
+    "rarHeadersEncrypted": "This RAR's headers are encrypted (rar -hp): without the password even its names can't be listed, and RAR's encryption isn't read here",
+    "rarNoEnd": "The RAR ends at {{offset}} without its end of archive header: it's cut short",
+    "libarchive": "The data of {{name}} doesn't decode (its bytes in the archive, {{start}} to {{end}}): libarchive says “{{message}}”",
+    "encryptedNotRead": "{{name}} is encrypted ({{scheme}}): not read here, as libarchive doesn't decrypt it",
+    "methodWords": "{{name}} is compressed with {{method}}: not read here",
+    "anti": "{{name}} is an anti-item: a 7z update's mark that the file is deleted, with no data"
+  }
+}

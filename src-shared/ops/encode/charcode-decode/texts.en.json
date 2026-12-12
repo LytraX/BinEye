@@ -1,0 +1,50 @@
+{
+  "title": "From Charcode",
+  "description": "Reads numbers, each a code point in base 10, 16, 2 or 8, and writes their characters as UTF-8: 72 101 108 108 111 is Hello. The delimiter and the base are the ones the numbers were written with; with Space any run of white space is one delimiter, and with Comma, Semicolon or Line break white space around a number is allowed. White space at the very end, as pasted text often has, is ignored with every delimiter. A number may have leading zeros, as many as written.",
+  "ports": {
+    "in": {
+      "label": "Codes",
+      "tooltip": "The numbers, as text"
+    },
+    "out": {
+      "label": "Text",
+      "tooltip": "The characters, as UTF-8 bytes"
+    }
+  },
+  "params": {
+    "base": {
+      "label": "Base",
+      "tooltip": "The numbers' base: 10, 16 (either case, no 0x), 2 or 8",
+      "values": {
+        "dec": "10",
+        "hex": "16",
+        "bin": "2",
+        "oct": "8"
+      }
+    },
+    "delimiter": {
+      "label": "Delimiter",
+      "tooltip": "What's between two numbers. Line break reads LF or CRLF. None reads numbers of a fixed width, U+10FFFF's in the base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), as To Charcode writes them",
+      "values": {
+        "space": "Space",
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "lineBreak": "Line break",
+        "none": "None (fixed width)"
+      }
+    }
+  },
+  "errors": {
+    "badDigit": "The character at offset {{offset}} isn't a base-{{base}} digit, nor the delimiter",
+    "pastMax": "The code at offset {{offset}} is past U+10FFFF, the last code point",
+    "surrogate": "The code at offset {{offset}} is a surrogate (U+D800 to U+DFFF), which isn't a character",
+    "emptyCode": "No code before the delimiter at offset {{offset}}: two delimiters with nothing between them, or one at the start or the end",
+    "noDelimiter": "The code at offset {{offset}} follows another with no delimiter between them",
+    "cutShort": "The last code, at offset {{offset}}, is cut short: with no delimiter each code has {{width}} digits"
+  },
+  "examples": {
+    "codes-hello": "Five code points in base 10 back to Hello",
+    "hex-emoji": "Hex codes separated by commas and spaces, where 1F600 is one emoji",
+    "hello-round-trip": "Hello to its hex codes with To Charcode, and back with From Charcode"
+  }
+}

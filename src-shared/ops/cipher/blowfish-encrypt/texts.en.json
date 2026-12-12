@@ -1,0 +1,45 @@
+{
+  "title": "Blowfish encrypt",
+  "description": "Encrypts with Blowfish (Schneier, 1993), a 64-bit block and a key of 1 to 72 bytes (the standard says 4 to 56), in ECB, CBC, CFB (64-bit) or OFB, as OpenSSL's bf-ecb, bf-cbc, bf-cfb and bf-ofb. For reading what old tools wrote: its 64-bit block repeats past a few gigabytes under one key. ECB gives equal ciphertext for equal plaintext blocks.",
+  "ports": {
+    "in": {
+      "label": "Plaintext",
+      "tooltip": "The bytes to encrypt"
+    },
+    "out": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes; ECB and CBC with PKCS #7 add 1 to 8 bytes of padding"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "How the blocks are chained (FIPS 81, SP 800-38A): ECB shows equal blocks as equal ciphertext; CFB is the 64-bit CFB (OpenSSL's bf-cfb)",
+      "values": {
+        "ecb": "ECB",
+        "cbc": "CBC",
+        "cfb": "CFB",
+        "ofb": "OFB"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "1 to 72 bytes. Blowfish's own range is 4 to 56 bytes (32 to 448 bits); 1 to 3 and 57 to 72 are taken because other tools take them (OpenSSL, old PHP mcrypt code). Past 56 bytes a key doesn't add strength in every bit: its last bytes mix into fewer of the cipher's subkeys. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "iv": {
+      "label": "IV",
+      "tooltip": "8 bytes: the initialisation vector of CBC, CFB and OFB. It can be wired from another node"
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "How the last block ends (ECB and CBC): PKCS #7 adds 1 to 8 bytes; None takes whole 8-byte blocks",
+      "values": {
+        "pkcs7": "PKCS #7",
+        "none": "None"
+      }
+    }
+  },
+  "errors": {
+    "notBlocks": "{{mode}} with no padding takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block"
+  }
+}

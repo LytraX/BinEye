@@ -1,0 +1,23 @@
+{
+  "title": "bzip2 compress",
+  "description": "Compresses with bzip2 (.bz2 files): the Burrows-Wheeler transform in blocks of 100 to 900 KB, on bzip2 1.0.8. Slower than deflate, and smaller on text",
+  "ports": {
+    "in": {
+      "label": "Input",
+      "tooltip": "The bytes to compress"
+    },
+    "out": {
+      "label": "Compressed",
+      "tooltip": "A .bz2 stream"
+    }
+  },
+  "params": {
+    "blockSize": {
+      "label": "Block size",
+      "tooltip": "1 to 9: blocks of 100 KB to 900 KB (bzip2's -1 to -9). Larger blocks compress better and need more memory; 9 is bzip2's default"
+    }
+  },
+  "errors": {
+    "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  }
+}

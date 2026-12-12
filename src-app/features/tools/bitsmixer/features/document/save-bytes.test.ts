@@ -1,0 +1,352 @@
+/**
+ * Saving bytes into a file the user chooses (`saveBytesAs`): the choice comes first in every
+ * host, only the picker's own cancel is a cancel, each save has its own scratch file, a save that
+ * doesn't finish removes the file it was writing, a picker that wants a new click waits for one,
+ * and the web's copy into the chosen file reports its bytes and stops when asked.
+ */
+import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
+import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
+
+const mockDoc = { host: 'web' as 'web' | 'desktop' | 'vscode', docId: 'd1' };
+jest.mock('./document', () => ({ documents: mockDoc }));
+
+const order: string[] = [];
+let opened = 0;
+const mockClient = {
+  openFile: jest.fn((_h: unknown, options: unknown) => {
+    order.push('open');
+    return Promise.resolve({ file: `f${++opened}`, options });
+  }),
+  closeFile: jest.fn(() => Promise.resolve()),
+};
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: { ensureClient: () => Promise.resolve(mockClient) },
+}));
+
+const scratch = new Map<string, Uint8Array>();
+const mockWeb = {
+  hasFilePickers: jest.fn(() => true),
+  scratchHandle: jest.fn((name: string) => {
+    scratch.set(name, new Uint8Array([1, 2, 3]));
+    // The test environment has no streams: a reader of the scratch file's three chunks
+    const chunks = [new Uint8Array([1]), new Uint8Array([2]), new Uint8Array([3])];
+    const file = {
+      size: 3,
+      stream: () => {
+        let k = 0;
+        return {
+          getReader: () => ({
+            read: () =>
+              Promise.resolve(
+                k < chunks.length ? { done: false, value: chunks[k++] } : { done: true }
+              ),
+          }),
+        };
+      },
+    };
+    return Promise.resolve({ getFile: () => Promise.resolve(file) });
+  }),
+  removeEntry: jest.fn((name: string) => Promise.resolve(scratch.delete(name))),
+  editorHandle: jest.fn(),
+  removeEditorEntry: jest.fn(() => Promise.resolve(true)),
+};
+jest.mock('./web-storage', () => ({
+  hasFilePickers: () => mockWeb.hasFilePickers(),
+  scratchHandle: (name: string) => mockWeb.scratchHandle(name),
+  removeEntry: (name: string) => mockWeb.removeEntry(name),
+  editorHandle: () => mockWeb.editorHandle(),
+  removeEditorEntry: () => mockWeb.removeEditorEntry(),
+}));
+
+const mockDocFile = jest.fn();
+jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
+  ...jest.requireActual<object>('@shared/tools/bitsmixer/client/desktop'),
+  docFile: (_w: unknown, req: unknown) => mockDocFile(req),
+}));
+
+/**
+ * A picked file: its size, whether it was removed, and its copy: the bytes written, whether it was
+ * committed (closed) or aborted; `onWrite` runs at each write
+ */
+function picked(size = 0, copy: 'ok' | 'fails' = 'ok', onWrite: () => void = () => undefined) {
+  const state = { removed: false, written: 0, committed: false, aborted: false };
+  const handle = {
+    getFile: () => Promise.resolve({ size }),
+    remove: jest.fn(() => {
+      state.removed = true;
+      return Promise.resolve();
+    }),
+    createWritable: () =>
+      Promise.resolve({
+        write: (b: Uint8Array) => {
+          if (copy === 'fails')
+            return Promise.reject(new DOMException('disk full', 'QuotaExceededError'));
+          state.written += b.byteLength;
+          onWrite();
+          return Promise.resolve();
+        },
+        close: () => {
+          state.committed = true;
+          return Promise.resolve();
+        },
+        abort: () => {
+          state.aborted = true;
+          return Promise.resolve();
+        },
+      }),
+  };
+  return { handle, state };
+}
+
+const filled = (bytes = true) =>
+  jest.fn(() => {
+    order.push('fill');
+    return bytes ? Promise.resolve() : Promise.reject(new Error('the engine stopped'));
+  });
+
+beforeEach(() => {
+  order.length = 0;
+  scratch.clear();
+  mockDoc.host = 'web';
+  mockClient.openFile.mockClear();
+  mockClient.closeFile.mockClear();
+  mockWeb.scratchHandle.mockClear();
+  mockWeb.removeEntry.mockClear();
+  mockWeb.removeEditorEntry.mockClear();
+  mockDocFile.mockReset();
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(window, 'showSaveFilePicker');
+  Reflect.deleteProperty(globalThis, 'showSaveDialog');
+});
+
+function picker(result: () => Promise<unknown>) {
+  Object.defineProperty(window, 'showSaveFilePicker', {
+    configurable: true,
+    value: jest.fn(() => {
+      order.push('picker');
+      return result();
+    }),
+  });
+}
+
+describe('a save asked in another window the app draws into', () => {
+  let win: OwnerWindow;
+  let unlist: () => void;
+  let focused: boolean;
+  const cloned: unknown[] = [];
+  const clone = globalThis.structuredClone;
+  /** The window's own picker, its errors the window's own too */
+  const windowPicker = (result: () => Promise<unknown>) => {
+    const pick = jest.fn(result);
+    Object.defineProperty(win, 'showSaveFilePicker', { configurable: true, value: pick });
+    return pick;
+  };
+  beforeEach(() => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    win = frame.contentWindow as OwnerWindow;
+    focused = true;
+    win.document.hasFocus = () => focused;
+    unlist = addOwnerWindow(win);
+    cloned.length = 0;
+    globalThis.structuredClone = ((x: unknown) => {
+      cloned.push(x);
+      return x;
+    }) as typeof structuredClone;
+    picker(() => Promise.reject(new DOMException('no gesture', 'SecurityError')));
+  });
+  afterEach(() => {
+    globalThis.structuredClone = clone;
+    unlist();
+    win.frameElement?.remove();
+  });
+
+  it('opens that window’s picker, taken at the press, in the folder of the page’s saves', async () => {
+    const out = picked();
+    const pick = windowPicker(() => Promise.resolve(out.handle));
+    const saving = saveBytesAs('a.bin', filled());
+    // The focus gone elsewhere since the press changes nothing
+    focused = false;
+    expect(await saving).toBeNull();
+    expect(pick).toHaveBeenCalledWith({ id: 'bineye-save', suggestedName: 'a.bin' });
+    expect(order).toEqual(['open', 'fill']);
+    expect(out.state.committed).toBe(true);
+    // The file outlives the window: the page has its own hold of it
+    expect(cloned).toEqual([out.handle]);
+  });
+
+  it('takes that window’s own cancel as one', async () => {
+    windowPicker(() => Promise.reject(new win.DOMException('cancelled', 'AbortError')));
+    expect(await saveBytesAs('a.bin', filled())).toBeNull();
+    expect(order).toEqual([]);
+  });
+
+  it('asks the new click’s picker of the same window, and the page’s once that window is closed', async () => {
+    const out = picked();
+    const refuse = () => Promise.reject(new win.DOMException('no gesture', 'SecurityError'));
+    windowPicker(refuse);
+    const wait = () => saveBytesAs('a.bin', filled()).catch((e: unknown) => e);
+    const first = (await wait()) as SaveNeedsClick;
+    const second = (await wait()) as SaveNeedsClick;
+    expect(first).toBeInstanceOf(SaveNeedsClick);
+    focused = false;
+    const pick = windowPicker(() => Promise.resolve(out.handle));
+    await first.resume();
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(order).not.toContain('picker');
+    Object.defineProperty(win, 'closed', { configurable: true, value: true });
+    picker(() => Promise.resolve(out.handle));
+    await second.resume();
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(order).toContain('picker');
+  });
+});
+
+describe('saving bytes on the web with pickers', () => {
+  it('opens the picker first, then fills a save target, then copies', async () => {
+    const out = picked();
+    picker(() => Promise.resolve(out.handle));
+    expect(await saveBytesAs('a.bin', filled())).toBeNull();
+    expect(order).toEqual(['picker', 'open', 'fill']);
+    expect(mockClient.openFile.mock.calls[0][1]).toEqual({ saveTarget: true });
+    expect(out.state).toMatchObject({ written: 3, committed: true });
+    // The scratch file goes once copied
+    expect(scratch.size).toBe(0);
+  });
+
+  it('takes only the picker’s AbortError as a cancel', async () => {
+    picker(() => Promise.reject(new DOMException('cancelled', 'AbortError')));
+    expect(await saveBytesAs('a.bin', filled())).toBeNull();
+    expect(order).toEqual(['picker']);
+    picker(() => Promise.reject(new DOMException('no file system', 'NotAllowedError')));
+    await expect(saveBytesAs('a.bin', filled())).rejects.toMatchObject({
+      name: 'NotAllowedError',
+    });
+  });
+
+  it('waits for a new click when the picker refuses for want of one, then goes on with the save', async () => {
+    const out = picked();
+    let calls = 0;
+    picker(() =>
+      ++calls === 1
+        ? Promise.reject(new DOMException('Must be handling a user gesture', 'SecurityError'))
+        : Promise.resolve(out.handle)
+    );
+    const fill = filled();
+    const waiting = (await saveBytesAs('a.bin', fill).catch((e: unknown) => e)) as SaveNeedsClick;
+    expect(waiting).toBeInstanceOf(SaveNeedsClick);
+    expect(waiting.fileName).toBe('a.bin');
+    // Nothing was made before the click
+    expect(order).toEqual(['picker']);
+    expect(await waiting.resume()).toBeNull();
+    expect(order).toEqual(['picker', 'picker', 'open', 'fill']);
+    expect(out.state.committed).toBe(true);
+  });
+
+  it('removes the chosen file when the save fails before its fill', async () => {
+    const out = picked(0);
+    picker(() => Promise.resolve(out.handle));
+    mockClient.openFile.mockImplementationOnce(() => Promise.reject(new Error('no engine')));
+    const failed = (await saveBytesAs('a.bin', filled()).catch(e => e)) as SaveFailed;
+    expect(failed).toBeInstanceOf(SaveFailed);
+    expect(failed.partial).toBe('removed');
+    expect(out.state.removed).toBe(true);
+    expect(scratch.size).toBe(0);
+  });
+
+  it('reports the copy’s bytes, and stops it when asked, committing nothing', async () => {
+    const stop = new AbortController();
+    const copying = jest.fn();
+    const out = picked(0, 'ok', () => {
+      if (copying.mock.calls.length >= 1) stop.abort(new Error('stopped'));
+    });
+    picker(() => Promise.resolve(out.handle));
+    const failed = (await saveBytesAs('a.bin', filled(), {
+      signal: stop.signal,
+      copying,
+    }).catch(e => e)) as SaveFailed;
+    expect(copying.mock.calls[0]).toEqual([1, 3]);
+    expect(failed).toBeInstanceOf(SaveFailed);
+    expect((failed.reason as Error).message).toBe('stopped');
+    expect(out.state).toMatchObject({ committed: false, aborted: true, removed: true });
+    expect(failed.partial).toBe('removed');
+  });
+
+  it('gives each save its own scratch file', async () => {
+    picker(() => Promise.resolve(picked().handle));
+    await saveBytesAs('a.bin', filled());
+    await saveBytesAs('a.bin', filled());
+    const names = mockWeb.scratchHandle.mock.calls.map(c => c[0]);
+    expect(names).toHaveLength(2);
+    expect(names[0]).not.toBe(names[1]);
+  });
+
+  it('removes the scratch file and the empty picked file when the fill fails', async () => {
+    const out = picked(0);
+    picker(() => Promise.resolve(out.handle));
+    const failed = await saveBytesAs('a.bin', filled(false)).catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(SaveFailed);
+    expect((failed as SaveFailed).partial).toBe('removed');
+    expect(out.state.removed).toBe(true);
+    expect(scratch.size).toBe(0);
+    expect(mockClient.closeFile).toHaveBeenCalled();
+  });
+
+  it('never removes a chosen file that still holds data, and says it holds what it held', async () => {
+    const out = picked(100);
+    picker(() => Promise.resolve(out.handle));
+    const failed = (await saveBytesAs('a.bin', filled(false)).catch(e => e)) as SaveFailed;
+    expect(failed.partial).toBe('untouched');
+    expect(out.state.removed).toBe(false);
+  });
+
+  it('reports a copy that fails, with the file it was writing removed', async () => {
+    const out = picked(0, 'fails');
+    picker(() => Promise.resolve(out.handle));
+    const failed = (await saveBytesAs('a.bin', filled()).catch(e => e)) as SaveFailed;
+    expect(failed).toBeInstanceOf(SaveFailed);
+    expect((failed.reason as DOMException).name).toBe('QuotaExceededError');
+    expect(out.state.removed).toBe(true);
+  });
+
+  it('says the file was kept when the browser can’t remove it', async () => {
+    const out = picked(0);
+    Reflect.deleteProperty(out.handle, 'remove');
+    picker(() => Promise.resolve(out.handle));
+    const failed = (await saveBytesAs('a.bin', filled(false)).catch(e => e)) as SaveFailed;
+    expect(failed.partial).toBe('kept');
+  });
+});
+
+describe('saving bytes on the desktop', () => {
+  beforeEach(() => {
+    mockDoc.host = 'desktop';
+    Object.defineProperty(globalThis, 'showSaveDialog', {
+      configurable: true,
+      value: () => {
+        order.push('dialog');
+        return Promise.resolve({ success: true, path: 'C:/x/a.bin' });
+      },
+    });
+    mockDocFile.mockImplementation((req: { op: string }) => {
+      order.push(req.op);
+      return Promise.resolve(
+        req.op === 'removeSaved' ? { ok: true, removed: true } : { file: 'h1' }
+      );
+    });
+  });
+
+  it('opens the dialog’s file as a save target after the dialog, then fills it and closes it', async () => {
+    expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
+    expect(order).toEqual(['dialog', 'open', 'fill', 'close']);
+    expect(mockDocFile.mock.calls[0][0]).toMatchObject({ create: true, target: 'save' });
+  });
+
+  it('removes the file through the host when the fill fails', async () => {
+    const failed = (await saveBytesAs('a.bin', filled(false)).catch(e => e)) as SaveFailed;
+    expect(order).toEqual(['dialog', 'open', 'fill', 'removeSaved']);
+    expect(failed.partial).toBe('removed');
+  });
+});

@@ -1,0 +1,80 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "json-line-break-emoji",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py (Python's json.dumps with ensure_ascii)",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": { "text": "Hi \"you\"\nthere 😀", "valueType": "text" }
+          },
+          "escaped": {
+            "type": "op",
+            "op": "encode.string.escape",
+            "opVersion": 1,
+            "params": { "what": "nonAscii" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "escaped.in" }]
+      },
+      "steps": [
+        {
+          "name": "The quotes, the line break and the emoji escaped",
+          "request": { "node": "escaped" },
+          "expect": {
+            "outcome": "value",
+            "out": { "text": "Hi \\\"you\\\"\\nthere \\ud83d\\ude00" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-bytes",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py (its C escape, read back by its C unescape)",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "café\n", "valueType": "text" } },
+          "escaped": {
+            "type": "op",
+            "op": "encode.string.escape",
+            "opVersion": 1,
+            "params": { "style": "c", "what": "nonAscii" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "escaped.in" }]
+      },
+      "steps": [
+        {
+          "name": "é's two UTF-8 bytes as \\x escapes",
+          "request": { "node": "escaped" },
+          "expect": { "outcome": "value", "out": { "text": "caf\\xc3\\xa9\\n" } }
+        }
+      ]
+    },
+    {
+      "id": "python-single-quote",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py (its escape, read back by Python's ast.literal_eval)",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "it's \"done\"", "valueType": "text" } },
+          "escaped": {
+            "type": "op",
+            "op": "encode.string.escape",
+            "opVersion": 1,
+            "params": { "style": "python", "quote": "single" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "escaped.in" }]
+      },
+      "steps": [
+        {
+          "name": "Only the single quote escaped",
+          "request": { "node": "escaped" },
+          "expect": { "outcome": "value", "out": { "text": "it\\'s \"done\"" } }
+        }
+      ]
+    }
+  ]
+}

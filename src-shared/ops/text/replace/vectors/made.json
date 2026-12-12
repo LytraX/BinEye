@@ -1,0 +1,1177 @@
+{
+  "source": "Made for task 132; every expected value is from Python's str operations (scripts/bitsmixer/text-oracle.py: strip, lstrip, rstrip with the UCD's White_Space, rjust, ljust, replace; Ignore case by CaseFolding.txt's simple folding; Find bytes by bytes.find in a loop)",
+  "made": true,
+  "cases": [
+    {
+      "name": "all 'the' with 'THE': ASCII",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "THE cat sat on THE mat, THE end"
+        }
+      }
+    },
+    {
+      "name": "all 'the' with 'THE': multi-byte",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      }
+    },
+    {
+      "name": "all 'the' with 'THE': emoji",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "all 'the' with 'THE': no match",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing here"
+        }
+      }
+    },
+    {
+      "name": "all 'the' with 'THE': empty",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "all 'the' with 'THE': at both ends",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "THETHE and THE"
+        }
+      }
+    },
+    {
+      "name": "all 'καλημέρα' with 'γεια': ASCII",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "the cat sat on the mat, the end"
+        }
+      }
+    },
+    {
+      "name": "all 'καλημέρα' with 'γεια': multi-byte",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, γεια"
+        }
+      }
+    },
+    {
+      "name": "all 'καλημέρα' with 'γεια': emoji",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "all 'καλημέρα' with 'γεια': no match",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing here"
+        }
+      }
+    },
+    {
+      "name": "all 'καλημέρα' with 'γεια': empty",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "all 'καλημέρα' with 'γεια': at both ends",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "thethe and the"
+        }
+      }
+    },
+    {
+      "name": "all '😀' with '😁': ASCII",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "the cat sat on the mat, the end"
+        }
+      }
+    },
+    {
+      "name": "all '😀' with '😁': multi-byte",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      }
+    },
+    {
+      "name": "all '😀' with '😁': emoji",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😁 and 😁 again"
+        }
+      }
+    },
+    {
+      "name": "all '😀' with '😁': no match",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing here"
+        }
+      }
+    },
+    {
+      "name": "all '😀' with '😁': empty",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "all '😀' with '😁': at both ends",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "thethe and the"
+        }
+      }
+    },
+    {
+      "name": "all 'e' with '': ASCII",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "th cat sat on th mat, th nd"
+        }
+      }
+    },
+    {
+      "name": "all 'e' with '': multi-byte",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      }
+    },
+    {
+      "name": "all 'e' with '': emoji",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "all 'e' with '': no match",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing hr"
+        }
+      }
+    },
+    {
+      "name": "all 'e' with '': empty",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "all 'e' with '': at both ends",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "thth and th"
+        }
+      }
+    },
+    {
+      "name": "first 'the' with 'THE': ASCII",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "THE cat sat on the mat, the end"
+        }
+      }
+    },
+    {
+      "name": "first 'the' with 'THE': multi-byte",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      }
+    },
+    {
+      "name": "first 'the' with 'THE': emoji",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "first 'the' with 'THE': no match",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing here"
+        }
+      }
+    },
+    {
+      "name": "first 'the' with 'THE': empty",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "first 'the' with 'THE': at both ends",
+      "params": {
+        "find": "the",
+        "with": "THE",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "THEthe and the"
+        }
+      }
+    },
+    {
+      "name": "first 'καλημέρα' with 'γεια': ASCII",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "the cat sat on the mat, the end"
+        }
+      }
+    },
+    {
+      "name": "first 'καλημέρα' with 'γεια': multi-byte",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, γεια"
+        }
+      }
+    },
+    {
+      "name": "first 'καλημέρα' with 'γεια': emoji",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "first 'καλημέρα' with 'γεια': no match",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing here"
+        }
+      }
+    },
+    {
+      "name": "first 'καλημέρα' with 'γεια': empty",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "first 'καλημέρα' with 'γεια': at both ends",
+      "params": {
+        "find": "καλημέρα",
+        "with": "γεια",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "thethe and the"
+        }
+      }
+    },
+    {
+      "name": "first '😀' with '😁': ASCII",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "the cat sat on the mat, the end"
+        }
+      }
+    },
+    {
+      "name": "first '😀' with '😁': multi-byte",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      }
+    },
+    {
+      "name": "first '😀' with '😁': emoji",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😁 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "first '😀' with '😁': no match",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing here"
+        }
+      }
+    },
+    {
+      "name": "first '😀' with '😁': empty",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "first '😀' with '😁': at both ends",
+      "params": {
+        "find": "😀",
+        "with": "😁",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "thethe and the"
+        }
+      }
+    },
+    {
+      "name": "first 'e' with '': ASCII",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "the cat sat on the mat, the end"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "th cat sat on the mat, the end"
+        }
+      }
+    },
+    {
+      "name": "first 'e' with '': multi-byte",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα κόσμε, καλημέρα"
+        }
+      }
+    },
+    {
+      "name": "first 'e' with '': emoji",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "😀 and 😀 again"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 and 😀 again"
+        }
+      }
+    },
+    {
+      "name": "first 'e' with '': no match",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "nothing here"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nothing hre"
+        }
+      }
+    },
+    {
+      "name": "first 'e' with '': empty",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "first 'e' with '': at both ends",
+      "params": {
+        "find": "e",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "thethe and the"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ththe and the"
+        }
+      }
+    },
+    {
+      "name": "all 'aa' in 'aaa': no overlaps",
+      "params": {
+        "find": "aa",
+        "with": "<>"
+      },
+      "in": {
+        "in": {
+          "text": "aaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<>a"
+        }
+      }
+    },
+    {
+      "name": "all 'aba' in 'aaa': no overlaps",
+      "params": {
+        "find": "aba",
+        "with": "<>"
+      },
+      "in": {
+        "in": {
+          "text": "aaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaa"
+        }
+      }
+    },
+    {
+      "name": "all 'aa' in 'aaaa': no overlaps",
+      "params": {
+        "find": "aa",
+        "with": "<>"
+      },
+      "in": {
+        "in": {
+          "text": "aaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<><>"
+        }
+      }
+    },
+    {
+      "name": "all 'aba' in 'aaaa': no overlaps",
+      "params": {
+        "find": "aba",
+        "with": "<>"
+      },
+      "in": {
+        "in": {
+          "text": "aaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaa"
+        }
+      }
+    },
+    {
+      "name": "all 'aa' in 'abababa': no overlaps",
+      "params": {
+        "find": "aa",
+        "with": "<>"
+      },
+      "in": {
+        "in": {
+          "text": "abababa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abababa"
+        }
+      }
+    },
+    {
+      "name": "all 'aba' in 'abababa': no overlaps",
+      "params": {
+        "find": "aba",
+        "with": "<>"
+      },
+      "in": {
+        "in": {
+          "text": "abababa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<>b<>"
+        }
+      }
+    },
+    {
+      "name": "ignore case, all: Kelvin sign and k",
+      "params": {
+        "find": "k",
+        "with": "x",
+        "which": "all",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "K k K"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "x x x"
+        }
+      }
+    },
+    {
+      "name": "ignore case, all: Greek final and medial sigma",
+      "params": {
+        "find": "οδοσ",
+        "with": "road",
+        "which": "all",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΟΣ οδος οδοσ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "road road road"
+        }
+      }
+    },
+    {
+      "name": "ignore case, all: ß isn't SS (simple folding)",
+      "params": {
+        "find": "STRASSE",
+        "with": "street",
+        "which": "all",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Straße STRASSE"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Straße street"
+        }
+      }
+    },
+    {
+      "name": "ignore case, all: Cyrillic",
+      "params": {
+        "find": "привет",
+        "with": "hi",
+        "which": "all",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Привет ПРИВЕТ привет"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hi hi hi"
+        }
+      }
+    },
+    {
+      "name": "ignore case, all: ASCII mixed",
+      "params": {
+        "find": "the",
+        "with": "a",
+        "which": "all",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "The THE the tHe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a a a a"
+        }
+      }
+    },
+    {
+      "name": "ignore case, first: Kelvin sign and k",
+      "params": {
+        "find": "k",
+        "with": "x",
+        "which": "first",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "K k K"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "x k K"
+        }
+      }
+    },
+    {
+      "name": "ignore case, first: Greek final and medial sigma",
+      "params": {
+        "find": "οδοσ",
+        "with": "road",
+        "which": "first",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΟΣ οδος οδοσ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "road οδος οδοσ"
+        }
+      }
+    },
+    {
+      "name": "ignore case, first: ß isn't SS (simple folding)",
+      "params": {
+        "find": "STRASSE",
+        "with": "street",
+        "which": "first",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Straße STRASSE"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Straße street"
+        }
+      }
+    },
+    {
+      "name": "ignore case, first: Cyrillic",
+      "params": {
+        "find": "привет",
+        "with": "hi",
+        "which": "first",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Привет ПРИВЕТ привет"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hi ПРИВЕТ привет"
+        }
+      }
+    },
+    {
+      "name": "ignore case, first: ASCII mixed",
+      "params": {
+        "find": "the",
+        "with": "a",
+        "which": "first",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "The THE the tHe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a THE the tHe"
+        }
+      }
+    },
+    {
+      "name": "an empty Find is refused",
+      "params": {
+        "find": "",
+        "with": "x"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "text.replace.literal.errors.findEmpty"
+      }
+    }
+  ]
+}

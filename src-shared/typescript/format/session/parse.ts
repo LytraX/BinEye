@@ -1,14 +1,14 @@
 /**
  * Reading session v2 values.
  */
-import { DocumentReadError, parseDocument } from '../document';
+import { DocumentReadError, parseDocument } from '../words';
 import {
   normalizeView,
   SessionV2,
   SessionViewV2Schema,
   SESSION_FORMAT,
   SESSION_V2_VERSION,
-} from './v2';
+} from './schema';
 
 export const CURRENT_SESSION_VERSION = SESSION_V2_VERSION;
 

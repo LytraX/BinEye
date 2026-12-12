@@ -1,0 +1,32 @@
+{
+  "title": "Contains text",
+  "description": "Whether a text contains another, as written: anywhere, at its start or at its end. True or false. No pattern, no special characters; for patterns, use Matches regex. Ignore case matches by Unicode's simple case folding. On a list of texts, tests each one, so Filter can keep the items that contain it, whole.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text to look in (UTF-8). Bytes: decode them first (Decode text)"
+    },
+    "out": {
+      "label": "Contains",
+      "tooltip": "True when the text contains Find where asked, else false"
+    }
+  },
+  "params": {
+    "find": {
+      "label": "Find",
+      "tooltip": "The text to look for, as written, compared code point by code point"
+    },
+    "where": {
+      "label": "Where",
+      "tooltip": "Anywhere in the text, at its start (it starts with Find) or at its end (it ends with Find)",
+      "values": { "anywhere": "Anywhere", "start": "At the start", "end": "At the end" }
+    },
+    "ignoreCase": {
+      "label": "Ignore case",
+      "tooltip": "On: upper and lower case match each other, by Unicode's simple case folding (one character to one: K, k and the Kelvin sign match; ß and SS don't). No locale"
+    }
+  },
+  "errors": {
+    "findEmpty": "Find is empty: type the text to look for"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "title": "XZ decompress",
+  "description": "Decompresses an .xz file, or the old .lzma format, as Format says, on liblzma 5.8.4. An .xz file's streams and the padding between them are read whole; its checks (CRC32, CRC64, SHA-256) are verified. Bytes after the last stream and a truncated or damaged stream are errors with their offset",
+  "ports": {
+    "in": {
+      "label": "Compressed",
+      "tooltip": "An .xz or .lzma file"
+    },
+    "out": {
+      "label": "Output",
+      "tooltip": "The decompressed bytes"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "xz: .xz files (LZMA2, with a check). .lzma: the old LZMA_Alone format of LZMA Utils and 7-Zip's command line, with no check",
+      "values": {
+        "xz": "xz",
+        "lzma": ".lzma"
+      }
+    },
+    "maxOutput": {
+      "label": "Most output",
+      "tooltip": "The most bytes it gives (4 GiB by default, up to 1 TiB); more is an error. Compressed data can expand by thousands of times, and a few KB made on purpose can stand for terabytes (a decompression bomb): this stops it before it fills the memory and the disk"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: {{format}} has at least one stream",
+    "notFormat": "This isn't {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't {{format}}: it starts with {{head}}, which is {{other}}'s header",
+    "truncated": "The {{format}} data ends early: the input stops at byte {{offset}}, inside a stream (truncated)",
+    "damaged": "The {{format}} data is damaged at byte {{offset}}",
+    "badCheck": "The {{format}} data's {{check}} doesn't match its contents (found at byte {{offset}}): it's damaged",
+    "trailing": "{{count}} bytes after the last {{format}} stream, from byte {{offset}}, aren't {{format}}. Slice them off if they belong there",
+    "mostOutput": "The decompressed {{format}} data passed Most output ({{limit}} bytes). Raise it if the data is meant to be this large: a few bytes that expand this far may be a decompression bomb",
+    "memory": "There isn't enough memory to decompress {{format}}",
+    "dictionary": "This {{format}} data needs {{need}} bytes of memory to decompress (its dictionary); at most {{max}} are used"
+  }
+}

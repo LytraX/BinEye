@@ -1,0 +1,355 @@
+{
+  "source": "The RIPEMD-160 page's HMAC-RIPEMD-160 test vectors: two keys, the hash results' messages (the million \"a\"s generated)",
+  "cases": [
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"\" (empty string)",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cf387677bfda8483e63b57e06c3b5ecd8b7fc055"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"\" (empty string)",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fe69a66c7423eea9c8fa2eff8d9dafb4f17a62f5"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"a\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0d351d71b78e36dbb7391c810a0d2b6240ddbafc"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"a\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "85743e899bc82dbfa36faaa7a25b7cfd372432cd"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"abc\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f7ef288cb1bbcc6160d76507e0a3bbf712fb67d6"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"abc\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e4afd501fa6b4a1823ca3b10bd9aa0ba97ba182"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"message digest\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "message digest"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f83662cc8d339c227e600fcd636c57d2571b1c34"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"message digest\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "message digest"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2e066e624badb76a184c8f90fba053330e650e92"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"a...z\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "843d1c4eb880ac8ac0c9c95696507957d0155ddb"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"a...z\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07e942aa4e3cd7c04dedc1d46e2e8cc4c741b3d9"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"abcdbcde...nopq\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "60f5ef198a2dd5745545c1f0c47aa3fb5776f881"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"abcdbcde...nopq\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b6582318ddcfb67a53a67d676b8ad869aded629a"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, \"A...Za...z0...9\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e49c136a9e5627e0681b808a3b97e6a6e661ae79"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, \"A...Za...z0...9\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f1be3ee877703140d34f97ea1ab3a07c141333e2"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, 8 times \"1234567890\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31be3cc98cee37b79b0619e3e1c2be4f1aa56e6c"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, 8 times \"1234567890\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "85f164703e61a63131be7e45958e0794123904f9"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 00112233…, 1 million times \"a\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "00112233445566778899aabbccddeeff01234567"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "a",
+            "size": 1000000
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c2aa88c6405658dc225e485488371fb2433fa735"
+        }
+      }
+    },
+    {
+      "name": "HMAC-RIPEMD-160, key 01234567…, 1 million times \"a\"",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "0123456789abcdeffedcba987654321000112233"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "a",
+            "size": 1000000
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "82a504a002ba6e6c67f3cd67cedb66dc169bab7a"
+        }
+      }
+    }
+  ]
+}

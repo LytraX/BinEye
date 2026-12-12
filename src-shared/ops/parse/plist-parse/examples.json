@@ -1,0 +1,156 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "info-plist-bundle-id",
+      "source": "written by hand; the expected text from scripts/bitsmixer/plist-oracle.py",
+      "graph": {
+        "nodes": {
+          "plist": {
+            "type": "input",
+            "value": {
+              "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleIdentifier</key>\n\t<string>com.example.fieldnotes</string>\n\t<key>CFBundleShortVersionString</key>\n\t<string>2.4.1</string>\n</dict>\n</plist>\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.plist.parse",
+            "opVersion": 1
+          },
+          "bundleId": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.CFBundleIdentifier"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "plist.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "bundleId.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The bundle id, pinned",
+          "request": {
+            "node": "bundleId"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "com.example.fieldnotes"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "binary-date-data",
+      "source": "written by hand; the expected text from scripts/bitsmixer/plist-oracle.py",
+      "graph": {
+        "nodes": {
+          "plist": {
+            "type": "input",
+            "value": {
+              "hex": "62706c6973743030d3010203040506546e616d65586d6f646966696564597468756d626e61696c596e6f7465732e7478743341c76e6d1f8000004689504e470d0a080f141d27313a0000000000000101000000000000000700000000000000000000000000000041"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.plist.parse",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "plist.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The date in ISO 8601 and the data in Base64, as JSON strings",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"name\": \"notes.txt\",\n  \"modified\": \"2025-11-30T20:02:07Z\",\n  \"thumbnail\": \"iVBORw0K\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "keyed-archive-uid",
+      "source": "written by hand; the expected text from scripts/bitsmixer/plist-oracle.py",
+      "graph": {
+        "nodes": {
+          "plist": {
+            "type": "input",
+            "value": {
+              "hex": "62706c6973743030d2010203065424746f7058246f626a65637473d1040554726f6f748001a2070855246e756c6c5644656c706869080d121b1e2325282e0000000000000101000000000000000900000000000000000000000000000035"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.plist.parse",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "plist.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A keyed archive's UID as CF$UID",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\"$top\":{\"root\":{\"CF$UID\":1}},\"$objects\":[\"$null\",\"Delphi\"]}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

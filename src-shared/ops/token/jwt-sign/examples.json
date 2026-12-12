@@ -1,0 +1,140 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "hs256",
+      "source": "scripts/bitsmixer/jwt-oracle.py",
+      "graph": {
+        "nodes": {
+          "claims": {
+            "type": "input",
+            "value": {
+              "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "a secret of thirty-two bytes ok!"
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "token.jwt.sign",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "claims.out",
+            "to": "sign.in"
+          },
+          {
+            "from": "key.out",
+            "to": "sign.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The token",
+          "request": {
+            "node": "sign"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "round-trip",
+      "source": "scripts/bitsmixer/jwt-oracle.py",
+      "graph": {
+        "nodes": {
+          "claims": {
+            "type": "input",
+            "value": {
+              "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIFWPe44WO+XVwaLJDe+EYCHnsGuhKDieVdgUz8JzSuZm\n-----END PRIVATE KEY-----\n"
+            }
+          },
+          "public": {
+            "type": "input",
+            "value": {
+              "text": "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"eENZ2odG3CNR7lgEJTuLo3AS2khaG1NtrpJE17HmVqs\"}"
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "token.jwt.sign",
+            "opVersion": 1,
+            "params": {
+              "alg": "eddsa"
+            }
+          },
+          "verify": {
+            "type": "op",
+            "op": "token.jwt.verify",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "claims.out",
+            "to": "sign.in"
+          },
+          {
+            "from": "key.out",
+            "to": "sign.key"
+          },
+          {
+            "from": "sign.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "public.out",
+            "to": "verify.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The token",
+          "request": {
+            "node": "sign"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.Hjm_DIDwITIZ7XTsDbwjv3-dF54mHIcl9Ta1z9f2fn3yqqV68B7OnvBAr69G0ZwzMZPnHYA3Q_2tTelRXBXUCg"
+            }
+          }
+        },
+        {
+          "name": "Verified",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

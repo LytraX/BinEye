@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:vscode": "vite build --mode vscode && npm run --prefix src-vscode package",
+    "build:release": "node scripts/build-release.mjs",
+    "build:vscode": "vite build --mode vscode && npm run --prefix src-vscode package && node scripts/check-vscode-bundle.mjs",
     "smoke:vscode": "node scripts/e2e/vscode-smoke.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src-vscode/tsconfig.json",
     "lint": "eslint ./src-app ./src-shared ./src-vscode/src",
@@ -17,7 +18,9 @@
     "set-version": "node scripts/set-version.mjs",
     "test": "jest",
     "test:float-full": "node scripts/jest/float-full.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check-comments": "node scripts/check-comments.mjs",
+    "check-op-docs": "node scripts/bitsmixer/check-op-docs.mjs",
+    "check": "npm run check-comments && npm run check-op-docs && npm run typecheck && npm run lint && npm run test"
   },
   "repository": {
     "type": "git",
@@ -34,6 +37,7 @@
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@fontsource/inter": "^5.2.5",
@@ -42,10 +46,13 @@
     "color": "^5.0.2",
     "deepmerge": "^4.3.1",
     "framer-motion": "^12.12.1",
+    "highlight.js": "~11.11.0",
     "i18next": "^25.6.0",
     "immer": "^10.2.0",
     "lodash.clonedeep": "^4.5.0",
     "lodash.debounce": "^4.0.8",
+    "lowlight": "^3.3.0",
+    "marked": "^15.0.7",
     "marked-react": "^3.0.1",
     "nanoid": "^5.1.5",
     "notistack": "^3.0.2",
@@ -86,7 +93,6 @@
     "handlebars": "^4.7.8",
     "jest": "^30.0.5",
     "jest-environment-jsdom": "^30.0.5",
-    "marked": "^15.0.7",
     "png-to-ico": "^3.0.1",
     "png2icons": "^2.0.1",
     "postcss-scss": "^4.0.9",

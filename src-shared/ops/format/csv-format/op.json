@@ -1,0 +1,47 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "format.csv.format",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "format",
+  "aliases": [
+    "csv",
+    "format csv",
+    "write csv",
+    "to csv",
+    "export csv",
+    "comma separated values",
+    "tsv",
+    "spreadsheet",
+    "table"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "record" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "delimiter",
+      "type": "enum",
+      "values": ["comma", "semicolon", "tab", "pipe"],
+      "default": "comma",
+      "control": "choice"
+    },
+    { "id": "header", "type": "bool", "default": true, "control": "toggle" },
+    {
+      "id": "lineEnding",
+      "type": "enum",
+      "values": ["crlf", "lf"],
+      "default": "crlf",
+      "control": "segmented"
+    },
+    { "id": "endLine", "type": "bool", "default": true, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null, "outputBudget": { "absolute": 1073741824 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

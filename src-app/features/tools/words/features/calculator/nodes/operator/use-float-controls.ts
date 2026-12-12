@@ -7,10 +7,10 @@
  */
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { StoredFloatFormat, StoredFloatRounding } from '@shared/format/document';
+import type { StoredFloatFormat, StoredFloatRounding } from '@shared/format/words';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import type { PortDescription } from '../../helpers/connection-helpers';
+import type { PortDescription } from '@features/node-canvas/geometry/ports';
 import {
   floatFormatControlFor,
   floatInvalidDescriptions,

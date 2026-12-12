@@ -1,0 +1,71 @@
+{
+  "title": "Parse P-list",
+  "description": "Reads an Apple property list, binary (bplist00) or XML, into a tree, for a Tree monitor, its pins and Query (JSONPath). Which one is read from its first bytes. A dict is an object with its keys in the file's order, an array an array; a string, an integer (never cut short: a 16-byte integer keeps its 128 bits), a real, true and false are JSON's; a date is a string in ISO 8601 (UTC) flagged as a date, data a Base64 string flagged as data, and an NSKeyedArchiver UID an object with one member, CF$UID, its number, as Apple's XML writes it. In a binary P-list an object two places refer to appears in both. Old-style text P-lists (key = value; between braces) aren't read",
+  "ports": {
+    "in": {
+      "label": "P-list",
+      "tooltip": "A property list's bytes: binary (starting bplist00, as CoreFoundation writes it) or XML (Apple's plist DTD, UTF-8 or UTF-16 with a byte order mark)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The property list as a tree, for a Tree monitor. A date is shown as a date, data as Base64; pins, Query and Format JSON read both as strings. An array's dict or array marks its bytes in a Hex view of the input"
+    }
+  },
+  "params": {
+    "maxDepth": {
+      "label": "Deepest nesting",
+      "tooltip": "How many dicts and arrays may be open inside each other"
+    },
+    "maxItems": {
+      "label": "Most items",
+      "tooltip": "How many values the tree may hold. An object a binary P-list refers to from two places counts twice, as it appears twice"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty",
+    "notPlist": "The input isn't a P-list: it starts with neither bplist00 nor XML. Its first bytes: {{head}}",
+    "notPlistIs": "The input isn't a P-list: Detect format sees {{format}}",
+    "plistAt": "The input isn't a P-list, but a P-list runs from byte {{offset}} to byte {{end}}: Slice that range to read it",
+    "binaryShort": "A binary P-list holds its header, an object and its 32-byte trailer: this one has {{size}} bytes",
+    "binaryVersion": "This binary P-list is bplist{{version}} (byte {{offset}}): Parse P-list reads bplist00, the version CoreFoundation writes",
+    "trailerSizes": "The trailer at byte {{offset}} gives offsets of {{offsetSize}} bytes and references of {{refSize}} bytes: each is 1 to 8",
+    "trailerCount": "The trailer at byte {{offset}} names {{count}} objects and the top object {{top}}: a P-list has at least one object, and its top object is one of them",
+    "trailerTable": "The trailer at byte {{offset}} puts the offset table at byte {{table}}, {{count}} offsets of {{offsetSize}} bytes: it must start after the header and end where the trailer starts, at byte {{end}}",
+    "offsetPast": "Object {{index}}'s offset in the offset table, at byte {{offset}}, is {{value}}: the objects are bytes 8 to {{end}}",
+    "refPast": "The reference at byte {{offset}} is to object {{ref}}, and the P-list has {{count}} objects",
+    "objectPast": "The object at byte {{offset}} runs past the objects' end, where the offset table starts at byte {{end}}",
+    "badCount": "The count after the marker before byte {{offset}} isn't an integer of 1 to 8 bytes: its marker is {{marker}}",
+    "unknownMarker": "The marker {{marker}} at byte {{offset}} isn't one CoreFoundation writes in bplist00",
+    "binarySet": "The object at byte {{offset}} is a set (marker {{marker}}): a P-list holds dicts and arrays, never sets",
+    "notAscii": "The ASCII string's byte {{offset}} is {{byte}}, past ASCII",
+    "loneSurrogate": "The UTF-16 string's character at byte {{offset}} is a lone surrogate ({{unit}})",
+    "binaryDate": "The date at byte {{offset}} is {{seconds}} seconds from 2001-01-01: outside the years 0001 to 9999",
+    "uidRange": "The UID at byte {{offset}} is past 32 bits, which a keyed archive's UIDs are",
+    "keyNotString": "A key of the dict at byte {{dict}} is the object at byte {{offset}}, whose marker {{marker}} isn't a string's",
+    "cycle": "The object at byte {{offset}} (object {{index}}) contains itself, through its references: a P-list is a tree",
+    "tooManyCopies": "The reference at byte {{offset}} copies an object once too often: an object two places refer to appears in both, and a P-list's copies stay under {{values}} values and {{bytes}} bytes of text, 16 for each of its bytes and a little more",
+    "limitDepth": "The P-list nests more than {{limit}} dicts and arrays at byte {{offset}} (Deepest nesting)",
+    "limitItems": "The P-list has more than {{limit}} values at byte {{offset}} (Most items)",
+    "badXml": "The XML isn't well-formed at line {{line}}, column {{column}} (byte {{offset}}): Parse XML on the same input says what's wrong",
+    "notPlistXml": "The XML's root element is <{{name}}> (line {{line}}, column {{column}}, byte {{offset}}), not <plist>: Parse XML reads any XML",
+    "emptyPlist": "The <plist> at line {{line}}, column {{column}} (byte {{offset}}) holds no value",
+    "plistTwo": "A second value at line {{line}}, column {{column}} (byte {{offset}}): a <plist> holds one",
+    "keyOutside": "A <key> at line {{line}}, column {{column}} (byte {{offset}}) is outside a <dict>",
+    "strayText": "<{{name}}> holds text at line {{line}}, column {{column}} (byte {{offset}}): it holds elements only",
+    "textOnly": "<{{name}}> holds the element <{{child}}> at line {{line}}, column {{column}} (byte {{offset}}): it holds text only",
+    "keyMissing": "The <dict>'s <{{name}}> at line {{line}}, column {{column}} (byte {{offset}}) has no <key> before it",
+    "valueMissing": "The <key> at line {{line}}, column {{column}} (byte {{offset}}) has no value after it",
+    "badInteger": "`{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) isn't an <integer>: decimal digits or 0x and hex digits, with an optional sign",
+    "integerRange": "The <integer> `{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) is past -9223372036854775808 to 18446744073709551615",
+    "badReal": "`{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) isn't a <real>: a decimal number binary64 holds, nan, inf or infinity",
+    "notEmpty": "<{{name}}> at line {{line}}, column {{column}} (byte {{offset}}) holds text: it's empty",
+    "badDate": "`{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) isn't a <date>: YYYY-MM-DDTHH:MM:SSZ, a real date and time in UTC",
+    "badBase64": "The <data> at line {{line}}, column {{column}} (byte {{offset}}) isn't Base64: A-Z, a-z, 0-9, + and /, in groups of four with = to pad the last, white space between",
+    "unknownElement": "<{{name}}> at line {{line}}, column {{column}} (byte {{offset}}) isn't an element of a P-list: dict, array, key, string, integer, real, true, false, date or data"
+  },
+  "examples": {
+    "info-plist-bundle-id": "An app's Info.plist in XML, with a pin on its bundle id, CFBundleIdentifier",
+    "binary-date-data": "A binary P-list's date and data, which Format JSON writes as ISO 8601 and Base64 strings",
+    "keyed-archive-uid": "A small NSKeyedArchiver archive, whose UID reads as an object with one member, CF$UID"
+  }
+}

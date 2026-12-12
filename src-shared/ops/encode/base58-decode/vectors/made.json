@@ -1,0 +1,96 @@
+{
+  "source": "Made from draft-msporny-base58-03 sections 2 and 4; every output is from a Python implementation with its own integers (scripts/bitsmixer/op-oracle.py, which also makes random.txt)",
+  "made": true,
+  "cases": [
+    {
+      "name": "empty",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "1 is a zero byte",
+      "params": {},
+      "in": { "in": { "text": "1" } },
+      "out": { "out": { "hex": "00" } }
+    },
+    {
+      "name": "leading 1s",
+      "params": {},
+      "in": { "in": { "text": "1115Q" } },
+      "out": { "out": { "hex": "000000ff" } }
+    },
+    {
+      "name": "spaces and line breaks are skipped",
+      "params": {},
+      "in": { "in": { "text": " 2NEpo7TZ\r\nRRrLZSi2U\n" } },
+      "out": { "out": { "text": "Hello World!" } }
+    },
+    {
+      "name": "a 1 after the first digit is a digit",
+      "params": {},
+      "in": { "in": { "text": "21" } },
+      "out": { "out": { "hex": "3a" } }
+    },
+    {
+      "name": "Python's Base58 of 4,000 random bytes, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "file": "random.txt" } },
+      "out": { "out": { "generate": { "pattern": "random", "size": 4000, "seed": 114 } } }
+    },
+    {
+      "name": "0 isn't in the alphabet",
+      "params": {},
+      "in": { "in": { "text": "2NEp0" } },
+      "error": {
+        "key": "encode.base58.decode.errors.invalidCharacter",
+        "values": { "offset": "4", "byte": "30" }
+      }
+    },
+    {
+      "name": "O isn't in the alphabet",
+      "params": {},
+      "in": { "in": { "text": "O" } },
+      "error": {
+        "key": "encode.base58.decode.errors.invalidCharacter",
+        "values": { "offset": "0", "byte": "4f" }
+      }
+    },
+    {
+      "name": "I isn't in the alphabet",
+      "params": {},
+      "in": { "in": { "text": "abI" } },
+      "error": {
+        "key": "encode.base58.decode.errors.invalidCharacter",
+        "values": { "offset": "2", "byte": "49" }
+      }
+    },
+    {
+      "name": "l isn't in the alphabet",
+      "params": {},
+      "in": { "in": { "text": "l1" } },
+      "error": {
+        "key": "encode.base58.decode.errors.invalidCharacter",
+        "values": { "offset": "0", "byte": "6c" }
+      }
+    },
+    {
+      "name": "+ isn't in the alphabet",
+      "params": {},
+      "in": { "in": { "text": "ab+" } },
+      "error": {
+        "key": "encode.base58.decode.errors.invalidCharacter",
+        "values": { "offset": "2", "byte": "2b" }
+      }
+    },
+    {
+      "name": "past the limit",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "counter", "size": 131073 } } },
+      "error": {
+        "key": "engine.errors.limitInput",
+        "values": { "size": "131073", "max": "131072" }
+      }
+    }
+  ]
+}

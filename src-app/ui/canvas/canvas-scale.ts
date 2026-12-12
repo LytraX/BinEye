@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
+import { useOwnerWindow } from '@ui/owner-window';
 
 /**
  * Extra scale a canvas is displayed at beyond devicePixelRatio, e.g. the calculator sheet's zoom.
@@ -10,32 +11,49 @@ export const CanvasRenderScaleContext = createContext(1);
 /** Largest backing store side, in device pixels */
 export const MAX_BACKING_SIZE = 4096;
 
-function subscribeDevicePixelRatio(onChange: () => void) {
-  let query: MediaQueryList | null = null;
-
-  const handleChange = () => {
-    listen();
-    onChange();
-  };
-
-  // A resolution query only matches the current ratio, so re-create it after every change
-  const listen = () => {
-    query?.removeEventListener('change', handleChange);
-    query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-    query.addEventListener('change', handleChange);
-  };
-
-  listen();
-  return () => query?.removeEventListener('change', handleChange);
+interface RatioSource {
+  subscribe: (onChange: () => void) => () => void;
+  get: () => number;
 }
 
-function getDevicePixelRatio() {
-  return window.devicePixelRatio || 1;
+/** Each window's ratio, read and followed there (a window on another monitor has its own) */
+const sources = new WeakMap<Window, RatioSource>();
+
+function ratioSource(win: Window): RatioSource {
+  let source = sources.get(win);
+  if (source) return source;
+  source = {
+    subscribe(onChange) {
+      let query: MediaQueryList | null = null;
+
+      const handleChange = () => {
+        listen();
+        onChange();
+      };
+
+      // A resolution query only matches the current ratio, so re-create it after every change
+      const listen = () => {
+        query?.removeEventListener('change', handleChange);
+        query = win.matchMedia(`(resolution: ${win.devicePixelRatio}dppx)`);
+        query.addEventListener('change', handleChange);
+      };
+
+      listen();
+      return () => query?.removeEventListener('change', handleChange);
+    },
+    get: () => win.devicePixelRatio || 1,
+  };
+  sources.set(win, source);
+  return source;
 }
 
-/** devicePixelRatio, updated when it changes (moving between monitors, browser zoom) */
+/**
+ * devicePixelRatio of the window the UI is drawn in, updated when it changes (moving between
+ * monitors, browser zoom)
+ */
 export function useDevicePixelRatio(): number {
-  return useSyncExternalStore(subscribeDevicePixelRatio, getDevicePixelRatio);
+  const source = ratioSource(useOwnerWindow());
+  return useSyncExternalStore(source.subscribe, source.get);
 }
 
 /** Device pixels per CSS pixel a canvas should be rendered at */

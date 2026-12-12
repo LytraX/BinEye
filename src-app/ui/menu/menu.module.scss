@@ -56,6 +56,21 @@
   &.noShortcuts {
     max-width: 400px;
   }
+  &:has(> [data-menu-flush]) {
+    padding: 0;
+    max-width: none;
+  }
+
+  // A menu whose items carry a detail column (BitsMixer's Query entries): room for the
+  // label and the detail on one line
+  &:has(.withDetail) {
+    max-width: 720px;
+  }
+}
+
+// A menu opened from the keys with no enabled item has the focus itself: no ring around it
+.contextMenu:focus {
+  outline: none;
 }
 
 .dropdown {
@@ -91,9 +106,28 @@
     min-width: 0;
   }
 
+  // An item with a detail: its label on one line, the detail taking the rest of the row
+  &.withDetail > span:first-of-type {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  // A second column (MenuItem's `detail`): quiet, at the right, cut with an ellipsis
+  > .menuItemDetail {
+    flex: 0 1 auto;
+    margin-left: auto;
+    padding-left: 16px;
+    max-width: 440px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--menu-text-secondary, var(--joy-palette-text-tertiary));
+    font-size: 12px;
+  }
+
   // The symbol column of the palette menus (GATES.md, "Menus and toolbar"): a fixed 73 px, the
   // measured width of the widest chip any menu holds (UNSIGNED), with icons and chips centred in
-  // it. Only items that pass a symbol get it; the rest look exactly as before.
+  // it. Only items with a symbol reserve the column.
   > .menuItemSymbol {
     flex: none;
     width: 73px;
@@ -102,7 +136,27 @@
     justify-content: center;
   }
 
-  &:hover {
+  // The tick column of a checkable group: every item of the group holds it, so
+  // the labels line up ticked or not; the check itself is an SVG (`MenuItem`'s `checked`)
+  > .menuItemTick {
+    flex: none;
+    width: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // The item under the pointer, the one with the keyboard's focus, and an item whose submenu has
+  // it look alike: the focus needs no ring of its own. One item looks chosen at a time, the latest
+  // input's: in a menu the keys act on last, not the one under the pointer; in one the pointer
+  // moved over last, not the focused one
+  &:focus {
+    outline: none;
+  }
+
+  &:hover:not([data-menu-input='keys'] *),
+  &:focus-visible:not([data-menu-input='pointer'] *),
+  &:has(> .submenu :focus-visible) {
     background: var(--menu-bg-hover);
     color: var(--menu-text-hover);
 
@@ -119,7 +173,8 @@
     color: var(--menu-text-disabled);
     cursor: default;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background: transparent;
       color: var(--menu-text-disabled);
 
@@ -130,13 +185,25 @@
   }
 }
 
+.withHint {
+  position: relative;
+}
+
 // An item with a symbol column starts its content at the left edge: the plain item's
 // `space-between` would spread the free space of the shorter rows between the column and the
-// name, and the names would not line up (the user's problem: `<< Shift left`,
-// `POPCNT Pop count`). The name starts 10 px after the 73 px column (GATES.md, "The column").
+// name and misalign the labels. The name starts 10 px after the 73 px column (GATES.md, "The column").
 .withSymbol {
   justify-content: flex-start;
   gap: 10px;
+}
+
+// An item of a checkable group: the tick column takes the item's left padding,
+// so its label stands near where a plain item's stands; every item of the group holds the column,
+// ticked or not, so the labels line up down the list
+.withTick {
+  justify-content: flex-start;
+  padding-left: 4px;
+  gap: 8px;
 }
 
 .menuItemShortcut {
@@ -165,10 +232,12 @@
   white-space: nowrap;
 }
 
+// The submenu's arrow: an SVG chevron ( — the text glyph `▶` could be drawn as a
+// colour emoji by the platform), sized to the 13 px text and coloured by the menu's own tokens,
+// hover included (the item's `:hover` rule below changes its `color`, which the stroke follows)
 .submenuArrow {
   color: var(--menu-text-secondary);
   margin-left: 12px;
-  font-size: 11px;
   flex-shrink: 0;
 }
 
@@ -184,8 +253,8 @@
 }
 
 .menuHeader {
-    font-size: 11px;
-    color: #858585;
-    position: relative;
-    top: -4px;
+  font-size: 11px;
+  color: #858585;
+  position: relative;
+  top: -4px;
 }

@@ -1,0 +1,38 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.asn1.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "asn1",
+    "asn.1",
+    "der",
+    "ber",
+    "parse asn.1 hex string",
+    "asn1parse",
+    "dumpasn1",
+    "tlv",
+    "certificate",
+    "x.690"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "record" }],
+  "params": [
+    {
+      "id": "nested",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

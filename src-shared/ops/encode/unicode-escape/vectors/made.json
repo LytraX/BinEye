@@ -1,0 +1,4542 @@
+{
+  "source": "Made: the oracle's escape per style (\\uXXXX and %uXXXX with surrogate pairs, U+ with 4 to 6 digits, HTML/XML's &#x...;), read back by its unescape; HTML/XML's also by html.unescape",
+  "made": true,
+  "cases": [
+    {
+      "name": "backslash, nonAscii: ASCII",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: Latin-1",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: Greek",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: CJK",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: euro and BMP symbols",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20AC 9,99 \\u2014 \\u00BD \\u2713"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: emoji, past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: mixed",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: é",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00E9"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: a character before hex digits",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00E91F caf\\u00E9"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: the last code point, U+10FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\uDBFF\\uDFFF"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: escape-like text",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "r\\u00E9alit\\u00E9"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00E91"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\uD83D\\uDE00A"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: ASCII",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: Latin-1",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: Greek",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: CJK",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: euro and BMP symbols",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac 9,99 \\u2014 \\u00bd \\u2713"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: mixed",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: é",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: a character before hex digits",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e91F caf\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\udbff\\udfff"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: escape-like text",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "r\\u00e9alit\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e91"
+        }
+      }
+    },
+    {
+      "name": "backslash, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\ud83d\\ude00A"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: ASCII",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0048\\u0065\\u006C\\u006C\\u006F\\u002C\\u0020\\u0057\\u006F\\u0072\\u006C\\u0064\\u0021"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: Latin-1",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0063\\u0061\\u0066\\u00E9\\u0020\\u0063\\u0072\\u00E8\\u006D\\u0065\\u002C\\u0020\\u006E\\u0061\\u00EF\\u0076\\u0065\\u002C\\u0020\\u00C6\\u0072\\u00F8"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: Greek",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: CJK",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: euro and BMP symbols",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20AC\\u0020\\u0039\\u002C\\u0039\\u0039\\u0020\\u2014\\u0020\\u00BD\\u0020\\u2713"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: emoji, past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\uD83D\\uDE00\\u0020\\uD83D\\uDC4D\\uD83C\\uDFFD\\u0020\\uD83C\\uDDEC\\uD83C\\uDDF7"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: mixed",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u005A\\u006F\\u00EB\\u0020\\u0073\\u0061\\u0069\\u0064\\u0020\\u201C\\u0068\\u0069\\u201D\\u0020\\uD83D\\uDC4B\\u0020\\u0061\\u0074\\u0020\\u0035\\u0020\\u20AC"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: é",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00E9"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: a character before hex digits",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00E9\\u0031\\u0046\\u0020\\u0063\\u0061\\u0066\\u00E9"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0061\\u0000\\u001F\\u007F\\u0062"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: the last code point, U+10FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\uDBFF\\uDFFF"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: escape-like text",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u005C\\u0075\\u0031\\u0032\\u007A\\u0020\\u0055\\u002B\\u0031\\u0032\\u0020\\u0025\\u0075\\u0020\\u0026\\u0023\\u0078\\u003B\\u0020\\u0026\\u0061\\u006D\\u0070\\u003B"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0072\\u00E9\\u0061\\u006C\\u0069\\u0074\\u00E9"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: é1, a digit after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00E9\\u0031"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\uD83D\\uDE00\\u0041"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: ASCII",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0048\\u0065\\u006c\\u006c\\u006f\\u002c\\u0020\\u0057\\u006f\\u0072\\u006c\\u0064\\u0021"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: Latin-1",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0063\\u0061\\u0066\\u00e9\\u0020\\u0063\\u0072\\u00e8\\u006d\\u0065\\u002c\\u0020\\u006e\\u0061\\u00ef\\u0076\\u0065\\u002c\\u0020\\u00c6\\u0072\\u00f8"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: Greek",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: CJK",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: euro and BMP symbols",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac\\u0020\\u0039\\u002c\\u0039\\u0039\\u0020\\u2014\\u0020\\u00bd\\u0020\\u2713"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\ud83d\\ude00\\u0020\\ud83d\\udc4d\\ud83c\\udffd\\u0020\\ud83c\\uddec\\ud83c\\uddf7"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: mixed",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u005a\\u006f\\u00eb\\u0020\\u0073\\u0061\\u0069\\u0064\\u0020\\u201c\\u0068\\u0069\\u201d\\u0020\\ud83d\\udc4b\\u0020\\u0061\\u0074\\u0020\\u0035\\u0020\\u20ac"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: é",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: a character before hex digits",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e9\\u0031\\u0046\\u0020\\u0063\\u0061\\u0066\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0061\\u0000\\u001f\\u007f\\u0062"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\udbff\\udfff"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: escape-like text",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u005c\\u0075\\u0031\\u0032\\u007a\\u0020\\u0055\\u002b\\u0031\\u0032\\u0020\\u0025\\u0075\\u0020\\u0026\\u0023\\u0078\\u003b\\u0020\\u0026\\u0061\\u006d\\u0070\\u003b"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u0072\\u00e9\\u0061\\u006c\\u0069\\u0074\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e9\\u0031"
+        }
+      }
+    },
+    {
+      "name": "backslash, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\ud83d\\ude00\\u0041"
+        }
+      }
+    },
+    {
+      "name": "backslash: 12 KB of mixed text",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713\n\\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2\n\\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 \\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7\nZo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8 \\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8\n\\u20AC 9,99 \\u2014 \\u00BD \\u2713 \\uD83D\\uDE00 \\uD83D\\uDC4D\\uD83C\\uDFFD \\uD83C\\uDDEC\\uD83C\\uDDF7 Zo\\u00EB said \\u201Chi\\u201D \\uD83D\\uDC4B at 5 \\u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf\\u00E9 cr\\u00E8me, na\\u00EFve, \\u00C6r\\u00F8\n\\u039F\\u03B4\\u03C5\\u03C3\\u03C3\\u03B5\\u03CD\\u03C2 \\u65E5\\u672C\\u8A9E\\u306E\\u30C6\\u30AD\\u30B9\\u30C8 "
+        }
+      }
+    },
+    {
+      "name": "backslash, everything: 1.1 MB of words",
+      "params": {
+        "style": "backslash",
+        "what": "everything"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 50
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2ee3ceb56146db4449d851fb876a9b17f5b6b2f55cd449e869fdfa08545b4417"
+        }
+      }
+    },
+    {
+      "name": "backslash: bytes that aren't UTF-8",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "hex": "616280"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.escape.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: ASCII",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: Latin-1",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: Greek",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: CJK",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: euro and BMP symbols",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+20AC 9,99 U+2014 U+00BD U+2713"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: emoji, past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: mixed",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: é",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00E9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: a character before hex digits",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0000E91F cafU+00E9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: the last code point, U+10FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+10FFFF"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: escape-like text",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rU+0000E9alitU+00E9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0000E91"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+01F600A"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: ASCII",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: Latin-1",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "cafU+00e9 crU+00e8me, naU+00efve, U+00c6rU+00f8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: Greek",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+039fU+03b4U+03c5U+03c3U+03c3U+03b5U+03cdU+03c2"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: CJK",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+65e5U+672cU+8a9eU+306eU+30c6U+30adU+30b9U+30c8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: euro and BMP symbols",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+20ac 9,99 U+2014 U+00bd U+2713"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+1f600 U+1f44dU+1f3fd U+1f1ecU+1f1f7"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: mixed",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ZoU+00eb said U+201chiU+201d U+1f44b at 5 U+20ac"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: é",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00e9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: a character before hex digits",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0000e91F cafU+00e9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+10ffff"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: escape-like text",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rU+0000e9alitU+00e9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0000e91"
+        }
+      }
+    },
+    {
+      "name": "uPlus, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+01f600A"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: ASCII",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0048U+0065U+006CU+006CU+006FU+002CU+0020U+0057U+006FU+0072U+006CU+0064U+0021"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: Latin-1",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0063U+0061U+0066U+00E9U+0020U+0063U+0072U+00E8U+006DU+0065U+002CU+0020U+006EU+0061U+00EFU+0076U+0065U+002CU+0020U+00C6U+0072U+00F8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: Greek",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: CJK",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: euro and BMP symbols",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+20ACU+0020U+0039U+002CU+0039U+0039U+0020U+2014U+0020U+00BDU+0020U+2713"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: emoji, past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+1F600U+0020U+1F44DU+1F3FDU+0020U+1F1ECU+1F1F7"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: mixed",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+005AU+006FU+00EBU+0020U+0073U+0061U+0069U+0064U+0020U+201CU+0068U+0069U+201DU+0020U+1F44BU+0020U+0061U+0074U+0020U+0035U+0020U+20AC"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: é",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00E9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: a character before hex digits",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00E9U+0031U+0046U+0020U+0063U+0061U+0066U+00E9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0061U+0000U+001FU+007FU+0062"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: the last code point, U+10FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+10FFFF"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: escape-like text",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+005CU+0075U+0031U+0032U+007AU+0020U+0055U+002BU+0031U+0032U+0020U+0025U+0075U+0020U+0026U+0023U+0078U+003BU+0020U+0026U+0061U+006DU+0070U+003B"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0072U+00E9U+0061U+006CU+0069U+0074U+00E9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00E9U+0031"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+1F600U+0041"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: ASCII",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0048U+0065U+006cU+006cU+006fU+002cU+0020U+0057U+006fU+0072U+006cU+0064U+0021"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: Latin-1",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0063U+0061U+0066U+00e9U+0020U+0063U+0072U+00e8U+006dU+0065U+002cU+0020U+006eU+0061U+00efU+0076U+0065U+002cU+0020U+00c6U+0072U+00f8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: Greek",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+039fU+03b4U+03c5U+03c3U+03c3U+03b5U+03cdU+03c2"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: CJK",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+65e5U+672cU+8a9eU+306eU+30c6U+30adU+30b9U+30c8"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: euro and BMP symbols",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+20acU+0020U+0039U+002cU+0039U+0039U+0020U+2014U+0020U+00bdU+0020U+2713"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+1f600U+0020U+1f44dU+1f3fdU+0020U+1f1ecU+1f1f7"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: mixed",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+005aU+006fU+00ebU+0020U+0073U+0061U+0069U+0064U+0020U+201cU+0068U+0069U+201dU+0020U+1f44bU+0020U+0061U+0074U+0020U+0035U+0020U+20ac"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: é",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00e9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: a character before hex digits",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00e9U+0031U+0046U+0020U+0063U+0061U+0066U+00e9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0061U+0000U+001fU+007fU+0062"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+10ffff"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: escape-like text",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+005cU+0075U+0031U+0032U+007aU+0020U+0055U+002bU+0031U+0032U+0020U+0025U+0075U+0020U+0026U+0023U+0078U+003bU+0020U+0026U+0061U+006dU+0070U+003b"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+0072U+00e9U+0061U+006cU+0069U+0074U+00e9"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+00e9U+0031"
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "U+1f600U+0041"
+        }
+      }
+    },
+    {
+      "name": "uPlus: 12 KB of mixed text",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713\nU+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2\nU+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 U+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7\nZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8 U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8\nU+20AC 9,99 U+2014 U+00BD U+2713 U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7 ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8\nU+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2 U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8 "
+        }
+      }
+    },
+    {
+      "name": "uPlus, everything: 1.1 MB of words",
+      "params": {
+        "style": "uPlus",
+        "what": "everything"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 50
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "119ae79bea5bb5e88c06f45a3b4d3b3db54bba46f6f880edd68931bb1cbb368e"
+        }
+      }
+    },
+    {
+      "name": "uPlus: bytes that aren't UTF-8",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "hex": "616280"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.escape.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: ASCII",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: Latin-1",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: Greek",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: CJK",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: euro and BMP symbols",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u20AC 9,99 %u2014 %u00BD %u2713"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: emoji, past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: mixed",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: é",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00E9"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: a character before hex digits",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00E91F caf%u00E9"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: the last code point, U+10FFFF",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%uDBFF%uDFFF"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: escape-like text",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "r%u00E9alit%u00E9"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00E91"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%uD83D%uDE00A"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: ASCII",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: Latin-1",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf%u00e9 cr%u00e8me, na%u00efve, %u00c6r%u00f8"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: Greek",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u039f%u03b4%u03c5%u03c3%u03c3%u03b5%u03cd%u03c2"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: CJK",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u65e5%u672c%u8a9e%u306e%u30c6%u30ad%u30b9%u30c8"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: euro and BMP symbols",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u20ac 9,99 %u2014 %u00bd %u2713"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%ud83d%ude00 %ud83d%udc4d%ud83c%udffd %ud83c%uddec%ud83c%uddf7"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: mixed",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo%u00eb said %u201chi%u201d %ud83d%udc4b at 5 %u20ac"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: é",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00e9"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: a character before hex digits",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00e91F caf%u00e9"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%udbff%udfff"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: escape-like text",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "r%u00e9alit%u00e9"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00e91"
+        }
+      }
+    },
+    {
+      "name": "percent, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%ud83d%ude00A"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: ASCII",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0048%u0065%u006C%u006C%u006F%u002C%u0020%u0057%u006F%u0072%u006C%u0064%u0021"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: Latin-1",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0063%u0061%u0066%u00E9%u0020%u0063%u0072%u00E8%u006D%u0065%u002C%u0020%u006E%u0061%u00EF%u0076%u0065%u002C%u0020%u00C6%u0072%u00F8"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: Greek",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: CJK",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: euro and BMP symbols",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u20AC%u0020%u0039%u002C%u0039%u0039%u0020%u2014%u0020%u00BD%u0020%u2713"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: emoji, past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%uD83D%uDE00%u0020%uD83D%uDC4D%uD83C%uDFFD%u0020%uD83C%uDDEC%uD83C%uDDF7"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: mixed",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u005A%u006F%u00EB%u0020%u0073%u0061%u0069%u0064%u0020%u201C%u0068%u0069%u201D%u0020%uD83D%uDC4B%u0020%u0061%u0074%u0020%u0035%u0020%u20AC"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: é",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00E9"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: a character before hex digits",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00E9%u0031%u0046%u0020%u0063%u0061%u0066%u00E9"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0061%u0000%u001F%u007F%u0062"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: the last code point, U+10FFFF",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%uDBFF%uDFFF"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: escape-like text",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u005C%u0075%u0031%u0032%u007A%u0020%u0055%u002B%u0031%u0032%u0020%u0025%u0075%u0020%u0026%u0023%u0078%u003B%u0020%u0026%u0061%u006D%u0070%u003B"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0072%u00E9%u0061%u006C%u0069%u0074%u00E9"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: é1, a digit after an escape",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00E9%u0031"
+        }
+      }
+    },
+    {
+      "name": "percent, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%uD83D%uDE00%u0041"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: ASCII",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0048%u0065%u006c%u006c%u006f%u002c%u0020%u0057%u006f%u0072%u006c%u0064%u0021"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: Latin-1",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0063%u0061%u0066%u00e9%u0020%u0063%u0072%u00e8%u006d%u0065%u002c%u0020%u006e%u0061%u00ef%u0076%u0065%u002c%u0020%u00c6%u0072%u00f8"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: Greek",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u039f%u03b4%u03c5%u03c3%u03c3%u03b5%u03cd%u03c2"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: CJK",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u65e5%u672c%u8a9e%u306e%u30c6%u30ad%u30b9%u30c8"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: euro and BMP symbols",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u20ac%u0020%u0039%u002c%u0039%u0039%u0020%u2014%u0020%u00bd%u0020%u2713"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%ud83d%ude00%u0020%ud83d%udc4d%ud83c%udffd%u0020%ud83c%uddec%ud83c%uddf7"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: mixed",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u005a%u006f%u00eb%u0020%u0073%u0061%u0069%u0064%u0020%u201c%u0068%u0069%u201d%u0020%ud83d%udc4b%u0020%u0061%u0074%u0020%u0035%u0020%u20ac"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: é",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00e9"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: a character before hex digits",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00e9%u0031%u0046%u0020%u0063%u0061%u0066%u00e9"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0061%u0000%u001f%u007f%u0062"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%udbff%udfff"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: escape-like text",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u005c%u0075%u0031%u0032%u007a%u0020%u0055%u002b%u0031%u0032%u0020%u0025%u0075%u0020%u0026%u0023%u0078%u003b%u0020%u0026%u0061%u006d%u0070%u003b"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u0072%u00e9%u0061%u006c%u0069%u0074%u00e9"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%u00e9%u0031"
+        }
+      }
+    },
+    {
+      "name": "percent, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "%ud83d%ude00%u0041"
+        }
+      }
+    },
+    {
+      "name": "percent: 12 KB of mixed text",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713\n%uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2\n%u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 %u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7\nZo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8 %u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8\n%u20AC 9,99 %u2014 %u00BD %u2713 %uD83D%uDE00 %uD83D%uDC4D%uD83C%uDFFD %uD83C%uDDEC%uD83C%uDDF7 Zo%u00EB said %u201Chi%u201D %uD83D%uDC4B at 5 %u20AC\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf%u00E9 cr%u00E8me, na%u00EFve, %u00C6r%u00F8\n%u039F%u03B4%u03C5%u03C3%u03C3%u03B5%u03CD%u03C2 %u65E5%u672C%u8A9E%u306E%u30C6%u30AD%u30B9%u30C8 "
+        }
+      }
+    },
+    {
+      "name": "percent, everything: 1.1 MB of words",
+      "params": {
+        "style": "percent",
+        "what": "everything"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 50
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d90a6cacebad84893b20a3897f4a24b6d11a73b56992d91d8308d4d10b20a91e"
+        }
+      }
+    },
+    {
+      "name": "percent: bytes that aren't UTF-8",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "hex": "616280"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.escape.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: ASCII",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: Latin-1",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: Greek",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: CJK",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: euro and BMP symbols",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x20AC; 9,99 &#x2014; &#xBD; &#x2713;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: emoji, past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: mixed",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: é",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xE9;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: a character before hex digits",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xE9;1F caf&#xE9;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: the last code point, U+10FFFF",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x10FFFF;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: escape-like text",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "r&#xE9;alit&#xE9;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xE9;1"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1F600;A"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: ASCII",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: Latin-1",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf&#xe9; cr&#xe8;me, na&#xef;ve, &#xc6;r&#xf8;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: Greek",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x39f;&#x3b4;&#x3c5;&#x3c3;&#x3c3;&#x3b5;&#x3cd;&#x3c2;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: CJK",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x65e5;&#x672c;&#x8a9e;&#x306e;&#x30c6;&#x30ad;&#x30b9;&#x30c8;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: euro and BMP symbols",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x20ac; 9,99 &#x2014; &#xbd; &#x2713;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1f600; &#x1f44d;&#x1f3fd; &#x1f1ec;&#x1f1f7;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: mixed",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo&#xeb; said &#x201c;hi&#x201d; &#x1f44b; at 5 &#x20ac;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: é",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xe9;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: a character before hex digits",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xe9;1F caf&#xe9;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x10ffff;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: escape-like text",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "r&#xe9;alit&#xe9;"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xe9;1"
+        }
+      }
+    },
+    {
+      "name": "html, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "nonAscii",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1f600;A"
+        }
+      }
+    },
+    {
+      "name": "html, everything: ASCII",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x48;&#x65;&#x6C;&#x6C;&#x6F;&#x2C;&#x20;&#x57;&#x6F;&#x72;&#x6C;&#x64;&#x21;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: Latin-1",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x63;&#x61;&#x66;&#xE9;&#x20;&#x63;&#x72;&#xE8;&#x6D;&#x65;&#x2C;&#x20;&#x6E;&#x61;&#xEF;&#x76;&#x65;&#x2C;&#x20;&#xC6;&#x72;&#xF8;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: Greek",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: CJK",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: euro and BMP symbols",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x20AC;&#x20;&#x39;&#x2C;&#x39;&#x39;&#x20;&#x2014;&#x20;&#xBD;&#x20;&#x2713;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: emoji, past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1F600;&#x20;&#x1F44D;&#x1F3FD;&#x20;&#x1F1EC;&#x1F1F7;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: mixed",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x5A;&#x6F;&#xEB;&#x20;&#x73;&#x61;&#x69;&#x64;&#x20;&#x201C;&#x68;&#x69;&#x201D;&#x20;&#x1F44B;&#x20;&#x61;&#x74;&#x20;&#x35;&#x20;&#x20AC;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: é",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xE9;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: a character before hex digits",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xE9;&#x31;&#x46;&#x20;&#x63;&#x61;&#x66;&#xE9;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x61;&#x0;&#x1F;&#x7F;&#x62;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: the last code point, U+10FFFF",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x10FFFF;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: escape-like text",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x5C;&#x75;&#x31;&#x32;&#x7A;&#x20;&#x55;&#x2B;&#x31;&#x32;&#x20;&#x25;&#x75;&#x20;&#x26;&#x23;&#x78;&#x3B;&#x20;&#x26;&#x61;&#x6D;&#x70;&#x3B;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x72;&#xE9;&#x61;&#x6C;&#x69;&#x74;&#xE9;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: é1, a digit after an escape",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xE9;&#x31;"
+        }
+      }
+    },
+    {
+      "name": "html, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": false
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1F600;&#x41;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: ASCII",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x48;&#x65;&#x6c;&#x6c;&#x6f;&#x2c;&#x20;&#x57;&#x6f;&#x72;&#x6c;&#x64;&#x21;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: Latin-1",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x63;&#x61;&#x66;&#xe9;&#x20;&#x63;&#x72;&#xe8;&#x6d;&#x65;&#x2c;&#x20;&#x6e;&#x61;&#xef;&#x76;&#x65;&#x2c;&#x20;&#xc6;&#x72;&#xf8;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: Greek",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x39f;&#x3b4;&#x3c5;&#x3c3;&#x3c3;&#x3b5;&#x3cd;&#x3c2;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: CJK",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x65e5;&#x672c;&#x8a9e;&#x306e;&#x30c6;&#x30ad;&#x30b9;&#x30c8;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: euro and BMP symbols",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x20ac;&#x20;&#x39;&#x2c;&#x39;&#x39;&#x20;&#x2014;&#x20;&#xbd;&#x20;&#x2713;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1f600;&#x20;&#x1f44d;&#x1f3fd;&#x20;&#x1f1ec;&#x1f1f7;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: mixed",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x5a;&#x6f;&#xeb;&#x20;&#x73;&#x61;&#x69;&#x64;&#x20;&#x201c;&#x68;&#x69;&#x201d;&#x20;&#x1f44b;&#x20;&#x61;&#x74;&#x20;&#x35;&#x20;&#x20ac;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: é",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xe9;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: a character before hex digits",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1F café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xe9;&#x31;&#x46;&#x20;&#x63;&#x61;&#x66;&#xe9;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x61;&#x0;&#x1f;&#x7f;&#x62;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "􏿿"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x10ffff;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: escape-like text",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x5c;&#x75;&#x31;&#x32;&#x7a;&#x20;&#x55;&#x2b;&#x31;&#x32;&#x20;&#x25;&#x75;&#x20;&#x26;&#x23;&#x78;&#x3b;&#x20;&#x26;&#x61;&#x6d;&#x70;&#x3b;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "réalité"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x72;&#xe9;&#x61;&#x6c;&#x69;&#x74;&#xe9;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "é1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#xe9;&#x31;"
+        }
+      }
+    },
+    {
+      "name": "html, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html",
+        "what": "everything",
+        "lowerCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "&#x1f600;&#x41;"
+        }
+      }
+    },
+    {
+      "name": "html: 12 KB of mixed text",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713;\n&#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2;\n&#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; &#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7;\nZo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC; tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncaf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8; &#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8;\n&#x20AC; 9,99 &#x2014; &#xBD; &#x2713; &#x1F600; &#x1F44D;&#x1F3FD; &#x1F1EC;&#x1F1F7; Zo&#xEB; said &#x201C;hi&#x201D; &#x1F44B; at 5 &#x20AC;\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! caf&#xE9; cr&#xE8;me, na&#xEF;ve, &#xC6;r&#xF8;\n&#x39F;&#x3B4;&#x3C5;&#x3C3;&#x3C3;&#x3B5;&#x3CD;&#x3C2; &#x65E5;&#x672C;&#x8A9E;&#x306E;&#x30C6;&#x30AD;&#x30B9;&#x30C8; "
+        }
+      }
+    },
+    {
+      "name": "html, everything: 1.1 MB of words",
+      "params": {
+        "style": "html",
+        "what": "everything"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 50
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6f2fcfa38b6bfa14de508bd826b363a42de194806e05df7c0cdaf821d68093d2"
+        }
+      }
+    },
+    {
+      "name": "html: bytes that aren't UTF-8",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "hex": "616280"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.escape.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    }
+  ]
+}

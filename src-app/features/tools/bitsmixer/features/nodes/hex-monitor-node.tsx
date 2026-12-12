@@ -1,0 +1,484 @@
+/**
+ * The hex monitor (bitsmixer-nodes.md 2.5; UI.md, "The hex monitor"): an input port and a hex view
+ * of the value wired into it, scrolled through the whole value with 64 KB windows asked as the
+ * view moves. A bar over the view: the value's size, and icon buttons for Go to offset (the edit
+ * popper), Start and End. Its size is the node's: the corner handle resizes it (`useCornerResize`:
+ * laid out live, written to the sheet on release, the windows asked once the size settles).
+ *
+ * The view uses an eye icon and a darker byte grid to distinguish it from a bytes editor.
+ */
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
+import { isScalar } from '@/bitsmixer/utils/value-text';
+import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  MonitorSaveButton,
+  useMonitorSaveBlocked,
+} from '@/bitsmixer/features/save/monitor-save-button';
+import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
+import { useEditPopper } from '@ui/edit-popper';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { TranslationKey } from '@i18n';
+import { errorText } from '@/bitsmixer/engine/ops';
+import { HexView, rowsFor, SCROLLBAR_WIDTH } from '@/bitsmixer/features/hex/hex-view';
+import { fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
+import {
+  bytesView,
+  clampFirstRow,
+  parseOffset,
+  ROW_BYTES,
+  rowCount,
+  rowForOffset,
+} from '@/bitsmixer/features/hex/hex-windows';
+import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import {
+  firstOutputPort,
+  isNamedChainOutput,
+  outputTypeOf,
+  portOf,
+} from '@/bitsmixer/stores/ports';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { HEX_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import {
+  MONITOR_IN,
+  type HexMonitorNode as HexMonitorModel,
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { formatSize, hexOffset, hexPairs, offsetDigits } from '@/bitsmixer/utils/format';
+import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
+import { nodeTitle } from './node-look';
+import { monitorHeader } from './monitor-header';
+import {
+  copyRange,
+  MonitorCopyButton,
+  useMonitorCopy,
+  type ByteRange,
+} from './monitor-copy-button';
+import { MonitorSizeChip } from './monitor-size-chip';
+import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { useRecordFacts } from './record-facts';
+import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
+import { ScalarCopy, ScalarInView } from './scalar-value';
+import { useCornerResize, useSettled } from './use-corner-resize';
+import {
+  CornerHandle,
+  useReadingAnchor,
+  useMonitorInput,
+  type MonitorViewProps,
+} from './monitor-view';
+import styles from './bm-node.module.scss';
+
+/** The bar over the view, in CSS px */
+const BAR_HEIGHT = 30;
+
+/** The hex monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
+function HexMonitorViewImpl({
+  node,
+  input,
+  visible,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+  viewKey,
+  place,
+}: MonitorViewProps<HexMonitorModel>) {
+  const { t } = useTranslation();
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    sourcePort,
+  } = useMonitorInput(node.id, input, visible);
+  const source = edge?.from.node ?? null;
+  const sourceTitle = useSheetStore(s =>
+    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
+  );
+  // Where its value is in the engine: a Tree monitor's pin is a hidden op
+  // A list: one item at a time, the stepper in the bar. Its port in the engine (Query's
+  // Values isn't its first output)
+  const listPort = useSheetStore(s => {
+    const e = edge;
+    if (!e || !isList(outputTypeOf(s, e.from))) return null;
+    return engineEndOf(s, e.from)?.port ?? null;
+  });
+  const independentOutput = useSheetStore(s => isNamedChainOutput(s, engineSource, sourcePort));
+  const sourceResult = useEngineStore(s =>
+    engineSource && !independentOutput ? s.results[engineSource] : undefined
+  );
+  const sourceCancelled = useEngineStore(s =>
+    engineSource ? s.cancelled[engineSource] === true : false
+  );
+  // A record: no bytes drawn, what it is in their place
+  const sourceKind = useSheetStore(s => {
+    const e = edge;
+    const from = e ? s.nodes.find(n => n.id === e.from.node) : undefined;
+    if (!e || !from || portOf(from, e.from.port)?.type !== 'record') return 'value';
+    return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
+  });
+  const isRecord = sourceKind !== 'value';
+  // A number or a bool, or a list's item of one: its value in one line, not the
+  // bytes of its internal form
+  const scalar = useSheetStore(s => {
+    const e = edge;
+    if (!e) return null;
+    const type = outputTypeOf(s, e.from);
+    const base = itemOf(type) ?? type;
+    return isScalar(base) ? base : null;
+  });
+  // The record's own output: another than its node's first is read by its own
+  // windows (Detect encoding's Candidates), never the first's
+  const recordPort = useSheetStore(s => {
+    const e = edge;
+    if (!e || !isRecord) return undefined;
+    const end = engineEndOf(s, e.from);
+    if (!end) return undefined;
+    const n = s.nodes.find(x => x.id === end.node);
+    const first = firstOutputPort(n);
+    return first && end.port !== first ? end.port : undefined;
+  });
+  const facts = useRecordFacts(
+    isRecord && !noInput ? engineSource : null,
+    isRecord,
+    sourceKind === 'query',
+    recordPort
+  );
+  const canvas = useNodeCanvasEngine();
+
+  const viewHeight = corner.height - BAR_HEIGHT;
+  const rows = rowsFor(viewHeight);
+  const readRows = useSettled(rows, corner.resizing);
+  // The view's place: the first byte shown, so a change of the row width (16 or
+  // 8) keeps that byte in the first row
+  const valueKey = useValueKey(engineSource, sourcePort);
+  const [top, setTop] = useReadingAnchor(viewKey, valueKey, 0);
+  const goToRef = useRef<HTMLButtonElement>(null);
+  const { openEditPopper, closeEditPopper } = useEditPopper();
+  const [hovered, setHovered] = useState<number | null>(null);
+  // The windows asked: the bytes of the settled size's rows (16 a row, the most a row holds), so a
+  // drag doesn't ask per frame, and the row width (worked out from the value's size, below) doesn't
+  // change what's read
+  const view = useMemo(() => bytesView(top, readRows * ROW_BYTES), [top, readRows]);
+  const firstPort = useSheetStore(s => {
+    const n = engineSource ? s.nodes.find(x => x.id === engineSource) : undefined;
+    return firstOutputPort(n);
+  });
+  const isListValue = listPort !== null;
+  const listView = useListView(
+    engineSource,
+    listPort && listPort !== firstPort ? listPort : undefined,
+    isListValue && !noInput,
+    // The node and its sidebar tab show the same item
+    sharedListKey(node.id, input)
+  );
+  // Another output than its node's first: its own port's windows
+  const shownPort = isListValue ? undefined : sourcePort;
+  const windows = useHexWindows(
+    noInput || isRecord || (isListValue && !listView.slice) ? null : engineSource,
+    view,
+    isListValue ? listView.slice : null,
+    shownPort
+  );
+  const bytes = windows.shownExtent;
+  const digits = offsetDigits(bytes);
+  // 16 bytes a row when they fit, else 8: the Input's editor's rule. The sidebar's panel can be
+  // narrower than 8 bytes and their text: 4 there
+  const rowBytes = fitHexLayout(
+    corner.width - 2 - SCROLLBAR_WIDTH,
+    digits,
+    undefined,
+    place === 'node' ? 8 : 4
+  ).rowBytes;
+  const totalRows = rowCount(bytes, rowBytes);
+  const shownFirst = clampFirstRow(Math.floor(top / rowBytes), rows, totalRows);
+  const setFirstRow = useCallback((row: number) => setTop(row * rowBytes), [rowBytes, setTop]);
+
+  const jump = useCallback(
+    (offset: number) =>
+      setFirstRow(rowForOffset(offset, rows, rowCount(windows.shownExtent, rowBytes), rowBytes)),
+    [rows, windows.shownExtent, rowBytes, setFirstRow]
+  );
+
+  // A Tree monitor's selected row on this value: marked, and scrolled to when it's
+  // off screen. On a list's item, in the item's own offsets
+  const range = useHighlight(s =>
+    !input && engineSource && s.range?.values.includes(engineSource) ? s.range : null
+  );
+  const sliceOffset = isListValue ? (listView.slice?.offset ?? 0) : 0;
+  const treeHighlight = useMemo(
+    () =>
+      range
+        ? { start: range.offset - sliceOffset, end: range.offset - sliceOffset + range.length }
+        : null,
+    [range, sliceOffset]
+  );
+  const [picked, setPicked] = useState<{ epoch: number; range: ByteRange } | null>(null);
+  const highlight = picked?.epoch === windows.epoch ? picked.range : treeHighlight;
+  const select = useCallback(
+    (range: ByteRange | null) => setPicked(range && { epoch: windows.epoch, range }),
+    [windows.epoch]
+  );
+  const copyBlocked = useMonitorSaveBlocked(node.id, input);
+  const size = listView.slice?.length ?? windows.size;
+  const { start, end } = copyRange(highlight, size ?? windows.extent);
+  const selected = !!highlight && highlight.start < end && highlight.end > start && end > start;
+  const byteCopy = useMonitorCopy({
+    source: copyBlocked ? null : engineSource,
+    port: listView.slice?.port ?? shownPort,
+    start: sliceOffset + start,
+    length: end - start,
+    wholeSizeUnknown: !selected && size === null,
+    charsPerByte: 3,
+    format: hexPairs,
+  });
+  useEffect(() => {
+    if (!range) return;
+    setPicked(null);
+    const row = Math.floor(range.offset / rowBytes);
+    if (row < shownFirst || row >= shownFirst + rows) jump(range.offset);
+    // Only a new range moves the view
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
+  const onPick = useCallback(
+    (offset: number) => {
+      if (!input && engineSource) useHighlight.getState().pickByte(engineSource, offset);
+    },
+    [engineSource, input]
+  );
+
+  // Go to offset: the edit popper, opened from its icon button, so the bar has no field in it
+  const openGoTo = () => {
+    if (!goToRef.current) return;
+    openEditPopper({
+      anchorEl: goToRef.current,
+      defaultValue: '',
+      onConfirm: value => {
+        const offset = parseOffset(value);
+        if (offset === null) return { valid: false, error: t('tools.bitsmixer.nodes.hex.goToBad') };
+        jump(offset);
+        closeEditPopper();
+        return { valid: true };
+      },
+      onClose: () => undefined,
+    });
+  };
+
+  const toEnd = async () => {
+    const size = await windows.end();
+    if (size !== null) setFirstRow(clampFirstRow(Infinity, rows, rowCount(size, rowBytes)));
+  };
+
+  let sizeText = '';
+  if (isRecord || scalar) sizeText = '';
+  else if (source && !sourceCancelled && windows.shownSize !== null)
+    sizeText = formatSize(windows.shownSize);
+  else if (source && !sourceCancelled && bytes > 0) {
+    sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
+  }
+
+  let empty: string | null = null;
+  if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');
+  else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
+  else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
+  else if (windows.error) empty = errorText(windows.error);
+  else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
+  else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
+  else if (!sourceResult && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
+    empty = t('tools.bitsmixer.nodes.hex.loading');
+  else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+
+  return (
+    <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
+          <RecordChip facts={facts} className={styles.monitorSize} />
+        ) : (
+          <MonitorSizeChip>{sizeText}</MonitorSizeChip>
+        )}
+        {hovered !== null && (
+          <span className={styles.monitorAt}>
+            {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
+            <CutHint />
+          </span>
+        )}
+        {/* A record shows no bytes, so the tools for bytes are hidden */}
+        {isListValue && <ListStepper view={listView} />}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
+          <span className={styles.monitorToolItems} hidden={isRecord || scalar !== null}>
+            <button
+              ref={goToRef}
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!source}
+              aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={openGoTo}
+            >
+              <LuLocateFixed />
+              <HoverHint
+                hint={() =>
+                  `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
+                }
+              />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!source}
+              aria-label={t('tools.bitsmixer.nodes.hex.start')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => setFirstRow(0)}
+            >
+              <LuArrowUpToLine />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!source || windows.findingEnd}
+              aria-label={t('tools.bitsmixer.nodes.hex.end')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => void toEnd()}
+            >
+              <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
+              <HoverHint
+                hint={() =>
+                  windows.findingEnd
+                    ? t('tools.bitsmixer.nodes.hex.loading')
+                    : t('tools.bitsmixer.nodes.hex.end')
+                }
+              />
+            </button>
+          </span>
+          {!isRecord && !scalar && (
+            <MonitorCopyButton
+              kind="hex"
+              copy={byteCopy}
+              blocked={copyBlocked}
+              disabled={bytes === 0 || (isListValue && !listView.slice)}
+            />
+          )}
+          <MonitorSaveButton
+            node={node.id}
+            input={input}
+            item={
+              isListValue
+                ? listView.slice && { offset: listView.slice.offset, length: listView.slice.length }
+                : undefined
+            }
+          />
+        </span>
+      </div>
+      {empty !== null ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
+          {empty}
+        </div>
+      ) : scalar ? (
+        <ScalarInView
+          type={scalar}
+          bytes={windows.shownWindow(0)}
+          width={corner.width - 2}
+          height={viewHeight}
+          loading={t('tools.bitsmixer.nodes.hex.loading')}
+        />
+      ) : isRecord ? (
+        <RecordInView
+          facts={facts}
+          height={viewHeight}
+          loading={t('tools.bitsmixer.nodes.hex.loading')}
+          onTree={() => addFromRecord(canvas, input?.node ?? node.id, 'tree', input?.port)}
+          onFormat={() => addFromRecord(canvas, input?.node ?? node.id, 'format', input?.port)}
+        />
+      ) : (
+        <HexView
+          width={corner.width - 2}
+          height={viewHeight}
+          firstRow={shownFirst}
+          bytes={bytes}
+          rowBytes={rowBytes}
+          windows={windows}
+          onFirstRow={setFirstRow}
+          onHover={setHovered}
+          highlight={highlight}
+          onSelect={select}
+          onPick={onPick}
+        />
+      )}
+      {cornerHandle}
+      {byteCopy.prepared}
+    </div>
+  );
+}
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const HexMonitorView = memo(HexMonitorViewImpl);
+
+function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const barRef = useRef<HTMLDivElement>(null);
+  // The corner handle: the view lays out at the drag's size, its reads wait for it
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    HEX_MONITOR_MIN_SIZE
+  );
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'any',
+        glyph: 'square',
+        description: { key: 'tools.bitsmixer.nodes.hex.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+  return (
+    <BmNodeFrame
+      {...props}
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.hex.viewOnly'))}
+      width={corner.width}
+      connectionDefinitions={connectionDefinitions}
+      anchorRefs={anchorRefs}
+      menu
+    >
+      <HexMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.hex.resize')}
+            onMouseDown={corner.onResizeDown}
+          />
+        }
+      />
+    </BmNodeFrame>
+  );
+}
+
+export const HexMonitorNode = memo(HexMonitorComponent);

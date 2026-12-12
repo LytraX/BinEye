@@ -1,0 +1,16 @@
+{
+  "title": "MD5",
+  "description": "The MD5 digest (RFC 1321), 16 bytes. Broken for security: collisions are made in seconds, so it proves nothing against someone who chose the data. Still fine as a checksum against accidental change.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "16 bytes"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

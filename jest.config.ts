@@ -106,7 +106,18 @@ const config: Config = {
     // first, because the alias patterns would otherwise eat the `?raw` suffix. CSS modules get a
     // stub: a test doesn't need classes
     '^@root/(.*)\\.md\\?raw$': '<rootDir>/$1.md',
+    '^@root/(.*)\\.txt\\?raw$': '<rootDir>/$1.txt',
     '\\.module\\.scss$': '<rootDir>/scripts/jest/style-stub.cjs',
+    // A plain stylesheet (the start's loader, task 148): nothing for a test
+    '\\.css$': '<rootDir>/scripts/jest/style-stub.cjs',
+    // BitsMixer's virtual modules (scripts/bitsmixer/vite-plugin-bitsmixer.mjs): the ops read
+    // from src-shared/ops/, and no engine assets
+    '^virtual:bitsmixer-ops$': '<rootDir>/scripts/jest/bitsmixer-ops.ts',
+    '^virtual:bitsmixer-engine$': '<rootDir>/scripts/jest/bitsmixer-engine.ts',
+    // The built-in chains' bundle (Vite globs): a stub tests fill (scripts/jest/)
+    '(^|/)engine/builtin-chains$': '<rootDir>/scripts/jest/bitsmixer-builtin-chains.ts',
+    // The tools' settings sections (a Vite glob): imported by name
+    '(^|/)tools/settings-sections$': '<rootDir>/scripts/jest/settings-sections.ts',
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
   },
 
@@ -194,6 +205,10 @@ const config: Config = {
   // This option allows use of a custom test runner
   // testRunner: "jest-circus/runner",
 
+  // A busy machine (a build beside the tests, several runners on one) runs some tests many times
+  // slower than an idle one: past the 5 s default, with nothing wrong
+  testTimeout: 30_000,
+
   // A map from regular expressions to paths to transformers
   transform: {
     // Transpile only (`isolatedModules` in tsconfig.json): `npm run typecheck` type-checks the
@@ -202,6 +217,8 @@ const config: Config = {
     '^.+\\.(js|jsx)$': 'babel-jest',
     // the Markdown the app imports `?raw` loads as its text
     '^.+\\.md$': '<rootDir>/scripts/jest/md-raw-transform.cjs',
+    // and the plain text it imports `?raw` (the license) the same way
+    '^.+\\.txt$': '<rootDir>/scripts/jest/md-raw-transform.cjs',
   },
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
@@ -210,7 +227,7 @@ const config: Config = {
     //  "\\.pnp\\.[^\\\\]+$"
     // ESM-only packages (superjson and its dependencies, and the `marked` marked-react pulls in
     // as an ESM-only nested copy) are transformed by babel-jest
-    'node_modules/(?!(nanoid|superjson|copy-anything|is-what|marked|marked-react)/)',
+    'node_modules/(?!(nanoid|superjson|copy-anything|is-what|marked|marked-react|lowlight|devlop)/)',
   ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them

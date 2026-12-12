@@ -1,0 +1,133 @@
+{
+  "title": "Query",
+  "description": "Finds every value a query selects in a tree: a JSONPath (RFC 9535) for JSON, YAML and TOML, an XPath 1.0 for XML, CSS selectors (or an XPath) for HTML. Gives a tree of the matches (an array, in the query's order; XPath's and CSS's in document order) and their count. Nothing is copied: each match is the input's own value. An XPath that gives a string, a number or a bool gives a tree of that one value.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to query (a record: a parser's output, or another Query's)"
+    },
+    "out": {
+      "label": "Matches",
+      "tooltip": "A tree whose root is an array of the matches, in the query's order"
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many values the query finds (1 for an XPath's string, number or bool)"
+    },
+    "values": {
+      "label": "Values",
+      "tooltip": "The matches as a list of the item type: each one's text, number, bool or bytes"
+    }
+  },
+  "params": {
+    "expression": {
+      "label": "Query",
+      "tooltip": "A JSONPath (RFC 9535), such as $.items[*].name; on XML, an XPath 1.0, such as //book[price>30]/title, where an unprefixed name is in the root element's default namespace. Empty (the default): the tree's root, `$` on JSON, YAML and TOML, `/` on XML. It can be wired: a pin or an Input can give it"
+    },
+    "maxMatches": {
+      "label": "Most matches",
+      "tooltip": "How many values the query may find"
+    },
+    "itemType": {
+      "label": "Item type",
+      "tooltip": "What each match becomes in Values. Text: a string's text, a number or bool as written, a markup node's text. Number: read by the number reader. Bool: true or false. Bytes: the match's own bytes in the source, quotes and escapes kept",
+      "values": {
+        "text": "Text",
+        "number": "Number",
+        "bool": "Bool",
+        "bytes": "Bytes"
+      }
+    },
+    "mark": {
+      "label": "Decimal mark",
+      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
+      "values": {
+        "dot": "Dot (1.5)",
+        "comma": "Comma (1,5)"
+      }
+    },
+    "group": {
+      "label": "Group separator",
+      "tooltip": "A character allowed between the digits of the whole part (1,000,000), dropped as it's read. It can't be the decimal mark",
+      "values": {
+        "none": "None",
+        "comma": "Comma (1,000)",
+        "dot": "Dot (1.000)",
+        "space": "Space (1 000)",
+        "apostrophe": "Apostrophe (1'000)",
+        "underscore": "Underscore (1_000)"
+      }
+    },
+    "as": {
+      "label": "As",
+      "tooltip": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
+      "values": {
+        "automatic": "Auto",
+        "integer": "Integer",
+        "floating": "Float"
+      }
+    },
+    "misfit": {
+      "label": "Items that don't fit",
+      "tooltip": "A match that isn't of the item type (an object as text, a price that isn't a number): Stop names it and gives no Values; Skip leaves it out, and the strip says how many",
+      "values": {
+        "stop": "Stop",
+        "skip": "Skip"
+      }
+    }
+  },
+  "errors": {
+    "pathEmpty": "The path is empty: a JSONPath starts with `$`",
+    "pathRoot": "A JSONPath starts with `$`, at {{position}}; found {{found}}",
+    "pathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "pathBadIndex": "`{{text}}` at {{position}} isn't an index: a whole number with no leading zero, between -9007199254740991 and 9007199254740991",
+    "pathBadEscape": "`{{escape}}` at {{position}} isn't an escape of a JSONPath string",
+    "pathBadString": "A string in the path can't hold {{char}} as it is, at {{position}}: write it as an escape",
+    "pathBadUtf8": "The path isn't UTF-8 at {{position}}",
+    "pathBadNumber": "`{{text}}` at {{position}} isn't a number: only 0 itself may start with 0",
+    "pathNotTest": "The filter at {{position}} needs a test: a query, a comparison, or a function that gives true or false",
+    "pathNotSingular": "A comparison needs a query that finds at most one value, at {{position}}: names and indexes only (`@.id`, `$.a[0]`)",
+    "pathNotComparable": "A comparison can't use what's at {{position}}: a value, a query of one value, or length(), count() or value()",
+    "pathUnknownFunction": "There is no function `{{name}}` at {{position}}: JSONPath has length, count, value, match and search",
+    "pathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "pathArgumentType": "Argument {{index}} of `{{name}}` at {{position}} must be {{want}}",
+    "pathFunctionLater": "`{{name}}` at {{position}} needs regular expressions (I-Regexp, RFC 9485): it comes with regex support, not yet",
+    "pathTooDeep": "The path nests more than {{limit}} parentheses, filters and calls, at {{position}}",
+    "pathTooMany": "The query looks at too many values on the way (more than 16 M in one step, or too long a walk): narrow it",
+    "limitMatches": "The query finds more than {{limit}} values (Most matches)",
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
+    "xpathEmpty": "The XPath is empty: write a location path such as /catalog/book, or an expression such as count(//book)",
+    "xpathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "xpathUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "xpathUnknownFunction": "There is no function `{{name}}` at {{position}}: XPath 1.0's are last, position, count, id, local-name, namespace-uri, name, string, concat, starts-with, contains, substring-before, substring-after, substring, string-length, normalize-space, translate, boolean, not, true, false, lang, number, sum, floor, ceiling and round",
+    "xpathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "xpathUnknownAxis": "There is no axis `{{name}}` at {{position}}: XPath's are ancestor, ancestor-or-self, attribute, child, descendant, descendant-or-self, following, following-sibling, namespace, parent, preceding, preceding-sibling and self",
+    "xpathVariable": "`${{name}}` at {{position}} is a variable, and none is bound here: write its value in its place",
+    "xpathTooDeep": "The XPath nests more than {{limit}} parentheses, predicates and calls, at {{position}}",
+    "xpathBadChar": "{{char}} at {{position}} can't start anything in an XPath",
+    "xpathBadUtf8": "The XPath isn't UTF-8 at {{position}}",
+    "xpathNotNodeSet": "{{what}} at {{position}} needs a node-set (a path), not a string, a number or a bool",
+    "xpathUnboundPrefix": "The prefix `{{prefix}}` at {{position}} isn't declared in the document: a prefix is the namespace the document declares for it, and an unprefixed name is in the root element's default namespace",
+    "xpathTooMany": "The XPath looks at too many nodes",
+    "pathXPathRoot": "`/` at {{position}} is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)",
+    "xpathJsonPathRoot": "`$` at {{position}} is JSONPath’s root; XPath’s is `/` (this tree is XML or HTML)",
+    "cssExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "cssUnknownPseudo": "There is no pseudo-class `{{name}}` at {{position}}: BitsMixer's are :root, :empty, :first-child, :last-child, :only-child, :nth-child(), :nth-last-child(), :first-of-type, :last-of-type, :only-of-type, :nth-of-type(), :nth-last-of-type(), :not(), :is(), :where(), :has(), :scope and :lang()",
+    "cssStatePseudo": "`{{name}}` at {{position}} depends on a browser's state (what's hovered, focused, checked, filled in or visited), and a parsed page has none",
+    "cssPseudoElement": "`{{name}}` at {{position}} is a pseudo-element: it selects no node in the tree",
+    "cssNamespace": "A namespace prefix at {{position}} (`svg|rect`) isn't bound here: write the name alone, or use XPath (//svg:rect)",
+    "cssUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "cssUnclosedComment": "The comment that starts at {{position}} has no `*/`",
+    "cssBadEscape": "The escape at {{position}} ends at a line break",
+    "cssBadNth": "`:nth-…()` takes An+B at {{position}}: odd, even, 3, 2n+1, -n+3",
+    "cssTooDeep": "The selector nests more than {{limit}} :not(), :is(), :where(), :has() and :nth-child(… of) at {{position}}",
+    "cssTooMany": "The selector looks at too many elements",
+    "itemKind": "{{found}} isn't {{want}}",
+    "sameMarks": "The decimal mark and the group separator are both “{{mark}}”: choose another separator",
+    "empty": "“{{text}}” has no number in it: it's empty or white space",
+    "notNumber": "“{{text}}” isn't a number: {{found}} at character {{position}} can't be part of one",
+    "fraction": "“{{text}}” has a fractional part, and As is Integer: nothing is rounded",
+    "tooWide": "“{{text}}” needs {{bits}} bits, and an integer holds at most 1024",
+    "floatRange": "“{{text}}” is past a float's range (binary64, up to about 1.8e308)"
+  }
+}

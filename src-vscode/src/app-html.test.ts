@@ -57,6 +57,42 @@ describe('the bundled app', () => {
   });
 });
 
+describe("BitsMixer's editor (VSCODE.md)", () => {
+  const html = bundledAppHtml(
+    CSP_SOURCE,
+    'n0nce',
+    'https://x/dist/assets/index-A.js',
+    [],
+    'bitsmixer'
+  );
+
+  it('allows the tool chunk, the blob: worker and glue, the .wasm and blob: images; nothing else more', () => {
+    const policy = policyOf(html);
+    expect(policy.get('default-src')).toBe("'none'");
+    expect(policy.get('script-src')).toBe(`'nonce-n0nce' ${CSP_SOURCE} blob: 'wasm-unsafe-eval'`);
+    expect(policy.get('worker-src')).toBe('blob:');
+    expect(policy.get('connect-src')).toBe(CSP_SOURCE);
+    expect(policy.get('img-src')).toBe('data: blob:');
+  });
+
+  it('says which tool it is, and Words says nothing new', () => {
+    expect(html).toContain('<meta name="bineye-tool" content="bitsmixer">');
+    const words = bundledAppHtml(CSP_SOURCE, 'n0nce', 'https://x/a.js', []);
+    expect(words).not.toContain('bineye-tool');
+    expect(policyOf(words).get('worker-src')).toBeUndefined();
+  });
+
+  it('the dev server: the same additions, from its origin', () => {
+    const devServer = { origin: 'http://localhost:5173', socketOrigin: 'ws://localhost:5173' };
+    const policy = policyOf(devServerAppHtml(devServer, 'n0nce', 'bitsmixer'));
+    expect(policy.get('script-src')).toBe(
+      "'nonce-n0nce' http://localhost:5173 blob: 'wasm-unsafe-eval'"
+    );
+    expect(policy.get('worker-src')).toBe('blob:');
+    expect(policy.get('img-src')).toBe('http://localhost:5173 data: blob:');
+  });
+});
+
 describe('the dev server', () => {
   it('reads an http(s) URL as its origin and its HMR socket', () => {
     expect(devServerOf('http://localhost:5173')).toEqual({

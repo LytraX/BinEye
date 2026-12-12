@@ -1,0 +1,5 @@
+LIBRARY sample.dll
+EXPORTS
+  bm_add
+  bm_tick
+  bm_fwd = kernel32.GetTickCount

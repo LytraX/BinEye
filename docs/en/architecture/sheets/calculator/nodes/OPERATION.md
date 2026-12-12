@@ -127,12 +127,12 @@ smallest width today is 8. The spec must choose: allow a 1-bit width, or define 
 The 8-bit option is not wrong, it is only a debt moved: the same question arrives at the LED monitor
 and again at spec 2's "1-bit view (gates on single bits)". Choosing 1 bit now answers it once.
 
-A value's width is a `BitIntResolution` (`src-shared/typescript/tools/words/domain/blocks.ts`:
+A value's width is a `BitIntResolution` (`src-shared/typescript/domain/blocks.ts`:
 `[8, 16, 32, 64, 128, 256, 512, 1024]`). Adding `1` to it makes `bits: 1` a legal value inside the
 app. That is enough for the operations, and it is not a format change.
 
 The width a *file* may store is a separate list, `ResolutionSchema` in
-`src-shared/typescript/format/document/v2.ts`. Two lists is deliberate and 4.1 keeps it that way.
+`src-shared/typescript/format/words/schema.ts`. Two lists is deliberate and 4.1 keeps it that way.
 
 **Decided (report questions 1 and 2, 2026-11-03):** add `1` to `BitIntResolution` and
 `BitIntResolutions`, and leave `ResolutionSchema` alone.
@@ -141,7 +141,7 @@ The width a *file* may store is a separate list, `ResolutionSchema` in
 | --- | --- | --- | --- |
 | `BitIntResolution`, `BitIntResolutions` | `blocks.ts` | the value type everywhere: `ComputedValue`, ports, the compact number view (167 references) | 1-bit values exist |
 | `BitIntAvailableResolutions` | `blocks.ts` | the Bits sheet toolbar's width picker | untouched, so no new width appears in any picker |
-| `ResolutionSchema` | `format/document/v2.ts` | `intResolution` in a saved file | untouched, so no file can hold 1 bit |
+| `ResolutionSchema` | `format/words/schema.ts` | `intResolution` in a saved file | untouched, so no file can hold 1 bit |
 | `BitIntResolutionSchema` | `blocks.ts` | nothing: v2 has its own `ResolutionSchema`, and only the frozen v1 copy still mentions the name | adding `1` changes nothing; leave it, or drop the list as dead |
 
 | | Add `1` to `ResolutionSchema` too | Value lists only (decided) |
@@ -156,7 +156,7 @@ so that the size of this is a table rather than a worry:
 
 | Consumer | With `bits: 1` | Result |
 | --- | --- | --- |
-| `compactNumberText`, `compactNumberLabels` (`ui/compact-number/shared/utils.ts:214-230`, `233-255`) | masks with `(1n << 1n) - 1n`, prints the value, labels it `1 BIT` | works, no guard |
+| `compactNumberText`, `compactNumberLabels` (`src-app/ui/controls/compact-number/shared/utils.ts:214-230`, `233-255`) | masks with `(1n << 1n) - 1n`, prints the value, labels it `1 BIT` | works, no guard |
 | `printToBase`, `integerSignAdjust` (`src-app/utils/integer/convert.ts:126-146`) | the sign bit is `1n << 0n` | works: signed 1 bit reads `0` and `-1` |
 | the Number monitor's float rows: `compactNumberText`'s float branch (`utils.ts:224-226`) → `printToFloat` (`src-app/utils/float/convert.ts:5-10`) | `FloatFormats` holds 8, 16, 32, 64, 128 and 256 (`src-app/utils/float/types.ts:32-103`); an unknown width returns `NaN` and never throws | shows `NaN`, exactly as the 512 and 1024 rows already do |
 | the Bits monitor (`node-types/monitor-bits/model.ts:19-26`) | `1 bits: 1` | works |
@@ -164,8 +164,8 @@ so that the size of this is a table rather than a worry:
 | Integer Words Selector (`selector-integer-words/model.ts:34-49`) | every word starts past the end of a 1-bit input, so `extractWord` returns `null`; the same line already writes `bits >= 8 ? bits : 8` for a 4-bit word | no outputs, no wrong value |
 | Endianness converter (`node-types/converter-endianness/model.ts:26`) | `input.bits % 8 !== 0` returns `null` | refuses, visibly |
 | Color32 mapper, Color RGBA selector and composer (`mapper-color32/model.ts:162-182`, `selector-color-rgba/model.ts:64`, `composer-color-rgba/model.ts:57`) | they declare 8 or 32 on their ports, and a pair of declared widths must match (`helpers/connection-helpers.ts:136-145`) | refuses |
-| `pickResolution`, both copies (`ui/compact-number/shared/utils.ts:20-28`, `src-shared/typescript/data-access/bitint.ts:65-73`) | both floor at 8 | a value that passes through one comes back 8 bits with its pattern unchanged |
-| `BitInt`'s byte and word helpers (`src-shared/typescript/data-access/bitint.ts:160-264`, `503-593`) | throw when an index is past the word | not on a calculator path: a `ComputedValue` is a plain `{ value, bits }` and never becomes a `BitInt` |
+| `pickResolution`, both copies (`src-app/ui/controls/compact-number/shared/utils.ts:20-28`, `src-shared/typescript/tools/words/bitint.ts:65-73`) | both floor at 8 | a value that passes through one comes back 8 bits with its pattern unchanged |
+| `BitInt`'s byte and word helpers (`src-shared/typescript/tools/words/bitint.ts:160-264`, `503-593`) | throw when an index is past the word | not on a calculator path: a `ComputedValue` is a plain `{ value, bits }` and never becomes a `BitInt` |
 | the export | draws the text the node already shows | follows the node |
 
 Nothing throws and nothing shows a wrong number: a consumer either prints a 1-bit value, refuses it, or
@@ -351,7 +351,7 @@ Every string above is a key under `tools.words.nodes.operationPort`, listed in [
 
 ### Labels are not translated
 
-`ConnectionPointDefinition.label` is a plain string (`helpers/connection-helpers.ts`), passed to
+`ConnectionPointDefinition.label` is a plain string (`src-app/features/node-canvas/geometry/ports.ts`), passed to
 `BaseNode`, on to `ConnectionDot` and to its pointer-down handler, and drawn as it arrives
 (`ui/connection-dot.tsx`). Its `description` is the part that carries a translation key.
 
@@ -769,7 +769,7 @@ of their own: a **target width**, chosen on the node body from the widths a valu
 | `as-unsigned` | `UNSIGNED` | A, out | the same bits, read unsigned | A | unsigned | recommended |
 
 - **`targetBits` is 8 to 1024**, the widths a value can be saved at, validated with `ResolutionSchema`
-  (`src-shared/typescript/format/document/v2.ts`). The control offers exactly that list, with A's own
+  (`src-shared/typescript/format/words/schema.ts`). The control offers exactly that list, with A's own
   width marked.
 - **There is no 1-bit target**, so `truncate` cannot make a Boolean. 1 is in the value type, not in
   the stored list, and a node's stored field is checked against the stored list; letting it hold 1
@@ -894,7 +894,7 @@ header, the export. A menu of symbols alone is a puzzle (`BIT`? `PARITY`?), so a
 | the symbol | `tools.words.nodes.operations.<id>`, unchanged, so no existing node's header or export text moves |
 | the name | `tools.words.nodes.operationNames.<id>`, new, in [i18n](#8-i18n) |
 | the entry's text | one string: `t(entry.labelKey) + '  ' + t(entry.nameKey)`, one expression at `palette-menu.tsx:65` |
-| the fields | `nameKey?: TranslationKey` on `PaletteItem` (`node-types/types.ts:130-142`), carried onto `PaletteEntry` (`node-types/palette.ts:12-25`) by `entriesOf` (`node-types/palette.ts:79-90`) |
+| the fields | `nameKey?: TranslationKey` on `PaletteItem` (since task 110 the node canvas library's `features/node-canvas/kinds/types.ts`), carried onto `PaletteEntry` (`PaletteEntryBase`, `features/node-canvas/kinds/palette.ts`) by `entriesOf` (the library's `paletteEntriesOf`) |
 
 Two keys rather than one key holding `+  Add`: the symbol is already the header of every stored node,
 and a word in it would change what those nodes show. An entry without a `nameKey` renders as it does
@@ -1116,7 +1116,7 @@ New keys alongside, for the parts the labels do not cover:
 | --- | --- |
 | `tools.words.nodes.operationsMenu.logic` / `.math` / `.bits` / `.compare` / `.width` | `Logic` / `Math` / `Bits` / `Compare` / `Width` - the five bar 1 buttons |
 | `tools.words.nodes.operationAmount` | `Amount` |
-| `tools.words.nodes.operationAmountClamped` | `Clamped from {{amount}}` |
+| `controls.amountStepper.clamped` | `Clamped from {{amount}}` |
 | `tools.words.nodes.operationTargetBits` | `To` - the word before the target-width picker, and its accessible name |
 | `tools.words.nodes.operationTargetBitsOption` | `{{bits}} bits` - one entry of the picker |
 | `tools.words.nodes.operationTargetBitsUnset` | `Unset` - the picker with no stored target |
@@ -1211,20 +1211,20 @@ A dropped `flags` field can leave a wire behind, so this was traced through 2.0'
 2.0 build reading a file with `carry` wired out of a shift:
 
 - **the edge is kept.** An edge is `{ from: { node, port }, to: { node, port } }` and `port` is any
-  string (`src-shared/typescript/format/document/v2.ts:368-374`), so the reader has nothing to reject,
+  string (`src-shared/typescript/format/words/schema.ts:368-374`), so the reader has nothing to reject,
   and no load path prunes edges. `helpers/connection-helpers.ts` says the same for unknown kinds: a
   node's "edges are kept, not drawn"
-- **nothing draws it.** Dots come from the port definitions (`nodes/base/base-node.tsx:60-64`, fed by
+- **nothing draws it.** Dots come from the port definitions (`src-app/features/node-canvas/nodes/base-node.tsx:59-63`, fed by
   `modelOf(node).ports(node)`), so a dropped flag has no dot, and the line's path is written from the
   two measured ports: `getPortWorld` returns `null` for a port the node does not have
-  (`engine/calculator-engine.ts:325-328`) and `updateEdge` then writes an empty path (`:562-569`)
+  (`src-app/features/node-canvas/engine/node-canvas-engine.ts:324-327`) and `updateEdge` then writes an empty path (`:561-568`)
 - **it carries no value.** A node's `compute` returns one entry per port it knows, so a `carry` nobody
   declares has no entry and the receiver reads `null`
 - **it is not red.** Invalidity comes from a node's own rules, a loop, or an invalid transmitter
-  (`helpers/connection-helpers.ts:174-207`); a missing source port is none of those. The receiver looks
+  (`helpers/connection-helpers.ts:90-126`); a missing source port is none of those. The receiver looks
   like an input with nothing wired to it, which is 2.0's ordinary no-value state
 - **and it survives the save.** `calculatorSheetToJson` writes the sheet's edges as they stand
-  (`src-shared/typescript/format/document/serialize.ts:105-114`)
+  (`src-shared/typescript/format/words/serialize.ts:105-114`)
 
 So the wire is kept, invisible, and valueless, and it works again when the file goes back to a build
 that declares the port. The alternative, dropping unknown-port edges on read, would destroy a
@@ -1239,7 +1239,7 @@ adds one stored type and changes no decision either.
 Decided with questions 1 and 2 on 2026-11-03: 4.1 gains a Boolean **input** to go with the LED monitor,
 so a light on the sheet has something a user sets. The other way to get a 1-bit value onto a sheet was a
 Number typed 1 bit, which is question 2's `no`: it needs `1` in `ResolutionSchema`
-(`src-shared/typescript/format/document/v2.ts:49`) and a 2.0 build refuses a document whose Number holds
+(`src-shared/typescript/format/words/schema.ts:49`) and a 2.0 build refuses a document whose Number holds
 a width it has never seen. The Switch is what that answer was waiting for: it computes a 1-bit value and
 **stores no width at all**, so the promise in [1-bit values](#1-bit-values), that no 4.1 file writes a
 1-bit width, holds with a Boolean node in the format. It is also the only way a sheet gets a 1-bit
@@ -1249,10 +1249,10 @@ constant, since a Number cannot be 1 bit.
 
 | | The Switch |
 | --- | --- |
-| Kind | `switch`, a new **type**, `type: "switch"`. Not a subtype of `number`: a Number's fields are `int`, `intResolution` and `signMap`, a Number Link's is `refId`, and a Switch shares none of them. `NODE_SUBTYPES` (`src-shared/typescript/format/document/v2.ts:181-204`) is for a type whose subtypes share one shape |
+| Kind | `switch`, a new **type**, `type: "switch"`. Not a subtype of `number`: a Number's fields are `int`, `intResolution` and `signMap`, a Number Link's is `refId`, and a Switch shares none of them. `NODE_SUBTYPES` (`src-shared/typescript/format/words/schema.ts:181-204`) is for a type whose subtypes share one shape |
 | Stored | `{ id, type: "switch", x, y, on }`, where `on` is a JSON boolean and is required |
 | Ports | one transmitter, `output`, at `x: 1, y: 0.5` - the Number's output position (`node-types/number/model.ts:89-111`). No receiver: there is nothing to combine |
-| Value | `{ value: 1n, bits: 1 }` when on and `{ value: 0n, bits: 1 }` when off. Unsigned, one bit, no width field, no sign field. It is one more consumer of the 1-bit decision: `ComputedValue` (`node-types/hooks/use-node-values.ts:8`) and `BitIntResolution` (`src-shared/tools/words/domain/blocks.ts:3`) gain `1` and nothing else does |
+| Value | `{ value: 1n, bits: 1 }` when on and `{ value: 0n, bits: 1 }` when off. Unsigned, one bit, no width field, no sign field. It is one more consumer of the 1-bit decision: `ComputedValue` (`node-types/hooks/use-node-values.ts:8`) and `BitIntResolution` (`src-shared/typescript/domain/blocks.ts:3`) gain `1` and nothing else does |
 | Colour | its own token, `switch`, accent `#2ec5ff` in the dark theme (decided, question 22, 2026-11-03), as the Number Link has its own (`numberReference`) beside the Number's `numberAtomic`. It touches what `NODE_KINDS.md:194-195` lists: `NodeColorToken` (`node-types/types.ts:20-28`) and `src-shared/config/theme/colors.json` (`nodes.switch.accent`, `dark: "#2ec5ff"`, `light` as the other node tokens have it) |
 
 ### The body, and what a click does
@@ -1288,7 +1288,7 @@ A click on the switch or on either word flips the node; the rest of the body doe
 | The worry | Why it is not one |
 | --- | --- |
 | a click fighting a drag | a node is dragged **by its header** and nowhere else: the header's own `onMouseDown` calls `onDragStart` (`nodes/base/node-header.tsx:45-51`), and the sheet's handler says so in its comment, "Drag a node by its header" (`features/sheets/calculator-sheet/calculator-sheet.tsx:364-367`). A mousedown in the body never starts a move, which is what leaves the body free to be a button |
-| a click also doing something else | it brings the node to the front, which is what a click on any node does (`calculator-sheet.tsx:360-362`, reached through `nodes/base/node-shell.tsx:10`) |
+| a click also doing something else | it brings the node to the front, which is what a click on any node does (`calculator-sheet.tsx:277-279`, `handleNodeClick`, reached through the node canvas library's `NodeShell`, `features/node-canvas/nodes/node-shell.tsx`) |
 | space held to pan | the toggle ignores the click while `spacePressed`, the prop the sheet already hands every node (`calculator-sheet.tsx:573`) and the header honours for the same reason (`node-header.tsx:48`) |
 | the drag lock setting | it never reaches this: a mousedown inside a node does not pan the canvas in either setting (`calculator-sheet.tsx:536`, `isInsideNode`), and locked is the default (`stores/words-settings.ts:25`) |
 | the toggle's mousedown bubbling out | it stops propagation on mouse down, the pattern the Number node uses for the one action in its body (`nodes/number/number-node.tsx:79-85`) |
@@ -1321,16 +1321,16 @@ In the D7 table of known types (`DOCUMENT_V2.md:200-208`), in the same shape as 
 > | `switch` | – | |
 
 and one sentence under that table: *`switch` is new in 4.1: a build that does not know the type keeps the
-node opaque (D7).* In code that is `'switch'` in `KNOWN_NODE_TYPES` (`v2.ts:313-321`) and a
-`SwitchNodeV2Schema` arm of the nodes union (`v2.ts:397`); `NODE_SUBTYPES` gains nothing, there is no
-subtype, and `format/document/index.ts` exports nothing new.
+node opaque (D7).* In code that is `'switch'` in `KNOWN_NODE_TYPES` (`schema.ts:313-321`) and a
+`SwitchNodeV2Schema` arm of the nodes union (`schema.ts:397`); `NODE_SUBTYPES` gains nothing, there is no
+subtype, and `format/words/index.ts` exports nothing new.
 
 ### What a 2.0 build does with it
 
 Traced through 2.0's code. A `type` this build has never seen is unknown by type, so the node is opaque:
 
 - `hasUnknownKind` decides it on the first test, `KNOWN_NODE_TYPES.includes(node.type)`
-  (`src-shared/typescript/format/document/v2.ts:338-341`, the list at `:313-321`)
+  (`src-shared/typescript/format/words/schema.ts:338-341`, the list at `:313-321`)
 - the reader takes it through `OpaqueNodeV2Schema` (`:355-366`), the second arm of the nodes union at
   `:397`: a `looseObject` of `NodeCommon` plus any `type`, checked and not rebuilt, so `on` and the field
   order survive the read and are written back as they were (`serialize.ts:98-103`)
@@ -1339,7 +1339,7 @@ Traced through 2.0's code. A `type` this build has never seen is unknown by type
 - it draws nothing and computes nothing: an unregistered kind has no model, so `modelOf(node)` is `null`
   and `modelOf(node)?.compute(node, inputs, …) ?? []` yields no port values
   (`node-types/hooks/use-node-values.ts:30`) while `modelOf(node)?.ports(node) ?? []` yields no dots
-  (`helpers/connection-helpers.ts:46`). Whatever is wired to the Switch's output reads `null` and shows
+  (`helpers/connection-helpers.ts:22-25`). Whatever is wired to the Switch's output reads `null` and shows
   `?`
 - on screen it is the plain frame named after its kind (`nodes/unknown/unknown-node.tsx`,
   `DOCUMENT_V2.md:223-226`), which is the honest answer: a kind this build cannot draw, not a switch
@@ -1354,17 +1354,17 @@ property this spec is built on.
 
 A new **type** is the longer of the two paths in
 [NODE_KINDS.md](../NODE_KINDS.md#adding-a-kind): the subtype steps "plus `KNOWN_NODE_TYPES` and a schema
-in `v2.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its own (`NODE_KINDS.md:172-173`).
+in `schema.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its own (`NODE_KINDS.md:172-173`).
 
 | Step | The Switch |
 | --- | --- |
-| 1. stored form (`NODE_KINDS.md:147-155`) | `SwitchNodeV2Schema` and `'switch'` in `KNOWN_NODE_TYPES` (`v2.ts`); `case 'switch'` in `knownNodeToJson` (`serialize.ts:32-96`); `Switch: 'switch'` in `CalculatorNodeTypes` and one variant of `CalculatorNode` (`src-shared/typescript/tools/words/domain/nodes.ts:10-18`, the union from `:87`); the two `DOCUMENT_V2.md` rows above, with a fixture and a codec test |
+| 1. stored form (`NODE_KINDS.md:147-155`) | `SwitchNodeV2Schema` and `'switch'` in `KNOWN_NODE_TYPES` (`schema.ts`); `case 'switch'` in `knownNodeToJson` (`serialize.ts:32-96`); `Switch: 'switch'` in `CalculatorNodeTypes` and one variant of `CalculatorNode` (`src-shared/typescript/tools/words/domain/nodes.ts:10-18`, the union from `:87`); the two `DOCUMENT_V2.md` rows above, with a fixture and a codec test |
 | 1b. editing it (`NODE_KINDS.md:158-161`) | `setSwitchNodeOn(sheetId, nodeId, on)` in `stores/document/calculator-sheet.ts` with its test, the document-store action beside it, and the forwarding calculator-store action the component calls - the three layers `setComposerWords` walks through (`NODE_KINDS.md:250-251`) |
 | 2. the kind's folder (`NODE_KINDS.md:162-166`) | `node-types/switch/model.ts`: `create(at)` returns `{ id: nanoid(), type: 'switch', x, y, on: false }` (the Number's `create` is the shape, `node-types/number/model.ts:79-87`); `ports()` returns the one transmitter; `compute(node)` returns `[['output', { value: node.on ? 1n : 0n, bits: 1 }]]`; `value(_node, ports)` returns `ports?.get('output') ?? null`; no `invalidPorts`, because a Switch is never wrong; `copyText` below. `definition.ts` is `...model`, `view`, `palette` |
 | 2b. the body (`NODE_KINDS.md:168-173`) | `nodes/switch/switch-node.tsx` with its `.module.scss`, built on `NodeShell`, `NodeHeader` and `BaseNode`; `minSize: { width: 200, height: 92 }`, a guess until measured in the browser as every `minSize` is (the Number's is 200x149, `node-types/number/definition.ts:15`) |
 | 2c. export (`NODE_KINDS.md:175-180`) | no code: the export draws what is mounted. The track, the knob and the word are the node's content, so they are drawn; the only skips are the header's hover-only buttons, which `NodeHeader` already marks (`nodes/base/node-header.tsx:68,82`) |
 | 2d. the more menu | `view.moreMenu` names `MonitorNodeMoreMenu` (`nodes/monitor/monitor-node-more-menu.tsx:29`), which shows Copy All Values for **any** kind with `copyText` and formats only for a Number monitor - the reuse the Endianness Converter makes (`NODE_KINDS.md:258-266`). A Switch has no formats to hide, so it costs nothing |
-| 2e. the colour (`NODE_KINDS.md:194-195`) | `switch` in `NodeColorToken` (`node-types/types.ts:20-28`) and `nodes.switch.accent` in `src-shared/config/theme/colors.json`, dark `#2ec5ff`; `view.colorToken: 'switch'` and the palette button use it |
+| 2e. the colour (`NODE_KINDS.md:194-195`) | `switch` in `NodeColorToken` (`node-types/types.ts:14-23`) and `nodes.switch.accent` in `src-shared/config/theme/colors.json`, dark `#2ec5ff`; `view.colorToken: 'switch'` and the palette button use it |
 | 3. the lists (`NODE_KINDS.md:181-182`) | `NODE_MODELS.switch` in `node-types/models.ts`, `NODE_DEFINITIONS.switch` in `node-types/registry.ts`, one line and one import each |
 | 4. text (`NODE_KINDS.md:183-186`) | `switch`, `switchOn`, `switchOff`, `switchToggle`, in [i18n](#8-i18n). That is the kind's whole vocabulary |
 | 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kinds table in [NODE_KINDS.md](../NODE_KINDS.md#kinds) gets a line and a link; the report carries the wording |

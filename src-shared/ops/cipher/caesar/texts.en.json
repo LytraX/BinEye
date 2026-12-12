@@ -1,0 +1,29 @@
+{
+  "title": "Caesar",
+  "description": "Shifts each ASCII letter a number of places along the alphabet, wrapping from Z to A and keeping its case; everything else stays.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The bytes to shift: ASCII letters change, everything else stays"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The bytes with their letters rotated"
+    }
+  },
+  "params": {
+    "direction": {
+      "label": "Direction",
+      "tooltip": "Encrypt shifts forward (A to D by 3), decrypt shifts back",
+      "values": {
+        "encrypt": "Encrypt",
+        "decrypt": "Decrypt"
+      }
+    },
+    "shift": {
+      "label": "Shift",
+      "tooltip": "How many places, 0 to 25"
+    }
+  },
+  "errors": {}
+}

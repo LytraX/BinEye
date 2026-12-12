@@ -1,0 +1,576 @@
+# BitsMixer's desktop host
+
+How the desktop app runs BitsMixer's engine (ENGINE.md): the engine process, the protocol between
+it and the host, the routes from the page to it on each webview, the page's client, and the
+self-test. The decisions behind it are task 101's measurements (`bitsmixer.md` 14.5.1); task 108
+built it.
+
+The web and VS Code run the same engine in WebAssembly, in a worker, behind the same client
+interface: WEB.md (task 109). The UI that drives it is UI.md (task 111). The document, its links and their approvals are DOCUMENT.md (task 112). Not here yet:
+sources beyond local files.
+
+## The layout
+
+```
+src-bin/bitsmixer/
+  EngineMain.*      the engine process (BinEye --engine): C++20, linked privately into BinEye
+  Protocol.h        the frames, the version, the exit codes (both sides)
+  Channel.h         reading and writing frames, per OS (both sides)
+  Process.*         starting, limiting and ending the engine; the regions and files it gets
+  EngineHost.*      the host's engine: lazy start, replies, death and restart; documents and links
+  Links.*           paths: refused kinds, network paths, real paths; the approvals file
+  WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
+  Library.*         the chain library: its files, the lock, the revision check, Removed
+src-bin/infrastructure/
+  AtomicFile.*      a file written whole (a temp file renamed over it): every file the host writes whole
+  Bindings.*        the page's bindings and events
+  Routes.h          one route per webview:
+  RouteWebView2.cpp   the SharedBuffer (E)
+  RouteSchemeMac.mm   the custom scheme on WKWebView (D)
+  RouteSchemeGtk.cpp  the custom scheme on WebKitGTK (D)
+  SchemeCommon.h    the scheme's URL and reply body
+  SelfTest.*        BinEye --bm-selftest
+src-shared/cpp/bitsmixer/session/
+  graph_form.*      the graph's JSON form (the tests use it too)
+  session.*         the engine's side of the commands, for every host
+src-shared/typescript/tools/bitsmixer/
+  client/           the client: one interface, the desktop's transports
+  selftest/         the self-test's page and script (the script is shared with the web, WEB.md)
+scripts/bitsmixer/build-selftest-page.mjs   the page, built into the app with Node's type stripping
+```
+
+## The engine process
+
+**It's BinEye itself, started with `--engine`.** `main()` checks for it first, before the log, the
+server or a window, and runs `bmEngineMain`. So the portable exe stays one file, and the
+installers, the MSIX, the snap and the AppImage need nothing new: the engine is inside the binary
+they already carry. The engine's C++20 code is a static library linked privately, so the app's
+own sources stay C++17.
+
+**Started lazily:** nothing runs until the page sends its first command. The app's start does
+nothing for BitsMixer beyond registering its bindings (and, on macOS and Linux, its scheme).
+
+**It dies with the host:**
+
+| | How |
+| --- | --- |
+| Windows | a job object per engine with kill-on-close: the host's death closes the job's handle |
+| Linux | `PR_SET_PDEATHSIG` (`SIGKILL`), set between fork and exec; the engine checks its parent after |
+| macOS | the engine waits for the host's pid to exit (kqueue `EVFILT_PROC`); a watch that can't be set falls back to polling the parent pid every 250 ms, and only a parent that isn't the host any more ends the engine |
+| all | the channel closing ends the engine too |
+
+**Descriptors 0 to 2 are never left free in the engine** (task 139). macOS's spawn
+(`POSIX_SPAWN_CLOEXEC_DEFAULT`) closes every descriptor but the channel's, so the engine's next
+`open` would take 0, 1 or 2. Before task 139, the host watch's thread called `kqueue()` while the
+main thread opened `/dev/null` and `dup2`'d it onto 1: when the kqueue got 1 in between, the `dup2`
+closed it, its `kevent` failed, and a new engine quit at once with `kExitHostGone` (4), before its
+hello, the host alive (1 of 3 self-tests on the 2011 Mac mini, Sonoma 14.7.3: "engine-gone exit 4"
+with no "started" before it). Now the engine fills 0 to 2 with `/dev/null` first (stdout always),
+and only then starts the watch. It also means nothing the engine opens later (a spill file) can be
+fd 2, where a `fprintf(stderr)` would write into it. Shown on the M4 with the start slowed where a
+loaded machine is preempted (`docs/local/tasks/139-bitsmixer-ciphers-pq/scripts/engine-start-race.py`
+and `p0-race-mac-slowed.sh`): 119 of 200 starts ended with 4 before, 0 of 200 after; unslowed, 0 of
+1,000 either way under load (the window is microseconds there).
+
+**Limits.** The engine's own memory budget (`StoreConfig`) is the real limit: its chunks never go
+over it, and an op that would gets `LimitError`. The OS limit is the backstop, at the budget plus a
+headroom:
+
+| | The OS limit | When it's hit |
+| --- | --- | --- |
+| Windows | the job object's `ProcessMemoryLimit` (commit) | an allocation fails; the engine's new-handler exits with code 3; the job's completion port says so too |
+| Linux | `RLIMIT_DATA` (`RLIMIT_AS` breaks a threaded engine, task 101) | as on Windows: exit code 3 |
+| macOS | none works (`RLIMIT_AS` and `RLIMIT_DATA` are refused): the host's watchdog reads the engine's physical footprint every 20 ms and kills it over the limit | the host knows it killed it |
+
+On Linux the engine is also non-dumpable (`PR_SET_DUMPABLE 0`): apport added 1.2 s to every crash
+(task 101), and a core file would hold the user's data.
+
+**A crash is the host's to report, not the OS's** (task 108 fix 1). The engine is BinEye itself,
+so an OS crash report would name BinEye, and on macOS it would show "BinEye quit unexpectedly"
+while the app goes on. On macOS and Linux, the engine's handler for SIGSEGV, SIGBUS, SIGILL,
+SIGFPE, SIGABRT and SIGTRAP only calls `_exit(5)` (`kExitCrash`), on its own signal stack in the
+engine's main and completer threads, and in the evaluator's pool threads (task 109): the engine
+library calls a thread-start hook first on each thread its pool starts
+(`bineye::bitsmixer::setThreadStartHook`), and the engine process sets it, so the library stays free of signal
+code. Without it, a stack overflow on a pool thread couldn't run the handler, and macOS wrote a
+crash report (the self-test's `overflow` step, below). On Windows, `SetErrorMode(SEM_FAILCRITICALERRORS |
+SEM_NOGPFAULTERRORBOX | ...)` and `WerSetFlags(WER_FAULT_REPORTING_NO_UI)`.
+
+**Death.** When the engine crashes, is killed, or breaches a limit:
+
+1. The host sees the channel close. It works out why: its own kill (`killed`), its watchdog or the
+   OS limit (`limit`), a protocol refusal (`protocol`), an exit (`exit`), anything else (`crash`).
+   A kill by the host is known at once; otherwise the exit code says (Windows takes hundreds of ms
+   to tear a large process down, so a kill doesn't wait for that).
+2. The page gets an `engine` event `{ state: "gone", reason, exitCode }` first, then every pending
+   command and request ends with `{ ok: false, error: { code: "engine-gone", reason } }`.
+3. The next command starts a new engine. The host gives it the regions and the files again; the
+   client sends it the graph and the edits again (below). The page never breaks.
+
+**Files.** The engine never resolves a path (`bitsmixer-sources.md` 1.2):
+
+- Only files the user picked go to the engine: the open dialog's binding approves each path it
+  returns (`BitsMixerBindings::approvePickedFile`). `__bmOpenFile(path)` refuses any other path.
+- **The open and save dialogs** (`FileSystemBindings.cpp`, task 139):
+  - **One "All Files" entry:** the page asks for every file with `*.*` (a File node, an Input's
+    Load file, a link), and the dialogs no longer add their own entry beside it. On Linux every
+    file is GTK's `*` (its `*.*` leaves out the names without a dot); macOS's panels never had the
+    entry.
+  - **Owned by BinEye's window on Windows:** it's disabled while a dialog is open, so nothing behind
+    it takes a click, and the dialog stays above it. GTK's and macOS's dialogs are as before (GTK's
+    has no parent; NSOpenPanel's `runModal` is app-modal).
+  - **The open dialog answers at Open on Windows:** it's an `IFileOpenDialog` on a thread of its
+    own (STA COM), owned by the main window; its `IFileDialogEvents::OnFileOk` approves the path
+    and answers the page then (an async binding, `BindingGuard::bindGuardedAsync`). Windows' dialog
+    takes another 300 to 700 ms to tear itself down after Open (measured in a bare program and in
+    BinEye), which the page used to wait for: a File node showed its file 640 to 740 ms after Open,
+    now 39 to 62 ms. A cancel answers when the dialog has gone. The save dialog is as before.
+- The host opens the file read-only (a regular file only: no FIFOs, devices or `/proc`), and gives
+  the engine a handle (Windows, `DuplicateHandle`) or a descriptor (POSIX, `SCM_RIGHTS`) with a
+  change stamp: its size, its mtime and the OS's file id (volume serial and file index on Windows,
+  device and inode elsewhere). The engine keys the file input by the stamp (task 107); the size it
+  reads is the handle's own.
+- The page names the file by the id the host gave it (`{ "file": "f1" }` in an input's value).
+- **Documents** (task 112) are opened read and write (`FILE_SHARE_READ | FILE_SHARE_DELETE` on
+  Windows, read-only when that fails) and given to the engine as a File frame with `writable`.
+
+**`__bmDocFile(op, args)`**: the page's way to the document's files and links. The page names a
+path only for what the user chose; the host checks every one.
+
+| `op` | What |
+| --- | --- |
+| `page` | a page starts (task 119): what the page before it held goes (below, "A page's start") |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a file the save dialog returned, made empty for a save's bytes: the engine's only file `fileWrite` takes. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened: its create would empty it under the reads (POSIX locks nothing) and a failed save would delete it |
+| `removeSaved` | a save target that didn't finish (`file`): closed and removed from the disk; `removed` says whether it's gone. Any other file is refused |
+| `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; task 143, DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
+| `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
+| `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
+| `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
+| `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to (task 112 fix 1) |
+| `known` | whether the host knows a path (task 114 fix 1, for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, or a link this document's approvals hold; else `not-approved` |
+| `library` | the chain library (task 171, below "The chain library"): `{ op: "library", action, ... }`, one of the operations of `tools/bitsmixer/library/store.ts`, answered `{ ok: true, reply }` with that operation's own reply (`changed` is an answer, not a refusal), on a thread of its own |
+
+Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names the document's id
+and its file (`docPath`, empty for a document with no file): approvals belong to both (DOCUMENT.md,
+"Security"). A `docPath` the user didn't choose is refused.
+
+Save to file uses the same owner check. The desktop stores the file bindings in
+`save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
+dialog passes its result directly to the host's binding store. The page asks for status, adoption,
+forgetting or opening a save target by document owner and node id. Opening requires an exact owner
+match and checks for a file the engine is reading at open and commit. A bound Write follows a
+symbolic link and stages its bytes beside the resolved destination. The folder must allow creating
+a file there. Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
+The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
+including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process
+umask. Replacing one hard link splits it from the others, which retain the old file.
+If a Windows replacement leaves the destination missing, the host attempts to move the complete
+staged file into place. When that fails, the host keeps the staged file and shows its path.
+An abort or page reload removes uncommitted staging. A crash can leave a staged file for the next
+Choose or Write to sweep. The sweep checks process IDs on this machine, so it can also remove
+staging written by another machine on a shared folder. On Windows, the sweep skips a missing
+destination so a staged recovery copy stays available.
+The map briefly waits for its lock and retries read errors. A malformed map is kept under a
+timestamped `.corrupt` name, and a successful read or write clears the recovery notice.
+`approvalsCopy` copies bindings and approvals together on Save As. Opening a document prunes
+bindings for nodes absent from its manifest.
+
+The same map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-device map"): the
+docFile ops `savePins` (`{ doc, docPath, sheet }`, answered `{ pins }`) and `saveSetPins` (with
+`pins`, the monitors' ids in pin order) read and write a sheet's entry under the same owner, and
+`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too. Both ops take
+`place: "window"` for the pins of the sidebar's own window, kept under `window-pins:<sheet>` by the same
+rules. A pins key of either kind is never a destination: `get`, `choose`, `adopt`, `forget` and the
+offer ignore it.
+
+`Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
+keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
+
+### A page's start (task 119)
+
+The engine and the host live as long as the app; a page doesn't. A reload of the page (the
+webview can reload it) leaves what the page before it opened: its containers in the engine, each
+reading its file through the engine's own handle (a duplicate of the host's), and the host's
+records of those files. A second open of a document file the host holds is answered with the same
+file id (no second handle: on Windows it would be a sharing violation). But once the host's record
+of a file is gone while the engine still holds it for writing (closed by a page while an older
+container still read it), the next open of that file fails: `CreateFile failed (32)`, and the
+sheet says it couldn't reopen it ("locked") until the app restarts.
+
+**The rule: a page's start gives up what the page before it held.** The page sends
+`__bmDocFile({ op: "page" })` once, at its document's start on the desktop, before it restores its
+session (`document.ts`). The host then:
+1. ends the engine, when that engine was ever given a file (the first page of a run, or a page
+   that opened nothing, keeps its engine and its cache);
+2. closes every handle it opened for it (documents, inputs, links), and forgets their ids;
+3. answers once the engine has ended, so the engine's `gone` event reaches the page before the
+   answer, never in the middle of the restore that follows. The next command starts a new engine.
+
+**Ended means the engine's process has exited** (task 143 fix 2), not that its channel closed.
+Until then the host waited for the channel: a large engine (hundreds of MB, a document of many
+sheets and embedded sources) closes its channel well before its other handles, so the dying
+engine still held its duplicates of the working copy and the document file when the restore
+opened them. Windows refused that open (`CreateFile failed (32)`), and the reload's restore said
+"The last document is open in another BinEye window" and started a new sheet, on every other
+reload: the new sheet's engine was small and ended at once. POSIX's exit closes the descriptors
+one by one after the memory, so the lock (`flock`) could outlive the channel there too. Now
+`died()` marks the engine `exited` once it has been reaped, and `page` waits for that (up to
+15 s; past that it says so in the log and answers anyway). An engine that ended by itself just
+before (a crash, its limit) and is still going is waited for the same way. `bm-page-tests` drives
+the host as a page does, with a 1.5 GiB engine killed while busy: on HEAD before the fix, 12 of 12
+answers came while the engine's process still existed.
+
+Approvals stay: they're the app run's (a path picked, handed over or saved to). Why not reuse the
+handles the host has instead: that's what it already does, and it isn't enough. The old page's
+containers stay open in the engine, so a later close of that file by the new page (a Save As
+elsewhere) drops the host's record while the engine still holds the file, and the next open fails
+the same way. Giving everything up at a page's start leaves nothing behind.
+
+The op is optional: a host from before 119 refuses it (`bad-command`) and the page goes on, and a
+page from before 119 never sends it. So the bindings' version isn't raised.
+
+The page has its part too: an *Open* of the document already open (the session's file reopened
+at the start, then the same file from the command line) gets the same file id for its new
+container, and closing the old container leaves that file open (`closeContainer`'s `keepFile`).
+Before 119 it closed it, which dropped the host's record while the new container read the file.
+
+Proven (task 119) on a Release build: Save As a document of three sheets, close the app, start it
+with the file as its argument, reload the page twice. Before: the first reload showed "couldn't
+reopen", `locked`, `CreateFile failed (32)`; the second an Untitled sheet (the working copy's own
+open failed the same way). After: the three sheets each time, the active one shown, the old
+engine ended about 7 ms after the host's kill.
+
+**`__bmReveal({ path, doc?, docPath? })`** (task 114 fix 1): *Show in folder*. The host asks its
+own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
+the file manager anywhere it names. Then, on the UI thread, the platform's file manager opens the
+file's folder with the file selected (`revealInFileManager`, in each platform's route file, as
+they're the files built one per platform):
+
+- Windows: `ILCreateFromPathW` and `SHOpenFolderAndSelectItems`;
+- macOS: `NSWorkspace activateFileViewerSelectingURLs:`;
+- Linux: `org.freedesktop.FileManager1.ShowItems` on the session bus (Nautilus, Nemo, Dolphin,
+  Thunar...), else `xdg-open` of the folder (nothing selected).
+
+A file that isn't there, or a file manager that doesn't open, answers `unavailable` with the
+reason, which the popover shows. A sheet reopened in a later session names files the host no
+longer knows (an embedded file's `origin`): those are refused until they're approved for the
+document. Since task 126 a file picked to embed is approved for the document as it's picked
+(`linkCreated`), so the user's own sheets show it; for any other path the popover asks with the
+links' *Allow* (`allow`), then asks the host again, which still decides.
+
+## The page and the host (task 114)
+
+The page and the host it runs in are built apart in development: a debug build of BinEye loads
+the dev server's page, which may be newer or older than the build (the user's first use of task
+112's documents: a host from before them, under today's page, put "this desktop host opens no
+documents" in red under the toolbar). A release embeds its own page, so the two always match.
+
+- **The host's bindings have a version:** `kBindingsVersion` (`Bindings.h`), which `__bmInfo` gives
+  as `bindings`. It's raised whenever a binding, its arguments or its replies change. The engine's
+  protocol version (`bineye::bitsmixer::proto::kVersion`, below) is the host's and the engine's, not the page's.
+- **The page checks it** (`hostMatch` in `client/desktop.ts`, against its `BM_HOST_BINDINGS`)
+  before it uses any document file: at the document's start (`document.ts`). Not the presence of
+  one binding: a host may have `__bmDocFile` and still differ from the page.
+- **A host without the version, or of another one,** is one the page doesn't match:
+  - nothing about documents runs: no working copy, no restore, New, Open, Save and Save As off;
+  - the sheet says it once, at its top left, quietly: "This BinEye app is older than this page.
+    Rebuild the app." or "This BinEye app is newer than this page. Rebuild the page.", then "Open and
+    Save are off until they match; the sheet itself works." Dismissed, it stays away for the
+    session;
+  - the sheet itself works (the engine's commands are the same).
+- **Versions:**
+  - 1 (task 114): the bindings of the table above, `__bmDocFile`'s ops as task 113 fix 1 left
+    them. A host without the field is from before task 114, so older.
+  - 2 (task 114 fix 1): `__bmReveal`, and `__bmDocFile`'s `known`. A host of version 1 under this
+    page says "This BinEye app is older than this page. Rebuild the app."
+  - 3 (task 115): no binding changed, but the engine the host runs takes a patched input (`{ entry
+    | file, patch }`, DOCUMENT.md "The patch") and `add` from one, which the page sends for a large
+    Input value's edits. An app built before it would refuse them, so it is "older" and is told to
+    rebuild. The web and VS Code carry their engine with the page (the engine's stamp keeps it
+    current), so only the desktop needs this.
+  - 4 (task 143): the working-copy ops take the document's file (`docPath`), and `workMove`.
+  - 5 (task 171): `__bmDocFile`'s `library`.
+  - 6: `__bmHistoryMenu(editing, undo, redo)` updates the macOS Edit menu. AppKit handles
+    field undo and redo when a field has focus. Otherwise the native items call the page.
+
+Proven (task 114): the page of this change under a debug build of the commit before it (which has
+`__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the
+toolbar, and ran the AES chain; this change's own Release build matched (`bindings: 1`).
+
+### The chain library (task 171)
+
+**Export and import** (task 175) add no command: an export is written as a document's Save As is
+(`showSaveDialog`, `__bmDocFile` `open` with `create`, then the engine's `docCreate` and `docSave`
+of a container holding only its manifest); an import reads the document the user picks in
+`showOpenDialog` through the engine's own read-only file open (`__bmOpenFile`, as an input's file is
+read) and `docOpen`.
+
+The library of chains (bitsmixer-chains.md 2.6) is `<app data>/BinEye/bitsmixer/library/`, beside
+`work/` and `approvals.json`, so a test profile's `APPDATA` (`HOME`, `XDG_DATA_HOME`) holds it too:
+
+```
+library/
+  .lock                                   the library's lock file
+  chains/<chain id>.json                  one file per chain
+  removed/<chain id>.<time>.json          a removed chain, kept 30 days
+```
+
+- **A file** is `{ "tool": "bitsmixer-library", "version": 1, "revision", "chain", "uses" }`
+  (`format/bitsmixer/library.ts`). `revision` is a token each write makes afresh (`r-` and 32
+  random hex digits), never a counter, so a chain removed and added again never brings an old one
+  back. The host reads only a file's header; the page reads the definitions through the format's
+  checks before it writes, and lists a file that fails them as unreadable, with its words.
+- **One rule set:** the header (one JSON value as `JSON.parse` reads it, this tool, version 1,
+  `uses`, a revision token, a chain id), the ids and a removed file's time are written in
+  TypeScript and in C++, and both run the same cases, `format/bitsmixer/library-cases.json`
+  (Jest, and `bm-library-tests`). The JSON check is the engine's own JSON reader (`JsonIndexer`,
+  the JSON dialect, through `bineye/record/json_check.h`, a C++20 library linked privately as the
+  engine's entry point is): json-c, even strict, accepts more than JSON (`NaN`, single quotes), so
+  json-c only reads the fields of a text the reader accepted. A file is read as UTF-8: bytes that
+  aren't UTF-8 (a lone continuation byte, an overlong form, a surrogate) read as the empty text,
+  which no check accepts, as the page's hosts read them (`libraryTextOf`, a fatal `TextDecoder`).
+- **A write** names the token it read (`expect`, null: the chain must not exist), and its text has
+  a token of its own. Under the lock the host reads the file again: another token, a file gone or
+  one there already is `changed`, with the current text; a file that can't be read (or holds
+  another chain) is `unreadable`, and is never overwritten. Then the text is written whole by
+  `AtomicFile`: a temp file beside it (`<name>.<pid>-<48 random bits>.tmp`, made only if no file
+  has the name, so a temp file a killed process left never blocks a write), flushed
+  (`FlushFileBuffers`, `fsync`), renamed over the old one
+  (`MoveFileExW` with `MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`, retried while a reader
+  holds it; `rename` and the folder's `fsync`).
+- **The lock** is held while a write, a remove, a restore, a delete or the open's sweep checks and
+  renames: Windows opens `.lock` sharing nothing, so another window's open fails until the handle
+  closes; POSIX takes an exclusive `flock` on it. Both go with the process: a window killed holding
+  it never leaves the library locked. A writer waits up to 30 s (`busy` after that), polling every
+  20 ms, on a thread of its own, never the UI thread.
+- **The threads:** each operation's thread is counted. `shutdown()` ends their lock waits at once
+  (`cancelled`) and waits for them, and a reply reaches the page only while the window is alive
+  (`Bindings`, `alive`, checked again on the UI thread), so none answers a webview that's gone.
+  `shutdown()` runs once: the exit handler's call after main's returns at once.
+- **Removed** moves the file to `removed/<id>.<time>.json` (UTC to the millisecond, no colons),
+  under the same check; **Restore** moves it back while no file of that id is there (`exists`
+  otherwise, with that file). **A removed file is deleted only when its time is 30 days old by the
+  host's own clock** (`young` before), whoever asks; the page asks at the library's first open.
+- **Open** removes the temp files a writer killed mid-write left: under the lock nobody is in the
+  middle of one.
+- **The other windows** are other processes with no news between them: a page reads the library
+  again when its window is focused or shown, and before every write (`desktop-library.ts`).
+- **A test build's pause:** CMake's `BM_LIBRARY_TEST_HOOKS=ON` (off by default) passes `AtomicFile` a
+  pause between the temp file and its rename (`BINEYE_BM_LIBRARY_WRITE_DELAY_MS`), so a window can
+  be killed while it holds the lock; a shipped write has no seam. It can't reach a release: a
+  Release configure with it on stops (CMake), a Release compile stops (`#error` with `NDEBUG`), and
+  `build:release` configures with it off. `bm-library-tests` (built on request) checks the shared
+  cases, the lock and its cancel, the whole write, the tokens, scenario 7, two writers and Removed.
+
+Proven (task 171): two windows of a scratch build on one scratch `APPDATA`; a write in one, seen in
+the other when it was focused; a stale write answered `changed`; two writes of one chain at once,
+one `changed`; two chains at once, both written; remove and restore; a third window killed halfway
+through a write left its temp file and the old file intact, and the next open removed the temp
+file. Fix 1, the same build's successor: scenario 7 (read, removed and added again elsewhere, then
+the stale write) answered `changed` with the new chain's token; a window closed while its write
+waited on another window's lock exited cleanly (code 0) in 392 ms, and the other window's write
+went on. Fix 2: the same cases again (441 ms for the closed window); a killed writer's temp file had
+a random name, and the next open removed it. `bm-library-tests` passes on Windows, macOS and Ubuntu
+with the engine's JSON reader.
+
+### Files written whole
+
+Every file the host writes whole goes through `AtomicFile`: the app's storage file
+(`HostStorage`), the chain library, the link approvals (`Links.cpp`, `Approvals::save`) and the
+working copies' notes (`WorkCopies.cpp`, `writeNote`). A temp file a killed process left is swept
+by the folder's owner once it's an hour old (`AtomicFile::sweep`; a younger one may be another
+window's write in progress): the storage file's at the first read, the approvals' at their first
+load, the notes' when the working copies' folder is first listed (`adoptOld`), and the library's at
+each open, under its lock, at any age.
+
+## The protocol (version 2)
+
+**The channel:** two anonymous pipes on Windows (the engine's stdin and stdout, the only handles it
+inherits), a Unix stream socket pair on macOS and Linux (descriptor 3 in the engine). The engine
+duplicates them and points its stdin and stdout at the null device, so nothing else can write into
+the channel.
+
+**A frame:** a 24-byte header, little-endian, then `length` bytes of UTF-8 JSON.
+
+| Field | Bytes | |
+| --- | --- | --- |
+| `magic` | 4 | `BMH1` (`0x31484D42`) |
+| `kind` | 2 | below |
+| `flags` | 2 | bit 0: a descriptor travels with the frame (POSIX, `SCM_RIGHTS` on its first byte) |
+| `id` | 8 | the command's id; its reply carries it |
+| `length` | 4 | at most 16 MiB; a longer payload is read past and refused |
+| `reserved` | 4 | 0 |
+
+| Kind | From | Payload |
+| --- | --- | --- |
+| 1 Hello | host | `{ protocol, budget, spillLimit, spillRoot, threads, test }`: the first frame |
+| 2 Command | host | `{ cmd, ... }` (below) |
+| 3 Reply | engine | the answer to the frame of the same id: `{ ok: true, ... }` or `{ ok: false, error: { code, message, key?, values? } }` |
+| 4 Event | engine | `{ event: "status", generation, nodes: { id: status } }`: 10 a second at most while work goes on, and once when it stops |
+| 5 File | host | `{ file, stamp, size, writable?, handle? }` and the handle; `writable`: a document the engine may append to |
+| 6 Region | host | `{ region, size, handle? }` and the handle: shared memory the engine writes windows into |
+| 7 Test | host | `{ test: "crash" \| "alloc", bytes }`: only an engine whose Hello said `test` (the self-test) |
+| 8 Bye | host | the engine exits |
+
+**The version.** `bineye::bitsmixer::proto::kVersion` in `Protocol.h`, raised on any change to the frames or their
+payloads. The engine refuses a Hello of another version: it replies `{ ok: false, error: { code:
+"protocol" } }` and exits with code 2. Each version:
+
+- **1** (task 108): the frames above.
+- **2** (task 112): the File frame's `writable`; the document commands.
+
+**Commands:**
+
+| `cmd` | Fields | Reply |
+| --- | --- | --- |
+| `load` | `graph` (the JSON form, ENGINE.md and `session/graph_form.h`; an input's value is `{ file }`, `{ entry }`, either with a `patch` (task 115), `{ hex }` or `{ text }`) | `generation` |
+| `edit` | `edit` | `generation` |
+| `status` | `nodes?` | `generation`, `nodes` |
+| `stats` | | the store's numbers |
+| `request` | `node`, `port?`, `offset`, `length`, `priority?`, `pin?`, `region`, `dst`, `cap` | when it's done: `outcome` (`value`, `error`, `cancelled`, `stale`), `state`, `length`, `size`, `cut?`, `error?` |
+| `cancel` | `rid`: the request's frame id | `found` |
+| `closeFile` | `file` | `found` |
+| `docOpen` | `doc` (the page's name for it), `file`, `writable?` | `entries`, `fileSize`, `dead`, `manifest`, `torn`, `truncated`, `scanned`, `ms` |
+| `docCreate` | `doc`, `file` (a new, empty file) | `created` |
+| `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`, task 115), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
+| `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
+| `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
+| `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
+| `docInfo`, `docClose` | `doc` | as `docOpen`'s entries; `found` |
+| `fileQuick` | `file` | `size`, `quick`, `ms` |
+
+ENGINE.md, "Documents", has the fields of `add` (copied from a file or another document's entry).
+
+A request's bytes go to `[dst, dst + length)` of the region; `length` is at most `cap`. Bulk
+never goes on the channel.
+
+**Hostile input.** The engine checks every frame: the magic, the kind, the JSON, every field's type
+and range, the region and the destination (`dst + cap` inside the region), `length` against `cap`,
+`offset + length` against overflow, a handle that isn't an open file or a mapping. A bad frame gets
+an error reply and the engine goes on; only a closed channel or another protocol version ends it.
+The self-test sends 21 hostile frames and checks the same engine answers after them.
+
+**Threads in the engine:** one reads frames and answers the synchronous ones; a completer, woken by
+the evaluator's listener (`Evaluator::setListener`), copies finished windows into their regions,
+replies, and sends the status events. The evaluator's thread pool has the hardware's threads less
+one, 2 to 8.
+
+## The routes
+
+The bindings carry the commands and the small replies everywhere; the bytes go by the webview's
+own route (task 101's decision, 14.5.1):
+
+| Webview | Route | How a window gets to the page |
+| --- | --- | --- |
+| WebView2 | **E: the SharedBuffer** | the host creates one 64 MiB `ICoreWebView2SharedBuffer`, posts it to the page, and gives its file mapping to every engine. The page cuts it into 16 slots of 4 MiB; a read (`__bmRead`) names its slot, the engine writes the window there, and the reply says how many bytes. The host copies nothing. Needs WebView2 SDK 1.0.1661 or later (the app pins 1.0.2903.40) and as new a runtime |
+| WKWebView | **D: the custom scheme** `bineye-bm:` | a `WKURLSchemeHandler` set on the `WKWebViewConfiguration` before the view exists, through the webview fork's `configure_hook`. It checks the origin on the main thread and queues the request; the reply is copied on the host's reader thread and fed on the main thread (`didReceiveResponse:`, `didReceiveData:` in 4 MB pieces at most, `didFinish`). Not from the reader thread: WebKit accepts those calls there, but each waits for the main thread, and with the handler's lock held across them that was a deadlock (task 108 fix 1) |
+| WebKitGTK | **D: the custom scheme** | registered on the default web context before the view exists, CORS-enabled. It checks the view and the origin and queues the request; the reply is one `GBytes`, finished back on the main loop |
+
+**The rules (14.5.1):**
+
+- **No custom-scheme reply larger than about 1 MiB.** The host's scheme region is 16 MiB in 16
+  slots of 1 MiB, and a request asks for one slot at most; bulk is a series of requests (the
+  client's pieces). A request that finds no free slot waits for one.
+- **The host's main thread is held only briefly:** each handler checks and queues; the engine's
+  answer arrives on the host's reader thread, which never waits for the main thread. What must
+  run on the main thread (WebKitGTK's and WKWebView's replies) is posted there.
+- **Only the app's page reaches the scheme:** the handler refuses any origin but the app's (the
+  embedded server's, or Vite's in a debug build) and, on WebKitGTK, any other view. The reply's
+  `Access-Control-Allow-Origin` is that exact origin, never `*`.
+
+**The scheme's request and reply:**
+
+```
+bineye-bm://engine/w?rid=7&node=aes&port=out&offset=0&length=65536&priority=10&pin=1
+```
+
+The reply's body is framed, so no custom header or CORS exposure is needed: `[the JSON's length:
+u32, little-endian][the reply's JSON][the window's bytes]`.
+
+**Events** reach the page as `window.__bineyeBm.onEvent({ event: "engine" | "status", ... })`.
+When the window goes, `BitsMixerBindings::detach()` stops them first: the webview runs its
+queued calls in its destructor, after its browser is released (the fork's WebView2 backend now
+ignores a script evaluated then).
+
+## The client API
+
+`src-shared/typescript/tools/bitsmixer/client/`: **one interface (`BmClient`), several transports
+(`BmTransport`).** The desktop's transports are in `desktop.ts`; the web worker's, which VS Code
+uses too, is `web/transport.ts` (WEB.md, kind `"worker"`). Nothing WebView2-specific is in the
+client.
+
+```ts
+const client = new BmClient(await createDesktopTransport());
+const { file } = await client.openFile(path);          // a file the user picked (the web: a File)
+await client.load(graph);                               // the generation
+await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: '...' } } });
+const r = client.request('aes', undefined, 0, 65536, { priority: 10, pin: true });
+const w = await r.result;  // { bytes, offset, size (null while a prefix), state, cut? }
+r.cancel();                // or { signal } in the options
+client.on(e => { /* status, engine-started, engine-gone, restart */ });
+await client.status(['aes']);
+```
+
+- **Pieces.** A window larger than the transport carries in one call (`maxPiece`: 4 MiB on the
+  shared buffer, 1 MiB on the scheme) is asked as a series of pieces, which stop where the value
+  ends.
+- **Errors** are `BmError` with a `code`: `engine-gone` (with its `reason`), `cancelled`, `stale`,
+  `op-error` and `refused` (with the engine's i18n `key`, `values` and `node`), `bad-command`,
+  `unavailable`, `transport`.
+- **A restart.** When the engine goes, every pending request ends with `engine-gone`. The next call
+  first sends the new engine the last loaded graph and every edit since, in order, then emits
+  `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
+  unless a replay is under way: the worker's transport starts its engine as the replay's first
+  command comes, and a second replay would follow (task 109).
+- **Files.** `openFile` takes a path on the desktop (one the user picked in the open dialog), and a
+  `File` or an OPFS file handle on the web (WEB.md); each transport refuses the other kind.
+
+Jest tests: `framing.test.ts` (the scheme's URL and body, pieces, the slot pool) and
+`client.test.ts` (the client's state over a fake transport: pieces, errors, cancel, the restart
+and its replay); the web's in `web/` (WEB.md).
+
+## The self-test
+
+**`BinEye --bm-selftest <out.json>`** ships in every build, so the release task can run it on each
+package. Nothing in the app's UI reaches it: the page is served by the app's own server only in
+this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`.
+
+1. It writes a 2 GiB generated Base64 file in `<temp>/bineye-bm-selftest-<pid>/` and approves it.
+2. It opens a hidden window on the page (Windows: off screen, its frames kept running with
+   WebView2's background flags; macOS: nearly transparent, above the other windows, with App Nap
+   off; Linux: nearly transparent, above the others) with its own WebView2 profile in that folder.
+3. The page runs a fixed script through the real client and route, against an engine with a
+   512 MiB budget: task 107's chain (Base64 → AES-CBC → Reverse) on the file; previews, a seek,
+   edits and their undo, kept and cold 64 KB windows, a full run, cancels; the engine killed
+   mid-run, a crash, a stack overflow on one of the engine's pool threads (task 109), a limit
+   breach, the next request after each; hostile frames; a host of another protocol version; and,
+   last, the frame gaps at 4 windows per frame, against an idle control and the same allocations
+   with no engine. It checks bytes against the generator, Base64 against the input, Reverse
+   against AES-CBC. The script is the web's too (`selftest/script.ts`, WEB.md); `selftest.ts`
+   gives it the desktop's host: the file, and the desktop's own failures.
+4. It writes `out.json` (every check, every measure, the engine's events), removes its folder and
+   exits: 0 when every check passed, 1 when one failed, 2 when the script didn't finish.
+
+A deadline bounds it: 15 minutes, and 2 minutes after the page saved its results before the frame
+gaps. A locked screen draws no frames, and WebKit's timers stop with them, so on a locked Mac or
+GNOME session the run ends there, with every check but the frame gaps. At the deadline the main
+thread ends the run as usual; if it hasn't written the results 30 s later (it's stuck), the
+deadline's thread ends the run without it: it kills the engine by its pid, and on Windows the
+WebView2 browser it started; writes `out.json` with what the page saved (`"forced"`), removes the
+folder, and exits with 2.
+
+`BINEYE_BM_SELFTEST_STALL` (test only) proves that: `frames`, the page's frame step never ends;
+`main`, the host's main thread blocks for good once the page has saved its results.
+
+The overflow (test only, a test frame `{ test: "overflow" }`, which only a self-test engine
+takes): the engine sets an evaluator hook that recurses as the next slice starts, on a pool
+thread, until its stack runs out. On macOS and Linux the engine must end by its own handler (exit
+code 5, `crash`) and macOS must write no crash report: before task 109 the same run ended with
+exit code 132 and a report in `~/Library/Logs/DiagnosticReports` on the M4.
+
+The targets it checks: previews and cancels under 100 ms and 50 ms (14.5.2), kept windows under
+5 ms at the median (S1), seeks and cold windows under 100 ms, frame gaps at *k* = 4 no worse than
+the worse of the two controls (the longest gap at most 4 ms longer, no more gaps over 34 ms). The
+allocation control is there for WKWebView: about 180 frames after the warm-up's 64 MiB of windows,
+the page's heap takes one pause of 25–35 ms on the M4, wherever those frames fall (task 108
+fix 1).

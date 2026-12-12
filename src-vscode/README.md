@@ -51,6 +51,23 @@ documents yet, the view offers New, Open and Help instead.
 - **Split editors**, a text editor beside BinEye, and changes on disk (for example from git) all
   show in the BinEye view.
 
+## Settings
+
+Run **BinEye: Settings** from the Command Palette to see BinEye's settings in VS Code's Settings
+editor (under **Extensions › BinEye**). A change there shows at once in every open BinEye editor,
+and a toggle changed in an editor's toolbar shows there too.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `bineye.words.calculator.dragLock` | on | Drag Lock on calculator sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. |
+| `bineye.words.calculator.exportPngScale` | 2 | PNG export scale of a calculator sheet, 1× to 4×. |
+| `bineye.bitsmixer.sheet.dragLock` | on | Drag Lock on BitsMixer sheets. |
+| `bineye.bitsmixer.sheet.converters` | on | A wire from bytes into a port that takes text gets a Decode text chip. Off, the wire is refused. |
+| `bineye.bitsmixer.embedAddedFilesUpTo` | 16 MiB | A file added to a BitsMixer sheet is embedded up to this size (Always link, 1, 4, 16, 64 or 256 MiB), and linked above it. |
+
+The settings are your own, the same in every window and workspace. Values you set in an earlier
+version of the extension are moved into these settings the first time an editor opens.
+
 ## Requirements and limits
 
 - Desktop VS Code 1.90 or newer. VS Code for the Web (vscode.dev) is not supported yet.

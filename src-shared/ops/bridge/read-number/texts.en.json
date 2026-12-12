@@ -1,0 +1,43 @@
+{
+  "title": "Read number",
+  "description": "Reads a number from bytes at an offset: an integer of 8, 16, 24, 32, 64 or 128 bits, signed or not, or a float of 32 or 64 bits, little or big endian. It reads only the bytes it needs. A length read from a header can be wired into Slice's Length. On a list of chunks (Chunk by 4), reads each.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to read the number from" },
+    "out": {
+      "label": "Number",
+      "tooltip": "The number: an integer at the type's chosen width (24 bits are read as a 32-bit number), signed when Signed is on; or a float as a 64-bit float (a 32-bit float's value exactly)"
+    }
+  },
+  "params": {
+    "offset": {
+      "label": "Offset",
+      "tooltip": "The number's first byte, counted from 0. Too few bytes there is an error, never a shorter read"
+    },
+    "type": {
+      "label": "Type",
+      "tooltip": "How many bytes, and what they hold: an integer (two's complement when signed) or an IEEE 754 float",
+      "values": {
+        "int8": "Integer, 8 bits",
+        "int16": "Integer, 16 bits",
+        "int24": "Integer, 24 bits",
+        "int32": "Integer, 32 bits",
+        "int64": "Integer, 64 bits",
+        "int128": "Integer, 128 bits",
+        "float32": "Float, 32 bits",
+        "float64": "Float, 64 bits"
+      }
+    },
+    "isSigned": {
+      "label": "Signed",
+      "tooltip": "On: the top bit is the sign (two's complement), so FF is -1. Off: FF is 255"
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "Little endian: the lowest byte first (x86, ARM, most file formats). Big endian: the highest byte first (network order, Java, PNG)",
+      "values": { "little": "Little", "big": "Big" }
+    }
+  },
+  "errors": {
+    "tooFew": "{{need}} bytes are needed at offset {{offset}}, and there are {{have}}"
+  }
+}

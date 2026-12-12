@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import cc from 'classcat';
-import { BlockType } from '@shared/tools/words/domain/blocks';
+import { BlockType } from '@shared/domain/blocks';
 import { Label } from './label';
 import styles from './block.module.scss';
 

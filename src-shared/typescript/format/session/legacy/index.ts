@@ -17,7 +17,7 @@
  */
 import SuperJSON from 'superjson';
 import { ParseSessionResult, parseSession, SessionReadError } from '../parse';
-import { SessionV2Json, SESSION_FORMAT, SESSION_V2_VERSION, SheetViewV2 } from '../v2';
+import { SessionV2Json, SESSION_FORMAT, SESSION_V2_VERSION, SheetViewV2 } from '../schema';
 
 /** The legacy storage key (a localStorage key, or a property of VS Code's `getState()` object) */
 export const LEGACY_SESSION_KEY = 'bits-sheets-storage';

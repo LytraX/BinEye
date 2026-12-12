@@ -1,0 +1,321 @@
+{
+  "source": "Made for task 146 (MD4, RIPEMD-160 and Whirlpool): every expected value from scripts/bitsmixer/legacy-oracle.py's own MD4, RIPEMD-160, Whirlpool, DES, Triple DES and Blowfish, written from their standards and checked against their vectors first; the system's openssl (with its legacy provider) compared on Ubuntu and macOS (legacy-oracle.py --openssl)",
+  "made": true,
+  "cases": [
+    {
+      "name": "md4, 1 iterations, 16 bytes, a 8-byte password, a 8-byte salt",
+      "params": {
+        "hash": "md4",
+        "salt": {
+          "hex": "3681df431c74bb3d"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "dee3fb94772f19d8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e03aabed93ee0d7d7e0a001f8f42fb5c"
+        }
+      }
+    },
+    {
+      "name": "md4, 2 iterations, 16 bytes, a 8-byte password, a 8-byte salt",
+      "params": {
+        "hash": "md4",
+        "salt": {
+          "hex": "3681df431c74bb3d"
+        },
+        "iterations": 2,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "dee3fb94772f19d8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9d9b94e7c9f0d0477cbc83891cb2febd"
+        }
+      }
+    },
+    {
+      "name": "md4, 1000 iterations, 32 bytes, a 12-byte password, a 16-byte salt",
+      "params": {
+        "hash": "md4",
+        "salt": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9af9"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "2aee989bb64589ceeff10b03"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ee387bb07dee62991bf8328a50b033df3301ae805b52b25786e9bc77673cd32f"
+        }
+      }
+    },
+    {
+      "name": "md4, 3 iterations, 37 bytes, a 70-byte password, a 0-byte salt",
+      "params": {
+        "hash": "md4",
+        "salt": {
+          "hex": ""
+        },
+        "iterations": 3,
+        "length": 37
+      },
+      "in": {
+        "in": {
+          "hex": "de5844cdde51daaf127cba43f38b6c8fa8400da036d5b90623c4dd7c8697c232c91816613de4e3dca1cdf1c5a6b639ec4beb24970f528047f97ee0837224f827f06d3d7449e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "73318da3f9016e376a6381085adf6bd144474313ba2f3dbc7e5c9984230fee35b6d27ea3ee"
+        }
+      }
+    },
+    {
+      "name": "md4, 4096 iterations, 16 bytes, a 0-byte password, a 16-byte salt",
+      "params": {
+        "hash": "md4",
+        "salt": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9af9"
+        },
+        "iterations": 4096,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "139678a00ec78ed6db75085a000cb974"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, 1 iterations, 20 bytes, a 8-byte password, a 8-byte salt",
+      "params": {
+        "hash": "ripemd160",
+        "salt": {
+          "hex": "f4f34e00ee02abd3"
+        },
+        "iterations": 1,
+        "length": 20
+      },
+      "in": {
+        "in": {
+          "hex": "3c7939a4e0507c9a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e16e7e328b74c5c026aab3344af27012e18989a0"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, 2 iterations, 20 bytes, a 8-byte password, a 8-byte salt",
+      "params": {
+        "hash": "ripemd160",
+        "salt": {
+          "hex": "f4f34e00ee02abd3"
+        },
+        "iterations": 2,
+        "length": 20
+      },
+      "in": {
+        "in": {
+          "hex": "3c7939a4e0507c9a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dd1ff1dc842ef06b98ebf9c00493ce3280d11d0b"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, 1000 iterations, 32 bytes, a 12-byte password, a 16-byte salt",
+      "params": {
+        "hash": "ripemd160",
+        "salt": {
+          "hex": "a839ad2c99dbef4df2f2e346c11aae2f"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "be71740eaaf6b924adf1f4db"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "189d4747fef18245d0a45521a311bf789a491b5c4d2e49919c5971cc1aecf023"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, 3 iterations, 45 bytes, a 70-byte password, a 0-byte salt",
+      "params": {
+        "hash": "ripemd160",
+        "salt": {
+          "hex": ""
+        },
+        "iterations": 3,
+        "length": 45
+      },
+      "in": {
+        "in": {
+          "hex": "52f2118eb684f5a5b984cca8c08141a2d00b2c23ce9ad86456cf10e7e4885a8afce23aa47737bf280c48c52e5409963673bcabe67efb5a0d8a94a9865a289451e28100c45da7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37c9bb235b62881d3933193389ce34e0c18d3fea0150dec281286383fcf7466da0deac5d96d92f9ed6b773eff0"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, 4096 iterations, 16 bytes, a 0-byte password, a 16-byte salt",
+      "params": {
+        "hash": "ripemd160",
+        "salt": {
+          "hex": "a839ad2c99dbef4df2f2e346c11aae2f"
+        },
+        "iterations": 4096,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b661a465def80c64a4023994d40db7f7"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, 1 iterations, 64 bytes, a 8-byte password, a 8-byte salt",
+      "params": {
+        "hash": "whirlpool",
+        "salt": {
+          "hex": "0aaf3ad91420bbb7"
+        },
+        "iterations": 1,
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "hex": "de5844cdde51daaf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7496c3d3e6de154a9adecbef5b973a87741679d1dd573b6b4cfce94ac6896f12a187e568e4ecc23aa7906851adb14933a02212153b8cdd470eabe6ab4ea890ac"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, 2 iterations, 64 bytes, a 8-byte password, a 8-byte salt",
+      "params": {
+        "hash": "whirlpool",
+        "salt": {
+          "hex": "0aaf3ad91420bbb7"
+        },
+        "iterations": 2,
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "hex": "de5844cdde51daaf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "613591248b536202d8a39af6edd6db0e2c162c687b550ea9e9ec5e3a533e629cb4a3d1ac6d9633d4d80f8823409f9c86996a8002587c52d61382f12d37012ec1"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, 1000 iterations, 32 bytes, a 12-byte password, a 16-byte salt",
+      "params": {
+        "hash": "whirlpool",
+        "salt": {
+          "hex": "2e468f629a2eab1c4d3275c517be515e"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "afb66d514bec85261118a5d1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "efd4d69729fa2f07c1c3b5458508e796eb29bc3d01087ea377ad5a565a6ae09e"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, 3 iterations, 133 bytes, a 70-byte password, a 0-byte salt",
+      "params": {
+        "hash": "whirlpool",
+        "salt": {
+          "hex": ""
+        },
+        "iterations": 3,
+        "length": 133
+      },
+      "in": {
+        "in": {
+          "hex": "644dd74461a2143e757a40651bd5f2e5145fac481f7b387566e82cca55f48b57561b70855df50f76d337705e0c76d5a7d3fb78b245cd1f2167a91c36edba13f1ce2692411e14"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7bdd3ea675ad2b4a3167166c936dceee892994af8cea0647331358ab5046082e7f2a43be463da13aa48a7e627798407d0eaf995f97f9f204ac6e790439ee50ba8b5e2b4149b770c8e60a9aaa602ed01dd81e6d20ff519825832c72c366f3bed9a8db63c2cb56b4511c5475dfae697780bc882c4ea4a1b3f3ff8c00202bb3b71923250c9fb3"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, 4096 iterations, 16 bytes, a 0-byte password, a 16-byte salt",
+      "params": {
+        "hash": "whirlpool",
+        "salt": {
+          "hex": "2e468f629a2eab1c4d3275c517be515e"
+        },
+        "iterations": 4096,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3928e64f4cb3f6190ad76978f146cea4"
+        }
+      }
+    }
+  ]
+}

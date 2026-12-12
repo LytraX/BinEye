@@ -1,0 +1,38 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bits.rotate.bytes",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bits",
+  "aliases": ["rotate", "circular shift", "cycle bytes"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "direction",
+      "type": "enum",
+      "values": ["left", "right"],
+      "default": "left",
+      "control": "segmented"
+    },
+    {
+      "id": "amount",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 9007199254740991,
+      "control": "number",
+      "unit": "bytes",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "same": true, "exact": true },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "failsOnInput": false,
+  "notes": []
+}

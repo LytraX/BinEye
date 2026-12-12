@@ -1,0 +1,61 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pq.mlkem.decapsulate",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pq",
+  "aliases": [
+    "kyber",
+    "ml-kem",
+    "mlkem",
+    "kem",
+    "fips 203",
+    "post-quantum",
+    "decapsulate",
+    "decaps"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "dk",
+      "type": "bytes"
+    },
+    {
+      "id": "ciphertext",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "secret",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "set",
+      "type": "enum",
+      "values": ["mlkem512", "mlkem768", "mlkem1024"],
+      "default": "mlkem768",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "fixed": 32,
+    "exact": true
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

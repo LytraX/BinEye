@@ -1,0 +1,89 @@
+{
+  "source": "made: AES-CBC's key wired from another node (bitsmixer-nodes.md 3.2, 3.7) over NIST SP 800-38A F.2.2; expected values from scripts/bitsmixer/graph-oracle.mjs (wired)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "text": "dkmrrIEZskbO6Y6bEukZfVCGy5tQchnuldsROpF2eLJzvta448F0O3EW5p4iIpUWP/HKoWgfrAkSDsowdYbhpw=="
+        }
+      },
+      "key": { "type": "input", "value": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" } },
+      "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
+      "aes": {
+        "type": "op",
+        "op": "cipher.aes.decrypt",
+        "opVersion": 1,
+        "params": {
+          "key": { "hex": "ffffffffffffffffffffffffffffffff" },
+          "iv": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "padding": "none"
+        }
+      }
+    },
+    "wires": [
+      { "from": "in.out", "to": "b64.in" },
+      { "from": "b64.out", "to": "aes.in" },
+      { "from": "key.out", "to": "aes.key" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the wired key wins over the parameter's value",
+      "request": { "node": "aes" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710"
+        },
+        "runs": { "b64": 1, "aes": 1 }
+      }
+    },
+    {
+      "name": "the parameter's own value, while wired, changes nothing",
+      "edit": {
+        "setParam": {
+          "node": "aes",
+          "param": "key",
+          "value": { "hex": "00000000000000000000000000000000" }
+        }
+      },
+      "expect": { "status": { "aes": "done" } }
+    },
+    {
+      "name": "another key on the wire",
+      "edit": {
+        "setInput": { "node": "key", "value": { "hex": "000102030405060708090a0b0c0d0e0f" } }
+      },
+      "expect": { "status": { "b64": "done", "aes": "stale" } }
+    },
+    {
+      "name": "AES reruns, Base64 doesn't",
+      "request": { "node": "aes" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "fd6cebc3b35b299f696d506339f62c11838bf0abb33cf45993657854ccb1469e4395c4b1fd62fe1010cefa46cffb6a172ff96ca4c93c4793b8500940466b1188"
+        },
+        "runs": { "b64": 0, "aes": 1 }
+      }
+    },
+    {
+      "name": "a 15-byte key on the wire",
+      "edit": {
+        "setInput": { "node": "key", "value": { "hex": "000102030405060708090a0b0c0d0e" } }
+      }
+    },
+    {
+      "name": "its size is known before running, so the constraint fails with nothing run (1.4)",
+      "request": { "node": "aes" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.constraintLen",
+        "errorNode": "aes",
+        "status": { "aes": "error" },
+        "totalRuns": 0
+      }
+    }
+  ]
+}

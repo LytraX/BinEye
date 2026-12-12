@@ -1,0 +1,165 @@
+# PNG, from the W3C's Portable Network Graphics (PNG) Specification (Third Edition, 2025), which is
+# ISO/IEC 15948's text: section 5 (the signature, the chunk layout) and section 11 (each chunk, by
+# its name), APNG's acTL and fcTL among them. The chunks are read in order to IEND. IHDR, PLTE,
+# tRNS, cHRM, gAMA, iCCP's header, sRGB, tEXt, zTXt, iTXt, pHYs, tIME, acTL and fcTL are read field
+# by field; every other chunk as its type and data. A chunk's CRC is read, not checked.
+format png {
+  title "PNG image";
+  version 1;
+  endian be;
+  root png;
+}
+
+# IHDR's colour types
+enum colour_type { 0 = greyscale, 2 = truecolour, 3 = indexed_colour, 4 = greyscale_with_alpha, 6 = truecolour_with_alpha }
+enum interlace_method { 0 = none, 1 = adam7 }
+enum compression_method { 0 = deflate }
+enum filter_method { 0 = adaptive }
+# sRGB's
+enum rendering_intent { 0 = perceptual, 1 = relative_colorimetric, 2 = saturation, 3 = absolute_colorimetric }
+# pHYs's
+enum unit { 0 = unknown, 1 = metre }
+# fcTL's
+enum dispose_op { 0 = none, 1 = background, 2 = previous }
+enum blend_op { 0 = source, 1 = over }
+enum compression_flag { 0 = uncompressed, 1 = compressed }
+
+struct png {
+  magic signature = "\x89PNG\r\n\x1a\n";
+  chunk chunks[] until _.type == "IEND" || _pos >= _end;
+}
+
+# Its length, type, data and CRC
+struct chunk {
+  u32 length;
+  require length <= 0x7FFFFFFF "a chunk's length is at most 2^31 - 1";
+  ascii(4) type;
+  match (type) data size length {
+    "IHDR" => ihdr;
+    "PLTE" => plte;
+    "tRNS" => trns;
+    "cHRM" => chrm;
+    "gAMA" => gama;
+    "iCCP" => iccp;
+    "sRGB" => srgb;
+    "tEXt" => text;
+    "zTXt" => ztxt;
+    "iTXt" => itxt;
+    "pHYs" => phys;
+    "tIME" => time;
+    "acTL" => actl;
+    "fcTL" => fctl;
+    _ => bytes;
+  }
+  u32 crc;
+}
+
+struct ihdr {
+  u32 width;
+  u32 height;
+  u8 bit_depth;
+  u8 colour_type enum colour_type;
+  u8 compression_method enum compression_method;
+  u8 filter_method enum filter_method;
+  u8 interlace_method enum interlace_method;
+}
+
+struct rgb { u8 red; u8 green; u8 blue; }
+
+# 1 to 256 entries of three bytes
+struct plte {
+  rgb entries[(_end - _start) / 3];
+}
+
+# By IHDR's colour type (the byte at 25, IHDR being first)
+struct trns {
+  let colour_type = u8(25) enum colour_type;
+  u16 grey if colour_type == 0;
+  u16 red if colour_type == 2;
+  u16 green if colour_type == 2;
+  u16 blue if colour_type == 2;
+  u8 alpha[_end - _pos] if colour_type == 3;
+}
+
+# Each value times 100,000
+struct chrm {
+  u32 white_point_x;
+  u32 white_point_y;
+  u32 red_x;
+  u32 red_y;
+  u32 green_x;
+  u32 green_y;
+  u32 blue_x;
+  u32 blue_y;
+}
+
+# The image gamma times 100,000
+struct gama {
+  u32 gamma;
+}
+
+# The profile's name and how it's compressed; the profile itself as its compressed bytes
+struct iccp {
+  latin1z(80) profile_name;
+  u8 compression_method enum compression_method;
+  bytes(_end - _pos) compressed_profile;
+}
+
+struct srgb {
+  u8 rendering_intent enum rendering_intent;
+}
+
+# Latin-1
+struct text {
+  latin1z(80) keyword;
+  latin1(_end - _pos) text;
+}
+
+struct ztxt {
+  latin1z(80) keyword;
+  u8 compression_method enum compression_method;
+  bytes(_end - _pos) compressed_text;
+}
+
+# The text is UTF-8, compressed when the flag says
+struct itxt {
+  latin1z(80) keyword;
+  u8 compression_flag enum compression_flag;
+  u8 compression_method enum compression_method;
+  asciiz(_end - _pos) language_tag;
+  strz(_end - _pos) translated_keyword;
+  str(_end - _pos) text if compression_flag == 0;
+  bytes(_end - _pos) compressed_text if compression_flag != 0;
+}
+
+struct phys {
+  u32 pixels_per_unit_x;
+  u32 pixels_per_unit_y;
+  u8 unit enum unit;
+}
+
+struct time {
+  u16 year;
+  u8 month;
+  u8 day;
+  u8 hour;
+  u8 minute;
+  u8 second;
+}
+
+struct actl {
+  u32 num_frames;
+  u32 num_plays;
+}
+
+struct fctl {
+  u32 sequence_number;
+  u32 width;
+  u32 height;
+  u32 x_offset;
+  u32 y_offset;
+  u16 delay_num;
+  u16 delay_den;
+  u8 dispose_op enum dispose_op;
+  u8 blend_op enum blend_op;
+}

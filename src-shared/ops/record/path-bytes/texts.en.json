@@ -1,0 +1,67 @@
+{
+  "title": "Pin: Raw bytes",
+  "description": "A Tree monitor's pin (internal): the value its path finds in the tree (a JSONPath; an XPath on XML), as bytes.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree the pin reads"
+    },
+    "out": {
+      "label": "Raw bytes",
+      "tooltip": "The value's own bytes in the parsed input, as written"
+    }
+  },
+  "params": {
+    "path": {
+      "label": "Path",
+      "tooltip": "An RFC 9535 JSONPath that finds one value; on XML, an XPath 1.0 that finds one node or gives a value"
+    },
+    "first": {
+      "label": "Use the first",
+      "tooltip": "When the path finds several values, give the first"
+    }
+  },
+  "errors": {
+    "pathEmpty": "The path is empty: a JSONPath starts with `$`",
+    "pathRoot": "A JSONPath starts with `$`, at {{position}}; found {{found}}",
+    "pathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "pathBadIndex": "`{{text}}` at {{position}} isn't an index: a whole number with no leading zero, between -9007199254740991 and 9007199254740991",
+    "pathBadEscape": "`{{escape}}` at {{position}} isn't an escape of a JSONPath string",
+    "pathBadString": "A string in the path can't hold {{char}} as it is, at {{position}}: write it as an escape",
+    "pathBadUtf8": "The path isn't UTF-8 at {{position}}",
+    "pathBadNumber": "`{{text}}` at {{position}} isn't a number: only 0 itself may start with 0",
+    "pathNotTest": "The filter at {{position}} needs a test: a query, a comparison, or a function that gives true or false",
+    "pathNotSingular": "A comparison needs a query that finds at most one value, at {{position}}: names and indexes only (`@.id`, `$.a[0]`)",
+    "pathNotComparable": "A comparison can't use what's at {{position}}: a value, a query of one value, or length(), count() or value()",
+    "pathUnknownFunction": "There is no function `{{name}}` at {{position}}: JSONPath has length, count, value, match and search",
+    "pathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "pathArgumentType": "Argument {{index}} of `{{name}}` at {{position}} must be {{want}}",
+    "pathFunctionLater": "`{{name}}` at {{position}} needs I-Regexp (RFC 9485): it comes with the regex engine, not yet",
+    "pathTooDeep": "The path nests more than {{limit}} parentheses, filters and calls, at {{position}}",
+    "pathTooMany": "The path selects too many values to look at",
+    "notFound": "The path finds nothing in this data",
+    "severalMatches": "The path finds {{count}} values; a pin gives one (choose \"use the first\", or a path that finds one)",
+    "wrongKind": "The path finds a JSON {{found}}; this pin gives {{want}}. Change its type with its chip",
+    "integerTooWide": "The integer needs {{bits}} bits; a number holds at most 1024",
+    "floatOverflow": "The number is past binary64's range (about ±1.8e308)",
+    "notRecord": "The value wired in isn't a tree (a record: Parse JSON's output)",
+    "notInInput": "Not in the input: the path finds a JSON {{found}} the op wrote about its input (its names and values are the op's words), so it has no bytes there to give. Pin it as a tree, or pin a value of it whose bytes are in the input (a row that marks bytes in a Hex view)",
+    "xpathEmpty": "The XPath is empty: write a location path such as /catalog/book, or an expression such as count(//book)",
+    "xpathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "xpathUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "xpathUnknownFunction": "There is no function `{{name}}` at {{position}}: XPath 1.0's are last, position, count, id, local-name, namespace-uri, name, string, concat, starts-with, contains, substring-before, substring-after, substring, string-length, normalize-space, translate, boolean, not, true, false, lang, number, sum, floor, ceiling and round",
+    "xpathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "xpathUnknownAxis": "There is no axis `{{name}}` at {{position}}: XPath's are ancestor, ancestor-or-self, attribute, child, descendant, descendant-or-self, following, following-sibling, namespace, parent, preceding, preceding-sibling and self",
+    "xpathVariable": "`${{name}}` at {{position}} is a variable, and none is bound here: write its value in its place",
+    "xpathTooDeep": "The XPath nests more than {{limit}} parentheses, predicates and calls, at {{position}}",
+    "xpathBadChar": "{{char}} at {{position}} can't start anything in an XPath",
+    "xpathBadUtf8": "The XPath isn't UTF-8 at {{position}}",
+    "xpathNotNodeSet": "{{what}} at {{position}} needs a node-set (a path), not a string, a number or a bool",
+    "xpathUnboundPrefix": "The prefix `{{prefix}}` at {{position}} isn't declared in the document: a prefix is the namespace the document declares for it, and an unprefixed name is in the root element's default namespace",
+    "xpathTooMany": "The XPath looks at too many nodes",
+    "xpathWrongKind": "The XPath finds {{found}}; this pin gives {{want}}. Change its type with its chip",
+    "notANumber": "The XPath gives `{{text}}`, which isn't a number (number() is NaN)",
+    "pathXPathRoot": "`/` at {{position}} is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)",
+    "xpathJsonPathRoot": "`$` at {{position}} is JSONPath’s root; XPath’s is `/` (this tree is XML or HTML)"
+  }
+}

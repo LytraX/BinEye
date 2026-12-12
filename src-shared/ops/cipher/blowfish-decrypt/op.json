@@ -1,0 +1,102 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.blowfish.decrypt",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": ["blowfish", "bf", "schneier", "legacy", "decrypt"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["ecb", "cbc", "cfb", "ofb"],
+      "default": "cbc",
+      "control": "choice"
+    },
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": {
+          "min": 1,
+          "max": 72
+        }
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": {
+            "min": 1,
+            "max": 72
+          }
+        }
+      }
+    },
+    {
+      "id": "iv",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "0000000000000000"
+      },
+      "constraint": {
+        "len": 8
+      },
+      "visibleWhen": {
+        "param": "mode",
+        "in": ["cbc", "cfb", "ofb"]
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 8
+        }
+      }
+    },
+    {
+      "id": "padding",
+      "type": "enum",
+      "values": ["pkcs7", "none"],
+      "default": "pkcs7",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "mode",
+        "in": ["ecb", "cbc"]
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "seekableWhen": {
+    "param": "mode",
+    "in": ["ecb", "cbc"]
+  },
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "failsWith": "padding",
+  "purity": "pure",
+  "notes": []
+}

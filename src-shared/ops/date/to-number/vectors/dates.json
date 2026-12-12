@@ -1,0 +1,1130 @@
+{
+  "source": "Civil arithmetic and standard-library cross-checks in scripts/bitsmixer/date-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/date-oracle.py --write",
+  "cases": [
+    {
+      "name": "UNIX seconds 0",
+      "in": {
+        "in": {
+          "text": "1970-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "UNIX seconds -1",
+      "in": {
+        "in": {
+          "text": "1969-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "UNIX seconds 2147483648",
+      "in": {
+        "in": {
+          "text": "2038-01-19T03:14:08Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000080"
+        }
+      }
+    },
+    {
+      "name": "UNIX seconds -9223372036854775808",
+      "in": {
+        "in": {
+          "text": "-292277022657-01-27T08:29:52Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "UNIX seconds 9223372036854775807",
+      "in": {
+        "in": {
+          "text": "+292277026596-12-04T15:30:07Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "UNIX nanoseconds 9223372036854775808",
+      "in": {
+        "in": {
+          "text": "2262-04-11T23:47:16.854775808Z"
+        }
+      },
+      "params": {
+        "epoch": "unixNanoseconds"
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "UNIX nanoseconds -154742504910672534362390528",
+      "in": {
+        "in": {
+          "text": "-4903592805-12-31T02:31:05.637609472Z"
+        }
+      },
+      "params": {
+        "epoch": "unixNanoseconds"
+      },
+      "out": {
+        "out": {
+          "hex": "000180000000000000000000000080ffffffffff"
+        }
+      }
+    },
+    {
+      "name": "UNIX nanoseconds -1",
+      "in": {
+        "in": {
+          "text": "1969-12-31T23:59:59.999999999Z"
+        }
+      },
+      "params": {
+        "epoch": "unixNanoseconds"
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "Millisecond with rollover at fixed offset",
+      "in": {
+        "in": {
+          "text": "1970-01-01T01:59:59.999+02:00"
+        }
+      },
+      "params": {
+        "epoch": "unixMilliseconds"
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "Microsecond at fixed offset",
+      "in": {
+        "in": {
+          "text": "1969-12-31T20:46:27.654321-03:30"
+        }
+      },
+      "params": {
+        "epoch": "unixMicroseconds"
+      },
+      "out": {
+        "out": {
+          "hex": "00002000b168de3a"
+        }
+      }
+    },
+    {
+      "name": "NTFS last write of the local README",
+      "in": {
+        "in": {
+          "text": "2026-11-28T11:43:45.048089Z"
+        }
+      },
+      "params": {
+        "epoch": "filetime"
+      },
+      "out": {
+        "out": {
+          "hex": "00004000fa4453b92d7fdd01"
+        }
+      }
+    },
+    {
+      "name": "Windows registry key last write",
+      "in": {
+        "in": {
+          "text": "2026-10-25T01:00:00.0149764Z"
+        }
+      },
+      "params": {
+        "epoch": "filetime"
+      },
+      "out": {
+        "out": {
+          "hex": "000040000471f7281c64dd01"
+        }
+      }
+    },
+    {
+      "name": "FILETIME epoch",
+      "in": {
+        "in": {
+          "text": "1601-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "filetime"
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "FILETIME after the epoch by one tick",
+      "in": {
+        "in": {
+          "text": "1601-01-01T00:00:00.0000001Z"
+        }
+      },
+      "params": {
+        "epoch": "filetime"
+      },
+      "out": {
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "Cocoa date from the binary Preferences P-list",
+      "in": {
+        "in": {
+          "text": "2026-11-30T18:42:07Z"
+        }
+      },
+      "params": {
+        "epoch": "cocoa"
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000807ffd5ec841"
+        }
+      }
+    },
+    {
+      "name": "Cocoa shortest round-trip decimal",
+      "in": {
+        "in": {
+          "text": "2000-12-31T23:59:58.76543211Z"
+        }
+      },
+      "params": {
+        "epoch": "cocoa"
+      },
+      "out": {
+        "out": {
+          "hex": "010140001bde8342cac0f3bf"
+        }
+      }
+    },
+    {
+      "name": "HFS+ published Sleuth Kit Last Written in EST, expressed as UTC",
+      "in": {
+        "in": {
+          "text": "2007-11-26T15:40:30Z"
+        }
+      },
+      "params": {
+        "epoch": "hfs"
+      },
+      "out": {
+        "out": {
+          "hex": "000020006e9970c3"
+        }
+      }
+    },
+    {
+      "name": "HFS+ unsigned 32-bit boundary",
+      "in": {
+        "in": {
+          "text": "2040-02-06T06:28:15Z"
+        }
+      },
+      "params": {
+        "epoch": "hfs"
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "GPS epoch",
+      "in": {
+        "in": {
+          "text": "1980-01-06T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1981-07-01",
+      "in": {
+        "in": {
+          "text": "1981-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ff8cca02"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1981-07-01",
+      "in": {
+        "in": {
+          "text": "1981-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "00002000018dca02"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1982-07-01",
+      "in": {
+        "in": {
+          "text": "1982-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200080c0ab04"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1982-07-01",
+      "in": {
+        "in": {
+          "text": "1982-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200082c0ab04"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1983-07-01",
+      "in": {
+        "in": {
+          "text": "1983-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200001f48c06"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1983-07-01",
+      "in": {
+        "in": {
+          "text": "1983-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200003f48c06"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1985-07-01",
+      "in": {
+        "in": {
+          "text": "1985-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200082ac500a"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1985-07-01",
+      "in": {
+        "in": {
+          "text": "1985-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200084ac500a"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1988-01-01",
+      "in": {
+        "in": {
+          "text": "1987-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200083a7050f"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1988-01-01",
+      "in": {
+        "in": {
+          "text": "1988-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200085a7050f"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1990-01-01",
+      "in": {
+        "in": {
+          "text": "1989-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000460c912"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1990-01-01",
+      "in": {
+        "in": {
+          "text": "1990-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000660c912"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1991-01-01",
+      "in": {
+        "in": {
+          "text": "1990-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020008593aa14"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1991-01-01",
+      "in": {
+        "in": {
+          "text": "1991-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020008793aa14"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1992-07-01",
+      "in": {
+        "in": {
+          "text": "1992-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200006b87b17"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1992-07-01",
+      "in": {
+        "in": {
+          "text": "1992-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200008b87b17"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1993-07-01",
+      "in": {
+        "in": {
+          "text": "1993-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200087eb5c19"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1993-07-01",
+      "in": {
+        "in": {
+          "text": "1993-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200089eb5c19"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1994-07-01",
+      "in": {
+        "in": {
+          "text": "1994-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "00002000081f3e1b"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1994-07-01",
+      "in": {
+        "in": {
+          "text": "1994-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000a1f3e1b"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1996-01-01",
+      "in": {
+        "in": {
+          "text": "1995-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200089e6111e"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1996-01-01",
+      "in": {
+        "in": {
+          "text": "1996-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020008be6111e"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1997-07-01",
+      "in": {
+        "in": {
+          "text": "1997-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000a0be320"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1997-07-01",
+      "in": {
+        "in": {
+          "text": "1997-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000c0be320"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 1999-01-01",
+      "in": {
+        "in": {
+          "text": "1998-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020008bd2b623"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 1999-01-01",
+      "in": {
+        "in": {
+          "text": "1999-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020008dd2b623"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 2006-01-01",
+      "in": {
+        "in": {
+          "text": "2005-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000cdee130"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 2006-01-01",
+      "in": {
+        "in": {
+          "text": "2006-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000edee130"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 2009-01-01",
+      "in": {
+        "in": {
+          "text": "2008-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000dca8636"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 2009-01-01",
+      "in": {
+        "in": {
+          "text": "2009-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000fca8636"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 2012-07-01",
+      "in": {
+        "in": {
+          "text": "2012-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020008e551a3d"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 2012-07-01",
+      "in": {
+        "in": {
+          "text": "2012-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200090551a3d"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 2015-07-01",
+      "in": {
+        "in": {
+          "text": "2015-06-30T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000ff0bd42"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 2015-07-01",
+      "in": {
+        "in": {
+          "text": "2015-07-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200011f0bd42"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately before the leap effective 2017-01-01",
+      "in": {
+        "in": {
+          "text": "2016-12-31T23:59:59Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200010099345"
+        }
+      }
+    },
+    {
+      "name": "GPS immediately after the leap effective 2017-01-01",
+      "in": {
+        "in": {
+          "text": "2017-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200012099345"
+        }
+      }
+    },
+    {
+      "name": "Hold the last GPS offset after expiry",
+      "in": {
+        "in": {
+          "text": "2035-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "gps"
+      },
+      "out": {
+        "out": {
+          "hex": "0000200012ee6d67"
+        }
+      }
+    },
+    {
+      "name": "DOS date from ZIP local header 1",
+      "in": {
+        "in": {
+          "text": "2024-05-06T07:08:10"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000539a658"
+        }
+      }
+    },
+    {
+      "name": "DOS date from ZIP local header 2",
+      "in": {
+        "in": {
+          "text": "2024-05-06T07:08:10"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000539a658"
+        }
+      }
+    },
+    {
+      "name": "DOS date from ZIP local header 3",
+      "in": {
+        "in": {
+          "text": "2024-05-06T07:08:10"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000539a658"
+        }
+      }
+    },
+    {
+      "name": "DOS date from ZIP local header 4",
+      "in": {
+        "in": {
+          "text": "2024-05-06T07:08:10"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000539a658"
+        }
+      }
+    },
+    {
+      "name": "DOS date from ZIP local header 5",
+      "in": {
+        "in": {
+          "text": "2024-05-06T07:08:10"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000539a658"
+        }
+      }
+    },
+    {
+      "name": "DOS date from ZIP local header 6",
+      "in": {
+        "in": {
+          "text": "2024-05-06T07:08:10"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "out": {
+        "out": {
+          "hex": "000020000539a658"
+        }
+      }
+    },
+    {
+      "name": "milliseconds: choose UNIX ms",
+      "in": {
+        "in": {
+          "text": "1970-01-01T00:00:00.001Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.fine",
+        "values": {
+          "detail": "milliseconds: choose UNIX ms"
+        }
+      }
+    },
+    {
+      "name": "microseconds: choose UNIX µs",
+      "in": {
+        "in": {
+          "text": "1970-01-01T00:00:00.000001Z"
+        }
+      },
+      "params": {
+        "epoch": "unixSeconds"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.fine",
+        "values": {
+          "detail": "microseconds: choose UNIX µs"
+        }
+      }
+    },
+    {
+      "name": "nanoseconds: choose UNIX ns",
+      "in": {
+        "in": {
+          "text": "1970-01-01T00:00:00.000000001Z"
+        }
+      },
+      "params": {
+        "epoch": "filetime"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.fine",
+        "values": {
+          "detail": "nanoseconds: choose UNIX ns"
+        }
+      }
+    },
+    {
+      "name": "A UNIX timestamp needs an offset",
+      "in": {
+        "in": {
+          "text": "1970-01-01T00:00:00"
+        }
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.offsetNeeded"
+      }
+    },
+    {
+      "name": "DOS refusal: 1980-01-01T00:00:00Z",
+      "in": {
+        "in": {
+          "text": "1980-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.dosZone"
+      }
+    },
+    {
+      "name": "DOS refusal: 1979-01-01T00:00:00",
+      "in": {
+        "in": {
+          "text": "1979-01-01T00:00:00"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.dosYear"
+      }
+    },
+    {
+      "name": "DOS refusal: 2108-01-01T00:00:00",
+      "in": {
+        "in": {
+          "text": "2108-01-01T00:00:00"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.dosYear"
+      }
+    },
+    {
+      "name": "DOS refusal: 1980-01-01T00:00:01",
+      "in": {
+        "in": {
+          "text": "1980-01-01T00:00:01"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.dosStep"
+      }
+    },
+    {
+      "name": "DOS refusal: 1980-01-01T00:00:00.000000001",
+      "in": {
+        "in": {
+          "text": "1980-01-01T00:00:00.000000001"
+        }
+      },
+      "params": {
+        "epoch": "dos"
+      },
+      "error": {
+        "key": "date.epoch.to-number.errors.dosStep"
+      }
+    }
+  ]
+}

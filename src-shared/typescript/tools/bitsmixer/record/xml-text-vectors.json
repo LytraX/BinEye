@@ -1,0 +1,432 @@
+{
+  "source": "made (task 125): xml-oracle.py, the texts expat gives",
+  "cases": [
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "hi",
+      "text": "hi"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"1\"",
+      "text": "1"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "'two'",
+      "text": "two"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"3\"",
+      "text": "3"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "1",
+      "text": "1"
+    },
+    {
+      "kind": "text",
+      "style": 1,
+      "flags": 0,
+      "raw": "\n  ",
+      "text": "\n  "
+    },
+    {
+      "kind": "text",
+      "style": 1,
+      "flags": 0,
+      "raw": "\n  ",
+      "text": "\n  "
+    },
+    {
+      "kind": "text",
+      "style": 1,
+      "flags": 0,
+      "raw": "\n",
+      "text": "\n"
+    },
+    {
+      "kind": "comment",
+      "style": 0,
+      "flags": 0,
+      "raw": "<!-- c1 -->",
+      "text": " c1 "
+    },
+    {
+      "kind": "pi",
+      "style": 0,
+      "flags": 0,
+      "raw": "<?pi data here?>",
+      "text": "data here"
+    },
+    {
+      "kind": "comment",
+      "style": 0,
+      "flags": 0,
+      "raw": "<!-- after -->",
+      "text": " after "
+    },
+    {
+      "kind": "pi",
+      "style": 0,
+      "flags": 0,
+      "raw": "<?end?>",
+      "text": ""
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 4,
+      "raw": "&lt;&gt;&amp;&apos;&quot; &#65;&#x42;&#x1F600;",
+      "text": "<>&'\" AB😀"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 4,
+      "raw": "\"x&amp;y\"",
+      "text": "x&y"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 4,
+      "raw": "\"a\tb\nc\"",
+      "text": "a b c"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 4,
+      "raw": "\"&#10;\"",
+      "text": "\n"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 4,
+      "raw": "\"1\r\n2\r3\"",
+      "text": "1 2 3"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 4,
+      "raw": "x\r\ny\rz",
+      "text": "x\ny\nz"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "one",
+      "text": "one"
+    },
+    {
+      "kind": "cdata",
+      "style": 0,
+      "flags": 0,
+      "raw": "<![CDATA[<two> & ]]>",
+      "text": "<two> & "
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "three",
+      "text": "three"
+    },
+    {
+      "kind": "cdata",
+      "style": 0,
+      "flags": 0,
+      "raw": "<![CDATA[]]>",
+      "text": ""
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "x",
+      "text": "x"
+    },
+    {
+      "kind": "comment",
+      "style": 0,
+      "flags": 0,
+      "raw": "<!-- note - no -->",
+      "text": " note - no "
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "y",
+      "text": "y"
+    },
+    {
+      "kind": "pi",
+      "style": 0,
+      "flags": 0,
+      "raw": "<?target the data?>",
+      "text": "the data"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "z",
+      "text": "z"
+    },
+    {
+      "kind": "pi",
+      "style": 0,
+      "flags": 0,
+      "raw": "<?t?>",
+      "text": ""
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "bold",
+      "text": "bold"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "italic",
+      "text": "italic"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "Some ",
+      "text": "Some "
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": " and ",
+      "text": " and "
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": " text.",
+      "text": " text."
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "A",
+      "text": "A"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "B",
+      "text": "B"
+    },
+    {
+      "kind": "attribute",
+      "style": 4,
+      "flags": 0,
+      "raw": "\"  x   y  \"",
+      "text": "x y"
+    },
+    {
+      "kind": "attribute",
+      "style": 36,
+      "flags": 0,
+      "raw": "\" k1 \"",
+      "text": "k1"
+    },
+    {
+      "kind": "attribute",
+      "style": 6,
+      "flags": 0,
+      "raw": "\"a\"",
+      "text": "a"
+    },
+    {
+      "kind": "attribute",
+      "style": 2,
+      "flags": 4,
+      "raw": "'fixed &amp; set'",
+      "text": "fixed & set"
+    },
+    {
+      "kind": "attribute",
+      "style": 4,
+      "flags": 0,
+      "raw": "\"b\"",
+      "text": "b"
+    },
+    {
+      "kind": "attribute",
+      "style": 2,
+      "flags": 4,
+      "raw": "'fixed &amp; set'",
+      "text": "fixed & set"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"1\"",
+      "text": "1"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"2\"",
+      "text": "2"
+    },
+    {
+      "kind": "attribute",
+      "style": 8,
+      "flags": 0,
+      "raw": "\"\"",
+      "text": ""
+    },
+    {
+      "kind": "attribute",
+      "style": 8,
+      "flags": 0,
+      "raw": "\"urn:d\"",
+      "text": "urn:d"
+    },
+    {
+      "kind": "attribute",
+      "style": 8,
+      "flags": 0,
+      "raw": "\"urn:p\"",
+      "text": "urn:p"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"en\"",
+      "text": "en"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"preserve\"",
+      "text": "preserve"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "t",
+      "text": "t"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"β\"",
+      "text": "β"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "日本語",
+      "text": "日本語"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "x",
+      "text": "x"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 4,
+      "raw": "&lt;",
+      "text": "<"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "x",
+      "text": "x"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "café",
+      "text": "café"
+    },
+    {
+      "kind": "text",
+      "style": 1,
+      "flags": 0,
+      "raw": " ",
+      "text": " "
+    },
+    {
+      "kind": "text",
+      "style": 1,
+      "flags": 0,
+      "raw": " ",
+      "text": " "
+    },
+    {
+      "kind": "text",
+      "style": 1,
+      "flags": 0,
+      "raw": "\t",
+      "text": "\t"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 0,
+      "raw": "日本",
+      "text": "日本"
+    },
+    {
+      "kind": "attribute",
+      "style": 0,
+      "flags": 0,
+      "raw": "\"é\"",
+      "text": "é"
+    },
+    {
+      "kind": "text",
+      "style": 0,
+      "flags": 4,
+      "raw": "&amp;",
+      "text": "&"
+    }
+  ]
+}

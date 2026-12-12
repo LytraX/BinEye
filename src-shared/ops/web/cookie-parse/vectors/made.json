@@ -1,0 +1,4876 @@
+{
+  "source": "scripts/bitsmixer/web-oracle.py: cookies read by RFC 6265 5.2 and 5.4 and URIs by RFC 3986, by the script's own code, checked with http.cookies, email.utils, urllib.parse and ipaddress",
+  "made": "python -I -B scripts/bitsmixer/web-oracle.py --write",
+  "cases": [
+    {
+      "name": "RFC 6265 3.1: a session cookie",
+      "params": {
+        "form": "setCookie"
+      },
+      "in": {
+        "in": {
+          "text": "Set-Cookie: SID=31d4d96e407aad42"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 3.1: Path and Domain",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: SID=31d4d96e407aad42; Path=/; Domain=example.com"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"],
+                ["path", "/"],
+                ["domain", "example.com"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 3.1: Secure and HttpOnly",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: SID=31d4d96e407aad42; Path=/; Secure; HttpOnly"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 3.1: two cookies, two lines",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: SID=31d4d96e407aad42; Path=/; Secure; HttpOnly\nSet-Cookie: lang=en-US; Path=/; Domain=example.com"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"],
+                ["path", "/"],
+                ["domain", "example.com"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 3.1: the Cookie header that follows",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Cookie: SID=31d4d96e407aad42; lang=en-US"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 3.1: Expires",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: lang=en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2021 10:18:14 GMT"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 3.1: removed by a past date",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: lang=; Expires=Sun, 06 Nov 1994 08:49:37 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", ""],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Sun, 06 Nov 1994 08:49:37 GMT"],
+                      ["date", "1994-11-06T08:49:37Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", ""]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 6265 5.4's Cookie header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "SID=31d4d96e407aad42; lang=en-US"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "SID"],
+                ["value", "31d4d96e407aad42"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, RFC 850's two-digit year",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wednesday, 09-Jun-21 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wednesday, 09-Jun-21 10:18:14 GMT"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wednesday, 09-Jun-21 10:18:14 GMT\" isn't in the form servers write (Wed, 09 Jun 2021 10:18:14 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, asctime's",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed Jun  9 10:18:14 2021"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed Jun  9 10:18:14 2021"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed Jun  9 10:18:14 2021\" isn't in the form servers write (Wed, 09 Jun 2021 10:18:14 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, no weekday, lower-case month",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=9 jun 2021 10:18:14"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "9 jun 2021 10:18:14"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"9 jun 2021 10:18:14\" isn't in the form servers write (Wed, 09 Jun 2021 10:18:14 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, year 69 is 2069",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Sun, 09 Jun 69 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Sun, 09 Jun 69 10:18:14 GMT"],
+                      ["date", "2069-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Sun, 09 Jun 69 10:18:14 GMT\" isn't in the form servers write (Sun, 09 Jun 2069 10:18:14 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, year 70 is 1970",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Tue, 09 Jun 70 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Tue, 09 Jun 70 10:18:14 GMT"],
+                      ["date", "1970-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Tue, 09 Jun 70 10:18:14 GMT\" isn't in the form servers write (Tue, 09 Jun 1970 10:18:14 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, one-digit time fields",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 2021 1:2:3 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2021 1:2:3 GMT"],
+                      ["date", "2021-06-09T01:02:03Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 2021 1:2:3 GMT\" isn't in the form servers write (Wed, 09 Jun 2021 01:02:03 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, without GMT",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 2021 10:18:14"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2021 10:18:14"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 2021 10:18:14\" isn't in the form servers write (Wed, 09 Jun 2021 10:18:14 GMT)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, the wrong weekday",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Thu, 09 Jun 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Thu, 09 Jun 2021 10:18:14 GMT"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Thu, 09 Jun 2021 10:18:14 GMT\" names the wrong weekday: the date is a Wed"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, a leap day",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Sat, 29 Feb 2020 23:59:59 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Sat, 29 Feb 2020 23:59:59 GMT"],
+                      ["date", "2020-02-29T23:59:59Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, missing seconds",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 2021 10:18 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 Jun 2021 10:18 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 2021 10:18 GMT\" isn't a date (it has no time of day as hh:mm:ss): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, a bad day: June 31",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Thu, 31 Jun 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Thu, 31 Jun 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Thu, 31 Jun 2021 10:18:14 GMT\" isn't a date (Jun 2021 has no day 31): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, a day past 31",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 32 Jun 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 32 Jun 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 32 Jun 2021 10:18:14 GMT\" isn't a date (its day of the month is 32, outside 1 to 31): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, not a leap year",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Mon, 29 Feb 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Mon, 29 Feb 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Mon, 29 Feb 2021 10:18:14 GMT\" isn't a date (Feb 2021 has no day 29): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, the hour 24",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 2021 24:00:00 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 Jun 2021 24:00:00 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 2021 24:00:00 GMT\" isn't a date (its hour is 24, past 23): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, the year 1600",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 1600 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 Jun 1600 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 1600 10:18:14 GMT\" isn't a date (its year is 1600, before 1601): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, no month",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 2021 10:18:14 GMT\" isn't a date (it has no month): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, no year",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 Jun 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 10:18:14 GMT\" isn't a date (it has no year): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, no day",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Jun 2021 10:18:14"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Jun 2021 10:18:14"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Jun 2021 10:18:14\" isn't a date (it has no day of the month): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires, a three-digit year",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: id=a3fWa; Expires=Wed, 09 Jun 202 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 Jun 202 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"Wed, 09 Jun 202 10:18:14 GMT\" isn't a date (its year is 202, before 1601): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "id"],
+                ["value", "a3fWa"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate names kept, in order",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1; b=2; a=3"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "3"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "3"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty values",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=; b="
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", ""],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", ""],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", ""]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", ""]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a value in double quotes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: q=\"abc\"; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "\"abc\""],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "\"abc\""]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a quoted value with a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "q=\"a b\"; r=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "\"a b\""],
+                ["form", "Cookie"],
+                ["problems", ["its value holds a space (U+0020), which a cookie value can't hold"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "\"a b\""]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an opening quote alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "q=\"abc; r=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "\"abc"],
+                ["form", "Cookie"],
+                ["problems", ["its value opens a double quote it doesn't close"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "\"abc"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a closing quote alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "q=abc\"; r=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "abc\""],
+                ["form", "Cookie"],
+                ["problems", ["its value closes a double quote it doesn't open"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "abc\""]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "= inside a value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "token=a=b=c; x=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "token"],
+                ["value", "a=b=c"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "token"],
+                ["value", "a=b=c"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a cookie without a value: nameless",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1; flag; b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", ""],
+                ["value", "flag"],
+                ["form", "Cookie"],
+                [
+                  "problems",
+                  [
+                    "it has no \"=\": browsers read it as a cookie with no name and this value (RFC 6265bis 5.6)"
+                  ]
+                ]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", ""],
+                ["value", "flag"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set-Cookie of a nameless cookie",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: abc; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", "abc"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "it has no \"=\": browsers read it as a cookie with no name and this value (RFC 6265bis 5.6)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", "abc"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set-Cookie with an empty name and value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: =; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", ""],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", ["its name and value are empty: browsers ignore it"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", ""]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=abc; b=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", "abc"],
+                ["form", "Cookie"],
+                ["problems", ["its name is empty"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", "abc"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a name that isn't a token",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "user name=x; a@b=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "user name"],
+                ["value", "x"],
+                ["form", "Cookie"],
+                ["problems", ["its name holds a space (U+0020), which a token can't hold"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "a@b"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", ["its name holds \"@\" (U+0040), which a token can't hold"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "user name"],
+                ["value", "x"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "a@b"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space around =",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a = 1; b= 2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", ["white space around its name or value, which a server doesn't write"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", ["white space around its name or value, which a server doesn't write"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no space after ;",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1;b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", ["the \";\" before it isn't followed by one space"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two spaces after ;",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1;  b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", ["the \";\" before it isn't followed by one space"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a ; at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1; b=2;"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", ["a \";\" ends its line, which a Cookie header doesn't write"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two ; together",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1;; b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", ["an empty part (two \";\" together) follows it"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a value with a comma and a backslash",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "list=a,b; path=c\\d"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "list"],
+                ["value", "a,b"],
+                ["path", "c\\d"],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [["path", "path"]]
+                  }
+                ],
+                [
+                  "problems",
+                  [
+                    "its value holds \",\" (U+002C), which a cookie value can't hold",
+                    "Path \"c\\d\" doesn't start with \"/\": browsers use the request's own directory instead"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "list"],
+                ["value", "a,b"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Unicode in a value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "name=Αθήνα; x=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "name"],
+                ["value", "Αθήνα"],
+                ["form", "Cookie"],
+                ["problems", ["its value holds \"Α\" (U+0391), which a cookie value can't hold"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "name"],
+                ["value", "Αθήνα"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a tab inside a value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=b\tc; x=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "b\tc"],
+                ["form", "Cookie"],
+                [
+                  "problems",
+                  ["its value holds a control character (U+0009), which a cookie value can't hold"]
+                ]
+              ]
+            },
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "b\tc"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=3600"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "maxAge",
+                  {
+                    "number": "3600"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age 0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=0"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "maxAge",
+                  {
+                    "number": "0"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age negative",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=-1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "maxAge",
+                  {
+                    "number": "-1"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age with leading zeros",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=007"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "maxAge",
+                  {
+                    "number": "7"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", ["Max-Age \"007\" has leading zeros"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age -0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=-0"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "maxAge",
+                  {
+                    "number": "0"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", ["Max-Age \"-0\" is 0, which a server writes without the sign"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age past 2^64",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=99999999999999999999999"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "maxAge",
+                  {
+                    "number": "99999999999999999999999"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age that isn't a number: in other",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=abc; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Max-Age"],
+                        ["value", "abc"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  ["Max-Age \"abc\" isn't a number: browsers ignore it, so it's in other"]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age empty: in other",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age="
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Max-Age"],
+                        ["value", ""],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", ["Max-Age \"\" isn't a number: browsers ignore it, so it's in other"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Max-Age +5: in other",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Max-Age=+5"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Max-Age"],
+                        ["value", "+5"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  ["Max-Age \"+5\" isn't a number: browsers ignore it, so it's in other"]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Domain with a leading dot",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Domain=.example.com"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["domain", "example.com"],
+                ["form", "Set-Cookie"],
+                ["problems", ["Domain \".example.com\" starts with a dot, which RFC 6265 drops"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Domain empty: in other",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Domain=; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Domain"],
+                        ["value", ""],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", ["an empty Domain: browsers ignore it, so it's in other"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Path not starting with /",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Path=docs"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["path", "docs"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Path \"docs\" doesn't start with \"/\": browsers use the request's own directory instead"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Path empty",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Path="
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["path", ""],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Path \"\" doesn't start with \"/\": browsers use the request's own directory instead"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Secure with a value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Secure=yes"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["secure", true],
+                ["form", "Set-Cookie"],
+                ["problems", ["Secure takes no value: \"yes\" is ignored"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "SameSite values as written",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; SameSite=lax\nSet-Cookie: t=2; SameSite=Strict\nSet-Cookie: u=3; SameSite=None; Secure"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["sameSite", "lax"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "t"],
+                ["value", "2"],
+                ["sameSite", "Strict"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "u"],
+                ["value", "3"],
+                ["sameSite", "None"],
+                ["secure", true],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "t"],
+                ["value", "2"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "u"],
+                ["value", "3"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "SameSite unknown",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; SameSite=Bogus"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["sameSite", "Bogus"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  ["SameSite \"Bogus\" isn't Strict, Lax or None: browsers use their default"]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Partitioned",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: __Host-p=1; Path=/; Secure; Partitioned"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "__Host-p"],
+                ["value", "1"],
+                ["path", "/"],
+                ["secure", true],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "__Host-p"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown attributes in other, in order",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Priority=High; Path=/; Comment; Version=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Priority"],
+                        ["value", "High"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", null],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["name", "Version"],
+                        ["value", "1"],
+                        [
+                          "at",
+                          {
+                            "number": "3"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names in any case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; path=/; DOMAIN=example.com; secure; HTTPONLY; max-age=60"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["path", "/"],
+                ["domain", "example.com"],
+                ["secure", true],
+                ["httpOnly", true],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["path", "path"],
+                      ["domain", "DOMAIN"],
+                      ["secure", "secure"],
+                      ["httpOnly", "HTTPONLY"],
+                      ["maxAge", "max-age"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names spelled in lower case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; expires=Wed, 09 Jun 2027 10:18:14 GMT; max-age=60; domain=example.com; path=/; secure; httponly; samesite=Lax; partitioned"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:18:14 GMT"],
+                      ["date", "2027-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["domain", "example.com"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["expires", "expires"],
+                      ["maxAge", "max-age"],
+                      ["domain", "domain"],
+                      ["path", "path"],
+                      ["secure", "secure"],
+                      ["httpOnly", "httponly"],
+                      ["sameSite", "samesite"],
+                      ["partitioned", "partitioned"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names spelled in capitals",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; EXPIRES=Wed, 09 Jun 2027 10:18:14 GMT; MAX-AGE=60; DOMAIN=example.com; PATH=/; SECURE; HTTPONLY; SAMESITE=Lax; PARTITIONED"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:18:14 GMT"],
+                      ["date", "2027-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["domain", "example.com"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["expires", "EXPIRES"],
+                      ["maxAge", "MAX-AGE"],
+                      ["domain", "DOMAIN"],
+                      ["path", "PATH"],
+                      ["secure", "SECURE"],
+                      ["httpOnly", "HTTPONLY"],
+                      ["sameSite", "SAMESITE"],
+                      ["partitioned", "PARTITIONED"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names spelled mixed",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; ExPiReS=Wed, 09 Jun 2027 10:18:14 GMT; mAx-AgE=60; Domain=example.com; pAtH=/; sEcUrE; httpOnly; SameSITE=Lax; Partitioned"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:18:14 GMT"],
+                      ["date", "2027-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["domain", "example.com"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["expires", "ExPiReS"],
+                      ["maxAge", "mAx-AgE"],
+                      ["path", "pAtH"],
+                      ["secure", "sEcUrE"],
+                      ["httpOnly", "httpOnly"],
+                      ["sameSite", "SameSITE"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "PHP's lowercase path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: PHPSESSID=abc; path=/; HttpOnly"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "PHPSESSID"],
+                ["value", "abc"],
+                ["path", "/"],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [["path", "path"]]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "PHPSESSID"],
+                ["value", "abc"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown attributes keep their places",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1; Comment=x; Path=/; Version=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", "x"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["name", "Version"],
+                        ["value", "1"],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space around an attribute's =",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1; Path = /; Comment= x"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", "x"],
+                        [
+                          "at",
+                          {
+                            "number": "1"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "white space around the name or value of \"Path\", which a server doesn't write",
+                    "white space around the name or value of \"Comment\", which a server doesn't write"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space before a ;",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1 ; Path=/ ; Secure ; Comment ; HttpOnly"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                ["secure", true],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", null],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "white space around its name or value, which a server doesn't write",
+                    "white space around the name or value of \"Path\", which a server doesn't write",
+                    "white space around the name or value of \"Secure\", which a server doesn't write",
+                    "white space around the name or value of \"Comment\", which a server doesn't write"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space before a ; in a Cookie header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1 ; b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", ["white space around its name or value, which a server doesn't write"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty first part: a cookie browsers ignore",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: ; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", ""],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "it's empty: a cookie with no name and no value, which browsers ignore (RFC 6265bis 5.6)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", ""]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Path twice: the last counts",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Path=/a; Path=/b"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Path"],
+                        ["value", "/a"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["path", "/b"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  ["Path is given more than once: the last counts, the others are in other"]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires twice, the last not a date",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Expires=never"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2021 10:18:14 GMT"],
+                      ["date", "2021-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "never"],
+                        [
+                          "at",
+                          {
+                            "number": "1"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "Expires \"never\" isn't a date (it has no time of day as hh:mm:ss): browsers ignore it, so it's in other"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Expires twice, both dates",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Expires=Thu, 10 Jun 2021 10:18:14 GMT"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Expires"],
+                        ["value", "Wed, 09 Jun 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Thu, 10 Jun 2021 10:18:14 GMT"],
+                      ["date", "2021-06-10T10:18:14Z"]
+                    ]
+                  }
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  ["Expires is given more than once: the last counts, the others are in other"]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty attribute and a ; at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1;; Path=/;"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "an empty attribute (two \";\" together)",
+                    "a \";\" ends it, which a server doesn't write"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no space after ; before an attribute",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1;Path=/;Secure"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["path", "/"],
+                ["secure", true],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "the \";\" before \"Path\" isn't followed by one space",
+                    "the \";\" before \"Secure\" isn't followed by one space"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Auto: an attribute in lower case makes it Set-Cookie",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "s=1; path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [["path", "path"]]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Auto: an unknown name after ; is a Cookie header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "s=1; foo=bar"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "foo"],
+                ["value", "bar"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "foo"],
+                ["value", "bar"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cookie header chosen for Set-Cookie text",
+      "params": {
+        "form": "cookie"
+      },
+      "in": {
+        "in": {
+          "text": "s=1; Path=/; Secure"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "Path"],
+                ["value", "/"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", ""],
+                ["value", "Secure"],
+                ["form", "Cookie"],
+                [
+                  "problems",
+                  [
+                    "it has no \"=\": browsers read it as a cookie with no name and this value (RFC 6265bis 5.6)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "Path"],
+                ["value", "/"]
+              ]
+            },
+            {
+              "object": [
+                ["name", ""],
+                ["value", "Secure"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set-Cookie chosen for a Cookie header",
+      "params": {
+        "form": "setCookie"
+      },
+      "in": {
+        "in": {
+          "text": "a=1; b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "b"],
+                        ["value", "2"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Auto: the first header name decides",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Cookie: a=1\nSet-Cookie: b=2; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", ["its line starts with \"Set-Cookie:\", read as a Cookie header"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "Path"],
+                ["value", "/"],
+                ["form", "Cookie"],
+                ["problems", ["its line starts with \"Set-Cookie:\", read as a Cookie header"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "Path"],
+                ["value", "/"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a Cookie: line read as Set-Cookie",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1; Path=/\nCookie: b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Set-Cookie"],
+                ["problems", ["its line starts with \"Cookie:\", read as Set-Cookie"]]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "header names in any case, CR LF lines",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "set-cookie: a=1; Path=/\r\nSET-COOKIE :b=2; Path=/\r\n"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "HTTP/2's several Cookie lines",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "cookie: a=1; b=2\ncookie: c=3"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "c"],
+                ["value", "3"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "c"],
+                ["value", "3"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a byte order mark and blank lines",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "﻿\n\nSet-Cookie: a=1; Path=/\n\n"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a browser's Cookie header with 20 pairs",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Cookie: _ga=GA1.1.1234567890.1765000000; _gid=GA1.1.987654321.1765100000; sid=8f3a9c1e2b7d4f60; csrftoken=QmFzZTY0VG9rZW4; lang=en-US; theme=dark; tz=Europe%2FAthens; consent=yes; ab_test=variant_b; cart=3; last_seen=1765187200; remember_me=1; prefs=%7B%22a%22%3A1%7D; region=eu-west; beta=; visits=42; utm_source=newsletter; utm_medium=email; session_start=1765187000; _ga=GA1.1.dup"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "_ga"],
+                ["value", "GA1.1.1234567890.1765000000"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "_gid"],
+                ["value", "GA1.1.987654321.1765100000"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "sid"],
+                ["value", "8f3a9c1e2b7d4f60"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "csrftoken"],
+                ["value", "QmFzZTY0VG9rZW4"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "theme"],
+                ["value", "dark"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "tz"],
+                ["value", "Europe%2FAthens"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "consent"],
+                ["value", "yes"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "ab_test"],
+                ["value", "variant_b"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "cart"],
+                ["value", "3"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "last_seen"],
+                ["value", "1765187200"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "remember_me"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "prefs"],
+                ["value", "%7B%22a%22%3A1%7D"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "region"],
+                ["value", "eu-west"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "beta"],
+                ["value", ""],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "visits"],
+                ["value", "42"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "utm_source"],
+                ["value", "newsletter"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "utm_medium"],
+                ["value", "email"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "session_start"],
+                ["value", "1765187000"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "_ga"],
+                ["value", "GA1.1.dup"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "_ga"],
+                ["value", "GA1.1.1234567890.1765000000"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "_gid"],
+                ["value", "GA1.1.987654321.1765100000"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "sid"],
+                ["value", "8f3a9c1e2b7d4f60"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "csrftoken"],
+                ["value", "QmFzZTY0VG9rZW4"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "theme"],
+                ["value", "dark"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "tz"],
+                ["value", "Europe%2FAthens"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "consent"],
+                ["value", "yes"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "ab_test"],
+                ["value", "variant_b"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "cart"],
+                ["value", "3"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "last_seen"],
+                ["value", "1765187200"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "remember_me"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "prefs"],
+                ["value", "%7B%22a%22%3A1%7D"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "region"],
+                ["value", "eu-west"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "beta"],
+                ["value", ""]
+              ]
+            },
+            {
+              "object": [
+                ["name", "visits"],
+                ["value", "42"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "utm_source"],
+                ["value", "newsletter"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "utm_medium"],
+                ["value", "email"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "session_start"],
+                ["value", "1765187000"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "_ga"],
+                ["value", "GA1.1.dup"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a login response's Set-Cookie headers",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: __Host-session=8f3a9c1e2b7d4f60a1c9e3b5d7f20864; Path=/; Secure; HttpOnly; SameSite=Lax\nSet-Cookie: csrftoken=QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4; Expires=Thu, 09 Dec 2027 10:15:00 GMT; Max-Age=31449600; Path=/; SameSite=Lax\nSet-Cookie: remember_me=1; Expires=Wed, 09 Jun 2027 10:15:00 GMT; Path=/; Secure; HttpOnly\nSet-Cookie: tracking=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=.example.test; Path=/\nSet-Cookie: theme=dark; Path=/; SameSite=Strict; Partitioned; Secure\nSet-Cookie: lang=en-US; Path=/; Domain=example.test; Priority=High\n"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "__Host-session"],
+                ["value", "8f3a9c1e2b7d4f60a1c9e3b5d7f20864"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "csrftoken"],
+                ["value", "QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Thu, 09 Dec 2027 10:15:00 GMT"],
+                      ["date", "2027-12-09T10:15:00Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "31449600"
+                  }
+                ],
+                ["path", "/"],
+                ["sameSite", "Lax"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "remember_me"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:15:00 GMT"],
+                      ["date", "2027-06-09T10:15:00Z"]
+                    ]
+                  }
+                ],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "tracking"],
+                ["value", ""],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Thu, 01 Jan 1970 00:00:00 GMT"],
+                      ["date", "1970-01-01T00:00:00Z"]
+                    ]
+                  }
+                ],
+                ["domain", "example.test"],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", ["Domain \".example.test\" starts with a dot, which RFC 6265 drops"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "theme"],
+                ["value", "dark"],
+                ["path", "/"],
+                ["sameSite", "Strict"],
+                ["partitioned", true],
+                ["secure", true],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"],
+                ["path", "/"],
+                ["domain", "example.test"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Priority"],
+                        ["value", "High"],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "__Host-session"],
+                ["value", "8f3a9c1e2b7d4f60a1c9e3b5d7f20864"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "csrftoken"],
+                ["value", "QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "remember_me"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "tracking"],
+                ["value", ""]
+              ]
+            },
+            {
+              "object": [
+                ["name", "theme"],
+                ["value", "dark"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "lang"],
+                ["value", "en-US"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "web.cookie.parse.errors.empty"
+      }
+    },
+    {
+      "name": "only white space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "  \n\t\n"
+        }
+      },
+      "error": {
+        "key": "web.cookie.parse.errors.empty"
+      }
+    },
+    {
+      "name": "only a header name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Cookie:"
+        }
+      },
+      "error": {
+        "key": "web.cookie.parse.errors.empty"
+      }
+    },
+    {
+      "name": "a Cookie header whose first part has no =",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "hello world"
+        }
+      },
+      "error": {
+        "key": "web.cookie.parse.errors.noPair",
+        "values": {
+          "part": "hello world"
+        }
+      }
+    },
+    {
+      "name": "a Cookie header starting with ;",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "; a=1"
+        }
+      },
+      "error": {
+        "key": "web.cookie.parse.errors.noPair",
+        "values": {
+          "part": ""
+        }
+      }
+    }
+  ]
+}

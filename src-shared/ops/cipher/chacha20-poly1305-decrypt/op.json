@@ -1,0 +1,109 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.chacha20.poly1305-decrypt",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": ["chacha", "chacha20", "poly1305", "chacha20-poly1305", "aead", "rfc 8439", "decrypt"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": 32
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 32
+        }
+      }
+    },
+    {
+      "id": "nonce",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "000000000000000000000000"
+      },
+      "constraint": {
+        "len": 12
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 12
+        }
+      }
+    },
+    {
+      "id": "tag",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": 16
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 16
+        }
+      }
+    },
+    {
+      "id": "aad",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "port": {
+        "type": "bytes"
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "holdOutput": {},
+  "outputSize": {
+    "same": true,
+    "exact": true
+  },
+  "limits": {
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

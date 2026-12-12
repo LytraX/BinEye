@@ -1,0 +1,51 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "demo",
+      "source": "Python int with base 16 and int.to_bytes with little byte order.",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "0x1234, 0xABCD",
+              "valueType": "text"
+            }
+          },
+          "result": {
+            "type": "op",
+            "op": "encode.radix.decode",
+            "opVersion": 1,
+            "params": {
+              "base": "b16",
+              "group": "g2",
+              "order": "little",
+              "delimiter": "comma"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "result.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "result"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3412cdab"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

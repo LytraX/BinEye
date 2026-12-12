@@ -1,0 +1,69 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "backslash-u",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "é", "valueType": "text" } },
+          "escaped": { "type": "op", "op": "encode.unicode.escape", "opVersion": 1 }
+        },
+        "wires": [{ "from": "text.out", "to": "escaped.in" }]
+      },
+      "steps": [
+        {
+          "name": "é as \\u00E9",
+          "request": { "node": "escaped" },
+          "expect": { "outcome": "value", "out": { "text": "\\u00E9" } }
+        }
+      ]
+    },
+    {
+      "id": "u-plus",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "é", "valueType": "text" } },
+          "escaped": {
+            "type": "op",
+            "op": "encode.unicode.escape",
+            "opVersion": 1,
+            "params": { "style": "uPlus" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "escaped.in" }]
+      },
+      "steps": [
+        {
+          "name": "é as U+00E9",
+          "request": { "node": "escaped" },
+          "expect": { "outcome": "value", "out": { "text": "U+00E9" } }
+        }
+      ]
+    },
+    {
+      "id": "html-reference",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py, read back by Python's html.unescape",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "é", "valueType": "text" } },
+          "escaped": {
+            "type": "op",
+            "op": "encode.unicode.escape",
+            "opVersion": 1,
+            "params": { "style": "html" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "escaped.in" }]
+      },
+      "steps": [
+        {
+          "name": "é as &#xE9;",
+          "request": { "node": "escaped" },
+          "expect": { "outcome": "value", "out": { "text": "&#xE9;" } }
+        }
+      ]
+    }
+  ]
+}

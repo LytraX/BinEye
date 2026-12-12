@@ -1,0 +1,3482 @@
+{
+  "source": "made by scripts/bitsmixer/template-oracle.py: each text from the case's template, rules and values by the oracle's own reading (string.Template and string.Formatter agreeing where they read the syntax), the escapes by Python's json.dumps, xml.sax.saxutils.escape (read back by xml.etree.ElementTree) and urllib.parse.quote",
+  "made": true,
+  "cases": [
+    {
+      "name": "no slots: the text as it is",
+      "params": {
+        "template": "plain text, $ and { and } alone",
+        "slots": "[]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "plain text, $ and { and } alone"
+        }
+      }
+    },
+    {
+      "name": "an empty template",
+      "params": {
+        "template": "",
+        "slots": "[]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "one text slot",
+      "params": {
+        "template": "Hello, ${name}!",
+        "slots": "[{\"name\":\"name\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "world"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Hello, world!"
+        }
+      }
+    },
+    {
+      "name": "a slot used twice is one input",
+      "params": {
+        "template": "${a}-${b}-${a}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        },
+        "slot2": {
+          "text": "y"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "x-y-x"
+        }
+      }
+    },
+    {
+      "name": "$${ is a literal ${",
+      "params": {
+        "template": "cost: $${price} and ${price}",
+        "slots": "[{\"name\":\"price\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "5"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "cost: ${price} and 5"
+        }
+      }
+    },
+    {
+      "name": "$$${a}: a $ then the literal ${a}",
+      "params": {
+        "template": "$$${a}",
+        "slots": "[]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "$${a}"
+        }
+      }
+    },
+    {
+      "name": "$$$${a}: $$ then the literal ${a}",
+      "params": {
+        "template": "$$$${a}",
+        "slots": "[]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "$$${a}"
+        }
+      }
+    },
+    {
+      "name": "names with digits and underscores",
+      "params": {
+        "template": "${_}${a1}${A_9z}",
+        "slots": "[{\"name\":\"_\"},{\"name\":\"a1\"},{\"name\":\"A_9z\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "u"
+        },
+        "slot2": {
+          "text": "d"
+        },
+        "slot3": {
+          "text": "m"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text",
+        "slot3": "text"
+      },
+      "out": {
+        "out": {
+          "text": "udm"
+        }
+      }
+    },
+    {
+      "name": "the template's own characters are never escaped",
+      "params": {
+        "template": "{\"q\": \"${v}\" & <x> ${w}}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"},{\"escape\":\"xmlText\",\"name\":\"w\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a\"b"
+        },
+        "slot2": {
+          "text": "<&>"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "{\"q\": \"a\\\"b\" & <x> &lt;&amp;&gt;}"
+        }
+      }
+    },
+    {
+      "name": "JSON: every control character, quote, backslash, slash, DEL",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f\"\\/"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f\\\"\\\\/"
+        }
+      }
+    },
+    {
+      "name": "JSON: short escapes and \\u forms",
+      "params": {
+        "template": "\"${v}\"",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "tab\tnl\ncr\rbs\bff\f nul\u0000 us\u001f esc\u001b"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "\"tab\\tnl\\ncr\\rbs\\bff\\f nul\\u0000 us\\u001f esc\\u001b\""
+        }
+      }
+    },
+    {
+      "name": "JSON: a quote and a line break (an Input's text)",
+      "params": {
+        "template": "{\"user\": \"${name}\", \"id\": ${id}}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"name\":\"id\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Ann \"the\" O'Neil\nline two"
+        },
+        "slot2": {
+          "hex": "000008002a"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "number"
+      },
+      "out": {
+        "out": {
+          "text": "{\"user\": \"Ann \\\"the\\\" O'Neil\\nline two\", \"id\": 42}"
+        }
+      }
+    },
+    {
+      "name": "JSON: Unicode stays as it is (U+2028, emoji, BOM)",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "é € 😀 Ωmega     ﻿"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "é € 😀 Ωmega     ﻿"
+        }
+      }
+    },
+    {
+      "name": "JSON: a text that isn't UTF-8 is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "6f6bff"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "JSON"
+        }
+      }
+    },
+    {
+      "name": "JSON: a cut UTF-8 sequence is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "e282"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "JSON"
+        }
+      }
+    },
+    {
+      "name": "JSON: an overlong form is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "c0af"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "JSON"
+        }
+      }
+    },
+    {
+      "name": "JSON: an encoded surrogate is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "eda080"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "JSON"
+        }
+      }
+    },
+    {
+      "name": "JSON: past U+10FFFF is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "f4908080"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "JSON"
+        }
+      }
+    },
+    {
+      "name": "XML text: & < > escaped, quotes as they are",
+      "params": {
+        "template": "<a>${v}</a>",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Tom & Jerry <\"quoted\"> O'Neil"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a>Tom &amp; Jerry &lt;\"quoted\"&gt; O'Neil</a>"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: & < > \" ' escaped, for either quote",
+      "params": {
+        "template": "<a t=\"${v}\" u='${v}'/>",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Tom & Jerry <\"quoted\"> O'Neil"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a t=\"Tom &amp; Jerry &lt;&quot;quoted&quot;&gt; O&apos;Neil\" u='Tom &amp; Jerry &lt;&quot;quoted&quot;&gt; O&apos;Neil'/>"
+        }
+      }
+    },
+    {
+      "name": "XML text: tab and line feed kept, CR by its reference",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a\tb\nc\rd\r\ne"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a\tb\nc&#13;d&#13;\ne"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: tab, line feed and CR by their references",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a\tb\nc\rd\r\ne"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a&#9;b&#10;c&#13;d&#13;&#10;e"
+        }
+      }
+    },
+    {
+      "name": "XML: a document's older xml reads as XML attribute",
+      "params": {
+        "template": "<a t='${v}'>${v}</a>",
+        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "O'Neil\t\"x\" & <y>\n"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a t='O&apos;Neil&#9;&quot;x&quot; &amp; &lt;y&gt;&#10;'>O&apos;Neil&#9;&quot;x&quot; &amp; &lt;y&gt;&#10;</a>"
+        }
+      }
+    },
+    {
+      "name": "XML text: Unicode as it is, U+0085 and U+FFFD too",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "é € 😀  � 􏿿"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "é € 😀  � 􏿿"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: Unicode as it is",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "é € 😀  � 􏿿"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "é € 😀  � 􏿿"
+        }
+      }
+    },
+    {
+      "name": "XML text: U+0001 can't be in XML",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a\u0001b"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotXmlChar",
+        "values": {
+          "slot": "${v}",
+          "char": "U+0001"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: NUL can't be in XML",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "\u0000"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotXmlChar",
+        "values": {
+          "slot": "${v}",
+          "char": "U+0000"
+        }
+      }
+    },
+    {
+      "name": "XML text: U+FFFE can't be in XML",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a￾"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotXmlChar",
+        "values": {
+          "slot": "${v}",
+          "char": "U+FFFE"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: U+FFFF can't be in XML",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "￿"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotXmlChar",
+        "values": {
+          "slot": "${v}",
+          "char": "U+FFFF"
+        }
+      }
+    },
+    {
+      "name": "XML text: a text that isn't UTF-8 is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "80"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "XML"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: a text that isn't UTF-8 is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "c3"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "XML"
+        }
+      }
+    },
+    {
+      "name": "URL: RFC 3986's reserved characters and others percent-encoded",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": ":/?#[]@!$&'()*+,;= %\"<>\\^`{|}"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "%3A%2F%3F%23%5B%5D%40%21%24%26%27%28%29%2A%2B%2C%3B%3D%20%25%22%3C%3E%5C%5E%60%7B%7C%7D"
+        }
+      }
+    },
+    {
+      "name": "URL: the unreserved characters kept",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "AZaz09-._~"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "AZaz09-._~"
+        }
+      }
+    },
+    {
+      "name": "URL: every ASCII character",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%7F"
+        }
+      }
+    },
+    {
+      "name": "URL: UTF-8's two, three and four bytes",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "é€😀"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "%C3%A9%E2%82%AC%F0%9F%98%80"
+        }
+      }
+    },
+    {
+      "name": "URL: a query built from slots",
+      "params": {
+        "template": "https://example.org/search?q=${q}&lang=${lang}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"q\"},{\"escape\":\"url\",\"name\":\"lang\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a&b c/d?é"
+        },
+        "slot2": {
+          "text": "el-GR"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "https://example.org/search?q=a%26b%20c%2Fd%3F%C3%A9&lang=el-GR"
+        }
+      }
+    },
+    {
+      "name": "URL: bytes that aren't UTF-8, each percent-encoded",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "ff8061"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "%FF%80a"
+        }
+      }
+    },
+    {
+      "name": "URL: Base64's + / = percent-encoded",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"url\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "fbffbf"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "%2B%2F%2B%2F"
+        }
+      }
+    },
+    {
+      "name": "none: a text as it is, quotes and markup included",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "\"<&>'\\\n"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "\"<&>'\\\n"
+        }
+      }
+    },
+    {
+      "name": "none: a text that isn't UTF-8 goes as it is",
+      "params": {
+        "template": "[${v}]",
+        "slots": "[{\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "fffe"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "hex": "5bfffe5d"
+        }
+      }
+    },
+    {
+      "name": "a number: an integer's digits",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "000010003930"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "12345"
+        }
+      }
+    },
+    {
+      "name": "a number: a negative integer",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "000110007fff"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "-129"
+        }
+      }
+    },
+    {
+      "name": "a number: past 2^64",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "0000800007000000000000000000000010000000"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "1267650600228229401496703205383"
+        }
+      }
+    },
+    {
+      "name": "a number: 1024 bits",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607"
+        }
+      }
+    },
+    {
+      "name": "a number: a float's shortest digits",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "01014000343333333333d33f"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "0.30000000000000004"
+        }
+      }
+    },
+    {
+      "name": "a number: a whole float keeps .0",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "010140000000000000000840"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "3.0"
+        }
+      }
+    },
+    {
+      "name": "a number: 1e16 and up in exponent form",
+      "params": {
+        "template": "${a} ${b}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "010140000080e03779c34143"
+        },
+        "slot2": {
+          "hex": "0101400076830df4f521843e"
+        }
+      },
+      "types": {
+        "slot1": "number",
+        "slot2": "number"
+      },
+      "out": {
+        "out": {
+          "text": "1e+16 1.5e-07"
+        }
+      }
+    },
+    {
+      "name": "a number: negative zero",
+      "params": {
+        "template": "${n}",
+        "slots": "[{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "types": {
+        "slot1": "number"
+      },
+      "out": {
+        "out": {
+          "text": "-0.0"
+        }
+      }
+    },
+    {
+      "name": "a number: infinities and NaN",
+      "params": {
+        "template": "${a} ${b} ${c}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "01014000000000000000f07f"
+        },
+        "slot2": {
+          "hex": "01014000000000000000f0ff"
+        },
+        "slot3": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "types": {
+        "slot1": "number",
+        "slot2": "number",
+        "slot3": "number"
+      },
+      "out": {
+        "out": {
+          "text": "inf -inf nan"
+        }
+      }
+    },
+    {
+      "name": "a number escaped as JSON and URL",
+      "params": {
+        "template": "${a}|${b}",
+        "slots": "[{\"escape\":\"json\",\"name\":\"a\"},{\"escape\":\"url\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "01014000000000000000f4bf"
+        },
+        "slot2": {
+          "hex": "010140007dc39425ad49b254"
+        }
+      },
+      "types": {
+        "slot1": "number",
+        "slot2": "number"
+      },
+      "out": {
+        "out": {
+          "text": "-1.25|1e%2B100"
+        }
+      }
+    },
+    {
+      "name": "a bool: true and false",
+      "params": {
+        "template": "${a}/${b}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "01"
+        },
+        "slot2": {
+          "hex": "00"
+        }
+      },
+      "types": {
+        "slot1": "bool",
+        "slot2": "bool"
+      },
+      "out": {
+        "out": {
+          "text": "true/false"
+        }
+      }
+    },
+    {
+      "name": "bytes as Base64 (the default)",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+        }
+      }
+    },
+    {
+      "name": "bytes as Base64: one and two left over",
+      "params": {
+        "template": "${a} ${b}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "01"
+        },
+        "slot2": {
+          "hex": "0102"
+        }
+      },
+      "types": {
+        "slot1": "bytes",
+        "slot2": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "AQ== AQI="
+        }
+      }
+    },
+    {
+      "name": "bytes as Hex",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"hex\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      }
+    },
+    {
+      "name": "bytes as text",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"text\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "6e61c3af766520e282ac"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "naïve €"
+        }
+      }
+    },
+    {
+      "name": "bytes as text that aren't UTF-8 are refused",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"text\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "ff"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotBytesNotUtf8",
+        "values": {
+          "slot": "${b}"
+        }
+      }
+    },
+    {
+      "name": "bytes as text, escaped as JSON",
+      "params": {
+        "template": "\"${b}\"",
+        "slots": "[{\"bytes\":\"text\",\"escape\":\"json\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "73617920226869220a"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "\"say \\\"hi\\\"\\n\""
+        }
+      }
+    },
+    {
+      "name": "empty bytes",
+      "params": {
+        "template": "[${a}][${b}][${c}]",
+        "slots": "[{\"name\":\"a\"},{\"bytes\":\"hex\",\"name\":\"b\"},{\"bytes\":\"text\",\"name\":\"c\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": ""
+        },
+        "slot2": {
+          "hex": ""
+        },
+        "slot3": {
+          "hex": ""
+        }
+      },
+      "types": {
+        "slot1": "bytes",
+        "slot2": "bytes",
+        "slot3": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "[][][]"
+        }
+      }
+    },
+    {
+      "name": "detect: readable UTF-8 goes as text",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "6e61c3af76650971756f7465640d0a"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "naïve\tquoted\r\n"
+        }
+      }
+    },
+    {
+      "name": "detect: control bytes go as Base64",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "410142"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "QQFC"
+        }
+      }
+    },
+    {
+      "name": "detect: a C1 control goes as Base64",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "41c28542"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "QcKFQg=="
+        }
+      }
+    },
+    {
+      "name": "detect: bytes that aren't UTF-8 go as Base64",
+      "params": {
+        "template": "${b}",
+        "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "e282"
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "4oI="
+        }
+      }
+    },
+    {
+      "name": "detect: empty bytes go as Base64, which is empty",
+      "params": {
+        "template": "[${b}]",
+        "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": ""
+        }
+      },
+      "types": {
+        "slot1": "bytes"
+      },
+      "out": {
+        "out": {
+          "text": "[]"
+        }
+      }
+    },
+    {
+      "name": "a missing value fails, naming the slot",
+      "params": {
+        "template": "a ${x} b ${y}",
+        "slots": "[{\"name\":\"x\"},{\"name\":\"y\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "1"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "${y}"
+        }
+      }
+    },
+    {
+      "name": "a missing value written as nothing",
+      "params": {
+        "template": "a ${x} b ${y}",
+        "slots": "[{\"name\":\"x\"},{\"missing\":\"empty\",\"name\":\"y\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "1"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a 1 b "
+        }
+      }
+    },
+    {
+      "name": "every slot missing, every one empty",
+      "params": {
+        "template": "<${a}${b}>",
+        "slots": "[{\"missing\":\"empty\",\"name\":\"a\"},{\"missing\":\"empty\",\"name\":\"b\"}]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "an unclosed slot: its character's place",
+      "params": {
+        "template": "é€😀 ${name",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "5",
+          "open": "${",
+          "close": "}",
+          "escape": "$${"
+        }
+      }
+    },
+    {
+      "name": "a slot with no name",
+      "params": {
+        "template": "a ${} b",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "a name with a digit first",
+      "params": {
+        "template": "${1a}",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "a name with a space",
+      "params": {
+        "template": "x${a b}",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "a name with a dash",
+      "params": {
+        "template": "${a-b}",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "256 slots",
+      "params": {
+        "template": "${s0}${s1}${s2}${s3}${s4}${s5}${s6}${s7}${s8}${s9}${s10}${s11}${s12}${s13}${s14}${s15}${s16}${s17}${s18}${s19}${s20}${s21}${s22}${s23}${s24}${s25}${s26}${s27}${s28}${s29}${s30}${s31}${s32}${s33}${s34}${s35}${s36}${s37}${s38}${s39}${s40}${s41}${s42}${s43}${s44}${s45}${s46}${s47}${s48}${s49}${s50}${s51}${s52}${s53}${s54}${s55}${s56}${s57}${s58}${s59}${s60}${s61}${s62}${s63}${s64}${s65}${s66}${s67}${s68}${s69}${s70}${s71}${s72}${s73}${s74}${s75}${s76}${s77}${s78}${s79}${s80}${s81}${s82}${s83}${s84}${s85}${s86}${s87}${s88}${s89}${s90}${s91}${s92}${s93}${s94}${s95}${s96}${s97}${s98}${s99}${s100}${s101}${s102}${s103}${s104}${s105}${s106}${s107}${s108}${s109}${s110}${s111}${s112}${s113}${s114}${s115}${s116}${s117}${s118}${s119}${s120}${s121}${s122}${s123}${s124}${s125}${s126}${s127}${s128}${s129}${s130}${s131}${s132}${s133}${s134}${s135}${s136}${s137}${s138}${s139}${s140}${s141}${s142}${s143}${s144}${s145}${s146}${s147}${s148}${s149}${s150}${s151}${s152}${s153}${s154}${s155}${s156}${s157}${s158}${s159}${s160}${s161}${s162}${s163}${s164}${s165}${s166}${s167}${s168}${s169}${s170}${s171}${s172}${s173}${s174}${s175}${s176}${s177}${s178}${s179}${s180}${s181}${s182}${s183}${s184}${s185}${s186}${s187}${s188}${s189}${s190}${s191}${s192}${s193}${s194}${s195}${s196}${s197}${s198}${s199}${s200}${s201}${s202}${s203}${s204}${s205}${s206}${s207}${s208}${s209}${s210}${s211}${s212}${s213}${s214}${s215}${s216}${s217}${s218}${s219}${s220}${s221}${s222}${s223}${s224}${s225}${s226}${s227}${s228}${s229}${s230}${s231}${s232}${s233}${s234}${s235}${s236}${s237}${s238}${s239}${s240}${s241}${s242}${s243}${s244}${s245}${s246}${s247}${s248}${s249}${s250}${s251}${s252}${s253}${s254}${s255}",
+        "slots": "[{\"name\":\"s0\"},{\"name\":\"s1\"},{\"name\":\"s2\"},{\"name\":\"s3\"},{\"name\":\"s4\"},{\"name\":\"s5\"},{\"name\":\"s6\"},{\"name\":\"s7\"},{\"name\":\"s8\"},{\"name\":\"s9\"},{\"name\":\"s10\"},{\"name\":\"s11\"},{\"name\":\"s12\"},{\"name\":\"s13\"},{\"name\":\"s14\"},{\"name\":\"s15\"},{\"name\":\"s16\"},{\"name\":\"s17\"},{\"name\":\"s18\"},{\"name\":\"s19\"},{\"name\":\"s20\"},{\"name\":\"s21\"},{\"name\":\"s22\"},{\"name\":\"s23\"},{\"name\":\"s24\"},{\"name\":\"s25\"},{\"name\":\"s26\"},{\"name\":\"s27\"},{\"name\":\"s28\"},{\"name\":\"s29\"},{\"name\":\"s30\"},{\"name\":\"s31\"},{\"name\":\"s32\"},{\"name\":\"s33\"},{\"name\":\"s34\"},{\"name\":\"s35\"},{\"name\":\"s36\"},{\"name\":\"s37\"},{\"name\":\"s38\"},{\"name\":\"s39\"},{\"name\":\"s40\"},{\"name\":\"s41\"},{\"name\":\"s42\"},{\"name\":\"s43\"},{\"name\":\"s44\"},{\"name\":\"s45\"},{\"name\":\"s46\"},{\"name\":\"s47\"},{\"name\":\"s48\"},{\"name\":\"s49\"},{\"name\":\"s50\"},{\"name\":\"s51\"},{\"name\":\"s52\"},{\"name\":\"s53\"},{\"name\":\"s54\"},{\"name\":\"s55\"},{\"name\":\"s56\"},{\"name\":\"s57\"},{\"name\":\"s58\"},{\"name\":\"s59\"},{\"name\":\"s60\"},{\"name\":\"s61\"},{\"name\":\"s62\"},{\"name\":\"s63\"},{\"name\":\"s64\"},{\"name\":\"s65\"},{\"name\":\"s66\"},{\"name\":\"s67\"},{\"name\":\"s68\"},{\"name\":\"s69\"},{\"name\":\"s70\"},{\"name\":\"s71\"},{\"name\":\"s72\"},{\"name\":\"s73\"},{\"name\":\"s74\"},{\"name\":\"s75\"},{\"name\":\"s76\"},{\"name\":\"s77\"},{\"name\":\"s78\"},{\"name\":\"s79\"},{\"name\":\"s80\"},{\"name\":\"s81\"},{\"name\":\"s82\"},{\"name\":\"s83\"},{\"name\":\"s84\"},{\"name\":\"s85\"},{\"name\":\"s86\"},{\"name\":\"s87\"},{\"name\":\"s88\"},{\"name\":\"s89\"},{\"name\":\"s90\"},{\"name\":\"s91\"},{\"name\":\"s92\"},{\"name\":\"s93\"},{\"name\":\"s94\"},{\"name\":\"s95\"},{\"name\":\"s96\"},{\"name\":\"s97\"},{\"name\":\"s98\"},{\"name\":\"s99\"},{\"name\":\"s100\"},{\"name\":\"s101\"},{\"name\":\"s102\"},{\"name\":\"s103\"},{\"name\":\"s104\"},{\"name\":\"s105\"},{\"name\":\"s106\"},{\"name\":\"s107\"},{\"name\":\"s108\"},{\"name\":\"s109\"},{\"name\":\"s110\"},{\"name\":\"s111\"},{\"name\":\"s112\"},{\"name\":\"s113\"},{\"name\":\"s114\"},{\"name\":\"s115\"},{\"name\":\"s116\"},{\"name\":\"s117\"},{\"name\":\"s118\"},{\"name\":\"s119\"},{\"name\":\"s120\"},{\"name\":\"s121\"},{\"name\":\"s122\"},{\"name\":\"s123\"},{\"name\":\"s124\"},{\"name\":\"s125\"},{\"name\":\"s126\"},{\"name\":\"s127\"},{\"name\":\"s128\"},{\"name\":\"s129\"},{\"name\":\"s130\"},{\"name\":\"s131\"},{\"name\":\"s132\"},{\"name\":\"s133\"},{\"name\":\"s134\"},{\"name\":\"s135\"},{\"name\":\"s136\"},{\"name\":\"s137\"},{\"name\":\"s138\"},{\"name\":\"s139\"},{\"name\":\"s140\"},{\"name\":\"s141\"},{\"name\":\"s142\"},{\"name\":\"s143\"},{\"name\":\"s144\"},{\"name\":\"s145\"},{\"name\":\"s146\"},{\"name\":\"s147\"},{\"name\":\"s148\"},{\"name\":\"s149\"},{\"name\":\"s150\"},{\"name\":\"s151\"},{\"name\":\"s152\"},{\"name\":\"s153\"},{\"name\":\"s154\"},{\"name\":\"s155\"},{\"name\":\"s156\"},{\"name\":\"s157\"},{\"name\":\"s158\"},{\"name\":\"s159\"},{\"name\":\"s160\"},{\"name\":\"s161\"},{\"name\":\"s162\"},{\"name\":\"s163\"},{\"name\":\"s164\"},{\"name\":\"s165\"},{\"name\":\"s166\"},{\"name\":\"s167\"},{\"name\":\"s168\"},{\"name\":\"s169\"},{\"name\":\"s170\"},{\"name\":\"s171\"},{\"name\":\"s172\"},{\"name\":\"s173\"},{\"name\":\"s174\"},{\"name\":\"s175\"},{\"name\":\"s176\"},{\"name\":\"s177\"},{\"name\":\"s178\"},{\"name\":\"s179\"},{\"name\":\"s180\"},{\"name\":\"s181\"},{\"name\":\"s182\"},{\"name\":\"s183\"},{\"name\":\"s184\"},{\"name\":\"s185\"},{\"name\":\"s186\"},{\"name\":\"s187\"},{\"name\":\"s188\"},{\"name\":\"s189\"},{\"name\":\"s190\"},{\"name\":\"s191\"},{\"name\":\"s192\"},{\"name\":\"s193\"},{\"name\":\"s194\"},{\"name\":\"s195\"},{\"name\":\"s196\"},{\"name\":\"s197\"},{\"name\":\"s198\"},{\"name\":\"s199\"},{\"name\":\"s200\"},{\"name\":\"s201\"},{\"name\":\"s202\"},{\"name\":\"s203\"},{\"name\":\"s204\"},{\"name\":\"s205\"},{\"name\":\"s206\"},{\"name\":\"s207\"},{\"name\":\"s208\"},{\"name\":\"s209\"},{\"name\":\"s210\"},{\"name\":\"s211\"},{\"name\":\"s212\"},{\"name\":\"s213\"},{\"name\":\"s214\"},{\"name\":\"s215\"},{\"name\":\"s216\"},{\"name\":\"s217\"},{\"name\":\"s218\"},{\"name\":\"s219\"},{\"name\":\"s220\"},{\"name\":\"s221\"},{\"name\":\"s222\"},{\"name\":\"s223\"},{\"name\":\"s224\"},{\"name\":\"s225\"},{\"name\":\"s226\"},{\"name\":\"s227\"},{\"name\":\"s228\"},{\"name\":\"s229\"},{\"name\":\"s230\"},{\"name\":\"s231\"},{\"name\":\"s232\"},{\"name\":\"s233\"},{\"name\":\"s234\"},{\"name\":\"s235\"},{\"name\":\"s236\"},{\"name\":\"s237\"},{\"name\":\"s238\"},{\"name\":\"s239\"},{\"name\":\"s240\"},{\"name\":\"s241\"},{\"name\":\"s242\"},{\"name\":\"s243\"},{\"name\":\"s244\"},{\"name\":\"s245\"},{\"name\":\"s246\"},{\"name\":\"s247\"},{\"name\":\"s248\"},{\"name\":\"s249\"},{\"name\":\"s250\"},{\"name\":\"s251\"},{\"name\":\"s252\"},{\"name\":\"s253\"},{\"name\":\"s254\"},{\"name\":\"s255\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "A"
+        },
+        "slot2": {
+          "text": "B"
+        },
+        "slot3": {
+          "text": "C"
+        },
+        "slot4": {
+          "text": "D"
+        },
+        "slot5": {
+          "text": "E"
+        },
+        "slot6": {
+          "text": "F"
+        },
+        "slot7": {
+          "text": "G"
+        },
+        "slot8": {
+          "text": "H"
+        },
+        "slot9": {
+          "text": "I"
+        },
+        "slot10": {
+          "text": "J"
+        },
+        "slot11": {
+          "text": "K"
+        },
+        "slot12": {
+          "text": "L"
+        },
+        "slot13": {
+          "text": "M"
+        },
+        "slot14": {
+          "text": "N"
+        },
+        "slot15": {
+          "text": "O"
+        },
+        "slot16": {
+          "text": "P"
+        },
+        "slot17": {
+          "text": "Q"
+        },
+        "slot18": {
+          "text": "R"
+        },
+        "slot19": {
+          "text": "S"
+        },
+        "slot20": {
+          "text": "T"
+        },
+        "slot21": {
+          "text": "U"
+        },
+        "slot22": {
+          "text": "V"
+        },
+        "slot23": {
+          "text": "W"
+        },
+        "slot24": {
+          "text": "X"
+        },
+        "slot25": {
+          "text": "Y"
+        },
+        "slot26": {
+          "text": "Z"
+        },
+        "slot27": {
+          "text": "A"
+        },
+        "slot28": {
+          "text": "B"
+        },
+        "slot29": {
+          "text": "C"
+        },
+        "slot30": {
+          "text": "D"
+        },
+        "slot31": {
+          "text": "E"
+        },
+        "slot32": {
+          "text": "F"
+        },
+        "slot33": {
+          "text": "G"
+        },
+        "slot34": {
+          "text": "H"
+        },
+        "slot35": {
+          "text": "I"
+        },
+        "slot36": {
+          "text": "J"
+        },
+        "slot37": {
+          "text": "K"
+        },
+        "slot38": {
+          "text": "L"
+        },
+        "slot39": {
+          "text": "M"
+        },
+        "slot40": {
+          "text": "N"
+        },
+        "slot41": {
+          "text": "O"
+        },
+        "slot42": {
+          "text": "P"
+        },
+        "slot43": {
+          "text": "Q"
+        },
+        "slot44": {
+          "text": "R"
+        },
+        "slot45": {
+          "text": "S"
+        },
+        "slot46": {
+          "text": "T"
+        },
+        "slot47": {
+          "text": "U"
+        },
+        "slot48": {
+          "text": "V"
+        },
+        "slot49": {
+          "text": "W"
+        },
+        "slot50": {
+          "text": "X"
+        },
+        "slot51": {
+          "text": "Y"
+        },
+        "slot52": {
+          "text": "Z"
+        },
+        "slot53": {
+          "text": "A"
+        },
+        "slot54": {
+          "text": "B"
+        },
+        "slot55": {
+          "text": "C"
+        },
+        "slot56": {
+          "text": "D"
+        },
+        "slot57": {
+          "text": "E"
+        },
+        "slot58": {
+          "text": "F"
+        },
+        "slot59": {
+          "text": "G"
+        },
+        "slot60": {
+          "text": "H"
+        },
+        "slot61": {
+          "text": "I"
+        },
+        "slot62": {
+          "text": "J"
+        },
+        "slot63": {
+          "text": "K"
+        },
+        "slot64": {
+          "text": "L"
+        },
+        "slot65": {
+          "text": "M"
+        },
+        "slot66": {
+          "text": "N"
+        },
+        "slot67": {
+          "text": "O"
+        },
+        "slot68": {
+          "text": "P"
+        },
+        "slot69": {
+          "text": "Q"
+        },
+        "slot70": {
+          "text": "R"
+        },
+        "slot71": {
+          "text": "S"
+        },
+        "slot72": {
+          "text": "T"
+        },
+        "slot73": {
+          "text": "U"
+        },
+        "slot74": {
+          "text": "V"
+        },
+        "slot75": {
+          "text": "W"
+        },
+        "slot76": {
+          "text": "X"
+        },
+        "slot77": {
+          "text": "Y"
+        },
+        "slot78": {
+          "text": "Z"
+        },
+        "slot79": {
+          "text": "A"
+        },
+        "slot80": {
+          "text": "B"
+        },
+        "slot81": {
+          "text": "C"
+        },
+        "slot82": {
+          "text": "D"
+        },
+        "slot83": {
+          "text": "E"
+        },
+        "slot84": {
+          "text": "F"
+        },
+        "slot85": {
+          "text": "G"
+        },
+        "slot86": {
+          "text": "H"
+        },
+        "slot87": {
+          "text": "I"
+        },
+        "slot88": {
+          "text": "J"
+        },
+        "slot89": {
+          "text": "K"
+        },
+        "slot90": {
+          "text": "L"
+        },
+        "slot91": {
+          "text": "M"
+        },
+        "slot92": {
+          "text": "N"
+        },
+        "slot93": {
+          "text": "O"
+        },
+        "slot94": {
+          "text": "P"
+        },
+        "slot95": {
+          "text": "Q"
+        },
+        "slot96": {
+          "text": "R"
+        },
+        "slot97": {
+          "text": "S"
+        },
+        "slot98": {
+          "text": "T"
+        },
+        "slot99": {
+          "text": "U"
+        },
+        "slot100": {
+          "text": "V"
+        },
+        "slot101": {
+          "text": "W"
+        },
+        "slot102": {
+          "text": "X"
+        },
+        "slot103": {
+          "text": "Y"
+        },
+        "slot104": {
+          "text": "Z"
+        },
+        "slot105": {
+          "text": "A"
+        },
+        "slot106": {
+          "text": "B"
+        },
+        "slot107": {
+          "text": "C"
+        },
+        "slot108": {
+          "text": "D"
+        },
+        "slot109": {
+          "text": "E"
+        },
+        "slot110": {
+          "text": "F"
+        },
+        "slot111": {
+          "text": "G"
+        },
+        "slot112": {
+          "text": "H"
+        },
+        "slot113": {
+          "text": "I"
+        },
+        "slot114": {
+          "text": "J"
+        },
+        "slot115": {
+          "text": "K"
+        },
+        "slot116": {
+          "text": "L"
+        },
+        "slot117": {
+          "text": "M"
+        },
+        "slot118": {
+          "text": "N"
+        },
+        "slot119": {
+          "text": "O"
+        },
+        "slot120": {
+          "text": "P"
+        },
+        "slot121": {
+          "text": "Q"
+        },
+        "slot122": {
+          "text": "R"
+        },
+        "slot123": {
+          "text": "S"
+        },
+        "slot124": {
+          "text": "T"
+        },
+        "slot125": {
+          "text": "U"
+        },
+        "slot126": {
+          "text": "V"
+        },
+        "slot127": {
+          "text": "W"
+        },
+        "slot128": {
+          "text": "X"
+        },
+        "slot129": {
+          "text": "Y"
+        },
+        "slot130": {
+          "text": "Z"
+        },
+        "slot131": {
+          "text": "A"
+        },
+        "slot132": {
+          "text": "B"
+        },
+        "slot133": {
+          "text": "C"
+        },
+        "slot134": {
+          "text": "D"
+        },
+        "slot135": {
+          "text": "E"
+        },
+        "slot136": {
+          "text": "F"
+        },
+        "slot137": {
+          "text": "G"
+        },
+        "slot138": {
+          "text": "H"
+        },
+        "slot139": {
+          "text": "I"
+        },
+        "slot140": {
+          "text": "J"
+        },
+        "slot141": {
+          "text": "K"
+        },
+        "slot142": {
+          "text": "L"
+        },
+        "slot143": {
+          "text": "M"
+        },
+        "slot144": {
+          "text": "N"
+        },
+        "slot145": {
+          "text": "O"
+        },
+        "slot146": {
+          "text": "P"
+        },
+        "slot147": {
+          "text": "Q"
+        },
+        "slot148": {
+          "text": "R"
+        },
+        "slot149": {
+          "text": "S"
+        },
+        "slot150": {
+          "text": "T"
+        },
+        "slot151": {
+          "text": "U"
+        },
+        "slot152": {
+          "text": "V"
+        },
+        "slot153": {
+          "text": "W"
+        },
+        "slot154": {
+          "text": "X"
+        },
+        "slot155": {
+          "text": "Y"
+        },
+        "slot156": {
+          "text": "Z"
+        },
+        "slot157": {
+          "text": "A"
+        },
+        "slot158": {
+          "text": "B"
+        },
+        "slot159": {
+          "text": "C"
+        },
+        "slot160": {
+          "text": "D"
+        },
+        "slot161": {
+          "text": "E"
+        },
+        "slot162": {
+          "text": "F"
+        },
+        "slot163": {
+          "text": "G"
+        },
+        "slot164": {
+          "text": "H"
+        },
+        "slot165": {
+          "text": "I"
+        },
+        "slot166": {
+          "text": "J"
+        },
+        "slot167": {
+          "text": "K"
+        },
+        "slot168": {
+          "text": "L"
+        },
+        "slot169": {
+          "text": "M"
+        },
+        "slot170": {
+          "text": "N"
+        },
+        "slot171": {
+          "text": "O"
+        },
+        "slot172": {
+          "text": "P"
+        },
+        "slot173": {
+          "text": "Q"
+        },
+        "slot174": {
+          "text": "R"
+        },
+        "slot175": {
+          "text": "S"
+        },
+        "slot176": {
+          "text": "T"
+        },
+        "slot177": {
+          "text": "U"
+        },
+        "slot178": {
+          "text": "V"
+        },
+        "slot179": {
+          "text": "W"
+        },
+        "slot180": {
+          "text": "X"
+        },
+        "slot181": {
+          "text": "Y"
+        },
+        "slot182": {
+          "text": "Z"
+        },
+        "slot183": {
+          "text": "A"
+        },
+        "slot184": {
+          "text": "B"
+        },
+        "slot185": {
+          "text": "C"
+        },
+        "slot186": {
+          "text": "D"
+        },
+        "slot187": {
+          "text": "E"
+        },
+        "slot188": {
+          "text": "F"
+        },
+        "slot189": {
+          "text": "G"
+        },
+        "slot190": {
+          "text": "H"
+        },
+        "slot191": {
+          "text": "I"
+        },
+        "slot192": {
+          "text": "J"
+        },
+        "slot193": {
+          "text": "K"
+        },
+        "slot194": {
+          "text": "L"
+        },
+        "slot195": {
+          "text": "M"
+        },
+        "slot196": {
+          "text": "N"
+        },
+        "slot197": {
+          "text": "O"
+        },
+        "slot198": {
+          "text": "P"
+        },
+        "slot199": {
+          "text": "Q"
+        },
+        "slot200": {
+          "text": "R"
+        },
+        "slot201": {
+          "text": "S"
+        },
+        "slot202": {
+          "text": "T"
+        },
+        "slot203": {
+          "text": "U"
+        },
+        "slot204": {
+          "text": "V"
+        },
+        "slot205": {
+          "text": "W"
+        },
+        "slot206": {
+          "text": "X"
+        },
+        "slot207": {
+          "text": "Y"
+        },
+        "slot208": {
+          "text": "Z"
+        },
+        "slot209": {
+          "text": "A"
+        },
+        "slot210": {
+          "text": "B"
+        },
+        "slot211": {
+          "text": "C"
+        },
+        "slot212": {
+          "text": "D"
+        },
+        "slot213": {
+          "text": "E"
+        },
+        "slot214": {
+          "text": "F"
+        },
+        "slot215": {
+          "text": "G"
+        },
+        "slot216": {
+          "text": "H"
+        },
+        "slot217": {
+          "text": "I"
+        },
+        "slot218": {
+          "text": "J"
+        },
+        "slot219": {
+          "text": "K"
+        },
+        "slot220": {
+          "text": "L"
+        },
+        "slot221": {
+          "text": "M"
+        },
+        "slot222": {
+          "text": "N"
+        },
+        "slot223": {
+          "text": "O"
+        },
+        "slot224": {
+          "text": "P"
+        },
+        "slot225": {
+          "text": "Q"
+        },
+        "slot226": {
+          "text": "R"
+        },
+        "slot227": {
+          "text": "S"
+        },
+        "slot228": {
+          "text": "T"
+        },
+        "slot229": {
+          "text": "U"
+        },
+        "slot230": {
+          "text": "V"
+        },
+        "slot231": {
+          "text": "W"
+        },
+        "slot232": {
+          "text": "X"
+        },
+        "slot233": {
+          "text": "Y"
+        },
+        "slot234": {
+          "text": "Z"
+        },
+        "slot235": {
+          "text": "A"
+        },
+        "slot236": {
+          "text": "B"
+        },
+        "slot237": {
+          "text": "C"
+        },
+        "slot238": {
+          "text": "D"
+        },
+        "slot239": {
+          "text": "E"
+        },
+        "slot240": {
+          "text": "F"
+        },
+        "slot241": {
+          "text": "G"
+        },
+        "slot242": {
+          "text": "H"
+        },
+        "slot243": {
+          "text": "I"
+        },
+        "slot244": {
+          "text": "J"
+        },
+        "slot245": {
+          "text": "K"
+        },
+        "slot246": {
+          "text": "L"
+        },
+        "slot247": {
+          "text": "M"
+        },
+        "slot248": {
+          "text": "N"
+        },
+        "slot249": {
+          "text": "O"
+        },
+        "slot250": {
+          "text": "P"
+        },
+        "slot251": {
+          "text": "Q"
+        },
+        "slot252": {
+          "text": "R"
+        },
+        "slot253": {
+          "text": "S"
+        },
+        "slot254": {
+          "text": "T"
+        },
+        "slot255": {
+          "text": "U"
+        },
+        "slot256": {
+          "text": "V"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text",
+        "slot3": "text",
+        "slot4": "text",
+        "slot5": "text",
+        "slot6": "text",
+        "slot7": "text",
+        "slot8": "text",
+        "slot9": "text",
+        "slot10": "text",
+        "slot11": "text",
+        "slot12": "text",
+        "slot13": "text",
+        "slot14": "text",
+        "slot15": "text",
+        "slot16": "text",
+        "slot17": "text",
+        "slot18": "text",
+        "slot19": "text",
+        "slot20": "text",
+        "slot21": "text",
+        "slot22": "text",
+        "slot23": "text",
+        "slot24": "text",
+        "slot25": "text",
+        "slot26": "text",
+        "slot27": "text",
+        "slot28": "text",
+        "slot29": "text",
+        "slot30": "text",
+        "slot31": "text",
+        "slot32": "text",
+        "slot33": "text",
+        "slot34": "text",
+        "slot35": "text",
+        "slot36": "text",
+        "slot37": "text",
+        "slot38": "text",
+        "slot39": "text",
+        "slot40": "text",
+        "slot41": "text",
+        "slot42": "text",
+        "slot43": "text",
+        "slot44": "text",
+        "slot45": "text",
+        "slot46": "text",
+        "slot47": "text",
+        "slot48": "text",
+        "slot49": "text",
+        "slot50": "text",
+        "slot51": "text",
+        "slot52": "text",
+        "slot53": "text",
+        "slot54": "text",
+        "slot55": "text",
+        "slot56": "text",
+        "slot57": "text",
+        "slot58": "text",
+        "slot59": "text",
+        "slot60": "text",
+        "slot61": "text",
+        "slot62": "text",
+        "slot63": "text",
+        "slot64": "text",
+        "slot65": "text",
+        "slot66": "text",
+        "slot67": "text",
+        "slot68": "text",
+        "slot69": "text",
+        "slot70": "text",
+        "slot71": "text",
+        "slot72": "text",
+        "slot73": "text",
+        "slot74": "text",
+        "slot75": "text",
+        "slot76": "text",
+        "slot77": "text",
+        "slot78": "text",
+        "slot79": "text",
+        "slot80": "text",
+        "slot81": "text",
+        "slot82": "text",
+        "slot83": "text",
+        "slot84": "text",
+        "slot85": "text",
+        "slot86": "text",
+        "slot87": "text",
+        "slot88": "text",
+        "slot89": "text",
+        "slot90": "text",
+        "slot91": "text",
+        "slot92": "text",
+        "slot93": "text",
+        "slot94": "text",
+        "slot95": "text",
+        "slot96": "text",
+        "slot97": "text",
+        "slot98": "text",
+        "slot99": "text",
+        "slot100": "text",
+        "slot101": "text",
+        "slot102": "text",
+        "slot103": "text",
+        "slot104": "text",
+        "slot105": "text",
+        "slot106": "text",
+        "slot107": "text",
+        "slot108": "text",
+        "slot109": "text",
+        "slot110": "text",
+        "slot111": "text",
+        "slot112": "text",
+        "slot113": "text",
+        "slot114": "text",
+        "slot115": "text",
+        "slot116": "text",
+        "slot117": "text",
+        "slot118": "text",
+        "slot119": "text",
+        "slot120": "text",
+        "slot121": "text",
+        "slot122": "text",
+        "slot123": "text",
+        "slot124": "text",
+        "slot125": "text",
+        "slot126": "text",
+        "slot127": "text",
+        "slot128": "text",
+        "slot129": "text",
+        "slot130": "text",
+        "slot131": "text",
+        "slot132": "text",
+        "slot133": "text",
+        "slot134": "text",
+        "slot135": "text",
+        "slot136": "text",
+        "slot137": "text",
+        "slot138": "text",
+        "slot139": "text",
+        "slot140": "text",
+        "slot141": "text",
+        "slot142": "text",
+        "slot143": "text",
+        "slot144": "text",
+        "slot145": "text",
+        "slot146": "text",
+        "slot147": "text",
+        "slot148": "text",
+        "slot149": "text",
+        "slot150": "text",
+        "slot151": "text",
+        "slot152": "text",
+        "slot153": "text",
+        "slot154": "text",
+        "slot155": "text",
+        "slot156": "text",
+        "slot157": "text",
+        "slot158": "text",
+        "slot159": "text",
+        "slot160": "text",
+        "slot161": "text",
+        "slot162": "text",
+        "slot163": "text",
+        "slot164": "text",
+        "slot165": "text",
+        "slot166": "text",
+        "slot167": "text",
+        "slot168": "text",
+        "slot169": "text",
+        "slot170": "text",
+        "slot171": "text",
+        "slot172": "text",
+        "slot173": "text",
+        "slot174": "text",
+        "slot175": "text",
+        "slot176": "text",
+        "slot177": "text",
+        "slot178": "text",
+        "slot179": "text",
+        "slot180": "text",
+        "slot181": "text",
+        "slot182": "text",
+        "slot183": "text",
+        "slot184": "text",
+        "slot185": "text",
+        "slot186": "text",
+        "slot187": "text",
+        "slot188": "text",
+        "slot189": "text",
+        "slot190": "text",
+        "slot191": "text",
+        "slot192": "text",
+        "slot193": "text",
+        "slot194": "text",
+        "slot195": "text",
+        "slot196": "text",
+        "slot197": "text",
+        "slot198": "text",
+        "slot199": "text",
+        "slot200": "text",
+        "slot201": "text",
+        "slot202": "text",
+        "slot203": "text",
+        "slot204": "text",
+        "slot205": "text",
+        "slot206": "text",
+        "slot207": "text",
+        "slot208": "text",
+        "slot209": "text",
+        "slot210": "text",
+        "slot211": "text",
+        "slot212": "text",
+        "slot213": "text",
+        "slot214": "text",
+        "slot215": "text",
+        "slot216": "text",
+        "slot217": "text",
+        "slot218": "text",
+        "slot219": "text",
+        "slot220": "text",
+        "slot221": "text",
+        "slot222": "text",
+        "slot223": "text",
+        "slot224": "text",
+        "slot225": "text",
+        "slot226": "text",
+        "slot227": "text",
+        "slot228": "text",
+        "slot229": "text",
+        "slot230": "text",
+        "slot231": "text",
+        "slot232": "text",
+        "slot233": "text",
+        "slot234": "text",
+        "slot235": "text",
+        "slot236": "text",
+        "slot237": "text",
+        "slot238": "text",
+        "slot239": "text",
+        "slot240": "text",
+        "slot241": "text",
+        "slot242": "text",
+        "slot243": "text",
+        "slot244": "text",
+        "slot245": "text",
+        "slot246": "text",
+        "slot247": "text",
+        "slot248": "text",
+        "slot249": "text",
+        "slot250": "text",
+        "slot251": "text",
+        "slot252": "text",
+        "slot253": "text",
+        "slot254": "text",
+        "slot255": "text",
+        "slot256": "text"
+      },
+      "out": {
+        "out": {
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUV"
+        }
+      }
+    },
+    {
+      "name": "257 slots are refused",
+      "params": {
+        "template": "${s0}${s1}${s2}${s3}${s4}${s5}${s6}${s7}${s8}${s9}${s10}${s11}${s12}${s13}${s14}${s15}${s16}${s17}${s18}${s19}${s20}${s21}${s22}${s23}${s24}${s25}${s26}${s27}${s28}${s29}${s30}${s31}${s32}${s33}${s34}${s35}${s36}${s37}${s38}${s39}${s40}${s41}${s42}${s43}${s44}${s45}${s46}${s47}${s48}${s49}${s50}${s51}${s52}${s53}${s54}${s55}${s56}${s57}${s58}${s59}${s60}${s61}${s62}${s63}${s64}${s65}${s66}${s67}${s68}${s69}${s70}${s71}${s72}${s73}${s74}${s75}${s76}${s77}${s78}${s79}${s80}${s81}${s82}${s83}${s84}${s85}${s86}${s87}${s88}${s89}${s90}${s91}${s92}${s93}${s94}${s95}${s96}${s97}${s98}${s99}${s100}${s101}${s102}${s103}${s104}${s105}${s106}${s107}${s108}${s109}${s110}${s111}${s112}${s113}${s114}${s115}${s116}${s117}${s118}${s119}${s120}${s121}${s122}${s123}${s124}${s125}${s126}${s127}${s128}${s129}${s130}${s131}${s132}${s133}${s134}${s135}${s136}${s137}${s138}${s139}${s140}${s141}${s142}${s143}${s144}${s145}${s146}${s147}${s148}${s149}${s150}${s151}${s152}${s153}${s154}${s155}${s156}${s157}${s158}${s159}${s160}${s161}${s162}${s163}${s164}${s165}${s166}${s167}${s168}${s169}${s170}${s171}${s172}${s173}${s174}${s175}${s176}${s177}${s178}${s179}${s180}${s181}${s182}${s183}${s184}${s185}${s186}${s187}${s188}${s189}${s190}${s191}${s192}${s193}${s194}${s195}${s196}${s197}${s198}${s199}${s200}${s201}${s202}${s203}${s204}${s205}${s206}${s207}${s208}${s209}${s210}${s211}${s212}${s213}${s214}${s215}${s216}${s217}${s218}${s219}${s220}${s221}${s222}${s223}${s224}${s225}${s226}${s227}${s228}${s229}${s230}${s231}${s232}${s233}${s234}${s235}${s236}${s237}${s238}${s239}${s240}${s241}${s242}${s243}${s244}${s245}${s246}${s247}${s248}${s249}${s250}${s251}${s252}${s253}${s254}${s255}${s256}",
+        "slots": "[{\"name\":\"s0\"},{\"name\":\"s1\"},{\"name\":\"s2\"},{\"name\":\"s3\"},{\"name\":\"s4\"},{\"name\":\"s5\"},{\"name\":\"s6\"},{\"name\":\"s7\"},{\"name\":\"s8\"},{\"name\":\"s9\"},{\"name\":\"s10\"},{\"name\":\"s11\"},{\"name\":\"s12\"},{\"name\":\"s13\"},{\"name\":\"s14\"},{\"name\":\"s15\"},{\"name\":\"s16\"},{\"name\":\"s17\"},{\"name\":\"s18\"},{\"name\":\"s19\"},{\"name\":\"s20\"},{\"name\":\"s21\"},{\"name\":\"s22\"},{\"name\":\"s23\"},{\"name\":\"s24\"},{\"name\":\"s25\"},{\"name\":\"s26\"},{\"name\":\"s27\"},{\"name\":\"s28\"},{\"name\":\"s29\"},{\"name\":\"s30\"},{\"name\":\"s31\"},{\"name\":\"s32\"},{\"name\":\"s33\"},{\"name\":\"s34\"},{\"name\":\"s35\"},{\"name\":\"s36\"},{\"name\":\"s37\"},{\"name\":\"s38\"},{\"name\":\"s39\"},{\"name\":\"s40\"},{\"name\":\"s41\"},{\"name\":\"s42\"},{\"name\":\"s43\"},{\"name\":\"s44\"},{\"name\":\"s45\"},{\"name\":\"s46\"},{\"name\":\"s47\"},{\"name\":\"s48\"},{\"name\":\"s49\"},{\"name\":\"s50\"},{\"name\":\"s51\"},{\"name\":\"s52\"},{\"name\":\"s53\"},{\"name\":\"s54\"},{\"name\":\"s55\"},{\"name\":\"s56\"},{\"name\":\"s57\"},{\"name\":\"s58\"},{\"name\":\"s59\"},{\"name\":\"s60\"},{\"name\":\"s61\"},{\"name\":\"s62\"},{\"name\":\"s63\"},{\"name\":\"s64\"},{\"name\":\"s65\"},{\"name\":\"s66\"},{\"name\":\"s67\"},{\"name\":\"s68\"},{\"name\":\"s69\"},{\"name\":\"s70\"},{\"name\":\"s71\"},{\"name\":\"s72\"},{\"name\":\"s73\"},{\"name\":\"s74\"},{\"name\":\"s75\"},{\"name\":\"s76\"},{\"name\":\"s77\"},{\"name\":\"s78\"},{\"name\":\"s79\"},{\"name\":\"s80\"},{\"name\":\"s81\"},{\"name\":\"s82\"},{\"name\":\"s83\"},{\"name\":\"s84\"},{\"name\":\"s85\"},{\"name\":\"s86\"},{\"name\":\"s87\"},{\"name\":\"s88\"},{\"name\":\"s89\"},{\"name\":\"s90\"},{\"name\":\"s91\"},{\"name\":\"s92\"},{\"name\":\"s93\"},{\"name\":\"s94\"},{\"name\":\"s95\"},{\"name\":\"s96\"},{\"name\":\"s97\"},{\"name\":\"s98\"},{\"name\":\"s99\"},{\"name\":\"s100\"},{\"name\":\"s101\"},{\"name\":\"s102\"},{\"name\":\"s103\"},{\"name\":\"s104\"},{\"name\":\"s105\"},{\"name\":\"s106\"},{\"name\":\"s107\"},{\"name\":\"s108\"},{\"name\":\"s109\"},{\"name\":\"s110\"},{\"name\":\"s111\"},{\"name\":\"s112\"},{\"name\":\"s113\"},{\"name\":\"s114\"},{\"name\":\"s115\"},{\"name\":\"s116\"},{\"name\":\"s117\"},{\"name\":\"s118\"},{\"name\":\"s119\"},{\"name\":\"s120\"},{\"name\":\"s121\"},{\"name\":\"s122\"},{\"name\":\"s123\"},{\"name\":\"s124\"},{\"name\":\"s125\"},{\"name\":\"s126\"},{\"name\":\"s127\"},{\"name\":\"s128\"},{\"name\":\"s129\"},{\"name\":\"s130\"},{\"name\":\"s131\"},{\"name\":\"s132\"},{\"name\":\"s133\"},{\"name\":\"s134\"},{\"name\":\"s135\"},{\"name\":\"s136\"},{\"name\":\"s137\"},{\"name\":\"s138\"},{\"name\":\"s139\"},{\"name\":\"s140\"},{\"name\":\"s141\"},{\"name\":\"s142\"},{\"name\":\"s143\"},{\"name\":\"s144\"},{\"name\":\"s145\"},{\"name\":\"s146\"},{\"name\":\"s147\"},{\"name\":\"s148\"},{\"name\":\"s149\"},{\"name\":\"s150\"},{\"name\":\"s151\"},{\"name\":\"s152\"},{\"name\":\"s153\"},{\"name\":\"s154\"},{\"name\":\"s155\"},{\"name\":\"s156\"},{\"name\":\"s157\"},{\"name\":\"s158\"},{\"name\":\"s159\"},{\"name\":\"s160\"},{\"name\":\"s161\"},{\"name\":\"s162\"},{\"name\":\"s163\"},{\"name\":\"s164\"},{\"name\":\"s165\"},{\"name\":\"s166\"},{\"name\":\"s167\"},{\"name\":\"s168\"},{\"name\":\"s169\"},{\"name\":\"s170\"},{\"name\":\"s171\"},{\"name\":\"s172\"},{\"name\":\"s173\"},{\"name\":\"s174\"},{\"name\":\"s175\"},{\"name\":\"s176\"},{\"name\":\"s177\"},{\"name\":\"s178\"},{\"name\":\"s179\"},{\"name\":\"s180\"},{\"name\":\"s181\"},{\"name\":\"s182\"},{\"name\":\"s183\"},{\"name\":\"s184\"},{\"name\":\"s185\"},{\"name\":\"s186\"},{\"name\":\"s187\"},{\"name\":\"s188\"},{\"name\":\"s189\"},{\"name\":\"s190\"},{\"name\":\"s191\"},{\"name\":\"s192\"},{\"name\":\"s193\"},{\"name\":\"s194\"},{\"name\":\"s195\"},{\"name\":\"s196\"},{\"name\":\"s197\"},{\"name\":\"s198\"},{\"name\":\"s199\"},{\"name\":\"s200\"},{\"name\":\"s201\"},{\"name\":\"s202\"},{\"name\":\"s203\"},{\"name\":\"s204\"},{\"name\":\"s205\"},{\"name\":\"s206\"},{\"name\":\"s207\"},{\"name\":\"s208\"},{\"name\":\"s209\"},{\"name\":\"s210\"},{\"name\":\"s211\"},{\"name\":\"s212\"},{\"name\":\"s213\"},{\"name\":\"s214\"},{\"name\":\"s215\"},{\"name\":\"s216\"},{\"name\":\"s217\"},{\"name\":\"s218\"},{\"name\":\"s219\"},{\"name\":\"s220\"},{\"name\":\"s221\"},{\"name\":\"s222\"},{\"name\":\"s223\"},{\"name\":\"s224\"},{\"name\":\"s225\"},{\"name\":\"s226\"},{\"name\":\"s227\"},{\"name\":\"s228\"},{\"name\":\"s229\"},{\"name\":\"s230\"},{\"name\":\"s231\"},{\"name\":\"s232\"},{\"name\":\"s233\"},{\"name\":\"s234\"},{\"name\":\"s235\"},{\"name\":\"s236\"},{\"name\":\"s237\"},{\"name\":\"s238\"},{\"name\":\"s239\"},{\"name\":\"s240\"},{\"name\":\"s241\"},{\"name\":\"s242\"},{\"name\":\"s243\"},{\"name\":\"s244\"},{\"name\":\"s245\"},{\"name\":\"s246\"},{\"name\":\"s247\"},{\"name\":\"s248\"},{\"name\":\"s249\"},{\"name\":\"s250\"},{\"name\":\"s251\"},{\"name\":\"s252\"},{\"name\":\"s253\"},{\"name\":\"s254\"},{\"name\":\"s255\"},{\"name\":\"s256\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.templateSlotsMax",
+        "values": {
+          "limit": "256"
+        }
+      }
+    },
+    {
+      "name": "names at the text's ends",
+      "params": {
+        "template": "${a}middle${b}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<middle>"
+        }
+      }
+    },
+    {
+      "name": "shell: $name and ${name}",
+      "params": {
+        "template": "$greet, ${who}!",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"greet\"},{\"name\":\"who\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Hello"
+        },
+        "slot2": {
+          "text": "world"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Hello, world!"
+        }
+      }
+    },
+    {
+      "name": "shell: $name ends at the first other character",
+      "params": {
+        "template": "$a.$b-$c_d1x $e",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c_d1x\"},{\"name\":\"e\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "1"
+        },
+        "slot2": {
+          "text": "2"
+        },
+        "slot3": {
+          "text": "3"
+        },
+        "slot4": {
+          "text": "4"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text",
+        "slot3": "text",
+        "slot4": "text"
+      },
+      "out": {
+        "out": {
+          "text": "1.2-3 4"
+        }
+      }
+    },
+    {
+      "name": "shell: $$ is a literal $",
+      "params": {
+        "template": "$$a costs $$5 and $$${a}",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "$a costs $5 and $x"
+        }
+      }
+    },
+    {
+      "name": "shell: a $ before no name is itself",
+      "params": {
+        "template": "$5 $ $- ${a}$",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "$5 $ $- x$"
+        }
+      }
+    },
+    {
+      "name": "shell: names at the text's ends",
+      "params": {
+        "template": "$a middle ${b}",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "< middle >"
+        }
+      }
+    },
+    {
+      "name": "shell: a missing value names the slot",
+      "params": {
+        "template": "$x",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "${x}"
+        }
+      }
+    },
+    {
+      "name": "shell: an unclosed ${",
+      "params": {
+        "template": "x ${a",
+        "syntax": "shell",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "3",
+          "open": "$",
+          "close": "}",
+          "escape": "$$"
+        }
+      }
+    },
+    {
+      "name": "shell: ${} needs a name",
+      "params": {
+        "template": "${}",
+        "syntax": "shell",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "shell: a name with a digit first",
+      "params": {
+        "template": "${1a}",
+        "syntax": "shell",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: {name}",
+      "params": {
+        "template": "{a} and {b}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        },
+        "slot2": {
+          "text": "y"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "x and y"
+        }
+      }
+    },
+    {
+      "name": "braces: {{ and }} are literals (a JSON template)",
+      "params": {
+        "template": "{{\"k\": \"{v}\", \"n\": {n}}}",
+        "syntax": "brace",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"},{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "say \"hi\""
+        },
+        "slot2": {
+          "hex": "0000080007"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "number"
+      },
+      "out": {
+        "out": {
+          "text": "{\"k\": \"say \\\"hi\\\"\", \"n\": 7}"
+        }
+      }
+    },
+    {
+      "name": "braces: {{{name}}} is a literal brace around a slot",
+      "params": {
+        "template": "{{{a}}}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "{x}"
+        }
+      }
+    },
+    {
+      "name": "braces: names at the text's ends",
+      "params": {
+        "template": "{a}{b}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "braces: a missing value names the slot",
+      "params": {
+        "template": "{x}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "{x}"
+        }
+      }
+    },
+    {
+      "name": "braces: an unclosed {",
+      "params": {
+        "template": "abc {a",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "5",
+          "open": "{",
+          "close": "}",
+          "escape": "{{"
+        }
+      }
+    },
+    {
+      "name": "braces: a } that closes no slot",
+      "params": {
+        "template": "a}b",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotStray",
+        "values": {
+          "position": "2",
+          "char": "}",
+          "escape": "}}"
+        }
+      }
+    },
+    {
+      "name": "braces: {} needs a name",
+      "params": {
+        "template": "x{}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "braces: {0} isn't a name",
+      "params": {
+        "template": "{0}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: {a.b} isn't a name",
+      "params": {
+        "template": "{a.b}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: a format spec isn't supported",
+      "params": {
+        "template": "{a:>8}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: a conversion isn't supported",
+      "params": {
+        "template": "{a!r}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: spaces aren't trimmed",
+      "params": {
+        "template": "{ a }",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: {{name}} and {{ name }}",
+      "params": {
+        "template": "Hi {{ name }}, {{name}}!",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"name\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Ann"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Hi Ann, Ann!"
+        }
+      }
+    },
+    {
+      "name": "mustache: single braces and a lone }} are text",
+      "params": {
+        "template": "{a} }} { {{b}}",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "{a} }} { x"
+        }
+      }
+    },
+    {
+      "name": "mustache: names at the text's ends, tabs trimmed",
+      "params": {
+        "template": "{{a}}{{\tb\t}}",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "mustache: a missing value names the slot",
+      "params": {
+        "template": "{{x}}",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "{{x}}"
+        }
+      }
+    },
+    {
+      "name": "mustache: a section isn't supported",
+      "params": {
+        "template": "{{#items}}x{{/items}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: an inverted section isn't supported",
+      "params": {
+        "template": "{{^a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a closing tag isn't supported",
+      "params": {
+        "template": "a {{/a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "mustache: a partial isn't supported",
+      "params": {
+        "template": "{{> part}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a comment isn't supported",
+      "params": {
+        "template": "{{! note }}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a delimiter change isn't supported",
+      "params": {
+        "template": "{{=<% %>=}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: & isn't supported",
+      "params": {
+        "template": "{{&a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: triple braces aren't supported",
+      "params": {
+        "template": "{{{a}}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a tag's mark after spaces",
+      "params": {
+        "template": "{{ # a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: an unclosed slot after é€😀",
+      "params": {
+        "template": "é€😀 {{name",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosedTag",
+        "values": {
+          "position": "5",
+          "close": "}}"
+        }
+      }
+    },
+    {
+      "name": "mustache: an unclosed slot closed by one brace",
+      "params": {
+        "template": "{{a}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosedTag",
+        "values": {
+          "position": "1",
+          "close": "}}"
+        }
+      }
+    },
+    {
+      "name": "mustache: {{}} needs a name",
+      "params": {
+        "template": "{{}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: {{ }} needs a name",
+      "params": {
+        "template": "{{ }}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a dotted name isn't one",
+      "params": {
+        "template": "{{a.b}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "percent: %name%",
+      "params": {
+        "template": "%USER% at %HOST%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"USER\"},{\"name\":\"HOST\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "ann"
+        },
+        "slot2": {
+          "text": "box"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "ann at box"
+        }
+      }
+    },
+    {
+      "name": "percent: %% is a literal %",
+      "params": {
+        "template": "100%% of %a%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "100% of x"
+        }
+      }
+    },
+    {
+      "name": "percent: names at the text's ends",
+      "params": {
+        "template": "%a%%b%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "percent: a missing value names the slot",
+      "params": {
+        "template": "%x%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "%x%"
+        }
+      }
+    },
+    {
+      "name": "percent: a lone % is refused",
+      "params": {
+        "template": "50% off",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "3",
+          "open": "%",
+          "close": "%",
+          "escape": "%%"
+        }
+      }
+    },
+    {
+      "name": "percent: %%% is a literal % and an unclosed slot",
+      "params": {
+        "template": "%%%",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "3",
+          "open": "%",
+          "close": "%",
+          "escape": "%%"
+        }
+      }
+    },
+    {
+      "name": "percent: a name with a space",
+      "params": {
+        "template": "a %b c% d",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "percent: a name with a digit first",
+      "params": {
+        "template": "%1%",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "the rules name another slot",
+      "params": {
+        "template": "${a}",
+        "slots": "[{\"name\":\"b\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "a rule too few",
+      "params": {
+        "template": "${a}${b}",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "a rule too many",
+      "params": {
+        "template": "${a}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "the rules in another order",
+      "params": {
+        "template": "${a}${b}",
+        "slots": "[{\"name\":\"b\"},{\"name\":\"a\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "an unknown escaping",
+      "params": {
+        "template": "${a}",
+        "slots": "[{\"escape\":\"html\",\"name\":\"a\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "an unknown bytes rule",
+      "params": {
+        "template": "${a}",
+        "slots": "[{\"bytes\":\"base32\",\"name\":\"a\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "an unknown missing rule",
+      "params": {
+        "template": "${a}",
+        "slots": "[{\"missing\":\"null\",\"name\":\"a\"}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "an unknown field",
+      "params": {
+        "template": "${a}",
+        "slots": "[{\"name\":\"a\",\"quote\":true}]"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "rules that aren't JSON",
+      "params": {
+        "template": "${a}",
+        "slots": "[{"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    },
+    {
+      "name": "rules that aren't an array",
+      "params": {
+        "template": "${a}",
+        "slots": "{\"name\":\"a\"}"
+      },
+      "in": {},
+      "error": "text.template.fill.errors.templateSlots"
+    }
+  ]
+}

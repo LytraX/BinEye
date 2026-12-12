@@ -1,0 +1,482 @@
+/**
+ * The Input node's field (UI.md, "The Input node's editor"): a view you type into.
+ * - **The bar on top:** the monitors' bar (`monitorBar`), the same height and parts. The value's
+ *   facts on the left: its size, then "from <file>" for a loaded file (the first to give way when
+ *   the node is narrow). The tools on the right, the views' order: what the text is read as (the
+ *   encoding, then the line ends, Text mode only), then Hex | Text, then the actions (Load file…,
+ *   Clear while there's something to clear, Copy last as every view has it).
+ * - **The face:** the bytes or the text as the Hex view and the Text view draw them, on the views'
+ *   ground; a click edits in place, the caret where it was clicked, a quiet amber frame while
+ *   editing. Insert mode shows in the caret (a bar, not a box) and the line under it.
+ *
+ * Unlike a view, the face grows with the value up to the node's height, then scrolls; Escape
+ * leaves the editing.
+ */
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import cc from 'classcat';
+import { useTranslation } from 'react-i18next';
+import { LuCopy, LuEllipsis, LuEraser, LuFolderOpen } from 'react-icons/lu';
+import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ContextMenu } from '@ui/menu';
+import { Segmented } from '@ui/controls/segmented/segmented';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { SourceStatus, useSourceReason } from '@/bitsmixer/features/nodes/status/source-status';
+import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
+import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
+import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import { formatSize } from '@/bitsmixer/utils/format';
+import type { EditState } from './hex-edit-model';
+import { HexEditor } from './hex-editor';
+import { exactText, lookOf, type InputLook, type InputMode } from './input-value';
+import { LineEndsChip } from './line-ends-chip';
+import { defaultEnter, lineEndsKind, splitLineEnds, joinLineEnds, type LineEnd } from './line-ends';
+import { hexCopyText } from './paste';
+import { EncodingChip } from './encoding-chip';
+import { TextEditor } from './text-editor';
+import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';
+import styles from './input-editor.module.scss';
+
+export interface InputFieldProps {
+  nodeId: string;
+  sourceId: string;
+  /** The field's width and its face's greatest height, in CSS px */
+  width: number;
+  maxHeight: number;
+  /** A loaded file's name ("from <name>" in the bar), or null */
+  from?: string | null;
+  /** The value is a loaded file (Clear is offered even when it's empty) */
+  loaded?: boolean;
+  onLoad?: () => void;
+  onClear?: () => void;
+}
+
+/** The bar's height: the monitors' */
+export const BAR_HEIGHT = 30;
+const SIZE_DATA = { 'data-bm-input-size': true };
+const MODE_DATA = {
+  hex: { 'data-bm-input-mode': 'hex' },
+  text: { 'data-bm-input-mode': 'text' },
+} as const;
+
+/** The copy button takes values up to this (a larger one: select a range and copy it) */
+const COPY_MAX = MEMORY_EDIT_MAX;
+
+function InputFieldComponent({
+  nodeId,
+  sourceId,
+  width,
+  maxHeight,
+  from = null,
+  loaded = false,
+  onLoad,
+  onClear,
+}: InputFieldProps) {
+  const { t } = useTranslation();
+  const ref = useSourceStore(s => s.sources[sourceId]?.ref);
+  const look = lookOf(ref);
+  const value = useInputBytes(nodeId, sourceId, look);
+  // Why there's no value, in the source's own words
+  const reason = useSourceReason(value.state === 'none' ? sourceId : null);
+  const [editing, setEditing] = useState(false);
+  const [insert, setInsert] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  // A note about the text (bad bytes: a note; characters the encoding can't hold: an error)
+  const [problem, setProblem] = useState<{ text: string; error: boolean } | null>(null);
+  const copyText = useCopyText();
+  const refused = useClipboardRefusal(s => s.text);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const length = value.bytes?.length ?? 0;
+  const encoding = encodingOrDefault(look.encoding);
+  // Text needs the bytes in memory: a value read in windows is edited in Hex
+  const textOff = value.windowed;
+  const mode: InputMode = textOff ? 'hex' : look.mode;
+
+  // The text's line ends (Text mode reports them), and the kind Enter types
+  const [lineEnds, setLineEnds] = useState<{
+    ends: readonly LineEnd[];
+    isConvertible: () => boolean;
+  }>({ ends: [], isConvertible: () => true });
+  const onLineEnds = useCallback(
+    (ends: readonly LineEnd[], isConvertible: () => boolean) =>
+      setLineEnds({ ends, isConvertible }),
+    []
+  );
+  const endsKind = lineEndsKind(lineEnds.ends);
+  const enter = look.enter ?? defaultEnter(lineEnds.ends);
+  // A look with Enter written only when it isn't the text's own (the default)
+  const withEnter = (l: InputLook, end: LineEnd | undefined): InputLook => {
+    const { enter: _enter, ...rest } = l;
+    void _enter;
+    return end && end !== defaultEnter(lineEnds.ends) ? { ...rest, enter: end } : rest;
+  };
+  // Every line end rewritten, one step of the sheet's undo; Enter then types the new kind
+  const convert = (to: LineEnd) => {
+    const b = value.bytes?.toBytes();
+    if (!b) return;
+    const exact = exactText(b, encoding.id);
+    if (exact === null) return;
+    const { text, ends } = splitLineEnds(exact);
+    const r = encoding.encode(
+      joinLineEnds(
+        text,
+        ends.map(() => to)
+      )
+    );
+    if (!r.ok) return;
+    setProblem(null);
+    value.replaceAll(r.bytes, withEnter(look, undefined), 'convertLineEnds');
+  };
+
+  // After Escape the field holds the focus, in view; its typing area leaves the tab order until
+  // the focus moves on, so Tab goes to the next control rather than back into editing
+  const [escaped, setEscaped] = useState(false);
+  const leave = useCallback(() => {
+    setEditing(false);
+    setEscaped(true);
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const showHint = useCallback((text: string | null) => {
+    setHint(text);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    if (text) hintTimer.current = setTimeout(() => setHint(null), 5000);
+  }, []);
+
+  const onCaret = useCallback((s: EditState) => setInsert(s.insert), []);
+
+  const setMode = (m: InputMode) => {
+    if (m === mode) return;
+    setProblem(null);
+    value.setLook({ ...look, mode: m });
+  };
+
+  const copy = (control: HTMLElement) => {
+    const b = value.bytes;
+    if (!b || b.length > COPY_MAX || refused) return;
+    const bytes = b.toBytes();
+    if (!bytes) return;
+    const text = mode === 'hex' ? hexCopyText(bytes) : encoding.decode(bytes).text;
+    copyText(control, text);
+  };
+
+  const placeholder =
+    mode === 'hex'
+      ? t('tools.bitsmixer.nodes.input.emptyHex')
+      : t('tools.bitsmixer.nodes.input.emptyText');
+  // Insert mode, while typing in hex: the caret is a bar, and this line says so quietly
+  const insertLine =
+    editing && insert && mode === 'hex' ? t('tools.bitsmixer.nodes.input.insertOn') : null;
+  // Not in the document: said until the first edit gives it a value
+  const absentLine = value.state === 'absent' ? t('tools.bitsmixer.nodes.input.absent') : null;
+  const line = value.failure ?? absentLine ?? problem?.text ?? hint ?? insertLine;
+
+  let body: React.ReactNode;
+  if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
+    body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.loading')}</div>;
+  } else if (value.state === 'failed') {
+    // Why the value couldn't be shown, and a way to wait and read again
+    body = (
+      <div className={cc([styles.quiet, styles.readFailed])} data-bm-input-read-failed>
+        <span>{value.readFailure}</span>
+        <button type="button" className={styles.retry} onClick={() => value.retry()}>
+          {t('tools.bitsmixer.nodes.input.retry')}
+        </button>
+      </div>
+    );
+  } else if (value.state === 'none') {
+    // The source's reason, on the node: never "no value" alone
+    body = (
+      <div className={styles.quiet} data-bm-input-reason>
+        {reason ?? t('tools.bitsmixer.nodes.input.noValueState', { state: 'none' })}
+      </div>
+    );
+  } else if (mode === 'hex') {
+    body = (
+      <HexEditor
+        value={value}
+        encoding={look.encoding}
+        width={width}
+        maxHeight={maxHeight}
+        placeholder={placeholder}
+        editing={editing}
+        onEditing={setEditing}
+        onLeave={leave}
+        onHint={showHint}
+        onCaret={onCaret}
+        keysTabIndex={escaped ? -1 : 0}
+      />
+    );
+  } else {
+    body = (
+      <TextEditor
+        value={value}
+        encoding={look.encoding}
+        width={width}
+        maxHeight={maxHeight}
+        placeholder={placeholder}
+        editing={editing}
+        onEditing={setEditing}
+        onLeave={leave}
+        onProblem={setProblem}
+        keysTabIndex={escaped ? -1 : 0}
+        enter={enter}
+        onLineEnds={onLineEnds}
+      />
+    );
+  }
+
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  const clearable = loaded || length > 0;
+
+  // A bar short of room (the node at its least width, a long encoding name, Mixed): Load file… and
+  // Clear go into a ⋯ menu and the encoding's name may shorten. Kept as the width the whole bar
+  // needed less the size's chip, so it opens again once there's that much room beside the chip as
+  // it is then; what the bar holds measured afresh. The size isn't among what it holds: it changes
+  // at every key, and its chip's width is added as it is, so a key sets no state of the bar's
+  const barRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const [needs, setNeeds] = useState<number | null>(null);
+  const needsNow = useRef(needs);
+  needsNow.current = needs;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const compact = needs !== null;
+  const holds = [mode, encoding.id, endsKind, look.enter, clearable].join();
+  useLayoutEffect(() => setNeeds(null), [holds]);
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const size = bar.querySelector<HTMLElement>('[data-bm-input-size]');
+    const fit = () => {
+      const chip = size?.offsetWidth ?? 0;
+      const n = needsNow.current;
+      const next =
+        n === null
+          ? bar.scrollWidth > bar.clientWidth
+            ? bar.scrollWidth - chip
+            : null
+          : bar.clientWidth >= n + chip
+            ? null
+            : n;
+      if (next !== n) setNeeds(next);
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(bar);
+    if (size) watch.observe(size);
+    return () => watch.disconnect();
+  }, [holds, compact]);
+  const load = (
+    <button
+      type="button"
+      className={nodeStyles.monitorIcon}
+      aria-label={t('tools.bitsmixer.nodes.input.load')}
+      data-bm-input-load
+      onClick={onLoad}
+    >
+      <LuFolderOpen />
+      <HoverHint hint={() => t('tools.bitsmixer.nodes.input.load')} />
+    </button>
+  );
+
+  return (
+    <div
+      ref={rootRef}
+      className={styles.field}
+      tabIndex={-1}
+      onFocus={e => {
+        if (e.target !== e.currentTarget) setEscaped(false);
+      }}
+      onMouseDown={() => setEscaped(false)}
+      data-bm-input-field={nodeId}
+      data-bm-input-state={editing ? 'editing' : 'view'}
+    >
+      <div
+        ref={barRef}
+        className={cc([nodeStyles.monitorBar, compact && styles.barCompact])}
+        style={{ height: BAR_HEIGHT }}
+        onMouseDown={stop}
+        data-bm-input-bar={compact ? 'compact' : 'full'}
+      >
+        <MonitorSizeChip data={SIZE_DATA}>{formatSize(length)}</MonitorSizeChip>
+        {from && (
+          // A quiet mark that opens the source's popover: where the file was, Copy path, Show in
+          // folder; the first to give way when the bar is short of room
+          <span className={cc([nodeStyles.monitorAt, styles.from])} data-bm-input-from>
+            <SourceStatus sourceId={sourceId} variant="mode">
+              {t('tools.bitsmixer.nodes.input.loaded', { name: from })}
+            </SourceStatus>
+          </span>
+        )}
+        <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+          {mode === 'text' && (
+            <span className={nodeStyles.monitorEncoding}>
+              <EncodingChip
+                encoding={encoding.id}
+                onPick={id => {
+                  setProblem(null);
+                  value.setLook({ ...look, mode, encoding: id });
+                }}
+              />
+            </span>
+          )}
+          {mode === 'text' && (endsKind !== 'none' || look.enter) && (
+            <LineEndsChip
+              kind={endsKind}
+              enter={enter}
+              isConvertible={lineEnds.isConvertible}
+              encodingName={encoding.name}
+              onEnter={end => {
+                // A pick that leaves the stored Enter as it is writes nothing (no undo step)
+                const next = withEnter({ ...look, mode }, end);
+                if (next.enter !== look.enter) value.setLook(next);
+              }}
+              onConvert={convert}
+            />
+          )}
+          <span className={nodeStyles.entropyMode}>
+            <Segmented<InputMode>
+              options={[
+                {
+                  value: 'hex',
+                  label: t('tools.bitsmixer.nodes.input.hex'),
+                  data: MODE_DATA.hex,
+                },
+                {
+                  value: 'text',
+                  label: t('tools.bitsmixer.nodes.input.text'),
+                  data: MODE_DATA.text,
+                  off: textOff,
+                  hint: textOff
+                    ? t('tools.bitsmixer.nodes.input.textTooLarge', {
+                        max: formatSize(MEMORY_EDIT_MAX),
+                      })
+                    : undefined,
+                },
+              ]}
+              value={mode}
+              label={t('tools.bitsmixer.nodes.input.modeLabel')}
+              onChange={setMode}
+            />
+          </span>
+          {compact ? (
+            <>
+              <button
+                ref={moreRef}
+                type="button"
+                className={nodeStyles.monitorIcon}
+                aria-label={t('tools.bitsmixer.nodes.input.more')}
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                data-bm-input-more
+                onClick={() => setMoreOpen(o => !o)}
+              >
+                <LuEllipsis aria-hidden />
+              </button>
+              {moreOpen && moreRef.current && (
+                <ContextMenu
+                  open
+                  anchorEl={moreRef.current}
+                  triggerEl={moreRef.current}
+                  placement="bottom-end"
+                  onClose={() => setMoreOpen(false)}
+                >
+                  <ContextMenu.Item
+                    label={t('tools.bitsmixer.nodes.input.load')}
+                    symbol={<LuFolderOpen />}
+                    onAction={() => {
+                      setMoreOpen(false);
+                      onLoad?.();
+                    }}
+                  />
+                  {clearable && (
+                    <ContextMenu.Item
+                      label={t('tools.bitsmixer.nodes.input.clear')}
+                      symbol={<LuEraser />}
+                      onAction={() => {
+                        setMoreOpen(false);
+                        onClear?.();
+                      }}
+                    />
+                  )}
+                </ContextMenu>
+              )}
+            </>
+          ) : (
+            <>
+              {load}
+              {clearable && (
+                <button
+                  type="button"
+                  className={nodeStyles.monitorIcon}
+                  aria-label={t('tools.bitsmixer.nodes.input.clear')}
+                  data-bm-input-clear
+                  onClick={onClear}
+                >
+                  <LuEraser />
+                  <HoverHint hint={() => t('tools.bitsmixer.nodes.input.clear')} />
+                </button>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            className={nodeStyles.monitorIcon}
+            aria-label={t('tools.bitsmixer.nodes.input.copy')}
+            data-bm-input-copy
+            disabled={!value.bytes || length === 0 || length > COPY_MAX}
+            aria-disabled={refused || undefined}
+            aria-description={refused ? t('ui.clipboard.refused') : undefined}
+            onClick={event => copy(event.currentTarget)}
+          >
+            <CopyIndicator>
+              <LuCopy />
+            </CopyIndicator>
+            <HoverHint
+              hint={() =>
+                refused
+                  ? t('ui.clipboard.refused')
+                  : length > COPY_MAX
+                    ? t('tools.bitsmixer.nodes.input.copyTooLarge')
+                    : mode === 'hex'
+                      ? t('tools.bitsmixer.nodes.input.copyHex')
+                      : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
+              }
+            />
+          </button>
+        </span>
+      </div>
+      <div
+        className={cc([
+          styles.face,
+          editing && styles.faceEditing,
+          problem?.error && styles.faceError,
+        ])}
+        style={{ backgroundColor: HEX_COLORS.view }}
+        data-bm-input-face
+      >
+        {body}
+      </div>
+      {line && (
+        <div
+          className={cc([
+            styles.line,
+            styles.fieldLine,
+            (value.failure || problem?.error || absentLine) && styles.lineProblem,
+          ])}
+          data-bm-input-line
+          data-bm-input-absent={absentLine ? '' : undefined}
+        >
+          {line}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const InputField = memo(InputFieldComponent);

@@ -9,8 +9,8 @@ import {
   type OperationFlag,
   type Resolution,
   type StoredFloatFormat,
-} from '@shared/format/document';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+} from '@shared/format/words';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { FLOAT_FORMATS } from '@utils/float/formats';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import {
@@ -443,7 +443,7 @@ export function shiftOutcome(
 }
 
 // ---------------------------------------------------------------------------
-// Bits (task T3, OPERATION.md "Bits"): the rotates and the counting operations
+// Bits (OPERATION.md "Bits"): the rotates and the counting operations
 // ---------------------------------------------------------------------------
 
 export type RotateOperation = typeof BitOperations.RotateLeft | typeof BitOperations.RotateRight;
@@ -586,7 +586,7 @@ export function bitTest(
 }
 
 // ---------------------------------------------------------------------------
-// Compare (task T4, OPERATION.md "Compare")
+// Compare (OPERATION.md "Compare")
 // ---------------------------------------------------------------------------
 
 export type CompareOperation =
@@ -619,7 +619,7 @@ export function compare(
 }
 
 // ---------------------------------------------------------------------------
-// Width and sign (task T4, OPERATION.md "Width and sign")
+// Width and sign (OPERATION.md "Width and sign")
 // ---------------------------------------------------------------------------
 
 export type TargetWidthOperation =
@@ -890,7 +890,7 @@ export function halfAdder(a: ComputedValue, b: ComputedValue): AdderOutcome {
 /**
  * `full-adder`: `S = A ^ B ^ CIN`, `C = (A & B) | (A & CIN) | (B & CIN)` per bit (the majority
  * carry), same width and sign rules as `halfAdder`; a 1-bit `CIN` on wider operands carries into
- * bit 0 only. With any of the three unconnected there is no value (decided 2026-11-05), and
+ * bit 0 only. With any of the three unconnected there is no value, and
  * then `A + B + CIN = S + 2C` holds as exact integers.
  */
 export function fullAdder(a: ComputedValue, b: ComputedValue, cin: ComputedValue): AdderOutcome {

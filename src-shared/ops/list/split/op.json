@@ -1,0 +1,130 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.split.split",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": [
+    "lines",
+    "explode",
+    "tokenize",
+    "separate",
+    "split lines",
+    "delimiter",
+    "regex split",
+    "re.split"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "list",
+      "typeOf": "in"
+    }
+  ],
+  "params": [
+    {
+      "id": "by",
+      "type": "enum",
+      "values": ["lines", "separator", "pattern"],
+      "default": "lines",
+      "control": "segmented"
+    },
+    {
+      "id": "separator",
+      "type": "bytes",
+      "default": {
+        "hex": "2c"
+      },
+      "control": "bytes",
+      "constraint": {
+        "len": {
+          "min": 1,
+          "max": 256
+        }
+      },
+      "visibleWhen": {
+        "param": "by",
+        "equals": "separator"
+      }
+    },
+    {
+      "id": "pattern",
+      "type": "regex",
+      "default": "",
+      "control": "regex",
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "ignoreCase",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "multiLine",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "dotAll",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "keepEmpty",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    },
+    {
+      "id": "limit",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true,
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

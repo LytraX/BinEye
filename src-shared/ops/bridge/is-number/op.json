@@ -1,0 +1,42 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bridge.number.is",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bridge",
+  "aliases": ["is number", "isNumeric", "isNaN", "numeric", "valid number", "test number"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [
+    {
+      "id": "mark",
+      "type": "enum",
+      "values": ["dot", "comma"],
+      "default": "dot",
+      "control": "segmented"
+    },
+    {
+      "id": "group",
+      "type": "enum",
+      "values": ["none", "comma", "dot", "space", "apostrophe", "underscore"],
+      "default": "none",
+      "control": "choice"
+    },
+    {
+      "id": "as",
+      "type": "enum",
+      "values": ["automatic", "integer", "floating"],
+      "default": "automatic",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

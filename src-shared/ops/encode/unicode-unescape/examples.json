@@ -1,0 +1,52 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "cafe-emoji",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py",
+      "graph": {
+        "nodes": {
+          "escaped": {
+            "type": "input",
+            "value": { "text": "caf\\u00E9 \\uD83D\\uDE00", "valueType": "text" }
+          },
+          "text": { "type": "op", "op": "encode.unicode.unescape", "opVersion": 1 }
+        },
+        "wires": [{ "from": "escaped.out", "to": "text.in" }]
+      },
+      "steps": [
+        {
+          "name": "é, and a surrogate pair as one emoji",
+          "request": { "node": "text" },
+          "expect": { "outcome": "value", "out": { "text": "café 😀" } }
+        }
+      ]
+    },
+    {
+      "id": "html-references",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py and Python's html.unescape",
+      "graph": {
+        "nodes": {
+          "escaped": {
+            "type": "input",
+            "value": { "text": "caf&#xE9; &#233; &amp;", "valueType": "text" }
+          },
+          "text": {
+            "type": "op",
+            "op": "encode.unicode.unescape",
+            "opVersion": 1,
+            "params": { "style": "html" }
+          }
+        },
+        "wires": [{ "from": "escaped.out", "to": "text.in" }]
+      },
+      "steps": [
+        {
+          "name": "Hex and decimal references; &amp; stays",
+          "request": { "node": "text" },
+          "expect": { "outcome": "value", "out": { "text": "café é &amp;" } }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.logic.checks",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "row",
+      "type": "bool",
+      "variadic": { "min": 0, "max": 64 },
+      "optional": true,
+      "absentWhenFailed": true
+    }
+  ],
+  "outputs": [
+    { "id": "passed", "type": "bool" },
+    { "id": "failures", "type": "number" }
+  ],
+  "params": [
+    { "id": "rows", "type": "int", "default": 0, "min": 0, "max": 64, "control": "number" },
+    { "id": "notChecked", "type": "int", "default": 0, "min": 0, "max": 64, "control": "number" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,959 @@
+import type { RefObject } from 'react';
+import {
+  getCurvedPath,
+  getCurveMidpoint,
+  ConnectionPointDefinition,
+  PortType,
+  defaultPortAngle,
+  twinAngle,
+  twinPortId,
+} from '../geometry/ports';
+
+/**
+ * A node canvas's geometry engine.
+ *
+ * World coordinates are the only real data: a connection dot's world position is its node's
+ * position plus the dot's offset inside the node. Offsets are measured only when a node's layout
+ * changes (ResizeObserver / port definition changes), never on drag, pan or zoom.
+ *
+ * The engine writes node transforms, line paths and the world transform straight to the DOM, so
+ * dragging, panning and zooming never re-render React.
+ */
+
+export interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface PortLayout {
+  hidden?: boolean;
+  /** Offset from the node root's top-left corner, in CSS px (zoom independent) */
+  x: number;
+  y: number;
+  /** Effective relative X (0-1), used to pick the curve direction */
+  relX: number;
+  /** The measured port's outward angle */
+  angle: number;
+  type: PortType;
+  /** A twin socket (on the node's top or bottom edge), measured under `twinPortId` of its port */
+  twin?: true;
+}
+
+export interface NodeLayout {
+  width: number;
+  height: number;
+  /** Body (BaseNode) offset from the node root, in CSS px */
+  bodyX: number;
+  bodyY: number;
+  ports: ReadonlyMap<string, PortLayout>;
+  bundles?: readonly PortBundle[];
+}
+
+export interface PortBundle {
+  id: string;
+  y: number;
+  ports: readonly string[];
+}
+
+export interface PortRef {
+  nodeId: string;
+  portId: string;
+}
+
+export interface WorldPort {
+  nodeId: string;
+  portId: string;
+  x: number;
+  y: number;
+  relX: number;
+  angle: number;
+  type: PortType;
+  twin?: true;
+}
+
+/** What a node's body asks of the engine besides its ports */
+export interface NodeBodyOptions {
+  /** Measure a twin socket for every port (`twinPortId`): the tool turned twins on */
+  twins?: boolean;
+  title?: HTMLElement | null;
+  twinHitWidth?: number;
+  /** Resolve scrolling ports and their bundles from the same measurements as the wires. */
+  layoutPorts?: (
+    ports: Map<string, PortLayout>,
+    anchor: (id: string) => { top: number; height: number } | undefined
+  ) => readonly PortBundle[];
+}
+
+type AnchorRefs = Map<string, RefObject<HTMLElement | null>>;
+
+interface NodeEntry {
+  id: string;
+  root: HTMLElement | null;
+  body: HTMLElement | null;
+  x: number;
+  y: number;
+  defs: ConnectionPointDefinition[];
+  anchors: AnchorRefs | undefined;
+  bodyOptions: NodeBodyOptions | undefined;
+  layout: NodeLayout | null;
+  observer: ResizeObserver | null;
+  listeners: Set<() => void>;
+  edges: Set<string>;
+  /** A `placeNodeWithPortAt` still waiting for the node's first measurement */
+  align: { portId: string; x: number; y: number } | null;
+}
+
+interface EdgeEntry {
+  key: string;
+  from: PortRef;
+  to: PortRef;
+  path: SVGPathElement;
+  /** The invisible wide line a gesture on a thin wire is caught on, when it has one */
+  hit?: SVGPathElement;
+}
+
+export const MIN_ZOOM = 0.1;
+export const MAX_ZOOM = 5;
+const VIEWPORT_COMMIT_DELAY = 200;
+
+const EMPTY_PORTS: ReadonlyMap<string, PortLayout> = new Map();
+
+export class NodeCanvasEngine {
+  private viewport: Viewport = { x: 0, y: 0, zoom: 1 };
+  private pendingMeasurements = new Set<string>();
+  private measurementFrame: number | null = null;
+  private world: HTMLElement | null = null;
+  private container: HTMLElement | null = null;
+  private commitTimer: ReturnType<typeof setTimeout> | null = null;
+  private viewportListeners = new Set<(viewport: Viewport) => void>();
+  private layoutListeners = new Set<() => void>();
+
+  private nodes = new Map<string, NodeEntry>();
+  private edges = new Map<string, EdgeEntry>();
+  /** Elements placed at an edge's middle (a wire's chip), by the edge's key */
+  private edgeLabels = new Map<string, HTMLElement>();
+
+  /** Called once a viewport gesture settles, to persist pan/zoom */
+  onViewportCommit: ((viewport: Viewport) => void) | null = null;
+
+  // --- Viewport ---
+
+  attachContainer(el: HTMLElement | null) {
+    this.container = el;
+  }
+
+  attachWorld(el: HTMLElement | null) {
+    this.world = el;
+    this.applyViewport();
+  }
+
+  getViewport(): Viewport {
+    return this.viewport;
+  }
+
+  /**
+   * Set the live viewport. `commit: false` is for changes coming from the store (sheet switch,
+   * restored state) that must not be written back.
+   */
+  setViewport(viewport: Viewport, { commit = true }: { commit?: boolean } = {}) {
+    const zoom = clamp(viewport.zoom, MIN_ZOOM, MAX_ZOOM);
+    const next = { x: viewport.x, y: viewport.y, zoom };
+    const current = this.viewport;
+
+    if (next.x === current.x && next.y === current.y && next.zoom === current.zoom) {
+      return;
+    }
+
+    this.viewport = next;
+    this.applyViewport();
+    this.viewportListeners.forEach(listener => listener(next));
+
+    if (commit) {
+      this.scheduleViewportCommit();
+    }
+  }
+
+  /** Zoom by `factor` keeping the world point under the given client position fixed */
+  zoomAt(factor: number, clientX: number, clientY: number) {
+    const rect = this.container?.getBoundingClientRect();
+    if (!rect) return;
+
+    const { x, y, zoom } = this.viewport;
+    let newZoom = clamp(zoom * factor, MIN_ZOOM, MAX_ZOOM);
+
+    // Stop at 100% when crossing it
+    if ((zoom < 1 && newZoom > 1) || (zoom > 1 && newZoom < 1)) {
+      newZoom = 1;
+    }
+    if (newZoom === zoom) return;
+
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+
+    this.setViewport({
+      x: mx - (mx - x) * (newZoom / zoom),
+      y: my - (my - y) * (newZoom / zoom),
+      zoom: newZoom,
+    });
+  }
+
+  resetViewport() {
+    this.setViewport({ x: 0, y: 0, zoom: 1 });
+  }
+
+  /** Fit all nodes inside the container */
+  fitToContent({ padding = 60, maxZoom = 2 }: { padding?: number; maxZoom?: number } = {}) {
+    const bounds = this.getContentBounds();
+    const rect = this.container?.getBoundingClientRect();
+    if (!bounds || !rect || rect.width === 0 || rect.height === 0) return;
+
+    const contentWidth = bounds.maxX - bounds.minX + padding * 2;
+    const contentHeight = bounds.maxY - bounds.minY + padding * 2;
+    const zoom = clamp(
+      Math.min(rect.width / contentWidth, rect.height / contentHeight, maxZoom),
+      MIN_ZOOM,
+      MAX_ZOOM
+    );
+    const centerX = (bounds.minX + bounds.maxX) / 2;
+    const centerY = (bounds.minY + bounds.maxY) / 2;
+
+    this.setViewport({
+      x: rect.width / 2 - centerX * zoom,
+      y: rect.height / 2 - centerY * zoom,
+      zoom,
+    });
+  }
+
+  screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = this.container?.getBoundingClientRect();
+    const left = rect?.left ?? 0;
+    const top = rect?.top ?? 0;
+    const { x, y, zoom } = this.viewport;
+    return { x: (clientX - left - x) / zoom, y: (clientY - top - y) / zoom };
+  }
+
+  revealNodes(ids: readonly string[]): void {
+    const rect = this.getContainerRect();
+    const { x, y, zoom } = this.getViewport();
+    const nodes = ids.flatMap(id => {
+      const node = this.getNodeRect(id);
+      return node ? [node] : [];
+    });
+    if (
+      !rect ||
+      !nodes.length ||
+      nodes.some(
+        node =>
+          (node.x + node.width) * zoom + x >= 0 &&
+          (node.y + node.height) * zoom + y >= 0 &&
+          node.x * zoom + x <= rect.width &&
+          node.y * zoom + y <= rect.height
+      )
+    )
+      return;
+    const first = nodes[0];
+    this.setViewport({
+      x: rect.width / 2 - (first.x + first.width / 2) * zoom,
+      y: rect.height / 2 - (first.y + first.height / 2) * zoom,
+      zoom,
+    });
+  }
+
+  getContainerRect(): DOMRect | null {
+    return this.container?.getBoundingClientRect() ?? null;
+  }
+
+  /** The sheet's container element: export reads the shown sheet's DOM inside it */
+  getContainer(): HTMLElement | null {
+    return this.container;
+  }
+
+  subscribeViewport(listener: (viewport: Viewport) => void): () => void {
+    this.viewportListeners.add(listener);
+    return () => this.viewportListeners.delete(listener);
+  }
+
+  /**
+   * Cancel a pending viewport commit and return the viewport it would have committed. Used on
+   * sheet switch so the old sheet's viewport is not written to the new sheet.
+   */
+  takePendingViewportCommit(): Viewport | null {
+    if (this.commitTimer === null) return null;
+    clearTimeout(this.commitTimer);
+    this.commitTimer = null;
+    return this.viewport;
+  }
+
+  /** Flush any pending viewport commit right away (e.g. before unmount) */
+  flushViewportCommit() {
+    if (this.commitTimer === null) return;
+    clearTimeout(this.commitTimer);
+    this.commitTimer = null;
+    this.onViewportCommit?.(this.viewport);
+  }
+
+  private applyViewport() {
+    if (!this.world) return;
+    const { x, y, zoom } = this.viewport;
+    this.world.style.setProperty('--node-canvas-zoom', String(zoom));
+    this.world.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  }
+
+  private scheduleViewportCommit() {
+    if (this.commitTimer !== null) {
+      clearTimeout(this.commitTimer);
+    }
+    this.commitTimer = setTimeout(() => {
+      this.commitTimer = null;
+      this.onViewportCommit?.(this.viewport);
+    }, VIEWPORT_COMMIT_DELAY);
+  }
+
+  // --- Nodes ---
+
+  /** Attach a node's root element. The engine owns its `transform`. */
+  attachNode(id: string, root: HTMLElement): () => void {
+    const entry = this.ensureNode(id);
+    entry.root = root;
+    this.applyNodePosition(entry);
+    this.observeNode(entry);
+    this.measureAttachedNode(entry);
+
+    return () => {
+      if (entry.root !== root) return;
+      entry.root = null;
+      this.observeNode(entry);
+      this.maybeDropNode(entry);
+    };
+  }
+
+  /** Attach a node's body element, its port definitions and anchor elements */
+  attachNodeBody(
+    id: string,
+    body: HTMLElement,
+    defs: ConnectionPointDefinition[],
+    anchors?: AnchorRefs,
+    options?: NodeBodyOptions
+  ): () => void {
+    const entry = this.ensureNode(id);
+    entry.body = body;
+    entry.defs = defs;
+    entry.anchors = anchors;
+    entry.bodyOptions = options;
+    this.observeNode(entry);
+    this.measureAttachedNode(entry);
+
+    return () => {
+      if (entry.body !== body) return;
+      entry.body = null;
+      entry.defs = [];
+      entry.anchors = undefined;
+      entry.bodyOptions = undefined;
+      this.observeNode(entry);
+      this.maybeDropNode(entry);
+    };
+  }
+
+  setNodePosition(id: string, x: number, y: number) {
+    const entry = this.ensureNode(id);
+    // A position set by hand (a drag, a move) cancels a place still waiting for measurement
+    entry.align = null;
+    if (entry.x === x && entry.y === y) return;
+    entry.x = x;
+    entry.y = y;
+    this.applyNodePosition(entry);
+    this.updateNodeEdges(entry);
+    this.layoutListeners.forEach(listener => listener());
+  }
+
+  getNodePosition(id: string): { x: number; y: number } | null {
+    const entry = this.nodes.get(id);
+    return entry ? { x: entry.x, y: entry.y } : null;
+  }
+
+  /** Whether a `placeNodeWithPortAt` for this node still waits for its first measurement */
+  alignPending(id: string): boolean {
+    return this.nodes.get(id)?.align != null;
+  }
+
+  getNodeLayout(id: string): NodeLayout | null {
+    return this.nodes.get(id)?.layout ?? null;
+  }
+
+  /** Node rectangle in world coordinates, or null when it hasn't been measured yet */
+  getNodeRect(id: string): { x: number; y: number; width: number; height: number } | null {
+    const entry = this.nodes.get(id);
+    if (!entry?.layout) return null;
+    return { x: entry.x, y: entry.y, width: entry.layout.width, height: entry.layout.height };
+  }
+
+  subscribeNode(id: string, listener: () => void): () => void {
+    const entry = this.ensureNode(id);
+    entry.listeners.add(listener);
+    return () => {
+      entry.listeners.delete(listener);
+      this.maybeDropNode(entry);
+    };
+  }
+
+  /** Notified whenever any node moves or re-measures (minimap) */
+  subscribeLayout(listener: () => void): () => void {
+    this.layoutListeners.add(listener);
+    return () => this.layoutListeners.delete(listener);
+  }
+
+  getPortWorld(nodeId: string, portId: string): WorldPort | null {
+    const entry = this.nodes.get(nodeId);
+    const port = entry?.layout?.ports.get(portId);
+    if (!entry || !port) return null;
+    return {
+      nodeId,
+      portId,
+      x: entry.x + port.x,
+      y: entry.y + port.y,
+      relX: port.relX,
+      angle: port.angle,
+      type: port.type,
+      ...(port.twin ? { twin: true as const } : {}),
+    };
+  }
+
+  /** All measured ports in world coordinates */
+  getWorldPorts(): WorldPort[] {
+    const result: WorldPort[] = [];
+    this.nodes.forEach(entry => {
+      entry.layout?.ports.forEach((port, portId) => {
+        if (port.hidden) return;
+        result.push({
+          nodeId: entry.id,
+          portId,
+          x: entry.x + port.x,
+          y: entry.y + port.y,
+          relX: port.relX,
+          angle: port.angle,
+          type: port.type,
+          ...(port.twin ? { twin: true as const } : {}),
+        });
+      });
+    });
+    return result;
+  }
+
+  /**
+   * The node nearest `point` whose rectangle, grown by `reach` on every side, holds it (`except`
+   * left out); `null` when none does. World coordinates
+   */
+  nodeNear(point: { x: number; y: number }, reach: number, except?: string): string | null {
+    let best: string | null = null;
+    let bestDistance = Infinity;
+    this.nodes.forEach(entry => {
+      if (!entry.root || !entry.layout || entry.id === except) return;
+      const dx = Math.max(entry.x - point.x, 0, point.x - (entry.x + entry.layout.width));
+      const dy = Math.max(entry.y - point.y, 0, point.y - (entry.y + entry.layout.height));
+      if (dx > reach || dy > reach) return;
+      const distance = Math.hypot(dx, dy);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = entry.id;
+      }
+    });
+    return best;
+  }
+
+  /** Set (a string) or remove (`null`) an attribute on a node's root element */
+  setNodeAttribute(id: string, name: string, value: string | null) {
+    const root = this.nodes.get(id)?.root;
+    if (!root) return;
+    if (value === null) root.removeAttribute(name);
+    else root.setAttribute(name, value);
+  }
+
+  getContentBounds(): { minX: number; minY: number; maxX: number; maxY: number } | null {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    this.nodes.forEach(entry => {
+      if (!entry.root) return;
+      const width = entry.layout?.width ?? 0;
+      const height = entry.layout?.height ?? 0;
+      minX = Math.min(minX, entry.x);
+      minY = Math.min(minY, entry.y);
+      maxX = Math.max(maxX, entry.x + width);
+      maxY = Math.max(maxY, entry.y + height);
+    });
+
+    return minX === Infinity ? null : { minX, minY, maxX, maxY };
+  }
+
+  /**
+   * Measure node size and port offsets. Uses the on-screen/layout size ratio of the node root as
+   * the scale, so any ancestor transform (zoom, drag) cancels out.
+   */
+  measureNode(id: string) {
+    const entry = this.nodes.get(id);
+    const root = entry?.root;
+    if (!entry || !root) return;
+
+    const width = root.offsetWidth;
+    const height = root.offsetHeight;
+
+    // Hidden (inactive sheet tab): keep the last layout, the observer re-measures when shown
+    if (width === 0 || height === 0) return;
+
+    const rootRect = root.getBoundingClientRect();
+    const scale = rootRect.width / width || 1;
+    const local = (rect: DOMRect) => ({
+      left: (rect.left - rootRect.left) / scale,
+      top: (rect.top - rootRect.top) / scale,
+      width: rect.width / scale,
+      height: rect.height / scale,
+    });
+
+    const body = entry.body ? local(entry.body.getBoundingClientRect()) : null;
+    const ports = new Map<string, PortLayout>();
+    const measured = new Map<string, ReturnType<typeof local>>();
+    const readAnchor = (id: string) => {
+      const known = measured.get(id);
+      if (known) return known;
+      const el = entry.anchors?.get(id)?.current;
+      if (!el) return;
+      const rect = local(el.getBoundingClientRect());
+      measured.set(id, rect);
+      return rect;
+    };
+
+    if (body) {
+      for (const def of entry.defs) {
+        const fx = def.x < 0 ? 1 + def.x : def.x;
+        const fy = def.y < 0 ? 1 + def.y : def.y;
+        let x = body.left + fx * body.width;
+        let y = body.top + fy * body.height;
+
+        const anchorEl =
+          def.positionMode === 'anchor' && def.anchorId ? readAnchor(def.anchorId) : null;
+
+        const bounds = def.anchorBoundsId ? entry.anchors?.get(def.anchorBoundsId)?.current : null;
+        if (anchorEl) {
+          const anchor = anchorEl;
+
+          if (def.anchorAlign) {
+            x =
+              def.anchorAlign === 'left'
+                ? anchor.left
+                : def.anchorAlign === 'right'
+                  ? anchor.left + anchor.width
+                  : anchor.left + anchor.width / 2;
+          }
+
+          if (def.anchorVerticalAlign) {
+            y =
+              def.anchorVerticalAlign === 'top'
+                ? anchor.top
+                : def.anchorVerticalAlign === 'bottom'
+                  ? anchor.top + anchor.height
+                  : anchor.top + anchor.height / 2;
+          }
+        } else if (bounds && def.anchorFallbackToBounds) {
+          const viewport = local(bounds.getBoundingClientRect());
+          y = viewport.top + viewport.height / 2;
+        }
+        if (anchorEl || def.anchorFallbackToBounds) {
+          x += def.anchorOffset?.x ?? 0;
+          y += def.anchorOffset?.y ?? 0;
+        }
+        if (bounds) {
+          const viewport = local(bounds.getBoundingClientRect());
+          const inset = Math.min(7, viewport.height / 2);
+          y = Math.max(viewport.top + inset, Math.min(viewport.top + viewport.height - inset, y));
+        }
+
+        ports.set(def.id, {
+          hidden: def.hidden,
+          x,
+          y,
+          relX: fx,
+          angle: def.angle ?? defaultPortAngle(fx),
+          type: def.type,
+        });
+      }
+    }
+
+    if (body && entry.bodyOptions?.twins) {
+      const { title, twinHitWidth = 18 } = entry.bodyOptions;
+      // The bottom edge where it is drawn: a fractional height, not `offsetHeight`'s whole pixels
+      measureTwins(
+        ports,
+        entry.defs,
+        body.left,
+        body.width,
+        rootRect.height / scale,
+        title ? local(title.getBoundingClientRect()) : null,
+        twinHitWidth
+      );
+    }
+
+    const bundles = entry.bodyOptions?.layoutPorts?.(ports, readAnchor);
+    const next: NodeLayout = {
+      width,
+      height,
+      bodyX: body?.left ?? 0,
+      bodyY: body?.top ?? 0,
+      ports: ports.size > 0 ? ports : EMPTY_PORTS,
+      ...(bundles?.length && { bundles }),
+    };
+
+    if (entry.layout && layoutsEqual(entry.layout, next)) {
+      this.applyPendingAlign(entry);
+      return;
+    }
+
+    entry.layout = next;
+    this.applyPendingAlign(entry);
+    this.updateNodeEdges(entry);
+    entry.listeners.forEach(listener => listener());
+    this.layoutListeners.forEach(listener => listener());
+  }
+
+  scheduleNodeMeasurement(id: string) {
+    this.pendingMeasurements.add(id);
+    if (this.measurementFrame !== null) return;
+    this.measurementFrame = requestAnimationFrame(() => {
+      this.measurementFrame = null;
+      const pending = this.pendingMeasurements;
+      this.pendingMeasurements = new Set();
+      for (const node of pending) this.measureNode(node);
+    });
+  }
+
+  private measureAttachedNode(entry: NodeEntry) {
+    if (entry.bodyOptions?.layoutPorts) this.scheduleNodeMeasurement(entry.id);
+    else this.measureNode(entry.id);
+  }
+
+  /**
+   * Move the node so its `portId` sits exactly at a world point (drop-to-add lands the
+   * wired port on the drop point). While the node hasn't been measured, the place is kept and
+   * applied at its first measurement; a position set by hand cancels it.
+   */
+  placeNodeWithPortAt(nodeId: string, portId: string, at: { x: number; y: number }) {
+    const entry = this.ensureNode(nodeId);
+    const port = entry.layout?.ports.get(portId);
+    if (!port) {
+      entry.align = { portId, x: at.x, y: at.y };
+      return;
+    }
+    entry.align = null;
+    this.setNodePosition(nodeId, at.x - port.x, at.y - port.y);
+  }
+
+  private applyPendingAlign(entry: NodeEntry) {
+    const align = entry.align;
+    if (!align) return;
+    const port = entry.layout?.ports.get(align.portId);
+    if (!port) return;
+    entry.align = null;
+    const x = align.x - port.x;
+    const y = align.y - port.y;
+    if (entry.x === x && entry.y === y) return;
+    entry.x = x;
+    entry.y = y;
+    this.applyNodePosition(entry);
+    this.layoutListeners.forEach(listener => listener());
+  }
+
+  private ensureNode(id: string): NodeEntry {
+    let entry = this.nodes.get(id);
+    if (!entry) {
+      entry = {
+        id,
+        root: null,
+        body: null,
+        x: 0,
+        y: 0,
+        defs: [],
+        anchors: undefined,
+        bodyOptions: undefined,
+        layout: null,
+        observer: null,
+        listeners: new Set(),
+        edges: new Set(),
+        align: null,
+      };
+      this.nodes.set(id, entry);
+    }
+    return entry;
+  }
+
+  private maybeDropNode(entry: NodeEntry) {
+    if (!entry.root && !entry.body && entry.listeners.size === 0 && entry.edges.size === 0) {
+      entry.observer?.disconnect();
+      this.nodes.delete(entry.id);
+      this.layoutListeners.forEach(listener => listener());
+    }
+  }
+
+  private applyNodePosition(entry: NodeEntry) {
+    if (entry.root) {
+      entry.root.style.transform = `translate(${entry.x}px, ${entry.y}px)`;
+    }
+  }
+
+  private observeNode(entry: NodeEntry) {
+    entry.observer?.disconnect();
+    entry.observer = null;
+
+    if (!entry.root || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(() => this.measureAttachedNode(entry));
+    observer.observe(entry.root);
+    if (entry.body) {
+      observer.observe(entry.body);
+    }
+    if (entry.bodyOptions?.title) {
+      observer.observe(entry.bodyOptions.title);
+    }
+    entry.anchors?.forEach(ref => {
+      if (ref.current) {
+        observer.observe(ref.current);
+      }
+    });
+    // A row can move the anchors below it when its own size changes, even without a port.
+    entry.body
+      ?.querySelectorAll('[data-node-canvas-layout-row]')
+      .forEach(row => observer.observe(row));
+    entry.observer = observer;
+  }
+
+  // --- Edges ---
+
+  attachEdge(
+    key: string,
+    from: PortRef,
+    to: PortRef,
+    path: SVGPathElement,
+    hit?: SVGPathElement
+  ): () => void {
+    this.detachEdge(key);
+
+    const edge: EdgeEntry = { key, from, to, path, ...(hit ? { hit } : {}) };
+    this.edges.set(key, edge);
+    this.ensureNode(from.nodeId).edges.add(key);
+    this.ensureNode(to.nodeId).edges.add(key);
+    this.updateEdge(edge);
+
+    return () => {
+      if (this.edges.get(key) === edge) {
+        this.detachEdge(key);
+      }
+    };
+  }
+
+  /**
+   * Place `el` at the middle of the edge `key` (its top-left there; the element centres itself),
+   * now and whenever the edge moves
+   */
+  attachEdgeLabel(key: string, el: HTMLElement): () => void {
+    this.edgeLabels.set(key, el);
+    const edge = this.edges.get(key);
+    if (edge) this.updateEdge(edge);
+    return () => {
+      if (this.edgeLabels.get(key) === el) this.edgeLabels.delete(key);
+    };
+  }
+
+  /** Curved path from a port to an arbitrary world point (connection preview) */
+  getPathToPoint(from: PortRef, point: { x: number; y: number }): string | null {
+    const start = this.getPortWorld(from.nodeId, from.portId);
+    if (!start) return null;
+    return getCurvedPath(
+      { x: start.x, y: start.y, relativeX: start.relX, angle: start.angle, twin: start.twin },
+      point
+    );
+  }
+
+  private detachEdge(key: string) {
+    const edge = this.edges.get(key);
+    if (!edge) return;
+    this.edges.delete(key);
+
+    for (const nodeId of [edge.from.nodeId, edge.to.nodeId]) {
+      const entry = this.nodes.get(nodeId);
+      if (entry) {
+        entry.edges.delete(key);
+        this.maybeDropNode(entry);
+      }
+    }
+  }
+
+  private updateNodeEdges(entry: NodeEntry) {
+    entry.edges.forEach(key => {
+      const edge = this.edges.get(key);
+      if (edge) {
+        this.updateEdge(edge);
+      }
+    });
+  }
+
+  private updateEdge(edge: EdgeEntry) {
+    const from = this.getPortWorld(edge.from.nodeId, edge.from.portId);
+    const to = this.getPortWorld(edge.to.nodeId, edge.to.portId);
+
+    const label = this.edgeLabels.get(edge.key);
+    if (!from || !to) {
+      edge.path.setAttribute('d', '');
+      if (label) label.style.visibility = 'hidden';
+      return;
+    }
+
+    const a = { x: from.x, y: from.y, relativeX: from.relX, angle: from.angle, twin: from.twin };
+    const b = { x: to.x, y: to.y, relativeX: to.relX, angle: to.angle, twin: to.twin };
+    const d = getCurvedPath(a, b);
+    edge.path.setAttribute('d', d);
+    edge.hit?.setAttribute('d', d);
+    if (label) {
+      const mid = getCurveMidpoint(a, b);
+      label.style.transform = `translate(${mid.x}px, ${mid.y}px)`;
+      label.style.visibility = '';
+    }
+  }
+
+  destroy() {
+    if (this.measurementFrame !== null) cancelAnimationFrame(this.measurementFrame);
+    this.measurementFrame = null;
+    this.pendingMeasurements.clear();
+    this.flushViewportCommit();
+    this.nodes.forEach(entry => entry.observer?.disconnect());
+    this.nodes.clear();
+    this.edges.clear();
+    this.edgeLabels.clear();
+    this.viewportListeners.clear();
+    this.layoutListeners.clear();
+  }
+}
+
+/**
+ * The twin sockets of a node's ports, added to `ports`: the inputs' on the node's top edge, the
+ * outputs' on its bottom edge. Each edge follows the rows' order (top to bottom).
+ */
+function measureTwins(
+  ports: Map<string, PortLayout>,
+  defs: readonly ConnectionPointDefinition[],
+  bodyLeft: number,
+  bodyWidth: number,
+  height: number,
+  title: { left: number; width: number } | null,
+  hitWidth: number
+) {
+  for (const type of ['receiver', 'transmitter'] as const) {
+    const side = defs
+      .map((def, index) => ({ def, index, port: ports.get(def.id) }))
+      .filter(
+        (item): item is { def: ConnectionPointDefinition; index: number; port: PortLayout } =>
+          item.def.type === type && item.port !== undefined
+      )
+      .sort((a, b) => a.port.y - b.port.y || a.index - b.index);
+    const topPositions =
+      type === 'receiver' && title && side.length > 0
+        ? spreadAroundTitle(side.length, bodyWidth, title.left - bodyLeft, title.width, hitWidth)
+        : null;
+    side.forEach(({ def }, i) => {
+      const x = topPositions?.[i] ?? (bodyWidth * (i + 1)) / (side.length + 1);
+      ports.set(twinPortId(def.id), {
+        x: bodyLeft + x,
+        y: type === 'receiver' ? 0 : height,
+        relX: topPositions ? x / bodyWidth : (i + 1) / (side.length + 1),
+        angle: twinAngle(type),
+        type,
+        twin: true,
+      });
+    });
+  }
+}
+
+function spreadAroundTitle(
+  count: number,
+  width: number,
+  titleLeft: number,
+  titleWidth: number,
+  hitWidth: number
+): number[] | null {
+  const gap = 4;
+  const leftWidth = clamp(titleLeft - gap, 0, width);
+  const rightStart = clamp(titleLeft + titleWidth + gap, 0, width);
+  const rightWidth = width - rightStart;
+  // Keep the enlarged hover boxes clear of the title; leave each socket's normal glyph
+  // its own space even when neighbouring hover boxes overlap.
+  const spacing = (hitWidth * 2) / 3;
+  const slots = (span: number) => Math.max(0, 1 + Math.floor((span - hitWidth) / spacing));
+  const leftSlots = slots(leftWidth);
+  const rightSlots = slots(rightWidth);
+  // Give the sockets the full edge when the clear spans cannot fit them in order.
+  if (count > leftSlots + rightSlots || (count === 1 && leftSlots === 0)) return null;
+
+  const leftCount =
+    count === 1
+      ? 1
+      : clamp(
+          Math.round((count * leftWidth) / (leftWidth + rightWidth)),
+          Math.max(0, count - rightSlots),
+          Math.min(count, leftSlots)
+        );
+  const rightCount = count - leftCount;
+  const positions = (start: number, span: number, count: number) => {
+    const step = count > 1 ? Math.min(span / count, (span - hitWidth) / (count - 1)) : 0;
+    return Array.from({ length: count }, (_, i) => start + span / 2 + step * (i - (count - 1) / 2));
+  };
+  return [...positions(0, leftWidth, leftCount), ...positions(rightStart, rightWidth, rightCount)];
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}
+
+const EPSILON = 0.01;
+
+function layoutsEqual(a: NodeLayout, b: NodeLayout): boolean {
+  if (
+    Math.abs(a.width - b.width) > EPSILON ||
+    Math.abs(a.height - b.height) > EPSILON ||
+    Math.abs(a.bodyX - b.bodyX) > EPSILON ||
+    Math.abs(a.bodyY - b.bodyY) > EPSILON ||
+    a.ports.size !== b.ports.size
+  ) {
+    return false;
+  }
+
+  for (const [id, port] of a.ports) {
+    const other = b.ports.get(id);
+    if (
+      !other ||
+      Math.abs(port.x - other.x) > EPSILON ||
+      Math.abs(port.y - other.y) > EPSILON ||
+      port.relX !== other.relX ||
+      port.angle !== other.angle ||
+      port.type !== other.type ||
+      port.hidden !== other.hidden ||
+      port.twin !== other.twin
+    ) {
+      return false;
+    }
+  }
+
+  return (
+    (a.bundles?.length ?? 0) === (b.bundles?.length ?? 0) &&
+    (a.bundles?.every((bundle, i) => {
+      const other = b.bundles?.[i];
+      return (
+        other &&
+        bundle.id === other.id &&
+        Math.abs(bundle.y - other.y) <= EPSILON &&
+        bundle.ports.length === other.ports.length &&
+        bundle.ports.every((port, p) => port === other.ports[p])
+      );
+    }) ??
+      true)
+  );
+}

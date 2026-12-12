@@ -1,0 +1,944 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bineye.lytrax.io/schemas/bitsmixer/op.schema.json",
+  "title": "A BitsMixer op's spec (op.json)",
+  "description": "Generated from src-shared/typescript/tools/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$" },
+    "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "paramsVersion": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "encode",
+        "text",
+        "bytes",
+        "bits",
+        "hash",
+        "cipher",
+        "kdf",
+        "pq",
+        "token",
+        "pki",
+        "web",
+        "compress",
+        "analyse",
+        "extract",
+        "parse",
+        "record",
+        "format",
+        "date",
+        "bridge",
+        "generate",
+        "list",
+        "math"
+      ]
+    },
+    "internal": { "type": "boolean" },
+    "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "reads": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "mz",
+              "pe32",
+              "pe32+",
+              "ne",
+              "le",
+              "lx",
+              "dos",
+              "elf32",
+              "elf64",
+              "macho32",
+              "macho64",
+              "macho-fat",
+              "class",
+              "wasm",
+              "dex",
+              "zip",
+              "docx",
+              "xlsx",
+              "pptx",
+              "jar",
+              "apk",
+              "epub",
+              "odf",
+              "tar",
+              "7z",
+              "rar4",
+              "rar5",
+              "rar14",
+              "zip-local",
+              "gzip",
+              "zlib",
+              "bzip2",
+              "xz",
+              "lzma",
+              "zstd",
+              "zstd-skippable",
+              "jpeg",
+              "png",
+              "gif",
+              "webp",
+              "tiff",
+              "cr2",
+              "dng",
+              "bmp",
+              "isobmff",
+              "avif",
+              "heic",
+              "heif",
+              "m4a",
+              "mp4",
+              "mov",
+              "3gp",
+              "3g2",
+              "ebml",
+              "mkv",
+              "webm",
+              "avi",
+              "flv",
+              "asf",
+              "wmv",
+              "wma",
+              "id3",
+              "flac",
+              "ogg",
+              "wav",
+              "aiff",
+              "mp3",
+              "pdf",
+              "rtf",
+              "cfb",
+              "sqlite",
+              "iso9660",
+              "lnk",
+              "midi",
+              "ttf",
+              "otf",
+              "ttc",
+              "woff",
+              "woff2",
+              "pem",
+              "dmg",
+              "bplist",
+              "xml-plist"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "mz",
+                  "pe32",
+                  "pe32+",
+                  "ne",
+                  "le",
+                  "lx",
+                  "dos",
+                  "elf32",
+                  "elf64",
+                  "macho32",
+                  "macho64",
+                  "macho-fat",
+                  "class",
+                  "wasm",
+                  "dex",
+                  "zip",
+                  "docx",
+                  "xlsx",
+                  "pptx",
+                  "jar",
+                  "apk",
+                  "epub",
+                  "odf",
+                  "tar",
+                  "7z",
+                  "rar4",
+                  "rar5",
+                  "rar14",
+                  "zip-local",
+                  "gzip",
+                  "zlib",
+                  "bzip2",
+                  "xz",
+                  "lzma",
+                  "zstd",
+                  "zstd-skippable",
+                  "jpeg",
+                  "png",
+                  "gif",
+                  "webp",
+                  "tiff",
+                  "cr2",
+                  "dng",
+                  "bmp",
+                  "isobmff",
+                  "avif",
+                  "heic",
+                  "heif",
+                  "m4a",
+                  "mp4",
+                  "mov",
+                  "3gp",
+                  "3g2",
+                  "ebml",
+                  "mkv",
+                  "webm",
+                  "avi",
+                  "flv",
+                  "asf",
+                  "wmv",
+                  "wma",
+                  "id3",
+                  "flac",
+                  "ogg",
+                  "wav",
+                  "aiff",
+                  "mp3",
+                  "pdf",
+                  "rtf",
+                  "cfb",
+                  "sqlite",
+                  "iso9660",
+                  "lnk",
+                  "midi",
+                  "ttf",
+                  "otf",
+                  "ttc",
+                  "woff",
+                  "woff2",
+                  "pem",
+                  "dmg",
+                  "bplist",
+                  "xml-plist"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                "additionalProperties": {
+                  "anyOf": [
+                    { "type": "boolean" },
+                    { "type": "number" },
+                    { "type": "string" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "hex": { "type": "string", "pattern": "^([0-9a-fA-F]{2})*$" }
+                      },
+                      "required": ["hex"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "required": ["id", "params"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "formats": {
+      "minItems": 1,
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9+-]+$" }
+    },
+    "since": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "type": {
+            "type": "string",
+            "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+          },
+          "optional": { "type": "boolean" },
+          "accepts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+            }
+          },
+          "variadic": {
+            "type": "object",
+            "properties": {
+              "min": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "max": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            },
+            "required": ["min", "max"],
+            "additionalProperties": false
+          },
+          "constraint": {
+            "type": "object",
+            "properties": {
+              "len": {
+                "anyOf": [
+                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "min": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "max": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "width": {
+                "anyOf": [
+                  { "type": "integer", "minimum": 1, "maximum": 1024 },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "min": { "type": "integer", "minimum": 1, "maximum": 1024 },
+                      "max": { "type": "integer", "minimum": 1, "maximum": 1024 }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            },
+            "additionalProperties": false
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
+          },
+          "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "internal": { "type": "boolean" },
+          "absentWhenFailed": { "type": "boolean" },
+          "visibleWhen": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "equals": {
+                    "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                  }
+                },
+                "required": ["param", "equals"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "in": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                    }
+                  }
+                },
+                "required": ["param", "in"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "previewSummary": { "type": "string", "enum": ["textArt"] },
+          "ownBytes": { "type": "boolean" }
+        },
+        "required": ["id", "type"],
+        "additionalProperties": false
+      }
+    },
+    "outputs": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "type": {
+            "type": "string",
+            "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+          },
+          "optional": { "type": "boolean" },
+          "accepts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+            }
+          },
+          "variadic": {
+            "type": "object",
+            "properties": {
+              "min": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "max": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            },
+            "required": ["min", "max"],
+            "additionalProperties": false
+          },
+          "constraint": {
+            "type": "object",
+            "properties": {
+              "len": {
+                "anyOf": [
+                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "min": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "max": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "width": {
+                "anyOf": [
+                  { "type": "integer", "minimum": 1, "maximum": 1024 },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "min": { "type": "integer", "minimum": 1, "maximum": 1024 },
+                      "max": { "type": "integer", "minimum": 1, "maximum": 1024 }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            },
+            "additionalProperties": false
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
+          },
+          "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "internal": { "type": "boolean" },
+          "absentWhenFailed": { "type": "boolean" },
+          "visibleWhen": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "equals": {
+                    "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                  }
+                },
+                "required": ["param", "equals"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "in": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                    }
+                  }
+                },
+                "required": ["param", "in"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "previewSummary": { "type": "string", "enum": ["textArt"] },
+          "ownBytes": { "type": "boolean" }
+        },
+        "required": ["id", "type"],
+        "additionalProperties": false
+      }
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "enum",
+                  "bool",
+                  "int",
+                  "bytes",
+                  "text",
+                  "number",
+                  "range",
+                  "regex",
+                  "encoding"
+                ]
+              },
+              "default": {
+                "anyOf": [
+                  { "type": "boolean" },
+                  { "type": "number" },
+                  { "type": "string" },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "hex": { "type": "string", "pattern": "^([0-9a-fA-F]{2})*$" }
+                        },
+                        "required": ["hex"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": { "text": { "type": "string" } },
+                        "required": ["text"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": { "base64": { "type": "string" } },
+                        "required": ["base64"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "control": {
+                "type": "string",
+                "enum": [
+                  "choice",
+                  "segmented",
+                  "toggle",
+                  "stepper",
+                  "number",
+                  "bytes",
+                  "text",
+                  "datePattern",
+                  "regex",
+                  "encoding",
+                  "bits",
+                  "range",
+                  "bitRange"
+                ]
+              },
+              "action": { "type": "string", "enum": ["now", "generate"] },
+              "actionBytes": { "type": "integer", "minimum": 1, "maximum": 64 },
+              "actionFills": {
+                "type": "object",
+                "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                "additionalProperties": { "type": "string", "const": "now" }
+              },
+              "offsetPresets": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "enum": ["none", "given", "UTC"] }
+              },
+              "values": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+              },
+              "min": { "anyOf": [{ "type": "number" }, { "type": "string" }] },
+              "max": { "anyOf": [{ "type": "number" }, { "type": "string" }] },
+              "step": { "type": "number" },
+              "advanced": { "type": "boolean" },
+              "unit": { "type": "string", "enum": ["bytes"] },
+              "visibleWhen": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                      "equals": {
+                        "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                      }
+                    },
+                    "required": ["param", "equals"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                      "in": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            { "type": "boolean" },
+                            { "type": "number" },
+                            { "type": "string" }
+                          ]
+                        }
+                      }
+                    },
+                    "required": ["param", "in"],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "constraint": {
+                "type": "object",
+                "properties": {
+                  "len": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "min": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          "max": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "width": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 1, "maximum": 1024 },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "min": { "type": "integer", "minimum": 1, "maximum": 1024 },
+                          "max": { "type": "integer", "minimum": 1, "maximum": 1024 }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                },
+                "additionalProperties": false
+              },
+              "alphabet": {
+                "type": "object",
+                "properties": {
+                  "size": { "type": "integer", "minimum": 2, "maximum": 94 },
+                  "exclude": { "type": "string" }
+                },
+                "required": ["size"],
+                "additionalProperties": false
+              },
+              "canonical": { "type": "string", "enum": ["json"] },
+              "lines": { "type": "boolean", "const": false },
+              "internal": { "type": "boolean" },
+              "port": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+                  },
+                  "constraint": {
+                    "type": "object",
+                    "properties": {
+                      "len": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "min": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "max": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "width": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 1, "maximum": 1024 },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "min": { "type": "integer", "minimum": 1, "maximum": 1024 },
+                              "max": { "type": "integer", "minimum": 1, "maximum": 1024 }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                    },
+                    "additionalProperties": false
+                  },
+                  "accepts": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+                    }
+                  }
+                },
+                "required": ["type"],
+                "additionalProperties": false
+              },
+              "picks": {
+                "type": "object",
+                "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                "additionalProperties": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
+            "required": ["id", "type", "default", "control"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+              "shared": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+            },
+            "required": ["id", "shared"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "shape": {
+      "type": "string",
+      "enum": ["streaming", "windowed", "whole", "iterative", "effect"]
+    },
+    "seekable": { "type": "boolean" },
+    "seekableWhen": {
+      "type": "object",
+      "properties": {
+        "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "in": {
+          "minItems": 1,
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+        }
+      },
+      "required": ["param", "in"],
+      "additionalProperties": false
+    },
+    "holdOutput": {
+      "anyOf": [
+        { "type": "object", "properties": {}, "additionalProperties": false },
+        {
+          "type": "object",
+          "properties": {
+            "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+            "in": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+            }
+          },
+          "required": ["param", "in"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "outputSize": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "same": { "type": "boolean", "const": true },
+            "exact": { "type": "boolean" }
+          },
+          "required": ["same", "exact"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ratio": {
+              "type": "array",
+              "prefixItems": [
+                { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              ]
+            },
+            "exact": { "type": "boolean" }
+          },
+          "required": ["ratio", "exact"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fixed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "exact": { "type": "boolean" }
+          },
+          "required": ["fixed", "exact"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "unknown": { "type": "boolean", "const": true } },
+          "required": ["unknown"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxInput": {
+          "anyOf": [
+            { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            { "type": "null" }
+          ]
+        },
+        "outputBudget": {
+          "type": "object",
+          "properties": {
+            "ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "absolute": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "additionalProperties": false
+        },
+        "timePerMB": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "engines": {
+      "type": "object",
+      "properties": {
+        "native": { "type": "boolean" },
+        "wasm": { "type": "boolean" },
+        "js": { "type": "boolean" }
+      },
+      "required": ["native", "wasm"],
+      "additionalProperties": false
+    },
+    "purity": { "type": "string", "enum": ["pure", "seeded", "effect"] },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "engine": { "type": "string", "enum": ["native", "wasm", "js"] },
+          "kind": { "type": "string", "enum": ["slower", "unavailable", "limited"] },
+          "factor": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "required": ["engine", "kind"],
+        "additionalProperties": false
+      }
+    },
+    "failsOnInput": { "type": "boolean" },
+    "failsWith": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+    "skipItems": {
+      "type": "object",
+      "properties": {
+        "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "equals": { "anyOf": [{ "type": "string" }, { "type": "boolean" }] }
+      },
+      "required": ["param", "equals"],
+      "additionalProperties": false
+    },
+    "passThrough": {
+      "type": "object",
+      "properties": {
+        "from": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "to": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+      },
+      "required": ["from", "to"],
+      "additionalProperties": false
+    },
+    "library": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "vcpkg": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "license": { "type": "string" }
+          },
+          "required": ["vcpkg", "version", "license"],
+          "additionalProperties": false
+        },
+        {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vcpkg": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 },
+              "license": { "type": "string" }
+            },
+            "required": ["vcpkg", "version", "license"],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "paramsVersion",
+    "category",
+    "since",
+    "inputs",
+    "outputs",
+    "params",
+    "shape",
+    "seekable",
+    "outputSize",
+    "engines",
+    "purity",
+    "failsOnInput"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,165 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.radix.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "to decimal",
+    "to binary",
+    "to octal",
+    "to base",
+    "to radix",
+    "byte groups to numbers"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "base",
+      "type": "enum",
+      "values": [
+        "b2",
+        "b8",
+        "b10",
+        "b16",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7",
+        "b9",
+        "b11",
+        "b12",
+        "b13",
+        "b14",
+        "b15",
+        "b17",
+        "b18",
+        "b19",
+        "b20",
+        "b21",
+        "b22",
+        "b23",
+        "b24",
+        "b25",
+        "b26",
+        "b27",
+        "b28",
+        "b29",
+        "b30",
+        "b31",
+        "b32",
+        "b33",
+        "b34",
+        "b35",
+        "b36"
+      ],
+      "default": "b10",
+      "control": "choice"
+    },
+    {
+      "id": "group",
+      "type": "enum",
+      "values": ["g1", "g2", "g4", "g8"],
+      "default": "g1",
+      "control": "segmented"
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["big", "little"],
+      "default": "big",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "group",
+        "in": ["g2", "g4", "g8"]
+      }
+    },
+    {
+      "id": "delimiter",
+      "type": "enum",
+      "values": ["space", "comma", "semicolon", "lineBreak", "none"],
+      "default": "space",
+      "control": "choice"
+    },
+    {
+      "id": "padding",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "delimiter",
+        "in": ["space", "comma", "semicolon", "lineBreak"]
+      }
+    },
+    {
+      "id": "letterCase",
+      "type": "enum",
+      "values": ["lower", "upper"],
+      "default": "lower",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "base",
+        "in": [
+          "b16",
+          "b11",
+          "b12",
+          "b13",
+          "b14",
+          "b15",
+          "b17",
+          "b18",
+          "b19",
+          "b20",
+          "b21",
+          "b22",
+          "b23",
+          "b24",
+          "b25",
+          "b26",
+          "b27",
+          "b28",
+          "b29",
+          "b30",
+          "b31",
+          "b32",
+          "b33",
+          "b34",
+          "b35",
+          "b36"
+        ]
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [9, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 9
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

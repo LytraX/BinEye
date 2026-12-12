@@ -1,0 +1,40 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "adapted integer to float",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0101400000000000000014c0"
+        }
+      }
+    },
+    {
+      "name": "float to a chosen width",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0101400033333333333307c0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00031000feff"
+        }
+      }
+    }
+  ]
+}

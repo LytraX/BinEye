@@ -1,0 +1,47 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "algorithm-identifier",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "der": {
+            "type": "input",
+            "value": {
+              "hex": "300d06092a864886f70d0101010500"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.pem.encode",
+            "opVersion": 1,
+            "params": {
+              "label": "ALGORITHM"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "der.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The PEM text",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "-----BEGIN ALGORITHM-----\nMA0GCSqGSIb3DQEBAQUA\n-----END ALGORITHM-----\n"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

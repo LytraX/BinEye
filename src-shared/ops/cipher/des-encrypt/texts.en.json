@@ -1,0 +1,59 @@
+{
+  "title": "DES encrypt",
+  "description": "Encrypts with DES (FIPS 46-3) or Triple DES (NIST SP 800-67: encrypt, decrypt, encrypt with two or three keys) in one of FIPS 81's modes: ECB, CBC, CFB (64-bit) or OFB. Broken for new use: DES's 56-bit key is searched in a day, and 3DES's 64-bit block repeats past a few gigabytes under one key (Sweet32). For reading what old systems wrote. ECB gives equal ciphertext for equal plaintext blocks.",
+  "ports": {
+    "in": {
+      "label": "Plaintext",
+      "tooltip": "The bytes to encrypt"
+    },
+    "out": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes; ECB and CBC with PKCS #7 add 1 to 8 bytes of padding"
+    },
+    "weakKey": {
+      "label": "Weak key",
+      "tooltip": "0, or why the key is weak: 1 a weak DES key, 2 a semi-weak one, 3 a 3DES key whose parts make it single DES"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "DES: one 8-byte key. 3DES 2-key: 16 bytes, K1 then K2, with K1 again as K3 (keying option 2). 3DES 3-key: 24 bytes, K1, K2, K3 (keying option 1). The key's length must be the variant's",
+      "values": {
+        "des": "DES",
+        "tdes2key": "3DES 2-key",
+        "tdes3key": "3DES 3-key"
+      }
+    },
+    "mode": {
+      "label": "Mode",
+      "tooltip": "How the blocks are chained (FIPS 81, SP 800-38A): ECB shows equal blocks as equal ciphertext; CFB is the 64-bit CFB (OpenSSL's des-cfb, des-ede-cfb and des-ede3-cfb)",
+      "values": {
+        "ecb": "ECB",
+        "cbc": "CBC",
+        "cfb": "CFB",
+        "ofb": "OFB"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "8, 16 or 24 bytes, as the variant says: each 8 bytes is a DES key whose low bits (parity) aren't used. A weak or semi-weak key is accepted, as the standard does, and the status says so. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "iv": {
+      "label": "IV",
+      "tooltip": "8 bytes: the initialisation vector of CBC, CFB and OFB. It can be wired from another node"
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "How the last block ends (ECB and CBC): PKCS #7 adds 1 to 8 bytes; None takes whole 8-byte blocks",
+      "values": {
+        "pkcs7": "PKCS #7",
+        "none": "None"
+      }
+    }
+  },
+  "errors": {
+    "notBlocks": "{{mode}} with no padding takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
+    "keyLength": "{{variant}} takes a key of {{need}} bytes: this one is {{size}} bytes"
+  }
+}

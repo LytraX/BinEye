@@ -1,0 +1,133 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "parts",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "https://alice@example.com:8443/docs/a%20b.html",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "web.uri.parse",
+            "opVersion": 1
+          },
+          "host": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.host"
+            }
+          },
+          "path": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.decoded.path"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.uri",
+            "to": "host.in"
+          },
+          {
+            "from": "parse.uri",
+            "to": "path.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The host",
+          "request": {
+            "node": "host"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "example.com"
+            }
+          }
+        },
+        {
+          "name": "The path, decoded",
+          "request": {
+            "node": "path"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "/docs/a b.html"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "query",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "https://example.com/search?q=caf%C3%A9&page=2&lang=en#results",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "web.uri.parse",
+            "opVersion": 1
+          },
+          "q": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$[0].value"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.query",
+            "to": "q.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The first pair's value, decoded",
+          "request": {
+            "node": "q"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "café"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

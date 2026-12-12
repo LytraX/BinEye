@@ -1,0 +1,488 @@
+// The status icon (bitsmixer-nodes.md 4.4): 12 px beside the title, in the header's text colour at
+// 60 % (the header's text is `--node-text-color`, dark on the category colour); the popover is
+// the app's menu surface
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -1px;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover,
+  &.open {
+    background-color: #0000002d; // the header buttons' pressed tone (node-header.module.scss)
+  }
+
+  // The keyboard's focus: a ring of its own, the icon at full strength
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+    opacity: 1;
+  }
+}
+
+.quiet {
+  opacity: 0.6;
+
+  &:hover,
+  &.open {
+    opacity: 1;
+  }
+}
+
+// An error's glyph keeps its own colours at full strength
+.alert {
+  opacity: 1;
+}
+
+.ring {
+  opacity: 0.75;
+
+  // Keep the ring's click target while hover replaces its progress glyph.
+  svg {
+    pointer-events: none;
+  }
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.turning {
+  transform-origin: 6px 6px;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// The popover: one line per state, its glyph, its text and its actions
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 6px;
+  max-width: 340px;
+  font-size: 13px;
+  color: var(--menu-text-primary);
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.lineGlyph {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--joy-palette-text-secondary);
+  opacity: 0.8;
+
+  &.top {
+    opacity: 1;
+  }
+}
+
+.noGlyph {
+  display: inline-block;
+  width: 12px;
+}
+
+.lineText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.35;
+  white-space: pre-line;
+  // A long path breaks anywhere rather than run past the popover's edge
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+// A Check monitor's rows that didn't pass: one a line, the words in the row's own
+// monospace, a click selects the row
+.checkRows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+}
+
+.checkRow {
+  all: unset;
+  display: block;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-family-monospace, monospace);
+  font-size: 11px;
+  color: var(--bm-status-check-color, #fca5a5);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.checkRowGrey {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.why {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.action {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--joy-palette-primary-300);
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--menu-bg-hover);
+  }
+
+  // Shown but not offered now (Allow in VS Code's Restricted Mode): the line above says why
+  &:disabled,
+  &[aria-disabled='true'] {
+    color: var(--joy-palette-text-tertiary);
+    cursor: default;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.footer {
+  align-self: flex-start;
+  margin-top: 4px;
+  margin-inline-start: 16px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// The progress bar: 2 px along the header's bottom edge, drawn just under it on the node's dark
+// body (the header is positioned), so it reads on every category colour: a near-white fill with
+// a soft glow over a groove lighter than the body
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  z-index: 1;
+  overflow: hidden;
+  background-color: rgba(148, 163, 184, 0.35);
+  pointer-events: none;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  background-color: #f8fafc;
+  box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
+  transition: width 0.2s linear;
+}
+
+.barIndeterminate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background-color: #f8fafc;
+  box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+// A source's mode in the File node's body ("in the sheet", "linked"): it opens the source's
+// popover, quietly underlined on hover
+.modeLabel {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 0 2px;
+
+  // A label in a line of text (the File node's name and size): no padding, and its first part
+  // may shrink (the name, cut with an ellipsis) while the line keeps the rest
+  &.flush {
+    display: inline-flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  &:hover,
+  &.open {
+    text-decoration: underline dotted;
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+// A source's actions, under its lines
+.sourceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding: 4px 6px 2px 26px;
+}
+
+// Where the file lives: the path, selectable and broken anywhere; its size and
+// time quietly; Copy path and Show in folder under it
+.location {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 2px;
+  padding: 6px 6px 4px 26px;
+  border-top: 1px solid var(--menu-border);
+}
+
+.locationPath,
+.locationName {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--menu-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.locationPath {
+  user-select: text;
+  cursor: text;
+}
+
+.locationFacts {
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.locationActions {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0 -4px;
+}
+
+.locationFailure {
+  font-size: 12px;
+  color: #f87171;
+}
+
+// An action's answer: the links' Allow asked in place (a file read again, a folder
+// shown), or a note ("The file hasn't changed"), under the actions; in the location block, under
+// Show in folder
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 340px;
+  padding: 4px 6px 2px 26px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  .location & {
+    padding: 2px 0 0;
+  }
+}
+
+.answerText {
+  color: var(--menu-text-primary);
+}
+
+.answerActions {
+  display: flex;
+  gap: 6px;
+  margin-left: -4px;
+}
+
+// A repeating node's badge: "×3" before the status icon, in the header's text colour at
+// 60 % like the icon, a small tabular figure; it opens the status popover. Its 16 px box sits on
+// the title's text box (`text-top`: the box's top on the text's top, and the text's box is 16 px
+// in the header's 13 px font), so its centre is the text's and the status icon's (on the
+// baseline, -1 px, the smaller figure would sit 2.5 px low). The line box isn't the reference:
+// its leading isn't even (1 px above the text, 2.5 px below)
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 4px;
+  margin-inline-start: 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: text-top;
+  opacity: 0.6;
+  cursor: pointer;
+  pointer-events: auto;
+  white-space: nowrap;
+  &:hover,
+  &.open {
+    opacity: 1;
+    background-color: #0000002d;
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+    opacity: 1;
+  }
+}
+
+// The each badge: a run per item; it says so on hover, it opens nothing
+.eachBadge {
+  cursor: default;
+  font-weight: 500;
+}
+
+// The repeat's line: its text, then the passes under it
+.repeatLine .lineText {
+  white-space: normal;
+}
+
+.passes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.passRows {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+// One pass: its number, size and first bytes, in one line; the chosen one marked at its start
+.passRow {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 52px 56px 1fr auto;
+  align-items: baseline;
+  gap: 6px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--menu-text-primary);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  padding: 2px 6px 2px 10px;
+  position: relative;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    background-color: var(--menu-bg-hover);
+  }
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.passChosen {
+  background-color: var(--menu-bg-hover);
+  &::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 50%;
+    width: 3px;
+    height: 10px;
+    margin-top: -5px;
+    border-radius: 2px;
+    background-color: var(--joy-palette-primary-300);
+  }
+}
+
+.passUnused {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.passNumber {
+  white-space: nowrap;
+}
+
+.passSize {
+  color: var(--joy-palette-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.passHead {
+  font-family: monospace;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.passNote {
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.passMore {
+  padding: 2px 10px;
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.passLast {
+  margin-inline-start: 4px;
+}
+
+// A chain instance's mark: its actions under its line, wrapping, as many as its case has
+.chainActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-inline-start: -4px;
+}

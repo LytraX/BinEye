@@ -1,0 +1,43 @@
+{
+  "title": "Float conversions",
+  "description": "An integer to a 64-bit float (rounded to nearest past 2^53), or a float to an integer of a width, truncated toward zero and clamped as the calculator's FTOI (NaN is 0; past the range, the nearest end). A float given to To float, or an integer to To integer, goes through as that conversion would leave it. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "The number"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The converted number"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "To",
+      "tooltip": "ITOF: to a 64-bit float. FTOI: to an integer, truncated toward zero (2.9 is 2, −2.9 is −2), clamped to the width's range",
+      "values": {
+        "toFloat": "Float (ITOF)",
+        "toInteger": "Integer (FTOI)"
+      }
+    },
+    "target": {
+      "label": "Width",
+      "tooltip": "The integer's chosen width",
+      "values": {
+        "w8": "8 bits",
+        "w16": "16 bits",
+        "w32": "32 bits",
+        "w64": "64 bits",
+        "w128": "128 bits",
+        "w256": "256 bits",
+        "w512": "512 bits",
+        "w1024": "1024 bits"
+      }
+    },
+    "isSigned": {
+      "label": "Signed",
+      "tooltip": "On: from −2^(w−1) to 2^(w−1) − 1. Off: from 0 to 2^w − 1, a negative clamped to 0"
+    }
+  },
+  "errors": {}
+}

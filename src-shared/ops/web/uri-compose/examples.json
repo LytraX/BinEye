@@ -1,0 +1,105 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "parts",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\"scheme\": \"https\", \"host\": \"example.com\", \"path\": \"/a b/caf\\u00e9\", \"query\": \"q=x y\"}",
+              "valueType": "text"
+            }
+          },
+          "compose": {
+            "type": "op",
+            "op": "web.uri.compose",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "compose.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The URI, each part encoded for its place",
+          "request": {
+            "node": "compose"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "https://example.com/a%20b/caf%C3%A9?q=x%20y"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "query",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "https://example.com/search?q=caf%C3%A9&page=2&lang=en#results",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "web.uri.parse",
+            "opVersion": 1
+          },
+          "pairs": {
+            "type": "input",
+            "value": {
+              "text": "[{\"name\": \"q\", \"value\": \"thé\"}, {\"name\": \"page\", \"value\": \"3\"}]",
+              "valueType": "text"
+            }
+          },
+          "compose": {
+            "type": "op",
+            "op": "web.uri.compose",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.uri",
+            "to": "compose.in"
+          },
+          {
+            "from": "pairs.out",
+            "to": "compose.query"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The URI with the new query",
+          "request": {
+            "node": "compose"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "https://example.com/search?q=th%C3%A9&page=3#results"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

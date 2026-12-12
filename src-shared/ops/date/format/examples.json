@@ -1,0 +1,48 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "english-date",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.text.format",
+            "opVersion": 1,
+            "params": {
+              "pattern": "EEEE d MMMM yyyy"
+            }
+          },
+          "input": {
+            "type": "input",
+            "value": {
+              "text": "2026-12-04T21:29:07.123456789+02:00",
+              "valueType": "text"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "dateOp.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Write the date in English",
+          "request": {
+            "node": "dateOp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Friday 4 December 2026"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+/**
+ * The Check's input rows: an input wired from an op's second output (ML-KEM
+ * encapsulate's shared secret) shows its value as one from a first output does, read by that
+ * port's own window (`useWiredSource`); the strip's result is the node's first output's. An error
+ * on the source shows "no value".
+ */
+import React, { Activity } from 'react';
+import { act, render, waitFor } from '@testing-library/react';
+import { i18n } from '@i18n';
+import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
+import { summaryId } from '@shared/tools/bitsmixer/projection/check';
+import type { CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
+import { useCheckResults } from '@/bitsmixer/stores/check-results';
+import {
+  CheckMonitorNode,
+  CheckMonitorView,
+  newRow,
+  sameResult,
+  useFailuresCount,
+} from './check-monitor-node';
+
+void i18n;
+
+// Each port's own bytes: what the engine would give a window of it
+const PORTS: Record<string, Uint8Array> = {};
+// A port whose answer comes later: its promise
+const LATER: Record<string, Promise<Uint8Array>> = {};
+const asked: string[] = [];
+
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  ...jest.requireActual('@/bitsmixer/engine/runtime'),
+  runtime: new Proxy(
+    {},
+    {
+      get: (_t, k) =>
+        k === 'ensureClient'
+          ? () =>
+              Promise.resolve({
+                request: (node: string, port: string, _offset: number, length: number) => {
+                  asked.push(`${node}.${port}`);
+                  const bytes = PORTS[`${node}.${port}`];
+                  const later = LATER[`${node}.${port}`];
+                  return {
+                    result: bytes
+                      ? Promise.resolve({ bytes: bytes.slice(0, length), size: bytes.length })
+                      : later
+                        ? later.then(b => ({ bytes: b.slice(0, length), size: b.length }))
+                        : new Promise(() => undefined),
+                  };
+                },
+              })
+          : () => undefined,
+    }
+  ),
+}));
+
+// A source's state in the header (the document's links, which Jest doesn't load): not read here
+jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
+  SourceStatus: () => null,
+  useSourceReason: () => null,
+}));
+jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
+
+// The canvas: its BaseNode needs the engine's measured layout; only the body is read here
+jest.mock('@features/node-canvas/nodes/base-node', () => ({
+  BaseNode: (p: { children: React.ReactNode }) => <div>{p.children}</div>,
+}));
+jest.mock('@features/node-canvas/engine/engine-context', () => ({
+  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
+  useNodeLayout: () => null,
+}));
+
+beforeAll(() => {
+  registerOpTexts();
+  window.matchMedia = ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+});
+
+beforeEach(() => {
+  useSheetStore.getState().reset();
+  useEngineStore.getState().reset();
+  for (const k of Object.keys(PORTS)) delete PORTS[k];
+  for (const k of Object.keys(LATER)) delete LATER[k];
+  asked.length = 0;
+});
+
+const add = (node: Parameters<ReturnType<typeof useSheetStore.getState>['addNode']>[0]) =>
+  useSheetStore.getState().addNode(node, { x: 0, y: 0 });
+const wire = (from: string, fromPort: string, to: string, toPort: string) =>
+  expect(
+    useSheetStore.getState().connect({ node: from, port: fromPort }, { node: to, port: toPort })
+  ).toBe(true);
+
+const strip = (head: Uint8Array, size: number): StripResult => ({
+  head: head.slice(0, 16),
+  size,
+  known: size,
+  state: 'done' as StripResult['state'],
+});
+
+const SECRET = Uint8Array.from({ length: 32 }, (_, i) => (i * 37 + 11) & 0xff);
+const CIPHERTEXT = Uint8Array.from({ length: 1088 }, (_, i) => (i * 5 + 3) & 0xff);
+
+/** An ML-KEM sheet: encapsulate's secret (its second output) into a, decapsulate's (its first) into b */
+function sheet() {
+  const enc = add({ kind: 'op', op: 'pq.mlkem.encapsulate' });
+  const dec = add({ kind: 'op', op: 'pq.mlkem.decapsulate' });
+  const check = add({ kind: 'monitor.check' });
+  wire(enc, 'secret', check, 'a');
+  wire(dec, 'secret', check, 'b');
+  return { enc, dec, check };
+}
+
+function renderCheck(check: string) {
+  const node = useSheetStore.getState().nodes.find(n => n.id === check);
+  if (!node) throw new Error(`no node ${check}`);
+  const props = {
+    node,
+    spacePressed: false,
+    hoveredPointId: null,
+    activePortKey: null,
+    invalidPorts: new Set(),
+    onDragStart: () => undefined,
+    onConnectionMouseDown: () => undefined,
+  } as unknown as React.ComponentProps<typeof CheckMonitorNode>;
+  return render(<CheckMonitorNode {...props} />);
+}
+
+const valueOf = (c: HTMLElement, letter: string) =>
+  c.querySelector(`[data-bm-check-input-value="${letter}"]`)?.textContent ?? null;
+
+describe('the Check’s inputs', () => {
+  it('an input from a second output shows its value, read by its own window', async () => {
+    const { enc, dec, check } = sheet();
+    // The strip's result is each node's first output: encapsulate's ciphertext
+    PORTS[`${enc}.secret`] = SECRET;
+    PORTS[`${dec}.secret`] = SECRET;
+    useEngineStore.setState({
+      results: { [enc]: strip(CIPHERTEXT, 1088), [dec]: strip(SECRET, 32) },
+    });
+    const { container } = renderCheck(check);
+    await waitFor(() => expect(valueOf(container, 'a')).not.toBe(''));
+    // The same words as b's, from a first output: the secret's bytes, not the ciphertext's
+    expect(valueOf(container, 'a')).toBe(valueOf(container, 'b'));
+    expect(valueOf(container, 'b')).not.toBe('');
+    expect(asked).toContain(`${enc}.secret`);
+    // b is its node's first output: its strip result, no window of its own
+    expect(asked).not.toContain(`${dec}.secret`);
+  });
+
+  it('an error on a second output’s node shows no value', async () => {
+    const { enc, dec, check } = sheet();
+    PORTS[`${enc}.secret`] = SECRET;
+    useEngineStore.setState({
+      results: {
+        [enc]: {
+          ...strip(new Uint8Array(), 0),
+          error: { key: 'ops.pq.mlkem.ekLength', values: {} },
+        },
+        [dec]: strip(SECRET, 32),
+      },
+    });
+    const { container } = renderCheck(check);
+    await waitFor(() => expect(valueOf(container, 'b')).not.toBe(''));
+    expect(valueOf(container, 'a')).toBe('no value');
+    // No window is asked of a node with an error
+    expect(asked).not.toContain(`${enc}.secret`);
+  });
+});
+
+describe('the Check’s failures output', () => {
+  // A 32-bit unsigned number as the engine gives it
+  const count = (n: number) => Uint8Array.from([0, 0, 0x20, 0, n, 0, 0, 0]);
+  function Failures({ check }: { check: string }) {
+    return <span data-failures>{useFailuresCount(check) ?? '…'}</span>;
+  }
+  const shown = (c: HTMLElement) => c.querySelector('[data-failures]')?.textContent;
+
+  it('shows a count only beside the summary it was read for, never the last one', async () => {
+    const id = summaryId('c1');
+    const port = `${id}.failures`;
+    PORTS[port] = count(1);
+    useEngineStore.setState({
+      keys: { [id]: 'k1' },
+      results: { [id]: strip(Uint8Array.of(0), 1) },
+    });
+    const { container } = render(<Failures check="c1" />);
+    await waitFor(() => expect(shown(container)).toBe('1'));
+    // A new summary ("passed" now): its count isn't read yet, so none shows, not the 1 of before
+    delete PORTS[port];
+    let answer: (b: Uint8Array) => void = () => undefined;
+    LATER[port] = new Promise(r => (answer = r));
+    act(() =>
+      useEngineStore.setState({
+        keys: { [id]: 'k2' },
+        results: { [id]: strip(Uint8Array.of(1), 1) },
+      })
+    );
+    expect(shown(container)).toBe('…');
+    // Its count read: 0
+    await act(() => {
+      answer(count(0));
+      return Promise.resolve();
+    });
+    await waitFor(() => expect(shown(container)).toBe('0'));
+    // The same summary again, a new object of the same key and value: the count stays, not read
+    // again
+    const reads = asked.length;
+    act(() => useEngineStore.setState({ results: { [id]: strip(Uint8Array.of(1), 1) } }));
+    expect(shown(container)).toBe('0');
+    await act(() => Promise.resolve());
+    expect(shown(container)).toBe('0');
+    expect(asked.length).toBe(reads);
+  });
+
+  it('compares two results by their bytes, state, size and error', () => {
+    const x = strip(Uint8Array.of(1, 2), 2);
+    expect(sameResult(x, strip(Uint8Array.of(1, 2), 2))).toBe(true);
+    expect(sameResult(x, strip(Uint8Array.of(1, 3), 2))).toBe(false);
+    expect(sameResult(x, strip(Uint8Array.of(1), 2))).toBe(false);
+    expect(sameResult(x, { ...x, state: 'running' })).toBe(false);
+    expect(sameResult(x, undefined)).toBe(false);
+    expect(sameResult(undefined, undefined)).toBe(true);
+  });
+});
+
+it('what it found stays while the page shows something else, and goes with the Check', () => {
+  const check = add({ kind: 'monitor.check' });
+  act(() => {
+    useSheetStore.getState().addCheckRow(check, newRow(['a'], { type: () => undefined }));
+  });
+  const Shown = ({ mode }: { mode: 'visible' | 'hidden' }) => {
+    const node = useSheetStore(s => s.nodes.find(n => n.id === check)) as CheckMonitorModel;
+    return (
+      <Activity mode={mode}>
+        {node && (
+          <CheckMonitorView
+            node={node}
+            place="node"
+            size={{ width: 480, height: 320, resizing: false }}
+          />
+        )}
+      </Activity>
+    );
+  };
+  const failing = () => useCheckResults.getState().failing[check];
+  const { rerender } = render(<Shown mode="visible" />);
+  expect(failing()).toHaveLength(1);
+  rerender(<Shown mode="hidden" />);
+  expect(failing()).toHaveLength(1);
+  rerender(<Shown mode="visible" />);
+  act(() => useSheetStore.getState().removeNode(check));
+  expect(failing()).toBeUndefined();
+});

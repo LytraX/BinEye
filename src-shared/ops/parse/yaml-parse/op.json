@@ -1,0 +1,70 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.yaml.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": ["yaml", "yml", "parse yaml", "read yaml", "decode yaml", "tree"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "comments",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "document",
+      "type": "enum",
+      "values": ["first", "all"],
+      "default": "first",
+      "control": "segmented"
+    },
+    {
+      "id": "maxDepth",
+      "type": "int",
+      "default": 512,
+      "min": 1,
+      "max": 4096,
+      "control": "number",
+      "advanced": true
+    },
+    {
+      "id": "maxItems",
+      "type": "int",
+      "default": 16777216,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

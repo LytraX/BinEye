@@ -13,6 +13,8 @@ export function SheetSelectionChip({ sheet, selected = false, onClick }: SheetSe
       size="sm"
       color={selected ? 'success' : 'neutral'}
       onClick={onClick}
+      // The chip's button sits beside its text, not around it: it is named by the text
+      slotProps={{ action: { 'aria-label': sheet.displayName } }}
     >
       {sheet.displayName}
     </Chip>

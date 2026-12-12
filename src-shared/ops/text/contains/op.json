@@ -1,0 +1,39 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.test.contains",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "contains",
+    "includes",
+    "starts with",
+    "startsWith",
+    "ends with",
+    "endsWith",
+    "has",
+    "in"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [
+    { "id": "find", "type": "text", "default": "", "control": "text" },
+    {
+      "id": "where",
+      "type": "enum",
+      "values": ["anywhere", "start", "end"],
+      "default": "anywhere",
+      "control": "segmented"
+    },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

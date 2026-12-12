@@ -1,0 +1,40 @@
+{
+  "title": "BLAKE3",
+  "description": "BLAKE3: a hash, a keyed hash (a MAC, with a 32-byte key) or a key derived from a context string and the input (its key material). 32 bytes by default, any length up to 1 MiB: a shorter output is the start of a longer one.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Output",
+      "tooltip": "Length bytes"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "Hash; Keyed hash with a 32-byte key; Derive key, from a context string (the input is the key material)",
+      "values": {
+        "hash": "Hash",
+        "keyed": "Keyed hash",
+        "derive": "Derive key"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "Exactly 32 bytes. It can be wired from another node"
+    },
+    "context": {
+      "label": "Context",
+      "tooltip": "A string fixed for the application and unique to it; BLAKE3's advice: the application, a date and the purpose"
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "The output's size in bytes, 1 to 1,048,576. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "keyLength": "The key is {{length}} bytes: a keyed hash takes exactly 32"
+  }
+}

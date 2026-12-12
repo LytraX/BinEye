@@ -1,0 +1,88 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.blake3.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": ["blake3", "b3", "hash", "keyed hash", "derive key", "kdf", "xof", "mac"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["hash", "keyed", "derive"],
+      "default": "hash",
+      "control": "segmented"
+    },
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "visibleWhen": {
+        "param": "mode",
+        "equals": "keyed"
+      },
+      "port": {
+        "type": "bytes"
+      }
+    },
+    {
+      "id": "context",
+      "type": "text",
+      "lines": false,
+      "control": "text",
+      "default": "",
+      "visibleWhen": {
+        "param": "mode",
+        "equals": "derive"
+      }
+    },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 32,
+      "min": 1,
+      "max": 1048576,
+      "control": "number",
+      "unit": "bytes",
+      "port": {
+        "type": "number"
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "blake3",
+    "version": "1.8.7",
+    "license": "CC0-1.0 OR Apache-2.0"
+  }
+}

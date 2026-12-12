@@ -1,0 +1,109 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "set-cookie",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Set-Cookie: sid=8f3a9c1e; Path=/; Secure; HttpOnly; SameSite=Lax\nSet-Cookie: csrftoken=QmFzZTY0; Expires=Thu, 09 Dec 2027 10:15:00 GMT; Path=/\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "web.cookie.parse",
+            "opVersion": 1
+          },
+          "expires": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$[1].expires.date"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.cookies",
+            "to": "expires.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The second cookie's expiry as a date",
+          "request": {
+            "node": "expires"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2027-12-09T10:15:00Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cookie-header",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Cookie: sid=8f3a9c1e; lang=en-US; theme=dark",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "web.cookie.parse",
+            "opVersion": 1
+          },
+          "theme": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$[2].value"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.pairs",
+            "to": "theme.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The third pair's value",
+          "request": {
+            "node": "theme"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "dark"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6358 @@
+{
+  "source": "Made for task 133: every expected value is Words' own calculation code's, run under Jest (src-app/features/tools/bitsmixer/oracle/math-oracle.test.ts): operations.ts at Wrap and float-operations.ts at binary64, nearest; an integer meeting a float through its ITOF first",
+  "made": true,
+  "cases": [
+    {
+      "name": "not u8 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    },
+    {
+      "name": "not u8 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800fe"
+        }
+      }
+    },
+    {
+      "name": "not u8 90",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000208005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a5"
+        }
+      }
+    },
+    {
+      "name": "not u8 128",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208007f"
+        }
+      }
+    },
+    {
+      "name": "not u8 254",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "not u8 255",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "not s8 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    },
+    {
+      "name": "not s8 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800fe"
+        }
+      }
+    },
+    {
+      "name": "not s8 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "not s8 -128",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208007f"
+        }
+      }
+    },
+    {
+      "name": "not s8 127",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000308007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080080"
+        }
+      }
+    },
+    {
+      "name": "not s8 -90",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080059"
+        }
+      }
+    },
+    {
+      "name": "not u16 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ffff"
+        }
+      }
+    },
+    {
+      "name": "not u16 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000feff"
+        }
+      }
+    },
+    {
+      "name": "not u16 23130",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000210005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000a5a5"
+        }
+      }
+    },
+    {
+      "name": "not u16 32768",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ff7f"
+        }
+      }
+    },
+    {
+      "name": "not u16 65534",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "not u16 65535",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "not s16 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ffff"
+        }
+      }
+    },
+    {
+      "name": "not s16 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000feff"
+        }
+      }
+    },
+    {
+      "name": "not s16 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "not s16 -32768",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ff7f"
+        }
+      }
+    },
+    {
+      "name": "not s16 32767",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000080"
+        }
+      }
+    },
+    {
+      "name": "not s16 -23130",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000595a"
+        }
+      }
+    },
+    {
+      "name": "not u32 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u32 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000feffffff"
+        }
+      }
+    },
+    {
+      "name": "not u32 1515870810",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000220005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000a5a5a5a5"
+        }
+      }
+    },
+    {
+      "name": "not u32 2147483648",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not u32 4294967294",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "not u32 4294967295",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "not s32 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s32 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000feffffff"
+        }
+      }
+    },
+    {
+      "name": "not s32 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "not s32 -2147483648",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not s32 2147483647",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000080"
+        }
+      }
+    },
+    {
+      "name": "not s32 -1515870810",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000595a5a5a"
+        }
+      }
+    },
+    {
+      "name": "not u64 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u64 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000feffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u64 6510615555426900570",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000240005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000a5a5a5a5a5a5a5a5"
+        }
+      }
+    },
+    {
+      "name": "not u64 9223372036854775808",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not u64 18446744073709551614",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "not u64 18446744073709551615",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s64 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s64 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000feffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s64 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s64 -9223372036854775808",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not s64 9223372036854775807",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "not s64 -6510615555426900570",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000595a5a5a5a5a5a5a"
+        }
+      }
+    },
+    {
+      "name": "not u128 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00028000ffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u128 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00028000feffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00028000ffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00028000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s128 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00028000feffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s128 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00028000ffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "not u256 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u256 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s256 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s256 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "not u512 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u512 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s512 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s512 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "not u1024 0",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u1024 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s1024 1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "not s1024 -1",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "not s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "not s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "popcount u8 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "popcount u8 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "popcount u8 90",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000208005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080004"
+        }
+      }
+    },
+    {
+      "name": "popcount u8 128",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "popcount u8 254",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "popcount u8 255",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "popcount s8 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "popcount s8 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "popcount s8 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "popcount s8 -128",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "popcount s8 127",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000308007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "popcount s8 -90",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080004"
+        }
+      }
+    },
+    {
+      "name": "popcount u16 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u16 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "popcount u16 23130",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000210005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000800"
+        }
+      }
+    },
+    {
+      "name": "popcount u16 32768",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "popcount u16 65534",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "popcount u16 65535",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001000"
+        }
+      }
+    },
+    {
+      "name": "popcount s16 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s16 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "popcount s16 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001000"
+        }
+      }
+    },
+    {
+      "name": "popcount s16 -32768",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "popcount s16 32767",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "popcount s16 -23130",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000800"
+        }
+      }
+    },
+    {
+      "name": "popcount u32 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u32 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u32 1515870810",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000220005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200010000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u32 2147483648",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u32 4294967294",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u32 4294967295",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s32 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s32 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s32 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s32 -2147483648",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s32 2147483647",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s32 -1515870810",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200010000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u64 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u64 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u64 6510615555426900570",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000240005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240002000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u64 9223372036854775808",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u64 18446744073709551614",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u64 18446744073709551615",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s64 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s64 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s64 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s64 -9223372036854775808",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s64 9223372036854775807",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s64 -6510615555426900570",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240002000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u128 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u128 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00028000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800080000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s128 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s128 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800080000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u256 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u256 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010001000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s256 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s256 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010001000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u512 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u512 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s512 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s512 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u1024 0",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u1024 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s1024 1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s1024 -1",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "popcount s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u8 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u8 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u8 90",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000208005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u8 128",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u8 254",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u8 255",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s8 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s8 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s8 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s8 -128",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s8 127",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000308007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s8 -90",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u16 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u16 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u16 23130",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u16 32768",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u16 65534",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u16 65535",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s16 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s16 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s16 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s16 -32768",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s16 32767",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s16 -23130",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u32 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u32 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u32 1515870810",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000220005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u32 2147483648",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u32 4294967294",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u32 4294967295",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s32 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s32 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s32 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s32 -2147483648",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s32 2147483647",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s32 -1515870810",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u64 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u64 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u64 6510615555426900570",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u64 9223372036854775808",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u64 18446744073709551614",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u64 18446744073709551615",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s64 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s64 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s64 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s64 -9223372036854775808",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s64 9223372036854775807",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s64 -6510615555426900570",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u128 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800080000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u128 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00028000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s128 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s128 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u256 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010001000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u256 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s256 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s256 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u512 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u512 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s512 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s512 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u1024 0",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u1024 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s1024 1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s1024 -1",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "leadingZeros s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u8 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u8 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u8 90",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000208005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u8 128",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u8 254",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u8 255",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s8 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s8 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s8 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s8 -128",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s8 127",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000308007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s8 -90",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080001"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u16 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u16 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u16 23130",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u16 32768",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u16 65534",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u16 65535",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s16 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s16 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s16 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s16 -32768",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s16 32767",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s16 -23130",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000100"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u32 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u32 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u32 1515870810",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000220005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u32 2147483648",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u32 4294967294",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u32 4294967295",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s32 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s32 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s32 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s32 -2147483648",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s32 2147483647",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s32 -1515870810",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u64 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u64 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u64 6510615555426900570",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u64 9223372036854775808",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u64 18446744073709551614",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u64 18446744073709551615",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s64 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s64 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s64 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s64 -9223372036854775808",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s64 9223372036854775807",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s64 -6510615555426900570",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u128 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800080000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u128 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00028000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s128 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s128 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u256 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010001000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u256 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s256 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s256 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u512 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u512 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s512 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s512 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u1024 0",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u1024 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s1024 1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s1024 -1",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u8 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u8 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u8 90",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000208005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080006"
+        }
+      }
+    },
+    {
+      "name": "highestBit u8 128",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "highestBit u8 254",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "highestBit u8 255",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "highestBit s8 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit s8 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s8 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "highestBit s8 -128",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "highestBit s8 127",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000308007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080006"
+        }
+      }
+    },
+    {
+      "name": "highestBit s8 -90",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "highestBit u16 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u16 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u16 23130",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000210005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000e00"
+        }
+      }
+    },
+    {
+      "name": "highestBit u16 32768",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000210000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "highestBit u16 65534",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "highestBit u16 65535",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00021000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "highestBit s16 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit s16 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s16 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "highestBit s16 -32768",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000310000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "highestBit s16 32767",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000e00"
+        }
+      }
+    },
+    {
+      "name": "highestBit s16 -23130",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00031000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f00"
+        }
+      }
+    },
+    {
+      "name": "highestBit u32 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u32 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u32 1515870810",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000220005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001e000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u32 2147483648",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u32 4294967294",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u32 4294967295",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00022000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s32 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit s32 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s32 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s32 -2147483648",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s32 2147483647",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001e000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s32 -1515870810",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00032000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001f000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u64 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u64 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u64 6510615555426900570",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000240005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003e00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u64 9223372036854775808",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000240000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u64 18446744073709551614",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u64 18446744073709551615",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00024000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s64 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit s64 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s64 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s64 -9223372036854775808",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000340000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s64 9223372036854775807",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003e00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s64 -6510615555426900570",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00034000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003f00000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u128 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u128 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00028000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s128 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s128 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007f000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00038000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000280007e000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u256 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u256 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00020001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s256 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s256 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000300010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001ff00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020001fe00000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u512 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u512 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00020002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s512 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s512 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0003000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020002fe010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u1024 0",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.one.errors.noBitSet"
+    },
+    {
+      "name": "highestBit u1024 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00020004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s1024 1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000200040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s1024 -1",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "000300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004ff03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "highestBit s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "00030004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020004fe03000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ]
+}

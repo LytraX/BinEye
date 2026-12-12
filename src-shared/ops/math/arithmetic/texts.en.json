@@ -1,0 +1,37 @@
+{
+  "title": "Arithmetic",
+  "description": "Adds, subtracts, multiplies, divides two numbers, gives the remainder, the smaller or the larger. Integer MIN and MAX return the selected input with its original width and reading, taking A on a tie. Other integer operations give an exact result up to 1,024 bits. If either input has a chosen width, those results wrap at the widest input's width and are signed when an input with a chosen width is signed. Floats are 64-bit, rounded to nearest (ties to even); a NaN input gives that NaN, an invalid operation (0/0, ∞ − ∞) the positive NaN. An integer meeting a float is converted to a 64-bit float (exact up to 2^53, rounded to nearest past it) and the float operation runs. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "The first number (the dividend for DIV and MOD)"
+    },
+    "b": {
+      "label": "B",
+      "tooltip": "The second number (the divisor for DIV and MOD)"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The result"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "ADD A + B; SUB A − B; MUL A × B; DIV A ÷ B (integers: truncated toward zero, −7 ÷ 2 is −3); MOD the remainder with A's sign (integers only); integer MIN and MAX compare exactly and keep the selected input's width and reading, taking A on a tie. An integer meeting a float is converted to a 64-bit float first.",
+      "values": {
+        "add": "ADD",
+        "sub": "SUB",
+        "mul": "MUL",
+        "div": "DIV",
+        "mod": "MOD",
+        "min": "MIN",
+        "max": "MAX"
+      }
+    }
+  },
+  "errors": {
+    "divideByZero": "B is 0: an integer division has no answer (a float divided by 0 is ±∞)",
+    "modFloat": "MOD takes integers, and {{name}} is a float"
+  }
+}

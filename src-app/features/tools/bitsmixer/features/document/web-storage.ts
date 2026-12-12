@@ -1,0 +1,579 @@
+/**
+ * The web's storage for documents (bitsmixer-sources.md 5.4, 6; DOCUMENT.md "Saving on the web"):
+ * - the working copies in the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.
+ *   bineye`, one slot per (document id, file) ("slots" below), written by the
+ *   engine worker through a sync access handle;
+ * - the file handles (Chromium) in IndexedDB: the document's own file per slot (`<slot>\n$doc`),
+ *   and each linked file keyed by (document id, source id). Never in the document's file.
+ */
+import {
+  bindingOffer,
+  bindDestination,
+  copyDestinations,
+  isPinsKey,
+  pinsOf,
+  pruneDestinations,
+  setPins,
+  unbindDestination,
+  type PinsPlace,
+  type SaveBindings,
+} from '@shared/tools/bitsmixer/links/save-bindings';
+
+/** The per-device map's values on the web: a destination's file handle, or a sheet's pins */
+type WebBindings = SaveBindings<FileSystemFileHandle | string>;
+
+const DB = 'bineye-bitsmixer';
+const STORE = 'handles';
+export const DOC_HANDLE = '$doc';
+
+async function docsDir(): Promise<FileSystemDirectoryHandle> {
+  const root = await navigator.storage.getDirectory();
+  const bm = await root.getDirectoryHandle('bitsmixer', { create: true });
+  return bm.getDirectoryHandle('docs', { create: true });
+}
+
+/** A slot's working copy's name (a slot: below) */
+export function workName(slot: string): string {
+  return `${slot}.bitsmixer.bineye`;
+}
+
+/** A slot's working copy's handle; null when there's none and `create` is false */
+export async function workHandle(
+  slot: string,
+  create: boolean
+): Promise<FileSystemFileHandle | null> {
+  const dir = await docsDir();
+  try {
+    return await dir.getFileHandle(workName(slot), { create });
+  } catch (error) {
+    if ((error as Error).name === 'NotFoundError') return null;
+    throw error;
+  }
+}
+
+/** A scratch file beside the working copies (a compaction on the way to the user's file) */
+export async function scratchHandle(name: string): Promise<FileSystemFileHandle> {
+  return (await docsDir()).getFileHandle(name, { create: true });
+}
+
+/** Removes a scratch file; whether it's gone (false: still locked, the next start's sweep has it) */
+export async function removeEntry(name: string): Promise<boolean> {
+  try {
+    await (await docsDir()).removeEntry(name);
+    return true;
+  } catch (error) {
+    // Gone already counts as removed; still locked by a worker that's closing doesn't
+    return (error as Error).name === 'NotFoundError';
+  }
+}
+
+/**
+ * The files a large Input node's edits were written to (`edit-<doc>-<source>-<n>.bin`),
+ * removed: at a start, before the engine opens any of them. One still open in another tab's
+ * engine is locked, and stays
+ */
+export async function sweepEdits(): Promise<number> {
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const names: string[] = [];
+  for await (const name of dir.keys()) if (/^edit-.*\.bin$/.test(name)) names.push(name);
+  for (const name of names) await removeEntry(name);
+  return names.length;
+}
+
+/** How old an export's scratch file is before a start removes it */
+export const EXPORT_SCRATCH_AGE_MS = 10 * 60_000;
+
+/**
+ * The export scratch files among `names` old enough to remove (`chains-export-<ms>-<n>…`, by the
+ * time in the name): another tab's export may still be reading a newer one, its save dialog open.
+ * A name without a time isn't one of these, and stays
+ */
+export function oldExports(names: readonly string[], now: number): string[] {
+  return names.filter(name => {
+    const made = /^chains-export-(\d+)-/.exec(name);
+    return !!made && now - Number(made[1]) > EXPORT_SCRATCH_AGE_MS;
+  });
+}
+
+/**
+ * The scratch files chain exports were written to, removed at a start once they're old: an export
+ * removes its own a minute after the user's file is written, and one left by a page closed
+ * meanwhile goes here
+ */
+export async function sweepExports(now = Date.now()): Promise<number> {
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const names: string[] = [];
+  for await (const name of dir.keys()) names.push(name);
+  const old = oldExports(names, now);
+  for (const name of old) await removeEntry(name);
+  return old.length;
+}
+
+/** The working copies here: document ids */
+export async function listWork(): Promise<string[]> {
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & {
+    keys(): AsyncIterable<string>;
+  };
+  const out: string[] = [];
+  for await (const name of dir.keys()) {
+    if (name.endsWith('.bitsmixer.bineye') && !name.includes('.save.'))
+      out.push(name.slice(0, -'.bitsmixer.bineye'.length));
+  }
+  return out;
+}
+
+// ---- VS Code: each editor's folder (VSCODE.md, "OPFS") -----------------------------------------
+
+/**
+ * In VS Code every BitsMixer editor shares one origin, so each has a folder of its own,
+ * `bitsmixer/vscode/<key>/`: the copy of its document's file, the working copy, the copies of its
+ * links, its saves on their way out. A lock named after the folder is held for the page's life;
+ * the browser drops it when the page goes, closed or crashed. A folder nobody holds is a
+ * leftover: `sweepEditors` removes it, at each editor's start and when another editor closes.
+ */
+const EDITORS = 'vscode';
+const LOCK_PREFIX = 'bm-vscode-';
+let editorKey: string | null = null;
+
+function newKey(): string {
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function editorsDir(): Promise<FileSystemDirectoryHandle> {
+  const root = await navigator.storage.getDirectory();
+  const bm = await root.getDirectoryHandle('bitsmixer', { create: true });
+  return bm.getDirectoryHandle(EDITORS, { create: true });
+}
+
+/** This editor's folder (made, and its lock taken, at the first call) */
+export async function editorDir(): Promise<FileSystemDirectoryHandle> {
+  if (!editorKey) {
+    const key = newKey();
+    await new Promise<void>((resolve, reject) => {
+      navigator.locks
+        .request(`${LOCK_PREFIX}${key}`, () => {
+          resolve();
+          return new Promise<never>(() => undefined); // held until the page goes
+        })
+        .catch(reject);
+    });
+    editorKey = key;
+  }
+  return (await editorsDir()).getDirectoryHandle(editorKey, { create: true });
+}
+
+/** A file in this editor's folder; null when there's none and `create` is false */
+export async function editorHandle(
+  name: string,
+  create: boolean
+): Promise<FileSystemFileHandle | null> {
+  try {
+    return await (await editorDir()).getFileHandle(name, { create });
+  } catch (error) {
+    if ((error as Error).name === 'NotFoundError') return null;
+    throw error;
+  }
+}
+
+/** Removes a file of this editor's folder; whether it's gone (a held one goes with the folder) */
+export async function removeEditorEntry(name: string): Promise<boolean> {
+  try {
+    await (await editorDir()).removeEntry(name);
+    return true;
+  } catch (error) {
+    return (error as Error).name === 'NotFoundError';
+  }
+}
+
+/** The folders of editors that are gone (no page holds their lock), removed; their names */
+export async function sweepEditors(): Promise<string[]> {
+  const held = new Set<string>();
+  const q = await navigator.locks.query();
+  for (const l of [...(q.held ?? []), ...(q.pending ?? [])]) {
+    if (l.name?.startsWith(LOCK_PREFIX)) held.add(l.name.slice(LOCK_PREFIX.length));
+  }
+  const dir = (await editorsDir()) as FileSystemDirectoryHandle & {
+    keys(): AsyncIterable<string>;
+  };
+  const gone: string[] = [];
+  for await (const name of dir.keys()) {
+    if (name === editorKey || held.has(name)) continue;
+    try {
+      await dir.removeEntry(name, { recursive: true });
+      gone.push(name);
+    } catch {
+      // a worker of a page that's closing still holds a file: the next sweep has it
+    }
+  }
+  return gone;
+}
+
+/** What the origin's private file system holds now, in bytes, by top folder (the task's checks) */
+export async function opfsUsage(): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  const walk = async (d: FileSystemDirectoryHandle, top: string): Promise<void> => {
+    for await (const [name, h] of (
+      d as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+    ).entries()) {
+      if (h.kind === 'file') {
+        try {
+          out[top] = (out[top] ?? 0) + (await (h as FileSystemFileHandle).getFile()).size;
+        } catch {
+          out[top] = out[top] ?? 0;
+        }
+      } else await walk(h as FileSystemDirectoryHandle, top || name);
+    }
+  };
+  await walk(await navigator.storage.getDirectory(), '');
+  return out;
+}
+
+// ---- IndexedDB: the handles ------------------------------------------------------------------
+
+function db(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error ?? new Error('IndexedDB'));
+  });
+}
+
+async function tx<T>(
+  mode: IDBTransactionMode,
+  fn: (s: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
+  const d = await db();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const t = d.transaction(STORE, mode);
+      const req = fn(t.objectStore(STORE));
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error ?? new Error('IndexedDB'));
+    });
+  } finally {
+    d.close();
+  }
+}
+
+const key = (docId: string, sourceId: string) => `${docId}\n${sourceId}`;
+
+const destinationsKey = (doc: string) => `save-destinations\n${doc}`;
+
+async function readDestinations(doc: string): Promise<WebBindings> {
+  return (
+    (await tx(
+      'readonly',
+      s => s.get(destinationsKey(doc)) as IDBRequest<WebBindings | undefined>
+    )) ?? new Map()
+  );
+}
+
+/** A destination's handle: a pins entry's value is never one */
+function handleOf(value: FileSystemFileHandle | string | null | undefined) {
+  return value && typeof value !== 'string' ? value : null;
+}
+
+/** Read, edit and commit together so another tab cannot lose a different node's binding. */
+async function changeDestinations(doc: string, change: (map: WebBindings) => void) {
+  const d = await db();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const t = d.transaction(STORE, 'readwrite');
+      const store = t.objectStore(STORE);
+      const k = destinationsKey(doc);
+      const get = store.get(k);
+      t.oncomplete = () => resolve();
+      t.onabort = () => reject(t.error ?? new Error('The save destination could not be stored.'));
+      get.onsuccess = () => {
+        try {
+          const map = (get.result as WebBindings | undefined) ?? new Map();
+          change(map);
+          if (map.size) store.put(map, k);
+          else store.delete(k);
+        } catch (e) {
+          reject(e instanceof Error ? e : new Error('The save destination could not be stored.'));
+          t.abort();
+        }
+      };
+    });
+  } finally {
+    d.close();
+  }
+}
+
+/** The picked document's identity survives a Save As and a later Open of the original file. */
+export async function saveDestinationOwner(
+  doc: string,
+  slot: string,
+  handle: FileSystemFileHandle | null
+): Promise<string> {
+  if (!handle) return `${doc} slot-${slot}`;
+  const find = async () => {
+    const k = `save-owners\n${doc}`;
+    const entries =
+      (await tx(
+        'readonly',
+        s => s.get(k) as IDBRequest<[string, FileSystemFileHandle][] | undefined>
+      )) ?? [];
+    for (const [owner, file] of entries) {
+      if (await file.isSameEntry(handle).catch(() => false)) return owner;
+    }
+    const owner = `${doc} file-${crypto.randomUUID()}`;
+    await tx('readwrite', s => s.put([...entries, [owner, handle]], k));
+    return owner;
+  };
+  return navigator.locks ? navigator.locks.request(`bineye-save-owner-${doc}`, find) : find();
+}
+
+export async function webSaveDestination(doc: string, owner: string, node: string) {
+  const map = await readDestinations(doc);
+  const file = handleOf(map.get(owner)?.get(node));
+  return { file, offer: file ? null : handleOf(bindingOffer(map, owner, node)) };
+}
+
+/** Only this picker result enters the map. The binding is independent of permission to write. */
+export async function chooseWebSaveDestination(
+  doc: string,
+  owner: string,
+  node: string,
+  suggestedName: string
+) {
+  // A sheet's pins share the map: never a node's destination
+  if (isPinsKey(node)) return;
+  let handle: FileSystemFileHandle;
+  try {
+    handle = await window.showSaveFilePicker({ suggestedName });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    throw error;
+  }
+  await changeDestinations(doc, map => bindDestination(map, owner, node, handle));
+}
+
+export function adoptWebSaveDestination(doc: string, owner: string, node: string) {
+  return changeDestinations(doc, map => {
+    if (map.get(owner)?.has(node)) return;
+    const offered = handleOf(bindingOffer(map, owner, node));
+    if (offered) bindDestination(map, owner, node, offered);
+  });
+}
+
+export function forgetWebSaveDestination(doc: string, owner: string, node: string) {
+  return changeDestinations(doc, map => {
+    if (!isPinsKey(node)) unbindDestination(map, owner, node);
+  });
+}
+
+export function copyWebSaveDestinations(doc: string, from: string, to: string) {
+  return changeDestinations(doc, map => copyDestinations(map, from, to));
+}
+
+export function pruneWebSaveDestinations(
+  doc: string,
+  owner: string,
+  live: readonly string[],
+  pins?: Readonly<Record<string, readonly string[]>>
+) {
+  return changeDestinations(doc, map => pruneDestinations(map, owner, live, pins));
+}
+
+/** A sheet's sidebar pins kept for an owner (the same map as the destinations), by place */
+export async function webPins(
+  doc: string,
+  owner: string,
+  sheet: string,
+  place: PinsPlace = 'panel'
+): Promise<string[]> {
+  return pinsOf(await readDestinations(doc), owner, sheet, place);
+}
+
+export function setWebPins(
+  doc: string,
+  owner: string,
+  sheet: string,
+  pins: readonly string[],
+  place: PinsPlace = 'panel'
+) {
+  return changeDestinations(doc, map => setPins(map, owner, sheet, pins, place));
+}
+
+export async function hasWebSaveDestinations(doc: string): Promise<boolean> {
+  return (await readDestinations(doc)).size > 0;
+}
+
+/** A handle kept for (document, source); null when there's none, or IndexedDB can't hold it */
+export async function getHandle(
+  docId: string,
+  sourceId: string
+): Promise<FileSystemFileHandle | null> {
+  try {
+    const h = await tx('readonly', s => s.get(key(docId, sourceId)) as IDBRequest<unknown>);
+    return (h as FileSystemFileHandle | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function putHandle(
+  docId: string,
+  sourceId: string,
+  h: FileSystemFileHandle
+): Promise<boolean> {
+  try {
+    await tx('readwrite', s => s.put(h, key(docId, sourceId)));
+    return true;
+  } catch {
+    // Safari can't store a handle (DataCloneError): it has none to keep anyway
+    return false;
+  }
+}
+
+export async function deleteHandle(docId: string, sourceId: string): Promise<void> {
+  try {
+    await tx('readwrite', s => s.delete(key(docId, sourceId)));
+  } catch {
+    // nothing kept
+  }
+}
+
+// ---- slots: a working copy per (document id, file) ------------------------------------------------
+//
+// Every byte copy of a file has the same document id. A slot is one file's: its working copy
+// (`<slot>.bitsmixer.bineye`), its file's handle (`<slot>\n$doc`) and whether its working copy has
+// changes the file doesn't (`<slot>\n$dirty`). A document's first slot is its id; another file of
+// the same id gets `<doc id>-<n>`. A browser gives no path, but it tells whether two handles are one
+// file (`isSameEntry`): an Open with a handle takes the slot whose handle is the same file, else a
+// free one. A file without a handle (a drop, Firefox's input) is never matched: it gets a free slot.
+// The id's own slot from before (an old working copy, and the handle kept under the id) is simply
+// the first slot: nothing moves. Nothing here removes a slot.
+
+const DIRTY = '$dirty';
+
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Whether a name is one of the document's slots: the id, or the id and `-<n>` */
+function slotRe(docId: string): RegExp {
+  return new RegExp(`^${escapeRe(docId)}(?:-(\\d+))?$`);
+}
+
+export interface Slot {
+  slot: string;
+  /** Its file's handle, kept when it was opened or saved with one */
+  handle: FileSystemFileHandle | null;
+  /** Its working copy is there */
+  work: boolean;
+  /** Its working copy has changes its file doesn't; null when not known (a slot from before) */
+  dirty: boolean | null;
+}
+
+async function allKeys(): Promise<IDBValidKey[]> {
+  try {
+    return await tx('readonly', s => s.getAllKeys());
+  } catch {
+    return [];
+  }
+}
+
+/** The document's slots: those with a working copy or a kept handle */
+export async function slotsOf(docId: string): Promise<Slot[]> {
+  const re = slotRe(docId);
+  const names = new Set<string>();
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const works = new Set<string>();
+  for await (const name of dir.keys()) {
+    if (!name.endsWith('.bitsmixer.bineye')) continue;
+    const slot = name.slice(0, -'.bitsmixer.bineye'.length);
+    if (re.test(slot)) {
+      works.add(slot);
+      names.add(slot);
+    }
+  }
+  for (const k of await allKeys()) {
+    if (typeof k !== 'string') continue;
+    const [slot, what] = k.split('\n');
+    if (what === DOC_HANDLE && re.test(slot)) names.add(slot);
+  }
+  const out: Slot[] = [];
+  for (const slot of names) {
+    const dirty = await tx(
+      'readonly',
+      s => s.get(`${slot}\n${DIRTY}`) as IDBRequest<unknown>
+    ).catch(() => undefined);
+    out.push({
+      slot,
+      handle: await getHandle(slot, DOC_HANDLE),
+      work: works.has(slot),
+      dirty: typeof dirty === 'boolean' ? dirty : null,
+    });
+  }
+  const n = (s: string) => Number(re.exec(s)?.[1] ?? 0);
+  return out.sort((a, b) => n(a.slot) - n(b.slot));
+}
+
+/** A slot's working copy is kept with or without changes its file doesn't have */
+export async function setSlotDirty(slot: string, dirty: boolean): Promise<void> {
+  try {
+    await tx('readwrite', s => s.put(dirty, `${slot}\n${DIRTY}`));
+  } catch {
+    // not kept: the slot reads as not known, which keeps its working copy
+  }
+}
+
+/** Changes kept in a slot's working copy: true, or not known (a slot from before) */
+export function keepsChanges(s: Slot): boolean {
+  return s.work && s.dirty !== false;
+}
+
+/**
+ * The slot a file opened with `handle` belongs to: the one whose kept handle is the same file (one
+ * with changes first), else a free one (no working copy, no handle). A file with no handle always
+ * gets a free one. `others`: another slot of the document keeps changes (not `leaving`, the open
+ * document's own, whose changes the user just discarded)
+ */
+export async function slotFor(
+  docId: string,
+  handle: FileSystemFileHandle | null,
+  leaving: string | null = null
+): Promise<{ slot: Slot; matched: boolean; others: boolean }> {
+  const slots = await slotsOf(docId);
+  let match: Slot | null = null;
+  if (handle) {
+    for (const s of slots) {
+      if (!s.handle) continue;
+      let same = false;
+      try {
+        same = await s.handle.isSameEntry(handle);
+      } catch {
+        same = false;
+      }
+      if (same && (!match || (keepsChanges(s) && !keepsChanges(match)))) match = s;
+    }
+  }
+  let slot = match;
+  if (!slot) {
+    const taken = new Set(slots.map(s => s.slot));
+    let name = docId;
+    for (let n = 1; taken.has(name); n++) name = `${docId}-${n}`;
+    slot = { slot: name, handle: null, work: false, dirty: null };
+  }
+  const chosen = slot.slot;
+  return {
+    slot,
+    matched: match !== null,
+    others: slots.some(s => s.slot !== chosen && s.slot !== leaving && keepsChanges(s)),
+  };
+}
+
+/** The File System Access API's pickers are here (Chromium) */
+export function hasFilePickers(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'showOpenFilePicker' in window &&
+    'showSaveFilePicker' in window
+  );
+}

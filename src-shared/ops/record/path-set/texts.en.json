@@ -1,0 +1,99 @@
+{
+  "title": "Set at path",
+  "description": "Sets the value at a path in a tree: every value the JSONPath finds is replaced ($: the whole tree) by the wired value (a text, a number, a bool, bytes, a tree or a list). With Create missing, a path that ends in a name an object hasn't gets that member, at the object's end. Any tree in (JSON, YAML, TOML); a JSON tree out, so YAML's and TOML's comments and styles aren't kept. A name twice: the path names the last one, as JSONPath does.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to change"
+    },
+    "value": {
+      "label": "Value",
+      "tooltip": "The value to set: a text, a number, a bool, bytes (by the bytes rule), a tree (its root) or a list (an array)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The changed tree, as JSON"
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many values were set or added: 0 when the path finds nothing"
+    }
+  },
+  "params": {
+    "path": {
+      "label": "Path",
+      "tooltip": "A JSONPath (RFC 9535), such as $.users[0].name; `$` is the whole tree. Every value it finds is changed"
+    },
+    "create": {
+      "label": "Create missing",
+      "tooltip": "When the path ends in a name ($.user.email) and an object it reaches has no member of that name, add it there"
+    },
+    "bytes": {
+      "label": "Bytes as",
+      "tooltip": "How a bytes value is written in the tree, which has no bytes: Base64, Hex, or Text (UTF-8, refused when it isn't)",
+      "values": {
+        "base64": "Base64",
+        "hex": "Hex",
+        "text": "Text"
+      }
+    }
+  },
+  "errors": {
+    "pathEmpty": "The path is empty: a JSONPath starts with `$`",
+    "pathRoot": "A JSONPath starts with `$`, at {{position}}; found {{found}}",
+    "pathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "pathBadIndex": "`{{text}}` at {{position}} isn't an index: a whole number with no leading zero, between -9007199254740991 and 9007199254740991",
+    "pathBadEscape": "`{{escape}}` at {{position}} isn't an escape of a JSONPath string",
+    "pathBadString": "A string in the path can't hold {{char}} as it is, at {{position}}: write it as an escape",
+    "pathBadUtf8": "The path isn't UTF-8 at {{position}}",
+    "pathBadNumber": "`{{text}}` at {{position}} isn't a number: only 0 itself may start with 0",
+    "pathNotTest": "The filter at {{position}} needs a test: a query, a comparison, or a function that gives true or false",
+    "pathNotSingular": "A comparison needs a query that finds at most one value, at {{position}}: names and indexes only (`@.id`, `$.a[0]`)",
+    "pathNotComparable": "A comparison can't use what's at {{position}}: a value, a query of one value, or length(), count() or value()",
+    "pathUnknownFunction": "There is no function `{{name}}` at {{position}}: JSONPath has length, count, value, match and search",
+    "pathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "pathArgumentType": "Argument {{index}} of `{{name}}` at {{position}} must be {{want}}",
+    "pathFunctionLater": "`{{name}}` at {{position}} needs regular expressions (I-Regexp, RFC 9485): it comes with regex support, not yet",
+    "pathTooDeep": "The path nests more than {{limit}} parentheses, filters and calls, at {{position}}",
+    "pathTooMany": "The query looks at too many values on the way (more than 16 M in one step, or too long a walk): narrow it",
+    "pathXPathRoot": "`/` at {{position}} is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)",
+    "xpathJsonPathRoot": "`$` at {{position}} is JSONPath’s root; XPath’s is `/` (this tree is XML or HTML)",
+    "xpathEmpty": "The XPath is empty: write a location path such as /catalog/book, or an expression such as count(//book)",
+    "xpathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "xpathUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "xpathUnknownFunction": "There is no function `{{name}}` at {{position}}: XPath 1.0's are last, position, count, id, local-name, namespace-uri, name, string, concat, starts-with, contains, substring-before, substring-after, substring, string-length, normalize-space, translate, boolean, not, true, false, lang, number, sum, floor, ceiling and round",
+    "xpathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "xpathUnknownAxis": "There is no axis `{{name}}` at {{position}}: XPath's are ancestor, ancestor-or-self, attribute, child, descendant, descendant-or-self, following, following-sibling, namespace, parent, preceding, preceding-sibling and self",
+    "xpathVariable": "`${{name}}` at {{position}} is a variable, and none is bound here: write its value in its place",
+    "xpathTooDeep": "The XPath nests more than {{limit}} parentheses, predicates and calls, at {{position}}",
+    "xpathBadChar": "{{char}} at {{position}} can't start anything in an XPath",
+    "xpathBadUtf8": "The XPath isn't UTF-8 at {{position}}",
+    "xpathNotNodeSet": "{{what}} at {{position}} needs a node-set (a path), not a string, a number or a bool",
+    "xpathUnboundPrefix": "The prefix `{{prefix}}` at {{position}} isn't declared in the document: a prefix is the namespace the document declares for it, and an unprefixed name is in the root element's default namespace",
+    "xpathTooMany": "The XPath looks at too many nodes",
+    "cssExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "cssUnknownPseudo": "There is no pseudo-class `{{name}}` at {{position}}: BitsMixer's are :root, :empty, :first-child, :last-child, :only-child, :nth-child(), :nth-last-child(), :first-of-type, :last-of-type, :only-of-type, :nth-of-type(), :nth-last-of-type(), :not(), :is(), :where(), :has(), :scope and :lang()",
+    "cssStatePseudo": "`{{name}}` at {{position}} depends on a browser's state (what's hovered, focused, checked, filled in or visited), and a parsed page has none",
+    "cssPseudoElement": "`{{name}}` at {{position}} is a pseudo-element: it selects no node in the tree",
+    "cssNamespace": "A namespace prefix at {{position}} (`svg|rect`) isn't bound here: write the name alone, or use XPath (//svg:rect)",
+    "cssUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "cssUnclosedComment": "The comment that starts at {{position}} has no `*/`",
+    "cssBadEscape": "The escape at {{position}} ends at a line break",
+    "cssBadNth": "`:nth-…()` takes An+B at {{position}}: odd, even, 3, 2n+1, -n+3",
+    "cssTooDeep": "The selector nests more than {{limit}} :not(), :is(), :where(), :has() and :nth-child(… of) at {{position}}",
+    "cssTooMany": "The selector looks at too many elements",
+    "treeNotUtf8": "The value's bytes aren't valid UTF-8 text: write them as Base64 or Hex",
+    "treeNonFinite": "The value is an infinity or NaN, which JSON has no number for",
+    "nonFinite": "The value at {{path}} is a number JSON can't hold ({{text}})",
+    "complexKey": "The name at {{path}} is a mapping or a sequence (YAML), which a JSON name can't be",
+    "notRecord": "The input isn't a tree: wire a parser's output (Parse JSON, YAML, TOML) or another tree op's",
+    "treeXmlRecord": "An XML or HTML tree isn't JSON's model: convert it with XML to JSON first, then parse that",
+    "tooDeep": "The tree would nest more than {{limit}} levels",
+    "tooManyValues": "The tree would hold more than {{limit}} values"
+  },
+  "examples": {
+    "set-member": "Sets a member's value: the path $.name finds one value, and the wired text replaces it.",
+    "create-missing": "With Create missing, a path that ends in a name the object hasn't adds that member at the object's end.",
+    "set-in-list": "Sets an item of an array by its index: $.items[1] is the second item."
+  }
+}

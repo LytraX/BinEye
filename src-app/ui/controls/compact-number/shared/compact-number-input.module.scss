@@ -1,0 +1,196 @@
+@use 'mixins/background' as *;
+@use '../../edge-frame/edge-frame' as edge;
+
+// The frame, the chip pill and the corner button are the edge's (ui/controls/edge-frame): one set
+// of values for this input and every field drawn after it (BitsMixer's Input field)
+
+.container {
+  position: relative;
+  display: block;
+  min-height: 2rem;
+  overflow: hidden;
+  margin-bottom: -(edge.$strip-lift);
+}
+
+.input,
+.view {
+  display: block;
+  // The font, padding and border getFontSize (utils.ts) sizes the text for: change them together
+  font-family: monospace;
+  font-weight: bold;
+  text-align: center;
+  padding: 4px 8px;
+  margin: 0;
+  @include edge.frame;
+  line-height: 1.2;
+  word-break: break-all;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 2rem;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+}
+
+.input {
+  @include edge.frame-editing;
+  color: #f59e0b;
+  outline: none;
+  resize: none;
+  height: auto;
+  min-height: fit-content;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  vertical-align: top;
+
+  &.inputNoWrap {
+    white-space: nowrap;
+  }
+
+  &.scrollInput {
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+
+  &.inputError {
+    color: #ef4444;
+    @include edge.frame-error;
+  }
+
+  &:focus {
+    @include edge.frame-editing-focus;
+  }
+}
+
+.view {
+  color: #f8fafc;
+  cursor: text;
+  user-select: none;
+  @include edge.frame-rest;
+  min-height: 2rem;
+
+  &:hover {
+    @include edge.frame-hover;
+  }
+
+  &.viewNoWrap {
+    white-space: nowrap;
+  }
+
+  // A float view with the bits sheet's marks: its hover text's anchor is laid over the value
+  // (HintOverlay is absolutely positioned against it). Only float results get this class
+  &.viewHint {
+    position: relative;
+  }
+
+  // A value its owner doesn't take (a parameter out of range): drawn as an invalid edit is
+  &.viewInvalid {
+    color: #ef4444;
+    @include edge.frame-error;
+  }
+
+  &.viewLocked {
+    cursor: default;
+
+    &:hover {
+      background-color: transparent;
+      border-color: transparent;
+    }
+  }
+}
+
+// The bits sheet's `≈` after a float shown rounded (its exact value is the hover): muted, in the
+// chips' quiet tone, and lighter than the bold value so it reads as a mark, not a digit
+.approx {
+  color: var(--joy-palette-neutral-400);
+  font-weight: normal;
+  padding-inline-start: 0.25ch;
+  cursor: help;
+}
+
+// The last digit and the `≈`, kept on one line when the value wraps
+.approxTail {
+  white-space: nowrap;
+}
+
+// The edge's strip, row and pill under these class names: the colour view and the LED monitor
+// draw them by hand (the number input itself uses the edge's components)
+.analysis,
+.colorView {
+  @include edge.strip;
+
+  .infoContainer {
+    @include edge.pill-row;
+  }
+
+  .info {
+    @include edge.pill;
+    @include edge.pill-chips('span, div', ':first-of-type', ':last-of-type');
+
+    .color {
+      flex: 1;
+      position: relative;
+    }
+
+    .colorAlpha {
+      @include alpha-pattern;
+    }
+
+    .colorValue {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      background-color: var(--compact-number-input-color-value);
+    }
+  }
+}
+
+.colorView {
+  .info {
+    display: flex;
+    flex: 1;
+    line-height: normal;
+    padding-right: 0;
+    overflow: hidden;
+    margin-inline: 10px;
+
+    span {
+      margin-right: 6px;
+    }
+  }
+}
+
+// A chip that toggles (the base, when its owner lets it change)
+.chipToggle {
+  cursor: pointer;
+}
+
+// A size's chip (`sizeUnits`): the value in its largest exact IEC unit, as written
+// ("1 GiB", never upper-cased), a little brighter than the other chips; in the error's red while
+// the text being typed isn't a size
+.container .sizeChip {
+  text-transform: none;
+  color: var(--joy-palette-neutral-300);
+  white-space: nowrap;
+}
+
+.container .sizeChipRefused {
+  color: #ef4444;
+}
+
+// A pill with a size chip stays on one line, wider than the field if it must, as its chips are
+// short words: "1,536 KiB | BASE 10 | SIGNED" mustn't break inside a chip
+.pillSizes {
+  white-space: nowrap;
+}
+
+.copyButton {
+  @include edge.corner;
+}
+
+.container:hover .copyButton {
+  @include edge.corner-shown;
+}

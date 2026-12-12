@@ -1,0 +1,26 @@
+{
+  "title": "Contains bytes",
+  "description": "Whether a run of bytes occurs in the input: anywhere, at its start, or at its end. True or false, for Filter and checks such as a file's magic bytes (a PNG starts with 89 50 4E 47 0D 0A 1A 0A). At the start it reads only the start, at the end only the end; anywhere stops at the first match. Byte by byte, with no encoding: Ignore ASCII case folds A–Z only (Contains text compares texts).",
+  "ports": {
+    "in": { "label": "Data", "tooltip": "Any bytes, or a text (its UTF-8 bytes)" },
+    "out": { "label": "Contains", "tooltip": "True when the bytes are there" }
+  },
+  "params": {
+    "pattern": {
+      "label": "Find",
+      "tooltip": "The bytes to look for, as hex or as text (its UTF-8 bytes); at most 4096"
+    },
+    "where": {
+      "label": "Where",
+      "tooltip": "Anywhere in the input, at its start, or at its end",
+      "values": { "anywhere": "Anywhere", "start": "At the start", "end": "At the end" }
+    },
+    "ignoreCase": {
+      "label": "Ignore ASCII case",
+      "tooltip": "On: the letters A–Z match a–z, and nothing else: bytes aren't text, so é and É still differ. To search Unicode text without case, decode the bytes first (Decode text) and use Contains text's Ignore case"
+    }
+  },
+  "errors": {
+    "patternEmpty": "Find is empty: give the bytes to look for"
+  }
+}

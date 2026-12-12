@@ -1,0 +1,45 @@
+{
+  "title": "Change width",
+  "description": "Changes an integer's width or reading. For a chosen width, SEXT extends by the top bit, ZEXT by zeros, TRUNC keeps low bits and RESIZE follows the reading. SIGNED and UNSIGNED keep that width and reinterpret the bits. For Auto width, SEXT, ZEXT and RESIZE keep the exact value and refuse a target that cannot hold it. TRUNC, SIGNED and UNSIGNED keep the low bits at the target. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "An integer"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The integer at its chosen width and reading"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "SEXT reads signed, ZEXT reads unsigned, and TRUNC and RESIZE follow the input's reading. SIGNED and UNSIGNED reinterpret a chosen pattern at its own width, or an adapted value at the target width.",
+      "values": {
+        "signExtend": "SEXT",
+        "zeroExtend": "ZEXT",
+        "truncate": "TRUNC",
+        "resize": "RESIZE",
+        "asSigned": "SIGNED",
+        "asUnsigned": "UNSIGNED"
+      }
+    },
+    "target": {
+      "label": "To",
+      "tooltip": "The result's width. SIGNED and UNSIGNED keep the input's width if it was chosen.",
+      "values": {
+        "w8": "8 bits",
+        "w16": "16 bits",
+        "w32": "32 bits",
+        "w64": "64 bits",
+        "w128": "128 bits",
+        "w256": "256 bits",
+        "w512": "512 bits",
+        "w1024": "1024 bits"
+      }
+    }
+  },
+  "errors": {
+    "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)"
+  }
+}

@@ -52,7 +52,7 @@ async function decideLaunch(navigate: NavigateFunction): Promise<LaunchOutcome> 
   if (args?.filePath) {
     // Read → parse → open → navigate, the same code the running app uses when the host asks it
     // to open a document (`services/host-open-file`)
-    const failure = await openFileFromPath(args.filePath, navigate);
+    const failure = await openFileFromPath(args.filePath, navigate, true);
 
     if (failure) {
       return {
@@ -114,7 +114,7 @@ export function useIndexControllerHandler() {
       }
 
       if (outcome.kind === 'error') {
-        // Shown on every visit to the index, as before
+        // Shown on every visit to the index
         setLoadingError({ message: outcome.message });
         return;
       }

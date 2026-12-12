@@ -1,0 +1,26 @@
+{
+  "title": "Line index",
+  "description": "The text monitor's line index (internal: not in the picker): the newlines in each 64 KiB block of the value, as a little-endian 32-bit count per block.",
+  "ports": {
+    "in": { "label": "Value", "tooltip": "The value the text monitor shows" },
+    "out": { "label": "Counts", "tooltip": "A 32-bit count of newlines per 64 KiB block" }
+  },
+  "params": {
+    "unit": {
+      "label": "Newline",
+      "tooltip": "What a newline is in the value's encoding",
+      "values": {
+        "byte": "The byte 0A (UTF-8 and single-byte encodings)",
+        "utf16le": "0A 00 (UTF-16 LE)",
+        "utf16be": "00 0A (UTF-16 BE)",
+        "utf32le": "0A 00 00 00 (UTF-32 LE)",
+        "utf32be": "00 00 00 0A (UTF-32 BE)"
+      }
+    },
+    "encoding": {
+      "label": "Encoding",
+      "tooltip": "The value's encoding (a Detect encoding's, wired): a UTF-16 or UTF-32 one gives its newline, any other the byte 0A. Empty: as Newline says"
+    }
+  },
+  "errors": {}
+}

@@ -3,11 +3,11 @@
  * "Format and width", "Invalid and empty"). Pure functions of the node and its operands, shared by
  * the compute, the red dots and the body's format control.
  */
-import type { StoredFloatFormat } from '@shared/format/document';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+import type { StoredFloatFormat } from '@shared/format/words';
+import { BitOperations } from '@shared/domain/blocks';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';
 import type { RoundingMode } from '@utils/float/round';
-import type { PortDescription } from '../../helpers/connection-helpers';
+import type { PortDescription } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import { FloatOperation, floatOperandPorts, FloatSetting } from './float-operations';
 

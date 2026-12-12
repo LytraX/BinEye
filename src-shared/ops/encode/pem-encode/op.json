@@ -1,0 +1,36 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.pem.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["pem", "hex to pem", "der to pem", "to pem", "begin certificate", "rfc 7468"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes", "accepts": ["list"] }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "label",
+      "type": "text",
+      "lines": false,
+      "default": "CERTIFICATE",
+      "control": "text",
+      "port": { "type": "text", "accepts": ["list"] }
+    },
+    {
+      "id": "lineEnds",
+      "type": "enum",
+      "values": ["lf", "crlf"],
+      "default": "lf",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

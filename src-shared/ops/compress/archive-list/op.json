@@ -1,0 +1,98 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.archive.list",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "zip",
+    "unzip",
+    "tar",
+    "untar",
+    "archive",
+    "list",
+    "entries",
+    "files",
+    ".zip",
+    ".tar",
+    ".tar.gz",
+    "tgz",
+    "jar",
+    "apk",
+    "docx",
+    "central directory",
+    "forensics",
+    "malware",
+    "7z",
+    "rar",
+    ".7z",
+    ".rar",
+    "rar5",
+    "solid"
+  ],
+  "reads": ["zip", "tar", "7z", "rar4", "rar5"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    },
+    {
+      "id": "password",
+      "type": "bytes",
+      "optional": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "entries",
+      "type": "record"
+    },
+    {
+      "id": "names",
+      "type": "list",
+      "items": ["text"]
+    },
+    {
+      "id": "count",
+      "type": "number"
+    },
+    {
+      "id": "archive",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["detect", "zip", "tar", "sevenZip", "rar"],
+      "default": "detect",
+      "control": "segmented"
+    },
+    {
+      "id": "maxEntries",
+      "type": "int",
+      "default": 1000000,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

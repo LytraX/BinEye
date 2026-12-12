@@ -1,0 +1,115 @@
+{
+  "title": "JWT Verify",
+  "description": "Checks a JSON Web Token's signature with a key (a secret, a PEM, a JWK or a JWK Set) and its claims: exp and nbf against a time, iss, aud, sub and required claims against their values. True only when the signature and every check that ran pass; Reason says why not. The header's alg is used only when it fits the key (no algorithm confusion), alg none never verifies, and keys in the header are never used.",
+  "ports": {
+    "in": {
+      "label": "Token",
+      "tooltip": "The JWT: three base64url parts separated by dots. White space and a leading \"Bearer \" are left out"
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "An HMAC secret, a PEM (public key, certificate or private key), a JWK or a JWK Set"
+    },
+    "valid": {
+      "label": "Valid",
+      "tooltip": "True when the signature verifies and every check that ran passes"
+    },
+    "reason": {
+      "label": "Reason",
+      "tooltip": "What failed, in words, then notes (time not checked, a short key)"
+    },
+    "header": {
+      "label": "Header",
+      "tooltip": "The JOSE header as a record, as JWT Decode gives it"
+    },
+    "payload": {
+      "label": "Payload",
+      "tooltip": "The claims as a record, as JWT Decode gives it"
+    },
+    "checks": {
+      "label": "Checks",
+      "tooltip": "Each check: passed, failed or not checked, with the values compared"
+    }
+  },
+  "params": {
+    "keyFormat": {
+      "label": "Key format",
+      "tooltip": "Auto reads the key by its content: a PEM (a key's BEGIN line anywhere), a JWK or JWK Set, else an HMAC secret as its bytes. Under Secret, a leading UTF-8 BOM is not part of the secret. An HS* token never verifies with a secret holding any PEM block or a JWK, or one that is empty or only white space",
+      "values": {
+        "auto": "Auto",
+        "secret": "Secret",
+        "pem": "PEM",
+        "jwk": "JWK"
+      }
+    },
+    "alg": {
+      "label": "Algorithm",
+      "tooltip": "By key takes the header's alg only when it fits the key; a fixed one also refuses a token that names another",
+      "values": {
+        "byKey": "By key",
+        "hs256": "HS256",
+        "hs384": "HS384",
+        "hs512": "HS512",
+        "rs256": "RS256",
+        "rs384": "RS384",
+        "rs512": "RS512",
+        "ps256": "PS256",
+        "ps384": "PS384",
+        "ps512": "PS512",
+        "es256": "ES256",
+        "es384": "ES384",
+        "es512": "ES512",
+        "es256k": "ES256K",
+        "eddsa": "EdDSA"
+      }
+    },
+    "time": {
+      "label": "Time",
+      "tooltip": "The time exp and nbf are checked against: an ISO 8601 date and time with Z or an offset, or Unix seconds. Empty: not checked. Set to now stores the page's time; a Now node can be wired"
+    },
+    "leeway": {
+      "label": "Leeway",
+      "tooltip": "Seconds of clock difference allowed on exp and nbf"
+    },
+    "issuer": {
+      "label": "Issuer",
+      "tooltip": "The iss the token must have; empty: not checked"
+    },
+    "audience": {
+      "label": "Audience",
+      "tooltip": "The aud the token must have, or hold in its list; empty: not checked"
+    },
+    "subject": {
+      "label": "Subject",
+      "tooltip": "The sub the token must have; empty: not checked"
+    },
+    "required": {
+      "label": "Required claims",
+      "tooltip": "Claim names separated by commas, each of which must be in the payload"
+    }
+  },
+  "errors": {
+    "notThreeParts": "A JWT has three parts separated by dots; this has {{count}}",
+    "encrypted": "An encrypted token (JWE, five parts) can't be read",
+    "badPart": "The {{part}} isn't base64url: the URL alphabet (A–Z, a–z, 0–9, - and _), no padding, no spaces",
+    "headerNotObject": "The header isn't a JSON object",
+    "payloadNotJson": "The payload isn't JSON",
+    "badTime": "Time takes an ISO 8601 date and time with Z or an offset (2026-12-07T09:14:03Z), or Unix seconds",
+    "keyPem": "The PEM can't be read as a key",
+    "keyPemEncrypted": "The private key is encrypted: decrypt it first",
+    "keyPemNone": "The PEM holds no public key, certificate or private key ({{labels}})",
+    "keyNotPem": "The key isn't a PEM: it has no -----BEGIN line",
+    "keyNotJwk": "The key isn't a JWK or a JWK Set: a JSON object with kty, or with a list of keys",
+    "keyJwkMember": "The JWK's {{member}} is missing or isn't base64url of the right length",
+    "keyJwkKty": "The JWK's kty \"{{kty}}\" isn't one of RSA, EC, OKP or oct",
+    "keyJwkCrv": "The JWK's crv \"{{crv}}\" isn't one of P-256, P-384, P-521, secp256k1 or Ed25519",
+    "keyJwkValues": "The JWK's values aren't a valid {{kty}} key",
+    "keyTooLarge": "The key is over {{max}}"
+  },
+  "examples": {
+    "hs256": "RFC 7515's HS256 example under its secret (a JWK), checked at a time before it expires",
+    "expired": "The same token at a time after its exp: false, with the time it expired",
+    "now": "A Now node wired into Time: the token checked at Now's stored time",
+    "confusion": "An HS256 token keyed with an RSA public key's PEM: refused, not verified"
+  }
+}

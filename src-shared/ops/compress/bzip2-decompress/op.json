@@ -1,0 +1,45 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.bzip2.decompress",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": ["bzip2", "bz2", ".bz2", "bunzip2", "forensics", "malware", "packed"],
+  "reads": ["bzip2"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "maxOutput",
+      "shared": "mostOutput"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "bzip2",
+    "version": "1.0.8",
+    "license": "bzip2-1.0.6"
+  }
+}

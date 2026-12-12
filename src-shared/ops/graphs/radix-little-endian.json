@@ -1,0 +1,69 @@
+{
+  "source": "Two little-endian words encoded as hexadecimal numbers and decoded back.",
+  "graph": {
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "hex": "3412cdab"
+        }
+      },
+      "digits": {
+        "type": "op",
+        "op": "encode.radix.encode",
+        "opVersion": 1,
+        "params": {
+          "base": "b16",
+          "group": "g2",
+          "order": "little"
+        }
+      },
+      "back": {
+        "type": "op",
+        "op": "encode.radix.decode",
+        "opVersion": 1,
+        "params": {
+          "base": "b16",
+          "group": "g2",
+          "order": "little"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "digits.in"
+      },
+      {
+        "from": "digits.out",
+        "to": "back.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Little-endian words in hexadecimal",
+      "request": {
+        "node": "digits"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "1234 abcd"
+        }
+      }
+    },
+    {
+      "name": "The original words",
+      "request": {
+        "node": "back"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "3412cdab"
+        }
+      }
+    }
+  ]
+}

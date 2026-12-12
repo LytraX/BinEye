@@ -1,12 +1,21 @@
+import { START_LOADING_TEXT } from '@shared/ui/start-loader-html';
+
 export default {
   new: 'New',
   open: 'Open',
   save: 'Save',
   saveAs: 'Save As',
   close: 'Close',
+  more: 'More',
   or: 'or',
   copy: 'Copy',
   copyToClipboard: 'Copy to Clipboard',
+  clipboard: {
+    copied: 'Copied',
+    retry: 'Clipboard needs focus or a fresh click. Try Copy again.',
+    refused: 'Clipboard writing is blocked',
+    failed: 'Clipboard write failed',
+  },
   delete: 'Delete',
   remove: 'Remove',
   copyValue: 'Copy Value',
@@ -21,4 +30,68 @@ export default {
   reset: 'Reset',
   clear: 'Clear',
   none: 'None',
+  // At the end of an exported file, before the app's linked name
+  madeWith: 'Made with',
+  sheetTabs: {
+    label: 'Sheets',
+    close: 'Close sheet',
+    add: 'Add sheet',
+    closeTitle: 'Close the sheet',
+    emptyTitle: 'Sheet name cannot be empty.',
+  },
+  // A node sheet's view controls (features/node-canvas/ui/view-controls.tsx)
+  viewControls: {
+    resetZoom: 'Reset Zoom',
+    centerFit: 'Center & Fit',
+    dragLock: 'Drag Lock',
+    more: 'More view controls',
+  },
+  // The drop-to-add popover (features/node-canvas/picker/drop-add-popover.tsx): a wire
+  // let go on empty canvas, and the tool's list of what can go there
+  dropAdd: {
+    searchPlaceholder: 'Search…',
+    none: 'Nothing fits here',
+  },
+  // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
+  junction: {
+    turn: 'Turn a quarter',
+    reset: 'Reset directions',
+    turnInput: 'Drag to turn the input socket',
+    turnOutput: 'Drag to turn the output socket',
+    delete: 'Delete',
+  },
+  // The start's loader (ui/start-loader; ). index.html draws `loading` itself, before any
+  // script (vite.config.ts takes it from here)
+  start: {
+    loading: START_LOADING_TEXT,
+    engine: 'Starting the engine',
+    document: 'Opening {{name}}',
+    documentUnnamed: 'Opening the document',
+    failed: {
+      wasm: 'The engine couldn’t be loaded: its WebAssembly file didn’t arrive',
+      // The web, offline, with no copy of the engine kept yet
+      offline: 'BitsMixer needs to be opened once while online before it works offline',
+      engine: 'The engine didn’t start',
+    },
+    retry: 'Retry',
+  },
+  // The settings screen (features/settings)
+  settings: {
+    title: 'Settings',
+    open: 'Settings',
+    close: 'Close the settings',
+    groupApp: 'App',
+    groupTools: 'Tools',
+    general: 'General',
+    nothingYet: 'Nothing to set here yet.',
+    loading: 'Loading…',
+    loadFailed: 'This section couldn’t load.',
+    about: 'About',
+    version: 'Version {{version}}',
+    storedHere: 'Settings and documents are stored on this device.',
+    mayBeCleared: 'The browser may clear what is stored on this device when space runs low.',
+    privacy: 'Privacy policy',
+    license: 'License',
+    installNotes: 'Install notes',
+  },
 };

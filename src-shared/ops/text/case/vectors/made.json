@@ -1,0 +1,1574 @@
+{
+  "source": "Made for task 132; every expected value is from Python's str.upper() and str.lower() (scripts/bitsmixer/case-oracle.py), on the code points Python's UCD and the engine's agree on, and Title, Upper first and Lower first (task 133) by this script's own rule",
+  "made": true,
+  "cases": [
+    {
+      "name": "upper: Greek with final sigma",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      }
+    },
+    {
+      "name": "upper: German ß and ẞ",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "Die Straße, der Fuß, GROẞ und groß"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "DIE STRASSE, DER FUSS, GROẞ UND GROSS"
+        }
+      }
+    },
+    {
+      "name": "upper: ligatures and ŉ",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁne ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "FINE FF FFI ST ʼN J̌"
+        }
+      }
+    },
+    {
+      "name": "upper: Armenian ligature",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ﬓ ﬔ և Երևան"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ՄՆ ՄԵ ԵՒ ԵՐԵՒԱՆ"
+        }
+      }
+    },
+    {
+      "name": "upper: dotted and dotless i, no locale",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul ıiIi"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "İSTANBUL IIII"
+        }
+      }
+    },
+    {
+      "name": "upper: titlecase digraphs",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ǄǅǆǇǈǉǊǋǌ ǆungla"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǄǄǄǇǇǇǊǊǊ ǄUNGLA"
+        }
+      }
+    },
+    {
+      "name": "upper: Cherokee and Deseret",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ᏣᎳᎩ ꮳꮃꭹ 𐐔𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ᏣᎳᎩ ᏣᎳᎩ 𐐔𐐇𐐝𐐀𐐡𐐇𐐓"
+        }
+      }
+    },
+    {
+      "name": "upper: Georgian (title is itself)",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ქართული ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ᲥᲐᲠᲗᲣᲚᲘ ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      }
+    },
+    {
+      "name": "upper: apostrophes keep a word",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "don't o’clock rock'n'roll"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "DON'T O’CLOCK ROCK'N'ROLL"
+        }
+      }
+    },
+    {
+      "name": "upper: digits start a word",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "3rd 21ST 4x4"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3RD 21ST 4X4"
+        }
+      }
+    },
+    {
+      "name": "upper: sigma after an ignorable mark",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "ΑΣ' ΆΣ ΣΑ Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΑΣ' ΆΣ ΣΑ Σ"
+        }
+      }
+    },
+    {
+      "name": "upper: Cyrillic and Latin mixed",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА and mAcHiNe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "МАШИНА AND MACHINE"
+        }
+      }
+    },
+    {
+      "name": "upper: empty",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "lower: Greek with final sigma",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      },
+      "out": {
+        "out": {
+          "text": "οδυσσευς και ο κυκλωπας, σοφος."
+        }
+      }
+    },
+    {
+      "name": "lower: German ß and ẞ",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "Die Straße, der Fuß, GROẞ und groß"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "die straße, der fuß, groß und groß"
+        }
+      }
+    },
+    {
+      "name": "lower: ligatures and ŉ",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁne ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬁne ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      }
+    },
+    {
+      "name": "lower: Armenian ligature",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ﬓ ﬔ և Երևան"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬓ ﬔ և երևան"
+        }
+      }
+    },
+    {
+      "name": "lower: dotted and dotless i, no locale",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul ıiIi"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "i̇stanbul ıiii"
+        }
+      }
+    },
+    {
+      "name": "lower: titlecase digraphs",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ǄǅǆǇǈǉǊǋǌ ǆungla"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǆǆǆǉǉǉǌǌǌ ǆungla"
+        }
+      }
+    },
+    {
+      "name": "lower: Cherokee and Deseret",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ᏣᎳᎩ ꮳꮃꭹ 𐐔𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ꮳꮃꭹ ꮳꮃꭹ 𐐼𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      }
+    },
+    {
+      "name": "lower: Georgian (title is itself)",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ქართული ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ქართული ქართული"
+        }
+      }
+    },
+    {
+      "name": "lower: apostrophes keep a word",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "don't o’clock rock'n'roll"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "don't o’clock rock'n'roll"
+        }
+      }
+    },
+    {
+      "name": "lower: digits start a word",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "3rd 21ST 4x4"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3rd 21st 4x4"
+        }
+      }
+    },
+    {
+      "name": "lower: sigma after an ignorable mark",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "ΑΣ' ΆΣ ΣΑ Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ας' άς σα σ"
+        }
+      }
+    },
+    {
+      "name": "lower: Cyrillic and Latin mixed",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА and mAcHiNe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "машина and machine"
+        }
+      }
+    },
+    {
+      "name": "lower: empty",
+      "params": {
+        "to": "lower"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "title: Greek with final sigma",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσευς Και Ο Κυκλωπας, Σοφος."
+        }
+      }
+    },
+    {
+      "name": "title: German ß and ẞ",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "Die Straße, der Fuß, GROẞ und groß"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Die Straße, Der Fuß, Groß Und Groß"
+        }
+      }
+    },
+    {
+      "name": "title: ligatures and ŉ",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁne ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Fine Ff Ffi St ʼN J̌"
+        }
+      }
+    },
+    {
+      "name": "title: Armenian ligature",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ﬓ ﬔ և Երևան"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Մն Մե Եւ Երևան"
+        }
+      }
+    },
+    {
+      "name": "title: dotted and dotless i, no locale",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul ıiIi"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "İstanbul Iiii"
+        }
+      }
+    },
+    {
+      "name": "title: titlecase digraphs",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ǄǅǆǇǈǉǊǋǌ ǆungla"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǅǆǆǉǉǉǌǌǌ ǅungla"
+        }
+      }
+    },
+    {
+      "name": "title: Cherokee and Deseret",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ᏣᎳᎩ ꮳꮃꭹ 𐐔𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ꮳꮃꭹ Ꮳꮃꭹ 𐐔𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      }
+    },
+    {
+      "name": "title: Georgian (title is itself)",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ქართული ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ქართული Ქართული"
+        }
+      }
+    },
+    {
+      "name": "title: apostrophes keep a word",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "don't o’clock rock'n'roll"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Don't O’clock Rock'n'roll"
+        }
+      }
+    },
+    {
+      "name": "title: digits start a word",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "3rd 21ST 4x4"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3Rd 21St 4X4"
+        }
+      }
+    },
+    {
+      "name": "title: sigma after an ignorable mark",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "ΑΣ' ΆΣ ΣΑ Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ας' Άς Σα Σ"
+        }
+      }
+    },
+    {
+      "name": "title: Cyrillic and Latin mixed",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА and mAcHiNe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Машина And Machine"
+        }
+      }
+    },
+    {
+      "name": "title: empty",
+      "params": {
+        "to": "title"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "upperFirst: the brief's hELLO wORLD",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "hELLO wORLD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello world"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: a quote before the first letter",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "\"hello"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\"Hello"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: the brief's Hello",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "Hello"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: a titlecase digraph first",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ǆungla ǄUNGLA"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǅungla ǆungla"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: ß first",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ßtraße"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Sstraße"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Greek, final sigma after the first letter",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ΣΟΦΟΣ ΚΑΙ ΣΟΦΟΣ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Σοφος και σοφος"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Greek in lower case",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "οδυσσευς και ο σοφος"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσευς και ο σοφος"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: a lone sigma first",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Σ"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: digits and spaces before it",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "  123 abc DEF"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "  123 Abc def"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: no letter, cased symbols",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "123 ⒶⒷ ⓐⓑ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123 ⓐⓑ ⓐⓑ"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: no letter at all",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "12-34 !?"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12-34 !?"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: the first of the text, not of each line",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "6669727374206c696e650a7365636f6e64206c696e65"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4669727374206c696e650a7365636f6e64206c696e65"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: a mark is not a letter",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "́abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "́Abc"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Cyrillic",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Машина"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: dotted capital I first",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "İstanbul"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Greek with final sigma",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσευς και ο κυκλωπας, σοφος."
+        }
+      }
+    },
+    {
+      "name": "upperFirst: German ß and ẞ",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "Die Straße, der Fuß, GROẞ und groß"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Die straße, der fuß, groß und groß"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: ligatures and ŉ",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁne ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Fine ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Armenian ligature",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ﬓ ﬔ և Երևան"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Մն ﬔ և երևան"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: dotted and dotless i, no locale",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul ıiIi"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "İstanbul ıiii"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: titlecase digraphs",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ǄǅǆǇǈǉǊǋǌ ǆungla"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǅǆǆǉǉǉǌǌǌ ǆungla"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Cherokee and Deseret",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ᏣᎳᎩ ꮳꮃꭹ 𐐔𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ꮳꮃꭹ ꮳꮃꭹ 𐐼𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Georgian (title is itself)",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ქართული ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ქართული ქართული"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: apostrophes keep a word",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "don't o’clock rock'n'roll"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Don't o’clock rock'n'roll"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: digits start a word",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "3rd 21ST 4x4"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3Rd 21st 4x4"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: sigma after an ignorable mark",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ΑΣ' ΆΣ ΣΑ Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ας' άς σα σ"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: Cyrillic and Latin mixed",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА and mAcHiNe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Машина and machine"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: empty",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: the brief's hELLO wORLD",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "hELLO wORLD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hELLO WORLD"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: a quote before the first letter",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "\"hello"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\"hELLO"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: the brief's Hello",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "Hello"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hELLO"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: a titlecase digraph first",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ǆungla ǄUNGLA"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǆUNGLA ǄUNGLA"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: ß first",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ßtraße"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ßTRASSE"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Greek, final sigma after the first letter",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ΣΟΦΟΣ ΚΑΙ ΣΟΦΟΣ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "σΟΦΟΣ ΚΑΙ ΣΟΦΟΣ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Greek in lower case",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "οδυσσευς και ο σοφος"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "οΔΥΣΣΕΥΣ ΚΑΙ Ο ΣΟΦΟΣ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: a lone sigma first",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "σ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: digits and spaces before it",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "  123 abc DEF"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "  123 aBC DEF"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: no letter, cased symbols",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "123 ⒶⒷ ⓐⓑ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123 ⒶⒷ ⒶⒷ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: no letter at all",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "12-34 !?"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12-34 !?"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: the first of the text, not of each line",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "6669727374206c696e650a7365636f6e64206c696e65"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6649525354204c494e450a5345434f4e44204c494e45"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: a mark is not a letter",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "́abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "́aBC"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Cyrillic",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "мАШИНА"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: dotted capital I first",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "i̇STANBUL"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Greek with final sigma",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      },
+      "out": {
+        "out": {
+          "text": "οΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: German ß and ẞ",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "Die Straße, der Fuß, GROẞ und groß"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "dIE STRASSE, DER FUSS, GROẞ UND GROSS"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: ligatures and ŉ",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁne ﬀ ﬃ ﬆ ŉ ǰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬁNE FF FFI ST ʼN J̌"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Armenian ligature",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ﬓ ﬔ և Երևան"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬓ ՄԵ ԵՒ ԵՐԵՒԱՆ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: dotted and dotless i, no locale",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "İstanbul ıiIi"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "i̇STANBUL IIII"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: titlecase digraphs",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ǄǅǆǇǈǉǊǋǌ ǆungla"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ǆǄǄǇǇǇǊǊǊ ǄUNGLA"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Cherokee and Deseret",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ᏣᎳᎩ ꮳꮃꭹ 𐐔𐐯𐑅𐐨𐑉𐐯𐐻"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ꮳᎳᎩ ᏣᎳᎩ 𐐔𐐇𐐝𐐀𐐡𐐇𐐓"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Georgian (title is itself)",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ქართული ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ქᲐᲠᲗᲣᲚᲘ ᲥᲐᲠᲗᲣᲚᲘ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: apostrophes keep a word",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "don't o’clock rock'n'roll"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "dON'T O’CLOCK ROCK'N'ROLL"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: digits start a word",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "3rd 21ST 4x4"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3rD 21ST 4X4"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: sigma after an ignorable mark",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "ΑΣ' ΆΣ ΣΑ Σ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "αΣ' ΆΣ ΣΑ Σ"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: Cyrillic and Latin mixed",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": "мАшИнА and mAcHiNe"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "мАШИНА AND MACHINE"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: empty",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "upper: a byte that isn't UTF-8 is kept",
+      "params": {
+        "to": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "61ff62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "41ff42"
+        }
+      }
+    },
+    {
+      "name": "upperFirst: a byte that isn't UTF-8 is kept and isn't a letter",
+      "params": {
+        "to": "upperFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "ff61ff42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff41ff62"
+        }
+      }
+    },
+    {
+      "name": "lowerFirst: a byte that isn't UTF-8 is kept and isn't a letter",
+      "params": {
+        "to": "lowerFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "ff41ff62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff61ff42"
+        }
+      }
+    }
+  ]
+}

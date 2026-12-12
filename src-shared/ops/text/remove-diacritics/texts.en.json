@@ -1,0 +1,27 @@
+{
+  "title": "Remove Diacritics",
+  "description": "Takes the accents off letters: café becomes cafe, naïve résumé becomes naive resume, Ελληνικά becomes Ελληνικα, Ångström becomes Angstrom. It decomposes the text (NFD, Unicode 18), drops every nonspacing mark (general category Mn), then composes what is left (NFC). Letters that don't decompose stay as they are: ø, ł, đ, ß, æ, œ and ı aren't an accented letter but letters of their own, and nothing is transliterated or guessed. Spacing marks (Mc, the vowel signs of many Indic scripts) and enclosing marks (Me) are kept: dropping them would change the word, not only its accents. Other scripts' Mn marks go too: Hebrew points, Arabic vowel marks, Thai vowel and tone marks (สวัสดี becomes สวสด), the kana voicing marks (が becomes か), and in Devanagari and its kin the virama and the vowel signs written above or below the letter. So do variation selectors: an emoji's U+FE0F, which asks for its colour form, is dropped. The text is read as UTF-8; bytes that aren't UTF-8 are refused at their place.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text, as UTF-8 bytes"
+    },
+    "out": {
+      "label": "Without diacritics",
+      "tooltip": "The text without its nonspacing marks, in NFC, as UTF-8 bytes"
+    }
+  },
+  "params": {
+    "keepDialytika": {
+      "label": "Keep the Greek dialytika",
+      "tooltip": "Keeps the diaeresis on Greek letters, since ϊ and ϋ change how a word reads: Ευρωπαϊκή becomes Ευρωπαϊκη, not Ευρωπαικη. The tonos and the other marks still go, and a Latin diaeresis too: naïve still becomes naive"
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. Remove Diacritics reads UTF-8: Decode text can read another encoding first"
+  },
+  "examples": {
+    "naive-resume": "naïve résumé without its diacritics",
+    "kept-letters": "Letters of their own, such as ø, ł and ß, stay as they are"
+  }
+}

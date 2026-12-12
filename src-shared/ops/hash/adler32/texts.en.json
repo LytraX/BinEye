@@ -1,0 +1,16 @@
+{
+  "title": "Adler-32",
+  "description": "The Adler-32 checksum (RFC 1950 section 8.2), zlib's: a number, an unsigned 32-bit integer, so it compares in a Check and writes with Write number (zlib stores it big-endian). A checksum against accidental change only, and a weak one on short inputs.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to check (a text as its UTF-8 bytes), or a list of them, each checked"
+    },
+    "out": {
+      "label": "Adler-32",
+      "tooltip": "An unsigned integer with a chosen width of 32 bits"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

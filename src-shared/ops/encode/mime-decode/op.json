@@ -1,0 +1,30 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.mime.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "mime decoding",
+    "encoded words",
+    "encoded-word",
+    "rfc 2047",
+    "rfc2047",
+    "mail header",
+    "email subject",
+    "=?utf-8?",
+    "mime header"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [3, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 3 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

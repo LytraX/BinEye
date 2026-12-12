@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { useCopyText } from '@ui/copy-feedback';
 import {
   selectCalculatorSheet,
   useCalculatorNodeMoreMenu,
@@ -7,20 +9,10 @@ import {
   useDocumentStore,
 } from '@/words/stores';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
-import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
-import type { MoreMenuProps } from '../../node-types/types';
-
-/** Write a node's "Copy all values" text; a clipboard error is logged, not shown */
-async function clipboardCopyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (error) {
-    console.error('Failed to copy to clipboard:', error);
-    // Silently fail - don't break the app
-  }
-}
+import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 /**
  * The more menu of the nodes that show values: the monitors and the Endianness Converter. Copy All
@@ -28,6 +20,8 @@ async function clipboardCopyText(text: string) {
  */
 export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const { t } = useTranslation();
+  const clipboardRefused = useClipboardRefusal(state => state.text);
+  const copy = useCopyText();
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateMonitorNodeConverters = useCalculatorStore(
     state => state.updateMonitorNodeConverters
@@ -48,7 +42,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
 
   const handleCopyValues = () => {
     if (copyText == null) return;
-    void clipboardCopyText(copyText);
+    copy(anchorEl, copyText);
   };
 
   const handleRemoveNode = () => {
@@ -79,7 +73,8 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
       <ContextMenu.Item
         label={t('ui.copyAllValues')}
         show={copyText !== undefined}
-        disabled={copyText === null}
+        disabled={copyText === null || clipboardRefused}
+        detail={clipboardRefused ? t('ui.clipboard.refused') : undefined}
         onAction={handleCopyValues}
       />
       <ContextMenu.Group show={numberMonitor !== null}>

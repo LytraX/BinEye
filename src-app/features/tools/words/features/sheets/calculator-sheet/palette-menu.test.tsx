@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import type { TranslationKey } from '@i18n';
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { ContextMenu } from '@ui/menu';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteEntry, paletteButtonBars } from '@/words/features/calculator/node-types/palette';
@@ -160,7 +160,7 @@ describe('entryItemProps', () => {
 });
 
 // The Logic menu as GATES.md, "Menus and toolbar" asks for it: the seven gates, a divider, the
-// three composites, each with its icon; the other four menus as they were (task 82)
+// three composites, each with its icon; the other four menus as they were
 describe('the Logic menu', () => {
   const LOGIC: BitOperation[] = [
     BitOperations.BitwiseAnd,

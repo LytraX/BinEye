@@ -1,0 +1,20 @@
+{
+  "title": "Remove ANSI",
+  "description": "Removes terminal escape sequences, as ECMA-48 and ECMA-35 define them, so a captured terminal's output (ls --color, git log --color, a progress bar) reads as plain text. Removed: control sequences (ESC [, then parameter bytes 30–3F, intermediate bytes 20–2F and a final byte 40–7E: colours, cursor moves, erase); control strings (OSC ESC ], DCS ESC P, SOS ESC X, PM ESC ^, APC ESC _) up to their terminator ST (ESC \\), or BEL for OSC, as terminals take it: an OSC 8 link keeps its text and loses its address; and the other escape sequences (ESC, intermediate bytes 20–2F, a final byte 30–7E: ESC 7, ESC =, ESC ( B). A byte a sequence can't hold ends it there and is kept: in a control sequence, anything out of the order above (CR, LF, tab, a byte past 7E); after a lone ESC or its intermediates, anything outside 20–7E. An ESC inside a control string ends the string and starts a sequence of its own. A sequence the input ends inside is removed, as a terminal swallows it. Only the 7-bit forms are read: in UTF-8 the bytes 80–9F (the 8-bit CSI 9B and the rest) are parts of characters, so they're kept. Everything else is kept as it is, other controls too (CR, backspace, tab). Never refuses.",
+  "ports": {
+    "in": {
+      "label": "Data",
+      "tooltip": "Text with terminal escape sequences in it, as bytes (UTF-8 or any ASCII-based encoding)"
+    },
+    "out": {
+      "label": "Plain",
+      "tooltip": "The bytes without the escape sequences"
+    }
+  },
+  "params": {},
+  "errors": {},
+  "examples": {
+    "git-log-color": "git log --color's colours removed, leaving the log as plain text",
+    "osc8-link": "An OSC 8 link: its text kept, its address removed, as a terminal shows it"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Base64 encode",
+  "description": "Writes bytes as Base64 text (RFC 4648): every 3 bytes become 4 characters, with = padding at the end unless Padding is off.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to encode"
+    },
+    "out": {
+      "label": "Base64",
+      "tooltip": "The Base64 text, as bytes"
+    }
+  },
+  "params": {
+    "alphabet": {
+      "label": "Alphabet",
+      "tooltip": "The 64 characters the text uses",
+      "values": {
+        "standard": "Standard (+ /)",
+        "url": "URL and file name safe (- _)",
+        "imap": "IMAP mailbox names (+ ,, RFC 3501; no padding)",
+        "crypt": "crypt (./0-9A-Za-z, no padding)",
+        "custom": "Custom (your 64 characters)"
+      }
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "End a short last group with = so the text is a whole number of 4-character groups"
+    },
+    "custom": {
+      "label": "Custom alphabet",
+      "tooltip": "The 64 characters, the one for 0 first: printable ASCII, each once, and not = (the padding)"
+    }
+  },
+  "errors": {
+    "alphabetLength": "The custom alphabet has {{length}} characters; it needs {{size}}",
+    "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
+    "alphabetPad": "The custom alphabet has {{char}}, the padding: it can’t be a letter too",
+    "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  }
+}

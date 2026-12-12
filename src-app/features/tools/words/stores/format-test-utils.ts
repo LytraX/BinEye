@@ -1,14 +1,14 @@
 /**
  * Test-only helpers for the format golden tests (sheets-store.*.test.ts,
- * domain/fs/words-document.test.ts): plain, structurally comparable views of sheets and of the
+ * words-document.test.ts): plain, structurally comparable views of sheets and of the
  * domain stores. Duck-typed, so they also work on instances from an isolated module registry.
  * Not imported by the app.
  */
-import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { DocumentV2, NodeV2, SheetV2 } from '@shared/format/document';
+import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
+import { DocumentV2, NodeV2, SheetV2 } from '@shared/format/words';
 import { SheetViewV2 } from '@shared/format/session';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { FlagOptions } from '@shared/tools/words/domain/blocks';
+import { FlagOptions } from '@shared/domain/blocks';
 import { readFixture } from '@shared/format/test-utils';
 import type { useBitsStore } from './bits-store';
 import type { useCalculatorStore } from './calculator-store';

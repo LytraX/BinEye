@@ -1,0 +1,359 @@
+{
+  "source": "Made: random bytes through DES encrypt and DES decrypt with the same parameters, in every variant, mode and padding that takes any length",
+  "trips": [
+    {
+      "name": "DES ECB PKCS #7",
+      "there": {
+        "params": {
+          "variant": "des",
+          "mode": "ecb",
+          "key": {
+            "hex": "cfb406a65a80d02a"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "des",
+          "mode": "ecb",
+          "key": {
+            "hex": "cfb406a65a80d02a"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1500
+    },
+    {
+      "name": "DES CBC PKCS #7",
+      "there": {
+        "params": {
+          "variant": "des",
+          "mode": "cbc",
+          "key": {
+            "hex": "9ff4e7b16546b39e"
+          },
+          "iv": {
+            "hex": "d0b51bd7f01152c6"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "des",
+          "mode": "cbc",
+          "key": {
+            "hex": "9ff4e7b16546b39e"
+          },
+          "iv": {
+            "hex": "d0b51bd7f01152c6"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1502
+    },
+    {
+      "name": "DES CFB",
+      "there": {
+        "params": {
+          "variant": "des",
+          "mode": "cfb",
+          "key": {
+            "hex": "3681df431c74bb3d"
+          },
+          "iv": {
+            "hex": "75bd7cc55fa86b98"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "des",
+          "mode": "cfb",
+          "key": {
+            "hex": "3681df431c74bb3d"
+          },
+          "iv": {
+            "hex": "75bd7cc55fa86b98"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1504
+    },
+    {
+      "name": "DES OFB",
+      "there": {
+        "params": {
+          "variant": "des",
+          "mode": "ofb",
+          "key": {
+            "hex": "73c7da6484f7c432"
+          },
+          "iv": {
+            "hex": "f78107f44a114c65"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "des",
+          "mode": "ofb",
+          "key": {
+            "hex": "73c7da6484f7c432"
+          },
+          "iv": {
+            "hex": "f78107f44a114c65"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1505
+    },
+    {
+      "name": "3DES with two keys ECB PKCS #7",
+      "there": {
+        "params": {
+          "variant": "tdes2key",
+          "mode": "ecb",
+          "key": {
+            "hex": "01017b7d07ee24c851ac896cb50567a6"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes2key",
+          "mode": "ecb",
+          "key": {
+            "hex": "01017b7d07ee24c851ac896cb50567a6"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1506
+    },
+    {
+      "name": "3DES with two keys CBC PKCS #7",
+      "there": {
+        "params": {
+          "variant": "tdes2key",
+          "mode": "cbc",
+          "key": {
+            "hex": "172bdf4998fc4437f64bf8222878e3ea"
+          },
+          "iv": {
+            "hex": "aac4983b235a37f8"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes2key",
+          "mode": "cbc",
+          "key": {
+            "hex": "172bdf4998fc4437f64bf8222878e3ea"
+          },
+          "iv": {
+            "hex": "aac4983b235a37f8"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1508
+    },
+    {
+      "name": "3DES with two keys CFB",
+      "there": {
+        "params": {
+          "variant": "tdes2key",
+          "mode": "cfb",
+          "key": {
+            "hex": "83c93c58c5125b36c33b509261fa977a"
+          },
+          "iv": {
+            "hex": "0e50c49fccc33641"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes2key",
+          "mode": "cfb",
+          "key": {
+            "hex": "83c93c58c5125b36c33b509261fa977a"
+          },
+          "iv": {
+            "hex": "0e50c49fccc33641"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1510
+    },
+    {
+      "name": "3DES with two keys OFB",
+      "there": {
+        "params": {
+          "variant": "tdes2key",
+          "mode": "ofb",
+          "key": {
+            "hex": "bf15ce6b91c5e1c4855aab5f9e0ccfe6"
+          },
+          "iv": {
+            "hex": "fd63f8325b3d4efb"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes2key",
+          "mode": "ofb",
+          "key": {
+            "hex": "bf15ce6b91c5e1c4855aab5f9e0ccfe6"
+          },
+          "iv": {
+            "hex": "fd63f8325b3d4efb"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1511
+    },
+    {
+      "name": "3DES with three keys ECB PKCS #7",
+      "there": {
+        "params": {
+          "variant": "tdes3key",
+          "mode": "ecb",
+          "key": {
+            "hex": "d0b51bd7f01152c6c4069cea568e9af95de7da595c54256a"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes3key",
+          "mode": "ecb",
+          "key": {
+            "hex": "d0b51bd7f01152c6c4069cea568e9af95de7da595c54256a"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1512
+    },
+    {
+      "name": "3DES with three keys CBC PKCS #7",
+      "there": {
+        "params": {
+          "variant": "tdes3key",
+          "mode": "cbc",
+          "key": {
+            "hex": "75bd7cc55fa86b98a5e7bf62665fee2ba0ec957dc17b4bbe"
+          },
+          "iv": {
+            "hex": "64b2223c30d09a7a"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes3key",
+          "mode": "cbc",
+          "key": {
+            "hex": "75bd7cc55fa86b98a5e7bf62665fee2ba0ec957dc17b4bbe"
+          },
+          "iv": {
+            "hex": "64b2223c30d09a7a"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1514
+    },
+    {
+      "name": "3DES with three keys CFB",
+      "there": {
+        "params": {
+          "variant": "tdes3key",
+          "mode": "cfb",
+          "key": {
+            "hex": "0a086fb2200d982081863dc34cf2379280c294943b2c3a00"
+          },
+          "iv": {
+            "hex": "96ab1ea85d8d281b"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes3key",
+          "mode": "cfb",
+          "key": {
+            "hex": "0a086fb2200d982081863dc34cf2379280c294943b2c3a00"
+          },
+          "iv": {
+            "hex": "96ab1ea85d8d281b"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1516
+    },
+    {
+      "name": "3DES with three keys OFB",
+      "there": {
+        "params": {
+          "variant": "tdes3key",
+          "mode": "ofb",
+          "key": {
+            "hex": "4e87b0d2bfff6200e4497aa8dc67a6fbfdfb88ecdf18e93f"
+          },
+          "iv": {
+            "hex": "22a213dbd56c4166"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.des.decrypt",
+        "params": {
+          "variant": "tdes3key",
+          "mode": "ofb",
+          "key": {
+            "hex": "4e87b0d2bfff6200e4497aa8dc67a6fbfdfb88ecdf18e93f"
+          },
+          "iv": {
+            "hex": "22a213dbd56c4166"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1517
+    }
+  ]
+}

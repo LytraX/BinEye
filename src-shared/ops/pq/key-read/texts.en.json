@@ -1,0 +1,45 @@
+{
+  "title": "Read PQ key",
+  "description": "An ML-KEM key or ciphertext, or an ML-DSA key or signature, as a tree of its parts with FIPS 203's and FIPS 204's names, each part the bytes it is in the input: a row's click marks them in a Hex view, and a pin gives them. The parameter set is found from the size. ML-KEM's encapsulation key is t_hat (the public vector t̂, encoded) and rho (ρ, the matrix's seed); its decapsulation key dk_PKE (the secret vector ŝ, encoded), ek (the encapsulation key), h_ek (H(ek), SHA3-256 of ek) and z (the implicit rejection value); its ciphertext c1 (c₁, the compressed vector u) and c2 (c₂, the compressed polynomial v). ML-DSA's public key is rho (ρ) and t1 (the high bits of t); its private key rho (ρ), K (the signing seed), tr (SHAKE256 of the public key), s1 and s2 (the secret vectors) and t0 (the low bits of t); its signature c_tilde (c̃, the commitment hash), z (the response) and h (the hint). Rows marked computed (k, the parameter set) are worked out, not read.",
+  "ports": {
+    "in": {
+      "label": "Key",
+      "tooltip": "The bytes of a key, a ciphertext or a signature, as the ML-KEM and ML-DSA ops give them"
+    },
+    "fields": {
+      "label": "Parts",
+      "tooltip": "Each part with its offset and length in the input; computed rows (k, the parameter set) have no bytes"
+    }
+  },
+  "params": {
+    "kind": {
+      "label": "Kind",
+      "tooltip": "What the bytes are: the sizes repeat across kinds (an ML-KEM-1024 encapsulation key and its ciphertext are both 1,568 bytes), so the kind can't be found from them",
+      "values": {
+        "mlkemEk": "ML-KEM encapsulation key",
+        "mlkemDk": "ML-KEM decapsulation key",
+        "mlkemCt": "ML-KEM ciphertext",
+        "mldsaPk": "ML-DSA public key",
+        "mldsaSk": "ML-DSA private key",
+        "mldsaSig": "ML-DSA signature"
+      }
+    }
+  },
+  "errors": {
+    "ekSize": "An ML-KEM encapsulation key is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}}",
+    "dkSize": "An ML-KEM decapsulation key is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}}",
+    "ctSize": "An ML-KEM ciphertext is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}}",
+    "pkSize": "An ML-DSA public key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}",
+    "skSize": "An ML-DSA private key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}",
+    "sigSize": "An ML-DSA signature is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}",
+    "ekSizeFits": "An ML-KEM encapsulation key is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}} bytes, the size of {{fits}}",
+    "dkSizeFits": "An ML-KEM decapsulation key is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}} bytes, the size of {{fits}}",
+    "ctSizeFits": "An ML-KEM ciphertext is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}} bytes, the size of {{fits}}",
+    "pkSizeFits": "An ML-DSA public key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}} bytes, the size of {{fits}}",
+    "skSizeFits": "An ML-DSA private key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}} bytes, the size of {{fits}}",
+    "sigSizeFits": "An ML-DSA signature is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}} bytes, the size of {{fits}}"
+  },
+  "examples": {
+    "mlkem512-ek-rho": "An ML-KEM-512 encapsulation key from ACVP read into its parts, with ρ (rho), the matrix's seed, pinned as its 32 bytes"
+  }
+}

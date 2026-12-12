@@ -1,0 +1,48 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "unix-nanoseconds",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.epoch.from-number",
+            "opVersion": 1,
+            "params": {
+              "epoch": "unixNanoseconds"
+            }
+          },
+          "input": {
+            "type": "input",
+            "value": {
+              "hex": "000040000000000000000080",
+              "valueType": "number"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "dateOp.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Exact ISO date",
+          "request": {
+            "node": "dateOp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2262-04-11T23:47:16.854775808Z"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1861 @@
+{
+  "source": "made by scripts/bitsmixer/gen-chain-scenarios.mjs: an instance that would expand the sheet to 10201 engine nodes, past the limit of 10000 (bitsmixer-chains.md 3.1), between two that fit; the value is 100 Reverses of the input, the input itself",
+  "graph": {
+    "chains": {
+      "sha256:r100": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "r1": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r2": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r3": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r4": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r5": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r6": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r7": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r8": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r9": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r10": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r11": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r12": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r13": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r14": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r15": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r16": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r17": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r18": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r19": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r20": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r21": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r22": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r23": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r24": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r25": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r26": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r27": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r28": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r29": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r30": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r31": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r32": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r33": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r34": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r35": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r36": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r37": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r38": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r39": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r40": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r41": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r42": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r43": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r44": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r45": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r46": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r47": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r48": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r49": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r50": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r51": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r52": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r53": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r54": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r55": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r56": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r57": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r58": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r59": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r60": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r61": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r62": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r63": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r64": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r65": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r66": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r67": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r68": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r69": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r70": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r71": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r72": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r73": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r74": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r75": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r76": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r77": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r78": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r79": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r80": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r81": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r82": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r83": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r84": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r85": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r86": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r87": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r88": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r89": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r90": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r91": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r92": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r93": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r94": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r95": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r96": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r97": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r98": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r99": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          },
+          "r100": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "r1.in"
+          },
+          {
+            "from": "r1.out",
+            "to": "r2.in"
+          },
+          {
+            "from": "r2.out",
+            "to": "r3.in"
+          },
+          {
+            "from": "r3.out",
+            "to": "r4.in"
+          },
+          {
+            "from": "r4.out",
+            "to": "r5.in"
+          },
+          {
+            "from": "r5.out",
+            "to": "r6.in"
+          },
+          {
+            "from": "r6.out",
+            "to": "r7.in"
+          },
+          {
+            "from": "r7.out",
+            "to": "r8.in"
+          },
+          {
+            "from": "r8.out",
+            "to": "r9.in"
+          },
+          {
+            "from": "r9.out",
+            "to": "r10.in"
+          },
+          {
+            "from": "r10.out",
+            "to": "r11.in"
+          },
+          {
+            "from": "r11.out",
+            "to": "r12.in"
+          },
+          {
+            "from": "r12.out",
+            "to": "r13.in"
+          },
+          {
+            "from": "r13.out",
+            "to": "r14.in"
+          },
+          {
+            "from": "r14.out",
+            "to": "r15.in"
+          },
+          {
+            "from": "r15.out",
+            "to": "r16.in"
+          },
+          {
+            "from": "r16.out",
+            "to": "r17.in"
+          },
+          {
+            "from": "r17.out",
+            "to": "r18.in"
+          },
+          {
+            "from": "r18.out",
+            "to": "r19.in"
+          },
+          {
+            "from": "r19.out",
+            "to": "r20.in"
+          },
+          {
+            "from": "r20.out",
+            "to": "r21.in"
+          },
+          {
+            "from": "r21.out",
+            "to": "r22.in"
+          },
+          {
+            "from": "r22.out",
+            "to": "r23.in"
+          },
+          {
+            "from": "r23.out",
+            "to": "r24.in"
+          },
+          {
+            "from": "r24.out",
+            "to": "r25.in"
+          },
+          {
+            "from": "r25.out",
+            "to": "r26.in"
+          },
+          {
+            "from": "r26.out",
+            "to": "r27.in"
+          },
+          {
+            "from": "r27.out",
+            "to": "r28.in"
+          },
+          {
+            "from": "r28.out",
+            "to": "r29.in"
+          },
+          {
+            "from": "r29.out",
+            "to": "r30.in"
+          },
+          {
+            "from": "r30.out",
+            "to": "r31.in"
+          },
+          {
+            "from": "r31.out",
+            "to": "r32.in"
+          },
+          {
+            "from": "r32.out",
+            "to": "r33.in"
+          },
+          {
+            "from": "r33.out",
+            "to": "r34.in"
+          },
+          {
+            "from": "r34.out",
+            "to": "r35.in"
+          },
+          {
+            "from": "r35.out",
+            "to": "r36.in"
+          },
+          {
+            "from": "r36.out",
+            "to": "r37.in"
+          },
+          {
+            "from": "r37.out",
+            "to": "r38.in"
+          },
+          {
+            "from": "r38.out",
+            "to": "r39.in"
+          },
+          {
+            "from": "r39.out",
+            "to": "r40.in"
+          },
+          {
+            "from": "r40.out",
+            "to": "r41.in"
+          },
+          {
+            "from": "r41.out",
+            "to": "r42.in"
+          },
+          {
+            "from": "r42.out",
+            "to": "r43.in"
+          },
+          {
+            "from": "r43.out",
+            "to": "r44.in"
+          },
+          {
+            "from": "r44.out",
+            "to": "r45.in"
+          },
+          {
+            "from": "r45.out",
+            "to": "r46.in"
+          },
+          {
+            "from": "r46.out",
+            "to": "r47.in"
+          },
+          {
+            "from": "r47.out",
+            "to": "r48.in"
+          },
+          {
+            "from": "r48.out",
+            "to": "r49.in"
+          },
+          {
+            "from": "r49.out",
+            "to": "r50.in"
+          },
+          {
+            "from": "r50.out",
+            "to": "r51.in"
+          },
+          {
+            "from": "r51.out",
+            "to": "r52.in"
+          },
+          {
+            "from": "r52.out",
+            "to": "r53.in"
+          },
+          {
+            "from": "r53.out",
+            "to": "r54.in"
+          },
+          {
+            "from": "r54.out",
+            "to": "r55.in"
+          },
+          {
+            "from": "r55.out",
+            "to": "r56.in"
+          },
+          {
+            "from": "r56.out",
+            "to": "r57.in"
+          },
+          {
+            "from": "r57.out",
+            "to": "r58.in"
+          },
+          {
+            "from": "r58.out",
+            "to": "r59.in"
+          },
+          {
+            "from": "r59.out",
+            "to": "r60.in"
+          },
+          {
+            "from": "r60.out",
+            "to": "r61.in"
+          },
+          {
+            "from": "r61.out",
+            "to": "r62.in"
+          },
+          {
+            "from": "r62.out",
+            "to": "r63.in"
+          },
+          {
+            "from": "r63.out",
+            "to": "r64.in"
+          },
+          {
+            "from": "r64.out",
+            "to": "r65.in"
+          },
+          {
+            "from": "r65.out",
+            "to": "r66.in"
+          },
+          {
+            "from": "r66.out",
+            "to": "r67.in"
+          },
+          {
+            "from": "r67.out",
+            "to": "r68.in"
+          },
+          {
+            "from": "r68.out",
+            "to": "r69.in"
+          },
+          {
+            "from": "r69.out",
+            "to": "r70.in"
+          },
+          {
+            "from": "r70.out",
+            "to": "r71.in"
+          },
+          {
+            "from": "r71.out",
+            "to": "r72.in"
+          },
+          {
+            "from": "r72.out",
+            "to": "r73.in"
+          },
+          {
+            "from": "r73.out",
+            "to": "r74.in"
+          },
+          {
+            "from": "r74.out",
+            "to": "r75.in"
+          },
+          {
+            "from": "r75.out",
+            "to": "r76.in"
+          },
+          {
+            "from": "r76.out",
+            "to": "r77.in"
+          },
+          {
+            "from": "r77.out",
+            "to": "r78.in"
+          },
+          {
+            "from": "r78.out",
+            "to": "r79.in"
+          },
+          {
+            "from": "r79.out",
+            "to": "r80.in"
+          },
+          {
+            "from": "r80.out",
+            "to": "r81.in"
+          },
+          {
+            "from": "r81.out",
+            "to": "r82.in"
+          },
+          {
+            "from": "r82.out",
+            "to": "r83.in"
+          },
+          {
+            "from": "r83.out",
+            "to": "r84.in"
+          },
+          {
+            "from": "r84.out",
+            "to": "r85.in"
+          },
+          {
+            "from": "r85.out",
+            "to": "r86.in"
+          },
+          {
+            "from": "r86.out",
+            "to": "r87.in"
+          },
+          {
+            "from": "r87.out",
+            "to": "r88.in"
+          },
+          {
+            "from": "r88.out",
+            "to": "r89.in"
+          },
+          {
+            "from": "r89.out",
+            "to": "r90.in"
+          },
+          {
+            "from": "r90.out",
+            "to": "r91.in"
+          },
+          {
+            "from": "r91.out",
+            "to": "r92.in"
+          },
+          {
+            "from": "r92.out",
+            "to": "r93.in"
+          },
+          {
+            "from": "r93.out",
+            "to": "r94.in"
+          },
+          {
+            "from": "r94.out",
+            "to": "r95.in"
+          },
+          {
+            "from": "r95.out",
+            "to": "r96.in"
+          },
+          {
+            "from": "r96.out",
+            "to": "r97.in"
+          },
+          {
+            "from": "r97.out",
+            "to": "r98.in"
+          },
+          {
+            "from": "r98.out",
+            "to": "r99.in"
+          },
+          {
+            "from": "r99.out",
+            "to": "r100.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r100.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:x101": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c1": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c2": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c3": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c4": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c5": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c6": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c7": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c8": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c9": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c10": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c11": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c12": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c13": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c14": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c15": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c16": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c17": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c18": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c19": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c20": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c21": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c22": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c23": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c24": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c25": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c26": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c27": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c28": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c29": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c30": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c31": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c32": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c33": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c34": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c35": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c36": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c37": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c38": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c39": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c40": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c41": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c42": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c43": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c44": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c45": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c46": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c47": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c48": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c49": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c50": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c51": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c52": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c53": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c54": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c55": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c56": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c57": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c58": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c59": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c60": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c61": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c62": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c63": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c64": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c65": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c66": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c67": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c68": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c69": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c70": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c71": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c72": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c73": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c74": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c75": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c76": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c77": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c78": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c79": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c80": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c81": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c82": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c83": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c84": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c85": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c86": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c87": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c88": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c89": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c90": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c91": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c92": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c93": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c94": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c95": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c96": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c97": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c98": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c99": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c100": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          },
+          "c101": {
+            "type": "chain",
+            "chain": "sha256:r100"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c1.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c2.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c3.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c4.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c5.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c6.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c7.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c8.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c9.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c10.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c11.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c12.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c13.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c14.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c15.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c16.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c17.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c18.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c19.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c20.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c21.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c22.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c23.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c24.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c25.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c26.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c27.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c28.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c29.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c30.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c31.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c32.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c33.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c34.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c35.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c36.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c37.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c38.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c39.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c40.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c41.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c42.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c43.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c44.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c45.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c46.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c47.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c48.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c49.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c50.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c51.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c52.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c53.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c54.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c55.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c56.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c57.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c58.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c59.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c60.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c61.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c62.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c63.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c64.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c65.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c66.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c67.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c68.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c69.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c70.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c71.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c72.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c73.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c74.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c75.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c76.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c77.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c78.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c79.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c80.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c81.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c82.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c83.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c84.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c85.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c86.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c87.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c88.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c89.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c90.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c91.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c92.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c93.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c94.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c95.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c96.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c97.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c98.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c99.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c100.i1"
+          },
+          {
+            "from": "i1.out",
+            "to": "c101.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c1.o1",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "src": {
+        "type": "input",
+        "value": {
+          "text": "hello"
+        }
+      },
+      "a": {
+        "type": "chain",
+        "chain": "sha256:r100"
+      },
+      "b": {
+        "type": "chain",
+        "chain": "sha256:x101"
+      },
+      "c": {
+        "type": "chain",
+        "chain": "sha256:r100"
+      }
+    },
+    "wires": [
+      {
+        "from": "src.out",
+        "to": "a.i1"
+      },
+      {
+        "from": "src.out",
+        "to": "b.i1"
+      },
+      {
+        "from": "src.out",
+        "to": "c.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "past the limit: the instance gives no value, with the numbers",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainTooLarge",
+        "errorNode": "b",
+        "errorValues": {
+          "chain": "sha256:x101",
+          "nodes": "10201",
+          "limit": "10000"
+        },
+        "status": {
+          "b": "error"
+        }
+      }
+    },
+    {
+      "name": "the instances that fit run: two Reverses, then the content key of the input cuts the rest off",
+      "requests": [
+        {
+          "node": "a"
+        },
+        {
+          "node": "c"
+        }
+      ],
+      "expectEach": [
+        {
+          "outcome": "value",
+          "out": {
+            "text": "hello"
+          }
+        },
+        {
+          "outcome": "value",
+          "out": {
+            "text": "hello"
+          }
+        }
+      ],
+      "expect": {
+        "runs": {
+          "a/r1": 1,
+          "a/r2": 1,
+          "a/r100": 0
+        },
+        "totalRuns": 2
+      }
+    },
+    {
+      "name": "the instance before it taken out",
+      "edit": {
+        "removeNode": "a"
+      },
+      "expect": {}
+    },
+    {
+      "name": "still past the limit alone: 1 + 10100",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainTooLarge",
+        "errorValues": {
+          "chain": "sha256:x101",
+          "nodes": "10101",
+          "limit": "10000"
+        }
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditPopper } from '@ui/edit-popper';
-import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
+import { useTranslation } from 'react-i18next';
+import { useSheetClosePrompt } from '@ui/tab-strip';
 import { isVSCode } from '@utils/system';
 import {
   removeSheet,
@@ -11,19 +11,21 @@ import {
   useDocumentFile,
   useSheetList,
 } from '@/words/stores';
+import { selectSheet, useDocumentStore } from '@/words/stores/document-store';
+import { numberSheetHasContent } from '@/words/stores/document/number-sheet';
+import { numberLinkCount } from '@/words/stores/document/sheets';
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
+  const { t } = useTranslation();
+  const promptClose = useSheetClosePrompt();
   const calculatorSheetRef = useRef<SheetRef>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const addNewSheetButtonRef = useRef<HTMLDivElement>(null);
-  const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
+  const addNewSheetButtonRef = useRef<HTMLButtonElement>(null);
   const sheets = useSheetList();
   const activeSheetKey = useActiveSheetId();
   const documentFile = useDocumentFile();
   const [isFirstRender, setIsFirstRender] = useState(true);
   const [showingNewSheetPopup, setShowingNewSheetPopup] = useState(false);
-  const { openEditPopper, closeEditPopper } = useEditPopper();
   const activeIndex = activeSheetKey ? sheets.findIndex(sheet => sheet.id === activeSheetKey) : 0;
   const activeSheet = sheets[activeIndex] ?? null;
   const hasSheets = sheets.length > 0;
@@ -42,18 +44,6 @@ export function useSurfaceHandler() {
     showActiveSheet();
   }, [activeSheetKey]);
 
-  const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
-    if (typeof value === 'number') {
-      const sheet = sheets[value];
-
-      if (!sheet) {
-        return;
-      }
-
-      setActiveSheet(sheet.id);
-    }
-  };
-
   const handleNewSheetPopupClose = () => {
     setShowingNewSheetPopup(false);
   };
@@ -62,56 +52,44 @@ export function useSurfaceHandler() {
     setShowingNewSheetPopup(current => !current);
   };
 
-  const handleRemoveSheet = (sheetId: string) => (event: React.MouseEvent) => {
-    event.stopPropagation();
-    removeSheet(sheetId);
+  const confirmClose = (id: string, proceed: () => void) => {
+    const document = useDocumentStore.getState();
+    const sheet = selectSheet(document, id);
+    if (!sheet) return;
+    const hasContent =
+      sheet.type === 'number' ? numberSheetHasContent(sheet) : sheet.nodes.length > 0;
+    const count = sheet.type === 'number' ? numberLinkCount(document, id) : 0;
+    if (!hasContent && count === 0) {
+      proceed();
+      return;
+    }
+    let message = t(hasContent ? 'tools.words.closeSheet' : 'tools.words.closeSheetQuestion', {
+      name: sheet.displayName,
+    });
+    if (count > 0) message += ` ${t('tools.words.closeSheetLinks', { count })}`;
+    promptClose(message, proceed);
   };
 
-  const handleSheetRename = (sheetId: string, currentName: string) => (event: React.MouseEvent) => {
-    event.stopPropagation();
-
-    openEditPopper({
-      anchorEl: event.currentTarget as HTMLElement,
-      defaultValue: currentName,
-      onConfirm: value => {
-        const newName = value.trim();
-
-        if (!newName) {
-          return {
-            valid: false,
-            error: 'Sheet name cannot be empty.',
-          };
-        }
-
-        if (newName === currentName) {
-          return;
-        }
-
-        renameSheet(sheetId, newName);
-      },
-      onClose: () => {
-        closeEditPopper();
-      },
-    });
+  /** The strip checks the name (trimmed, not empty, changed) and its popper */
+  const handleSheetRename = (sheetId: string, displayName: string) => {
+    renameSheet(sheetId, displayName);
   };
 
   return {
     isFirstRender,
     calculatorSheetRef,
-    tabsRef,
     addNewSheetButtonRef,
-    scrollbarRef,
     sheets,
     activeSheetKey,
     documentFile,
-    activeIndex,
     activeSheet,
     showingNewSheetPopup,
     canRemoveLastSheet: !isVSCode,
     hasSheets,
-    handleTabChange,
+    handleTabChange: setActiveSheet,
     handleAddSheet,
-    handleRemoveSheet,
+    confirmClose,
+    handleRemoveSheet: removeSheet,
     handleSheetRename,
     handleNewSheetPopupClose,
   };

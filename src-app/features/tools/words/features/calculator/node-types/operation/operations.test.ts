@@ -3,10 +3,10 @@
  * computes (the shift oracle is `shiftValue` exactly as it stood on master `41d795b`, and the bit
  * logic is checked at every input count, width and gap the node allows), and the nine arithmetic
  * operations of 4.1 tested against 64-bit typed arrays and exact BigInt properties at every width.
- * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, tasks T1 and T2.
+ * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, "Logic" and "Arithmetic".
  */
-import { OPERATION_FLAGS, OperationFlag } from '@shared/format/document';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { OPERATION_FLAGS, OperationFlag } from '@shared/format/words';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { ComputeContext, NodeInputs, ValidityContext } from '../types';
@@ -54,7 +54,7 @@ import {
   widthOf,
 } from './operations';
 
-// Fix round 2 (F8): Grow is the default now, and the fixed-width rules these describes assert
+// Grow is the default, and the fixed-width rules these describes assert
 // are the Wrap rules — so the six wrapping functions are bound here at `wrap = true`. The Grow
 // tests call the `*Base` functions, which default to Grow.
 const add = (a: ComputedValue, b: ComputedValue) => addBase(a, b, true);
@@ -441,7 +441,7 @@ describe('widthOf', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Task T3: amounts, the rotates, the counting operations, and the shift CY
+// Bits: amounts, the rotates, the counting operations, and the shift CY
 // ---------------------------------------------------------------------------
 
 describe('the amount pipeline', () => {
@@ -1061,7 +1061,7 @@ describe('NAND / NOR / XNOR', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Arithmetic (task T2)
+// Arithmetic
 // ---------------------------------------------------------------------------
 
 /** The port entries of one compute, as a map for reading specific ports off */
@@ -1375,7 +1375,7 @@ describe('min / max', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Grow result width (fix round 2, F8) — the default for the six wrapping
+// Grow result width — the default for the six wrapping
 // operations; the `*Base` functions run it, Wrap being bound above
 // ---------------------------------------------------------------------------
 
@@ -2339,7 +2339,7 @@ describe('composite ports and validity', () => {
 });
 
 describe('detailRowMode: what the detail row shows (fix round 1, F1)', () => {
-  // GATES.md, "Half adder", decided 2026-11-05: the Carry row is there in every state on the
+  // GATES.md, "Half adder": the Carry row is there in every state on the
   // adders, so the anchored carry-out dot never moves; `operator-node.tsx` renders this.
   it('HA and FA always show the Carry row: the carry with a value, `?` without', () => {
     expect(detailRowMode(BitOperations.HalfAdder, v(1n, 8))).toBe('value');

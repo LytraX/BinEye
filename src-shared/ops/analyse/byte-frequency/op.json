@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "analyse.bytes.frequency",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "analyse",
+  "aliases": [
+    "byte frequency",
+    "histogram",
+    "byte histogram",
+    "frequency analysis",
+    "count bytes",
+    "forensics",
+    "malware",
+    "packed"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "counts", "type": "list", "items": ["number"] }],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

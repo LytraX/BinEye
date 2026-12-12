@@ -1,0 +1,1825 @@
+{
+  "source": "NIST CAVP tdesmmt.zip (CAVS 18.0, 2016-01-04): the TDES multi-block message tests with two keys (MMT2, K3 = K1) and three (MMT3) in ECB, CBC, CFB64 and OFB, both ways",
+  "cases": [
+    {
+      "name": "TECBMMT2 decrypt 0",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "151f10383d6d199b4a763bd54a46a445"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "89321ba75ba545db"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d8da89298878ed7d"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 1",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "e3e93bd05b0b796779491ff8bf1fd65e"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "a89a367d0158dc22899cc2a3b5542515"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d3fa3571b85c4781e7c1a7e61c6ff997"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 2",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "cd3d9bf72f8c8ab5fee67334311ca462"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "7f1fd32b3690054bfa1b17351579338099ffa84fea168c6b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2f2a361c8e145dc0a74a1bdb7ca929c338144d89135b50a7"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 3",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "135e26347f377cc7641abc454a8c4068"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "c1d09d7c7d52368df140cde3dfe3d72d0b86c32ff72adc14f17b70064f0232fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad817a4248b4642f57a4473fa2c5fbb3125fedcce5b388983c5eb27842e3777b"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 4",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "52bffda2cb70cebaa8fdc40d8a7925a8"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8dbfce1f5ef94f4a137b28e70684a8d920aa1d014b7bed042a65e24f07d3c6590d993028b7929d17"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5d9548a32b9874f9bfff4001c9ad3fc851e5c4bae4cab1bae323cdab0acce2e6da820caceed59abd"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 5",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "1608c24a3eaead3b2fb02c25b683c27f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "4b45f67cca2d506e2d9a8c7623ccf57f7ca9e8449662e6121854e6cfe32cf03b464fe7767179a7c32da3508bca2be0a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7950500511d224f7198c9f5f1b43cb5459a9e2f28c711eb620f82b9c833ea1e6ee81bf56be208d8a75d9666751e54c3"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 6",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "51a70152e679040d9e0e07bf6bd9689b"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "7e05ddbcd988da75de29254b7c2cc3b994ff39c85a130782ffeb72aa8d7386aa12925ccd000299aed46037f1f67f8830e0027738832a1276"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b0b5818fbcdced78ae533929548030c50fb12b361f1a3a8df337cf62c4d8dbf813df91f24477cc19bca27f5e066240d7ce075e01ce4b0ecd"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 7",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "342c2c682fd6a1f1194643ec7cd99df4"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "9336e8f1ad6331e1b7f89977cc762bdf760de670c4626d8c9c8fffc8536ba84d7b0db97ffc8b77dc6707102686edd3c438769f667b719ce8cb422a79ab2b17fc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bfaa42d3b26d7f5f1df55a3c8ad1be0799a5209647181c06c1e0c772386fe3b5310e8268f1974dd1b218bdfdfa7296264756c2fb8329c622a7c4b9ca6ad0cddd"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 8",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "ea9b2cc286578940136b9d8ca44c73d9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "447321d2425cfbc71be75ce05db57069b80d737b6a7fc8c4fac7458a29f4d2ee26c9326e016320ae621c9e787bb08a013b9e726ec4d1a99620809a0a2f535d53e4c7887ab1d348ce"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c34c50bcbab330e38ce1130224434a69b9a37f59590a8fca4a2ec8ede612e3f4f7fec79e3d858a4168f253f37c1ae000de5c03066a67e22f815552ce96aa2cee4c2f9bff71e468e1"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT2 decrypt 9",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ecb",
+        "key": {
+          "hex": "37c2bf5e6d7001e637621f1cbc7a15b6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "806a19b2238ec5a99962e7ab9896fc949f77b0b3d271507105d27e3317d0288281cebb6a2edb931f8e7cb7e7e6abc333ea1f250f8dce8cbd18b19e9d79c7ea51de5c1d1d838b7894c80281718705f9c3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "36110804f487319053a09231dbc094f4ce1cbfeab6edf75db2c70e28822898f5d89ae729b6b17334dc1da7b72ad4b8eadd51d04fc3ef4d2ed5c62b93f81f2b0352883f5025ffec2e22748ef589f2ae1c"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 0",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "c173e9945be326732a5ba8510d73683d750e8aa45b2043fb"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "30cc2293138bed53"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "eafbf94ad6f5be1f"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 1",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "e673fb0e49ea02e6cbb0e098c89d9e0d1a3e6b51cb80e649"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "bfc06e026027a07913026f2dd07e24d6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c74545c313ff92381cc2da5979740b1"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 2",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "a16ea7fe1ace54cb37f8effeec086eb39e15ec26e068e0b9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "63fa2540cb8477b46ce9b9e53e8ad1e88dd38e27ad1df564"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c5e2d7125e40cb981e8becd4d2874a147ab2f3e54a03ddc8"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 3",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "5b7a769e45a4795132c7f173e5d0b6bcf26dfb89ad8afdae"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8cbddbe54984d15b17c64691fdc18b5fffbae2cd939f93d954ec3c75facb69d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "29d9636fcf01af031e4e1b5ad43c3912f6cfa229278319c9ad4d9df731fd2779"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 4",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "9d02d05237b66d91a13870755eefc464298652f2f27abf0d"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1e22ea4979b686b2cb5816d80eab0591944ccd7c48055ddd3844bda850cbf4dc68a82a1282680a56"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5dd7c7bbb96604731e118abeedd48dff30d2bfa431b3383fcb50f7ff18d35f97f8e08e08fc98eaba"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 5",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "57c846bf26676e6e98138973fd01ba2351e3d38989100eb9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e7628ca838cc72cb8fc7c15da087f0c8b86fe233f67aba04b7d9f0a352dea5810618335a30c009b7c153b6b6f081430d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "70f2dbad9f3f5180ed19b73b6115147f12e9724bc8086e95dae2d5439cab2eb1f8d052e28ce9cb0f61a92e9be68d9fbf"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 6",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "a4eaa738dfc8b07fcbfe1952f1629dfb9867a88fc1a8f1ce"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1bf9bf7f779424ef8c67b173bedb7ed4811d50d36416bebd4f9e923f08ec727cfc51c05d3d27be28c704f6550733d99d9e64a65362a28df7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b0ba79d7c2e2314e8f14049379c07fa4c929eaeec0db7413cb3b3d6d3445b2f940e47c1457bc5ddc97ed1853b245200c1e1fec3d329ece7f"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 7",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "73a2684a75372008c2f70e23895ef74ca4e313708301d610"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "fae022317488247505f7ad9b948b7016147a99f5a8690e160a3af4962d25768b210ac1f6380553f367447633ee1507ac3b437c8f0ca3267bd5eab2f061c1f606"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc035310c7b4f1bf9efbd03a6739a27bfe52f80a4f4c1c70964ea12848da014a5056920bacdd2c95e6d042b26121b9c4ad8bc2654b7d7835a87729ec0a9a2294"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 8",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "bc51a2291af4bc103157269e7a4c15b5a13197d9ad970db9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "5415ca2d2cabe775b817b22b8fe497de96b3c0db73e02ef34462097f90f334a17d7225cc4485f486e382b16c1290fb777709ce7f1d239dfd23d0a115b1e270d43073d1b6bb84cf6b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2edd7f0ff086abd0a1b121d053f7fb0959ba89fdcfb97eb42281fd1885a95cf3d84ec0b0fe2ebe5550ada949a152476603df9bd09a48d001c9b9dc20d082d1e7c27385f0cccffec1"
+        }
+      }
+    },
+    {
+      "name": "TECBMMT3 decrypt 9",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ecb",
+        "key": {
+          "hex": "b5cd0e1f1f86458f342f2683cd3bbfb91085e38f67c2b9a1"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "bd791aa9d342dc4b7dda97cf0a1f41ab30c352be5c4fc17b4767304aca4f642bf3aef79d589251beabb5d4b38fff574aaa4bd6defc6e677c6f757043af2f18113becfb5cbd83225d979a3274be21e3c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "944cb97a226839366dfeaf4680b4adad05372c6f9ca460f687a94cf2864832ff5d572ef1cf1641a7e0082d6f48285af7e41f1c6b100e67e13793660c34388fbef043f0bb87d7aa8ab2cc987790c151cb"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 0",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "bcfe7f25f2b0a72c6276ae1f389d8ae9"
+        },
+        "iv": {
+          "hex": "f29d4ba5172fd297"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1b3889c9dbe10d03"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0611a474fb090978"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 1",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "498adf3b0e0e0dce8c917cfd19a83802"
+        },
+        "iv": {
+          "hex": "96567ff62c6bfa95"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e3b7f198520383b7b4e7fe146d830c85"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9496469854ae6a74d37e3c2bac780b75"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 2",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "766452495bbf797c0e57d6389b523d3b"
+        },
+        "iv": {
+          "hex": "03497624eccc76c7"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "a835afd4dad376d611be4fc1282d1e3e36b3be081b7c3a4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cb90fca413c884390077084cd866b6c8150f4f5d44c6d622"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 3",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "160b70ad26e60e8a1adadcc240619ec2"
+        },
+        "iv": {
+          "hex": "200e89b4097ef967"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "50e5c5bcc3d84c47fed29ce4caccd5fc7724f56615f8ade5e7d26df2148bc2bc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5ac6533b1de8edd31224a91f7361dc2b4ab33a5db7acee1cc8bfdf82bb1777c6"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 4",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "291937806e2f7c52b90e3737049e7301"
+        },
+        "iv": {
+          "hex": "e3188bedc5af4d4d"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "06c3cedd527b120634f96dbb020df802b39f90923aaacff013893ad81b72bcdea4405455c9750a70"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "46fb64785371ee25cee35171a6dc8fe95cdd0b73d27adda91d0a8a0c9920932815a947e193467540"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 5",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "fb1fec80b3834fe9c1e3fe1aa2e54697"
+        },
+        "iv": {
+          "hex": "f1a61e614197e86a"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "86e620d24a240296003f3c8d712902e5a51cbd3a5639165ca47051530b9fdda091fe29c644bab909e3e07876dc7d5023"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f8cb81924233608c598820198cce452596c330910547a4e36804d693cb59f074b935f1947fd0befa86854aec28fca9b5"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 6",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "8a2a3b2546b3adf707b552ab7f25bc7a"
+        },
+        "iv": {
+          "hex": "0eb578794b472a69"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "b9417a8e85b9c6d66ffb42da3c4781f2b6d3321eacbe489b3b4559b44c3944db5eb017f886fc3001b3d9a2cb37eada20836782113210a58d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6251ddd274641e852d93a9f6ed3329ff8eb9720afc1e6727bcf7036cd4d912d2abf00f8b6e0175e2fc62888fa9ae9bded2426fc3db32bf38"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 7",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "13385e1a86d0013d323dec687c108f5d"
+        },
+        "iv": {
+          "hex": "37af5ebe47def2dd"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0654b84f30cbb2846bccd9d56463d6db9e12f3465b2322cebf3d416d33369ccb0828b4fa5cc73f6342f16f001d8777cc4d7c4c780e2ba8609cee55bd9ceca81c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9260811cd1051bd853027c67706be318a5d109afa7b44a3acd83738649c14d1dacef326ccdfbd9921bbd43f81eae0a605d4a257521eae94c369e00004357d6de"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 8",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "6bf857da5ddfa715070779b57f1615bf"
+        },
+        "iv": {
+          "hex": "7698969b002a8cf3"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8d4dc65e0182b339c864a7cb051984803f9ca84f64b3114b0e21c475041d6fd504044dc9c04b4a9c26b7685ae4d061e32c938e3fb467073102520c0fe66da3d04895836723643150"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6aedae008384f76928347d32a28143b285ae712c4eccea617fb84aabb43328204ac41813a365b464fd8fce810fcdeff9a535456543c4d84b2dd78e24368a87e4c46260b5b9f77031"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT2 decrypt 9",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cbc",
+        "key": {
+          "hex": "293d0486a2e01c7691ad1aecd5f8234f"
+        },
+        "iv": {
+          "hex": "acf2b26a48cc552c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "bd80f44b6047d3577e645393d9636088e7b53ebc25ad7ad6aecf20020c4a2e974ec349f85a54afb885d56d01615ad236d6fc23d775dd90a5086667076ed388ada6f2197329277a887db47bcf0737cd85"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1daa451d2054a48c6c03337f736a63c724784b64034b669c380799b8319457d9fdae6747efd15b47a5931a15980d97c309658d74d8288874554940e801986620cfc9ef13e06ef26d938b52965c9e6a72"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 0",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "798cc4ea8a1cf8df579e8a70f438b55476b679525bb0d0c1"
+        },
+        "iv": {
+          "hex": "77340331c9c8e4f4"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1addcff67c28da52"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f549ecc2ffac9bf1"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 1",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "108ac8f7dc5132bfa26e622cc73e798a2fa8975b58bce910"
+        },
+        "iv": {
+          "hex": "7e23c65a97aa017a"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "fc54d274304a81fc1654696c87fac6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f1a9ad10effead21fff6652851efe797"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 2",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "13b0465ef83b34325e3d20ab5d8c975ee592297980efc4cd"
+        },
+        "iv": {
+          "hex": "28ab21f34c7f1dd1"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "59c21b845c4919125d88cfd3ab2992ddd8ff36c0053c765b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "09051d3e598262006cf44ff7970bb65f8fdc25d48e48866c"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 3",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "4c348916ba0ebf54cba807f73d98a801abcb3be98f7f37f1"
+        },
+        "iv": {
+          "hex": "06788755657d52a8"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "3421ab4c1f3729cee05eb85dc245945190217495555b6cfe668512dba293e0ce"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d049506c1cb9bccc8b01ca0faed04c495b1b118ac6bec2b7514ce35a4d996897"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 4",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "cbda4a4cbcb0fdd6c4c4d0b06be085b092abdc07bcb56ba7"
+        },
+        "iv": {
+          "hex": "47626f9fb95ccfcc"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "db48b63d6331b747621d73cfd3efd4690b7302ee91e7d71e2fba948a4993d2b26e95bb6a2de27982"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c735fc558568759d2054a3b84846a3c27ff297cb477ed91ce1764776e6a373061970b87208b9b601"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 5",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "5e75524adc23042c4f40bf80ef31ba5eab70801531c40440"
+        },
+        "iv": {
+          "hex": "ce77711132c07898"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "4a00907dcbcf6a554e6782a9be12cb3047625e2b72c5c29b92596bb160028086e2b9e20c91276945ba7271b22557950f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "67d77dd7d34a36b938bbadb6c6f52e67289a36a5f149e62062ab1627b5acea4962b0bee99c09f716012d243633d016fa"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 6",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "da3e23730768dcd91c914a8976e5624c1f52348080bf7a61"
+        },
+        "iv": {
+          "hex": "d3a82ccae468564e"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ed5c1ca1f3cc828d14f4a496efca35f4e6f3cc2e74d1dd3ec0bde8f07291f08bc56a2fb3ddac088e5c463d263037620eae519249e53c6067"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "964fb288840d766fbbf01f0f47f6959c21d3224991e0a6e06495d1564655186038afce17130779726fb99e6c3c44f17b00e9ed21063ea139"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 7",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "e6686d2a4cbf0bb0015449d561d90bdcdce32f98165b9158"
+        },
+        "iv": {
+          "hex": "ecc39d5edd07c642"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "c4b3634b5bc3f395caca1e9971fd4fe23edd188e6917825161a8a1bd06446bc018f9ca6eef10ef006d34ea1d32d677590ecf1bfcbc477004cdd6bd6de2eacaaf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "89708b2b55d09eebb7bd480bf118d73e89e90e15478f93ab05d180eb7a3da16d3378e2c33043e027416bc25a559fbfe634b31e2a8c0973f319b0e3503ab98eb5"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 8",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "2ae6ae5d75348f9d34c4fd4585b6ba8c9def6ebfc77fe046"
+        },
+        "iv": {
+          "hex": "a52b66c3343859e0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "950e26c3f246d7edffbdd30e9a2c082b48533fbf2629a9002335bb636d3c3c62291c9d7d67f8887f5595bb02b20417358682f4dd119cb89a0197a86ce80efe75ecdd3b01c13ebec3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "24192642f7c70e7d7569de8b86204a10a076e3f379bc7f8a5225ec4d76c08aca40cde886f5d99bc0b665a17956372219cd52cb73ec4862df242fb765b1853bc6258241e41a1ad715"
+        }
+      }
+    },
+    {
+      "name": "TCBCMMT3 decrypt 9",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cbc",
+        "key": {
+          "hex": "b604ec255e04540b230b4acef13840c1e958b9f2e9139d57"
+        },
+        "iv": {
+          "hex": "586c471f4ecda1de"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "f7c08a2cf5805bc15c157cfffe5b6749426cde2819c37e9334a2976e75b03b50a3e7958961ad7c64614148a9d559e566260a26efe9e75b240f6d25f25b9f891d1aed443c0e5a5e05abde02ca86098d44"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "900c63a08fd142a9c162639391e0e2b64697b7a516d69cd77796d490148773fc984f21a0c286d73d86d8fd8011af8f8174e03ead4cafb9641246615aad9ba8b02fde3edff35526d3ba21465d2c99f87c"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 0",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "9ee0b59b25865154588551341c4fef9e"
+        },
+        "iv": {
+          "hex": "6e37d197376db595"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "63cad52260e0a1cd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dcd3cf9746d6e42b"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 1",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "c179d0fdd073a1910e51f1d5fe70047a"
+        },
+        "iv": {
+          "hex": "b956d5426d02b247"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "896072ab28e5fdfc9e8b3610627bf27a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32bd529065e26a27643097925e3a726b"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 2",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "a8084a04495bfb45b3575ee03d732967"
+        },
+        "iv": {
+          "hex": "00fd7b4fdb4b3382"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9198c138edb037de25d0bcdebe7b9be10ebd7e7ea103edae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c20c7041007a67de7b4355be7406095496923b75dfb98080"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 3",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "c1497fdf67cecbab80d543f16d13c8d5"
+        },
+        "iv": {
+          "hex": "a1241ca0fe9378cd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "08fcace492f82282fb3255884a64a231dd438069ffbcb432bd7ec446f5b8adfd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "157dcfa7ad6758335e561fa7dd7f98dca592e9128e7be30ccd1af7dc5a4536d5"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 4",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "fd0e3262ec38fe5710389d0779c2fb43"
+        },
+        "iv": {
+          "hex": "33c9e4adfb4634ac"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "80e8a96c3fe83857fc738ac7b6639f0d8c28bfa617c56a60fd1b8fbdc36afe9ce3151e161fa5e3a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37536dda516aab8a992131004134ce48c56fee05261164aae0a88db0f43410617f105e20940cf3e9"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 5",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "ae32253be61040157a7c10b6011fcde3"
+        },
+        "iv": {
+          "hex": "47be2286dbccdfe6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7185c5800ca4d5432b50f5b7920e26296c2913e7e3f847a1ef639e156ba4f9ec6e4b36ded885601d2b9d22f19dc3829f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e579282129c123c914c700ad8c099b593fe83fdef7be7e5ffb36add9c6b91644cc79c1e457212017488963e16198c528"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 6",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "df83498cec83084acb7aaef26e58f1e0"
+        },
+        "iv": {
+          "hex": "158d2ca6e70b18f6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "158b396cd1969a07042e808d0c875d74166ce77291df233fe300c29c5a30b1946575ec02042093537dae3f8d51ed96906e601d9da6e34e14"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4fb7cf2a244ff20beddf8719b2d9c78ab0710703036f804f08bc1f7927ea9906ba1ef57afd1553c5304c0b72694cd88bb6cb1289772dfff0"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 7",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "ce31cd2067c157199bfb3b8ad9ef9223"
+        },
+        "iv": {
+          "hex": "d31741512b6a7471"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b3a791b128f003bc28cd17bbb5c68990faec73f88c10b664f1349b045f3fba24c5f51bbb10259c41a72492c2377bb331b6dd34fea25c2eea8adc461bd0c78d6b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a0447f5abebf8623db81b600699ce8373353442908fefe8c63f5e29e22ba1057f759635505ed0ac059887def2d31f6996128d4fbe2df6534429744d7f6496768"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 8",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "5bbc3423bf67e05262d65740708019f1"
+        },
+        "iv": {
+          "hex": "14544ea4813c49d9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c3acc89b9b6037effc65eacdc23b36c38d0e609566d360eba594e4481108983b4a67a5d9647c776ad5fcc4639116ca95734bd8a3df800fb9a6526a7b29a9fc3cc29079715f44f865"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a21f26496f74fd8a93aa5423e2a4fc76facbff015db2f4ef14f08b8c13a29d0561e4e57d04b0b00211f8fba46d025a9c0727c8aebb7d25f27f1606321909ba50e660fa25358c63f9"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT2 decrypt 9",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "cfb",
+        "key": {
+          "hex": "197c738cfb6e0bc2fee57ffb1ca72675"
+        },
+        "iv": {
+          "hex": "f1a42447a333caa3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8aabb83216e4bd5a3dd20586e598bb8e956dcbf7d09cde17a2cf8b7a788ecb853503ae5981004dfa644300b115f8d1ae0c7f30f25e70e86c4adc51620fd6c71301325c9bdc8dca16588eac08fe6aedfd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6f914b6996ee8e7ea625b2fddd7677b4384320be0aba3af81d1210965ac37983f340d5698ddf35d45dfccbf783a50c6eed1a730b5c98675cb6b7645fc8374e10d8b340c44b0eae988c1ef635fab913da"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 0",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "75cbdaeca7979e6b0b45b58568b02938d3c8089ddc52b9e3"
+        },
+        "iv": {
+          "hex": "d27ec214f053f985"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "47d37d409ec30cb6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "426f4cdc805227fa"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 1",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "9bd0cbef833e542023d0799275f4f2b50bfe5464f143e3f8"
+        },
+        "iv": {
+          "hex": "2c130b4c7dbe6954"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "68c84b896c1d6c0c73969900697ec02a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9ef978f14f7bc66fdf8b603a672404b9"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 2",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "6e70ae9e79eac41051a7fb6d85dc23d59b496e5e9e19add9"
+        },
+        "iv": {
+          "hex": "487d64093bb7b943"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d9784b2d2264696ed721e1362b60b35b2b4d631dacba9565"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f9362f238d3a28233b4965474a557c93928c5dcf968e6395"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 3",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "dfe0eacd9d79f7797f70f83437805d8f08c18ff73b37585e"
+        },
+        "iv": {
+          "hex": "5a409e7d67c54b0d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4dac2b87d7ea180baf7d50d34a14942a1773691361c61c397635042509b807b3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "351ece5d27d15bbc95b59558d08e8fb3bab5b3a2c50e5d88673190146865b955"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 4",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "b034d5a2a7f7e3c4fdaba1f8b6d658579ec8a79ef268235b"
+        },
+        "iv": {
+          "hex": "d74fe16c79f48ae6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a0f6beb6ceb6df7477538161764df719414b18a514b287aa4c7638e011312fc637728b956657c472"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "208e784f576af41ab001790c6e0ea3eda3fa188c574c80daa5a29066c48229d561d157e9b0b827ec"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 5",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "b94961f1209bfe944508b5c1a4491a5d70430ddc19d00e1a"
+        },
+        "iv": {
+          "hex": "14535484092ae9b2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2f707480c3b0fc554282d709957a5f5e0bf7884a514771409f1239b12ff514d3f36d9ea187f76f236575efef58d46bf0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b5c1d5c3fc51a595ab117c7f4f0098a497c4705a6f6cb8a8020edf042fc5159d844fe83123ab10538be381cbba11a4fb"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 6",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "ab346b0861f2daf7e6ceb5e0a7a23797feb52fdcb002518c"
+        },
+        "iv": {
+          "hex": "66263e635b2db78c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "15ab1b242d1cdfd46ab560ab1374343d764037437c29c5f880f22cc261cc6015d665f19402213b7a49a7dd3961a06c61acbb68c2c5f56ed5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b2ccdb9b144b079bd4f678a84416d76c3a6efb03ca899e366b597cdfbe9da0e3f5300cf6345b2edfbf4382d3b9753b7c4675ea57c6c35882"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 7",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "bc32c170bf6e76434670e9cbb307e3f8f25d8643157fcbba"
+        },
+        "iv": {
+          "hex": "7e65781727e1e66b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b6e6114e8a6cb0177cf63d3afbffccc5f09faf1551c5a53ff2c04eaf9f05e20f692c236b3d3b9092bb27dcbf44989e7855ed4ab714806048292be372cf0b0dd9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a8182c26508c04d70878c97fe1eb00e393c54c643ab6a9f9e79d57b5700e79c4c3890d82ff5eeafdf3bd47d150fe56ceaebe7ba67160f81403c279de6adf9eaa"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 8",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "67578f80c7d08c75a226cb08bf791a7c8a2a3b2546b3adf7"
+        },
+        "iv": {
+          "hex": "06b553ab7e25bd7a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0eb578794b472a69a9e761c4d8d2715cf8fd905f0ab4e821a481eb1ce94fe736b9cfda42251b87c8269ac9098e23283e3e65aa219a86ebae3a0a702be2f73966b536953ea53d3b64"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c7f342985a19cb5ba7c2b7258dc62e28798511fc2efaa05ad104270b80e681fe8971be0b6902e614671f5dcdd34fcc3a41bc4a12ee867898e3703c2f42abfa62712a3e8ebb7ce5b7"
+        }
+      }
+    },
+    {
+      "name": "TCFB64MMT3 decrypt 9",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "cfb",
+        "key": {
+          "hex": "26fe46f775c234b5299ea1da168ce60da1e5515798468fb9"
+        },
+        "iv": {
+          "hex": "626c2dfb4e4ed366"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "04bf265bf33251906fb331051009c4cc76e34d308e0eb28e12eb22674f21fab22b8fea77668554992033f4f49c61c6a7436124b3ec422fc65a4771510697c1e01f3666abd0347f68c125a264e0d1c3d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0dc2c75e4ddf8bbc3613fa6442d39c2fa031561a5e98ecbf3633c4a94e96b96e84fd4207e384798b1f953dc263c51f86e66196d5817c3f04b83192e262e16e5be9143b81875b9d37cce9bfb0eee026fc"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 0",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "15da6d4097c1b5bc026e3e3ee532f452"
+        },
+        "iv": {
+          "hex": "dd0f8d8921e46c11"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "21c3f87a3f01bdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a86df6791e482b72"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 1",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "51267c61b5ab13709d2f3223c82fe923"
+        },
+        "iv": {
+          "hex": "42fd7775e8377f79"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "25b8e7d8fd54ee754e275ea4818c7ba8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e55328b68623e53364d271ecbc98a6b"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 2",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "157cbf40d6ec86da75f48f5b51d6b9ab"
+        },
+        "iv": {
+          "hex": "c5dcd3e7b1753197"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9e6325dc2f819c47bcb0cfadd3d4662300ddde424b3e2e36"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "49eae506b8879ff36eddf0a3bd2e48416be42f5734855999"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 3",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "5b16e90ebc8531cd92150d258f260eab"
+        },
+        "iv": {
+          "hex": "29b89c2bfb83b3bb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a5db39cef5fcde051a6d2c77f0a8868b916f7532785ff01de7c8db2e85bccd2c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6a0f7b08d21eb115680b84b47bf826b5b775162da65f8773bf96d3299c3e0241"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 4",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "452a91929e327ff15268ea51cb015d80"
+        },
+        "iv": {
+          "hex": "ed6a97d3c723d619"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "809d5d04c9fad71f186ca68c8b29725bc1df85c3e4a5e8b9e632c9c10a4c2005a78493a42921964c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "814844304f2531315f2db20214e577676ef70148ffcbe668c1ddb0e34223dad7ab0b91f6d076a0dc"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 5",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "c8d3ae9efd4c4031efe0402f20495267"
+        },
+        "iv": {
+          "hex": "470e4f7c190759c1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7b27f87ac46438103e7f8f5cae7805108748c5825e7f2c689e2c20df7dfda3b32fa7a7da59882441c88b69cc634db098"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1286f0973010fa2f332a112077416d70a45b877cba357e8871c395746c45dabe9fd52ce7e9cda9e4bdeb565c718031b7"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 6",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "0da1687364ce79b00208bf80fbf8b09e"
+        },
+        "iv": {
+          "hex": "e4e5479c1f443bd7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "87cbdfb6eb4c9c07a1738d400e21e06b68c61c7d1b2ca9d16c9793d55c108b04cffe2f14edf68b70c9d4dfe8400ba2a72539c8669bff41e0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02314591c3a0bdfbd7a8ba07c47175a5f279a749cc94c48d0d51023e4be21695519d5028ce693b781b7568d5d0f0710570633cfaf06292d3"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 7",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "9d75d915922f08a1f102cd68da1657ab"
+        },
+        "iv": {
+          "hex": "ab67ad59065dee6c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "66c5a3080dd3ab96ad505c4b777a8cf413254cae37031b4e772259ff5fb6fe2dbf198ba2461041ef5250910e0741d5459f013d4d00ac0cb494db0480556a1e15"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e8da215f2b498ea88c432201f0dfdb95a6ac6549141bdd68e7d3cbc2d3496914e56d3835c98176a59b40babb14b51ab6d6bac9489335e6e04f69a899e4cbbe1"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 8",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "547c01383868ae100e67459eab70ce54"
+        },
+        "iv": {
+          "hex": "a7dde735b7e280b4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "10974a09389628240cf1da06ba27b14fb5f648bd122a0a9f32b4f48da1fb9c573e77733b9c7b475ba9520c6e8d8edbb5d59d3b30d19da0133a7131741815ce46e32e528ae9e615c4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33c671b2ab0bc2e14538c6df841c5cd80b8b4e8697bad09e0aba3e59e5a29bd42559f9257455b80e6b3ea8040941abeb8a0b8fbe3e5b1281f3d8fe740a653a42411f307f4aad1e85"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT2 decrypt 9",
+      "params": {
+        "variant": "tdes2key",
+        "mode": "ofb",
+        "key": {
+          "hex": "f438794fefd93191a834a8f452e5d5fd"
+        },
+        "iv": {
+          "hex": "e85bac2624d9dae6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "47ed798aa80c9606fdf46a29f625c39c66b7a952464c891afd439370df2e6099f386d8eff99e5379abd6febe441181db3f69ded461219c28f9da26a8670a6e88dbabd5b75f304f6c18bdc202c897b005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4d37eadd661f4f8883f4c503aa8338187cce694aaa1f090a9ba0df492fa2397953d34d26c34965c632db44938673bf91339f6f9af7d5812fb5f8f0f79d4d53a98933de3769f689edd2d2ba010d2da3b1"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 0",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "5726ece05e4cfd76bacd7f98ec7aec37b6cebc8004bfa7df"
+        },
+        "iv": {
+          "hex": "1d5b0e220ec2726d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "431c5a331e6b05a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "78900b14699f7c4f"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 1",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "aba1cb4c38cdf8ef5431c197ae07d0ec8a796e01e98a080b"
+        },
+        "iv": {
+          "hex": "151d1e0402a5db0c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "57fe32922c1d425c1f9040941ee0a89a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "daadc100897cd8a0aedf3e508ab29da0"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 2",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "3238fe15cb37f2a7b0f70e38cb989b89c4dadacd151013d0"
+        },
+        "iv": {
+          "hex": "a625853b45977f9c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1ed997fba12c444228c629b8945159f7aec4ff4c1986f202"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0acdfd49d2726bbafa0569b5bf9e404023961f10b6d3a65c"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 3",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "b90b8fba8002f2e9feb03bae51e9545d0daedcc2b0372c62"
+        },
+        "iv": {
+          "hex": "475f7c6b7d95923d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "eacb76fb8f5e7defdb3bdf18b011a52f6f066b31b39eb46140df809036b3219c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "edd9a290b1ad75a4f9c598a8d003b7250e702fac72bc6e931cc53f2b87110519"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 4",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "0e61641c977c376ecbab0110dafdc7c8a208da8a7968529d"
+        },
+        "iv": {
+          "hex": "2dbef20e4105d481"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0d6d25269910a79a8c8a7e85b876a979bd065f60299b54b3e49237edcc607f3e9ce1678312ed3776"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7c3df6dccea959b08bab7a8d07a0fd17397bd3020bb2e2038bbbe12d724e3374f7fe7f0118de6a0b"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 5",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "9b7cabcbe3e9df16c1b3aef85d942f4fc72cba04c1738fd5"
+        },
+        "iv": {
+          "hex": "06b35991e0c19fb3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1677d8d8615e0dbd657697e9c6e4d9bfaa47c4011b905643ad14619f60df8eabc74ba1a86ad2fffc6a216de3636d1a61"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2f8151edd97c2108a27d21a0503273ce3d5cc60281122075e3c695d3c3de10bfec193788829203db0022216bc7b38d2f"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 6",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "92f72386d004e9a7370efef81c269ead1f4f4f190b2f0143"
+        },
+        "iv": {
+          "hex": "eeb3e446f16bb90f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ad0ca8d9a5d480025b69e2bcd446ac76957416a11dfd4dc0b4a45ebe63d3568544d5a7ccfc45ce3085c7338731f65171eb9d162fc0298db9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3c8b758e3dc3501d46092a4bb0cf2a54174eb2bbf20eefea3ed1147bb60b1eb0a7e43ebb1040af1dbb7136a1abfb047950c045085f175e62"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 7",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "c846b65880199be3a7a7f7832a3e0defa776ab454689d6df"
+        },
+        "iv": {
+          "hex": "85bcb61d560fa6cc"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "22cb932424b73837244feceaddefe8a2ef4a62cee05fb17760a9b218d1966ab1063bed174b467e8ea634f7995dc46c11b8ab0b7508894681e81c3502c3b335e8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "294951ede2e4a702e39c91cdc00ca52102792b0622c56a6cc9cca43ef3370609fcc630aa3a3c9f5ff6985e30428f0cfb6e2a3d62ead52c7044043f8caeabd140"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 8",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "fe80ea91e5457f757f342fdf1fd9f1bc32298ac8587c8054"
+        },
+        "iv": {
+          "hex": "07a1f8f1bb2e90aa"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e569720ad5aeab8a1ad1a6abbf06d7e2f8032f2f5562eea03b47b9169542ec4bc7773114e3fc52e420824b928838a45cf0ecfd2b2d73eb19854c02306480337450cc59241f020e3e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "83143e9ec99134c85fae013b6951470cae79ad7c8bbdefadc818477757abc63a0d141e640b1f9dd4b042904ebc7a30b7de55ca08512026b503fb29a964c1bf68effd2b96981f4083"
+        }
+      }
+    },
+    {
+      "name": "TOFBMMT3 decrypt 9",
+      "params": {
+        "variant": "tdes3key",
+        "mode": "ofb",
+        "key": {
+          "hex": "75cdd30745fbbc3104835426529b45e5fd102c7c8a9d1f1c"
+        },
+        "iv": {
+          "hex": "09773da862ac17ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5914418e5d3b715542186fd2a5a8de6d59395ba101bab05cde354aa9e59aee8c15bea72d07a30339c7fa7e86e2e63ff6c003029d34a756265268087281dedf83d1aa89998eb6d69a15bf24b7e6111b4d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "57ddb843ff451860ef4afc3e0e899789b37debc9f953415fb968676ffc528f8c8e25ba1cac214df4fd0cecfb1989e59930922fb6d0b75883a52346284718f07e7121109774fe4e140b1983c036c9f30c"
+        }
+      }
+    }
+  ]
+}

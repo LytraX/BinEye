@@ -1,0 +1,15 @@
+.number {
+  width: 168px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.digits {
+  font-variant-numeric: tabular-nums;
+}
+
+.digits[role='button'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

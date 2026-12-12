@@ -1,5 +1,5 @@
 import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import {
   BlocksMinimap,

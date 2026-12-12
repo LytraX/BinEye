@@ -1,0 +1,252 @@
+{
+  "source": "Made for task 136: every expected value from Python's standard library (scripts/bitsmixer/hash-oracle.py: CPython's own hash modules, hmac, hashlib's pbkdf2_hmac and scrypt, zlib.adler32, and its own HKDF and CRC from their standards)",
+  "made": true,
+  "cases": [
+    {
+      "name": "N = 2, r = 1, p = 1, 16 bytes",
+      "params": {
+        "salt": {
+          "hex": "501c0afc890f918ab24ac8b6d5bf2a44"
+        },
+        "n": 2,
+        "r": 1,
+        "p": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "24cc3a5b9ad50c6400"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2dcc708a3ae24b1e145173c5bab2c889"
+        }
+      }
+    },
+    {
+      "name": "N = 4, r = 2, p = 3, 40 bytes",
+      "params": {
+        "salt": {
+          "hex": "a283fc41966e9b082ca92967183bcbdc"
+        },
+        "n": 4,
+        "r": 2,
+        "p": 3,
+        "length": 40
+      },
+      "in": {
+        "in": {
+          "hex": "c9ab992068c2defbe2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a70f22d79d6fb8127cf204bc953ca4dc49381cf9d6b7ecf748913aee16d68d3551b6a070ce719026"
+        }
+      }
+    },
+    {
+      "name": "N = 16, r = 1, p = 1, 64 bytes",
+      "params": {
+        "salt": {
+          "hex": "fa0a5df0be712a89b0d2c36735541368"
+        },
+        "n": 16,
+        "r": 1,
+        "p": 1,
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "hex": "a283fc41966e9b082c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "852e4f2d3b455539b6c58a5145433f066d76938aed2769ee6bb4bcfd36fe020fe8937def1a5258cab565be240afa4f23a1f33fe49943c0d0ee057f5d9c07291f"
+        }
+      }
+    },
+    {
+      "name": "N = 32, r = 3, p = 2, 33 bytes",
+      "params": {
+        "salt": {
+          "hex": "ba21501c2e7a7f448420296de6d14974"
+        },
+        "n": 32,
+        "r": 3,
+        "p": 2,
+        "length": 33
+      },
+      "in": {
+        "in": {
+          "hex": "a7abc512ccb863f958"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3706a058b44e90fb705c5b3b0353c39067aa173316d9bc29c953f669a15afdb6d6"
+        }
+      }
+    },
+    {
+      "name": "N = 256, r = 1, p = 1, 64 bytes",
+      "params": {
+        "salt": {
+          "hex": "8e3ecc6e8b13ac5bf0ed2a50d30c0239"
+        },
+        "n": 256,
+        "r": 1,
+        "p": 1,
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "hex": "d7c0cfdebff47abbef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12bfe3b9bee865eda8bdfabba2543001b7b0ee47b45a8697572f08c1d4eb838665b838c9c61c20fe8140cd80da50e1f14b65a1a094b50b77cfb3642ae5ae8215"
+        }
+      }
+    },
+    {
+      "name": "N = 1024, r = 8, p = 1, 64 bytes",
+      "params": {
+        "salt": {
+          "hex": "1e51eb4530a72b7b1704285006551d8d"
+        },
+        "n": 1024,
+        "r": 8,
+        "p": 1,
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "hex": "0a59e19429009907f4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5795ba37ac65c5a5c90e18b3a87fef565ee76dc5633351bd034e81c9609fbd4a163b164f8b9951c5f5f263844392505fa7c3800cb04d02da0583f38241a7c820"
+        }
+      }
+    },
+    {
+      "name": "N = 16384, r = 1, p = 1, 32 bytes",
+      "params": {
+        "salt": {
+          "hex": "5e9e474569b0f740474b19c55026400f"
+        },
+        "n": 16384,
+        "r": 1,
+        "p": 1,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "59f76411745f5f6668"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "918e065c69ee1b2676e3f8f732805fbf154ad28d37e109ae5481766ad2e4cef0"
+        }
+      }
+    },
+    {
+      "name": "N = 3 isn't a power of two",
+      "params": {
+        "n": 3
+      },
+      "in": {
+        "in": {
+          "text": "pw"
+        }
+      },
+      "error": {
+        "key": "kdf.scrypt.derive.errors.notPowerOfTwo",
+        "values": {
+          "n": "3"
+        }
+      }
+    },
+    {
+      "name": "N = 1000 isn't a power of two",
+      "params": {
+        "n": 1000
+      },
+      "in": {
+        "in": {
+          "text": "pw"
+        }
+      },
+      "error": {
+        "key": "kdf.scrypt.derive.errors.notPowerOfTwo",
+        "values": {
+          "n": "1000"
+        }
+      }
+    },
+    {
+      "name": "r × p = 2^30 is refused",
+      "params": {
+        "n": 2,
+        "r": 32768,
+        "p": 32768
+      },
+      "in": {
+        "in": {
+          "text": "pw"
+        }
+      },
+      "error": {
+        "key": "kdf.scrypt.derive.errors.rp",
+        "values": {
+          "rp": "1073741824"
+        }
+      }
+    },
+    {
+      "name": "N = 65536 with r = 1 is refused (N < 2^16)",
+      "params": {
+        "n": 65536,
+        "r": 1
+      },
+      "in": {
+        "in": {
+          "text": "pw"
+        }
+      },
+      "error": {
+        "key": "kdf.scrypt.derive.errors.nr",
+        "values": {
+          "n": "65536",
+          "r": "1"
+        }
+      }
+    },
+    {
+      "name": "N = 2^21, r = 8: 2 GiB, past a 256 MiB budget",
+      "params": {
+        "n": 2097152,
+        "r": 8
+      },
+      "in": {
+        "in": {
+          "text": "pw"
+        }
+      },
+      "budget": 268435456,
+      "error": {
+        "key": "kdf.scrypt.derive.errors.memory",
+        "values": {
+          "needed": "2147483648",
+          "budget": "268435456"
+        }
+      }
+    }
+  ]
+}

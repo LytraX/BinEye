@@ -1,0 +1,43 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.whirlpool.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": ["whirlpool", "iso 10118-3", "nessie", "hash", "digest", "legacy"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "fixed": 64,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

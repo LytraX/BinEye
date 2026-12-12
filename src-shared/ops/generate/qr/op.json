@@ -1,0 +1,146 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "generate.qr.make",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "generate",
+  "aliases": ["qr", "qr code", "qrcode", "barcode", "2d code", "png", "svg", "image", "url"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "image",
+      "type": "bytes"
+    },
+    {
+      "id": "text",
+      "type": "text",
+      "previewSummary": "textArt"
+    }
+  ],
+  "params": [
+    {
+      "id": "level",
+      "type": "enum",
+      "values": ["l", "m", "q", "h"],
+      "default": "m",
+      "control": "segmented"
+    },
+    {
+      "id": "version",
+      "type": "enum",
+      "values": ["auto", "fixed"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "versionNumber",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 40,
+      "control": "stepper",
+      "visibleWhen": {
+        "param": "version",
+        "in": ["fixed"]
+      }
+    },
+    {
+      "id": "mask",
+      "type": "enum",
+      "values": ["auto", "fixed"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "maskNumber",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 7,
+      "control": "stepper",
+      "visibleWhen": {
+        "param": "mask",
+        "in": ["fixed"]
+      }
+    },
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["auto", "byte"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "eci",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "quietZone",
+      "type": "int",
+      "default": 4,
+      "min": 0,
+      "max": 16,
+      "control": "stepper"
+    },
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["png", "svg"],
+      "default": "png",
+      "control": "segmented"
+    },
+    {
+      "id": "moduleSize",
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 32,
+      "control": "stepper"
+    },
+    {
+      "id": "textArt",
+      "type": "enum",
+      "values": ["dark", "light"],
+      "default": "dark",
+      "control": "choice"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 6400000
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": [
+    {
+      "vcpkg": "nayuki-qr-code-generator",
+      "version": "1.8.0",
+      "license": "MIT"
+    },
+    {
+      "vcpkg": "zlib-ng",
+      "version": "2.3.3",
+      "license": "Zlib"
+    }
+  ]
+}

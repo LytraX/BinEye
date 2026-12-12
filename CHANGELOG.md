@@ -10,6 +10,420 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
+  Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
+  two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift
+  by the same text-likeness score, listing the candidates in a table.
+- BitsMixer can convert raw bytes and byte groups to and from numbers in bases 2 through 36.
+- BitsMixer can encode and decode Ascii85, ZeroMQ Z85 and Base85 with the RFC 1924 alphabet.
+- BitsMixer can add or subtract a repeating key over 8-, 16-, 32- or 64-bit byte groups.
+- BitsMixer can take or drop repeated byte ranges, including de-interleaving stereo channels.
+- BitsMixer: a node with two or more outputs names each one before its value.
+- BitsMixer: JSON Web Tokens in a new Tokens category. JWT Decode reads a token's header and
+  claims (not verified). JWT Verify checks the signature with a secret, a PEM, a JWK or a JWK Set
+  (HS*, RS*, PS*, ES256/384/512, ES256K, EdDSA) and the exp, nbf, iss, aud, sub and required
+  claims against a time a Now node can give, and says why a token fails. JWT Sign makes the same
+  token for the same inputs.
+- BitsMixer: keys and certificates. Parse X.509 reads certificates, CRLs and CSRs (PEM, DER or a
+  bundle, OpenSSL's TRUSTED CERTIFICATE with its trust settings) into their fields: names,
+  validity, the public key, the extensions decoded, fingerprints and whether a certificate is
+  self-signed; nothing else is verified. A certificate and its key in one PEM read as the
+  certificate, and input of another kind is named in words. Public key gives the public
+  key of a certificate, a CSR or a private key as PEM and DER. Parse ASN.1 shows any BER or DER as
+  a tree whose rows mark their bytes, and PEM encode/decode and OID encode/decode convert between
+  the forms. PEM decode also gives every block and label of a file as lists, and PEM encode takes
+  one block or a list of blocks, its label typed or wired (one label, or a list paired with the
+  blocks), and writes LF or CR LF line ends, so a file of PEM blocks goes back byte for byte.
+  Encrypted private keys are refused: passphrases aren't taken yet.
+- BitsMixer: cookies and URIs in a new Web values category. Parse cookies reads Cookie and
+  Set-Cookie headers as browsers do, the attributes and expiry dates included, and lists where a
+  header breaks the rules; Compose cookie writes one back strictly. Parse URI splits a URI into its
+  parts and its query into pairs, and Compose URI writes one, encoding each part for its place.
+  Nothing is fetched.
+- BitsMixer: Line ends writes every line end of a text as LF, CRLF or CR and counts the ones it
+  had, so a text an op writes with LF can be checked against a file made on Windows. The Input
+  node shows a text's line ends (LF, CRLF, CR or Mixed) on its edge, chooses what Enter types, and
+  converts them all in one step that undo takes back.
+- BitsMixer: the Check monitor's words show a CR as ␍, so texts that differ only in their line
+  ends (CR LF against LF) no longer read the same.
+- BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.
+  Its code blocks are coloured by their language, in the preview and the saved HTML.
+- BitsMixer: Report slots can show live Hex, Text, Tree, Entropy and Image views. Report blocks
+  scroll at a configurable height, and exports include searchable rows and embedded PNGs.
+  Edit on the canvas or in the sidebar, preview typed values, and embed images by request or
+  from a file. Copy the source, save resolved HTML or Markdown, or wire the HTML into another
+  node. Saved files end with a small *Made with BinEye BitsMixer* line.
+- BitsMixer: Report detects text in byte slots, supports display options per occurrence, and
+  supplies its HTML to downstream nodes without an open preview. Report images stay with their
+  chain definition, and renaming a Report or Template slot keeps its wire.
+- BitsMixer: a Diff monitor compares two values, A and B. In Lines it shows the lines removed and
+  added in one column, both line numbers in the gutter, the changed characters marked, and the
+  unchanged lines folded with 3 lines of context (a click unfolds them). In Bytes it shows each
+  differing row of A over B's, with the differing bytes marked, and says when one value is longer.
+  It compares lines when both values read as text (a file in its detected encoding, UTF-16
+  included) and bytes otherwise, unless its chip picks one, and a ⋯ menu can ignore white space and
+  case, or compare line endings, which are ignored by default (when A's and B's differ, each side
+  shows its own, CRLF or LF; compared, every row draws its ending). Previous and next go from change
+  to change; Copy and Save give the unified diff (or the differing ranges). Its outputs, same and
+  changes (the number of changed blocks), can feed a Check or a chain. Very different texts stop at
+  10,000 changed lines and say so; values too large to compare as lines in the memory there is (many
+  lines, or a few very long ones) are refused, with how much they would need, and the outputs show
+  the refusal as a failed node's strip does.
+- BitsMixer: Tree rows on the canvas and in the sidebar have a Row actions menu with a paged full
+  value reader and Copy key and value. Clipped integer constants on Chain inputs have a selectable
+  full-number disclosure with Copy. Their editor scrolls horizontally.
+- BitsMixer: every Tree monitor can copy what it shows, including the original text of a parsed
+  document, a built record as JSON, or a list's items.
+  The Hex monitor can copy its bytes as space-separated hex pairs, with drag to select a range.
+- BitsMixer: a monitor sidebar beside the canvas shows a monitor at reading size while its node
+  stays where it is. It opens from the rail on the right and resizes from its edge. Selecting a
+  monitor shows it in a temporary tab (in italics) that the next one replaces; pin a tab (a
+  double-click, the pin button or its menu) to keep it. Pinned tabs come back when the document
+  opens again on this device, each sheet its own, and a Save As copy keeps them; a pinned Report
+  tab keeps its Edit, Split or Preview mode with it. A tab's menu can
+  reveal the monitor on the canvas. Show in sidebar, on an output's port and on its result strip,
+  opens the value in a Text, Tree or Hex view (or another view from Show in sidebar as…), reusing a
+  monitor already on that output or adding one beside it. Both places share the monitor's settings
+  and a Tree's folds, and read a large value once.
+- BitsMixer: in the desktop app, on the web and in the installed web app, the monitor sidebar opens in a
+  window of its own, for a second screen, with its own tabs and pins: from the button beside the
+  sidebar's on the canvas toolbar, or from a monitor's title bar menu or a tab's menu to show that
+  monitor there. The window follows the sheet, and comes back where it was. The desktop app opens it
+  again at the next start when it was open at the quit.
+- BitsMixer: the lock at the end of the monitor sidebar's tabs keeps the view shown while you select
+  other monitors. The sidebar and its window have a lock each: with the window locked on a Report, the
+  sidebar shows the monitors you select. Locks come back when the document opens again on this device.
+- BitsMixer: Generate QR encodes data as a QR code, a PNG or SVG image and the same code drawn in
+  text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
+  the quiet zone and module size. Data too long for the level or version is refused with how much
+  fits. The text output's row says "Text art · 37 × 19" rather than a bar of blocks, and every
+  op's output row says its output's name on hover.
+- BitsMixer: the Image view shows PNG, JPEG, GIF, WebP, BMP, ICO and SVG images wired into it, to
+  fit, at 1:1 or zoomed with square pixels, over a checkerboard where they're transparent. Other
+  bytes show their first bytes in hex. An SVG sized in mm, cm, in, pt or pc shows at the size the
+  browser draws it, and a large SVG sized by its viewBox alone (a map, a drawing) is drawn rather
+  than refused. Copy image puts the picture on the clipboard, with the markup too for SVG.
+- BitsMixer: every monitor has a Save button in its bar and Save the data as a file… in its menu,
+  which save the value it shows as
+  a file named after the node upstream, with an extension from its type. A long save shows its
+  progress with a Cancel, and a save that doesn't finish removes its partial file. A value that
+  changes while it's being saved fails the save rather than mixing two values in one file, and
+  the desktop app refuses to save over a file the sheet is reading.
+- BitsMixer: Save to file remembers a destination on this device. Press Write to replace the
+  file with the node's current input. Browsers without writable handles download each write.
+- BitsMixer: Generate UUID supports versions 1, 3, 4, 5, 6, 7 and 8, Nil and Max. Analyse UUID
+  shows the decoded fields in a Tree. Generate UUID offers raw bytes in RFC or Microsoft order,
+  and Analyse UUID reads both orders. Generate stores
+  the seed and time used by UUIDs, and fills the randomness fields of Random bytes and the
+  ML-KEM and ML-DSA operations.
+- BitsMixer: Date operations for UNIX, FILETIME, Cocoa, HFS+, GPS and DOS timestamps. Parse and
+  format dates with presets or a custom pattern and its live legend, shift dates by calendar and
+  clock units, compare two dates, inspect Date parts in a Tree, or store the current UTC time with Now.
+  Offset fields offer presets and still accept typed fixed offsets.
+- BitsMixer: Number inputs and chain constants adapt their integer width and signedness to the
+  value typed, up to 1024 bits. Integer arithmetic is exact until a width is chosen.
+- BitsMixer: Parse P-list reads Apple property lists, binary or XML, as a Tree, in Parse: dates
+  and data show as such, integers keep all their digits, and a damaged file is refused where it is.
+  A P-list inside a signed profile (`.mobileprovision`) is pointed at, with the range to Slice.
+- BitsMixer: Filter bytes (remove white space, null bytes, controls, non-ASCII or bytes you list,
+  or keep only them), in Bytes; Remove ANSI (terminal colours and escape sequences out of captured
+  output) and Change IP format (IPv4 addresses as dotted, decimal, hex or octal), in Text; and MIME
+  header decode (`=?UTF-8?B?…?=` encoded words in mail headers), in Encode. A line that isn't an
+  address, or a bad encoded word, is refused where it is, and the Hex and Text views mark that
+  byte.
+- BitsMixer: Normalise Unicode (NFC, NFD, NFKC or NFKD, Unicode 18) and Remove Diacritics (café
+  to cafe, with letters such as ø, ł and ß kept as they are), in Text.
+- BitsMixer: To Charcode and From Charcode (code points as numbers in base 10, 16, 2 or 8), Escape
+  string and Unescape string (a string literal's escapes in JSON, JavaScript, C or Python), and
+  Escape Unicode and Unescape Unicode (`\u00E9`, `U+00E9`, `%u00E9` or `&#xE9;`), in Encode. Each
+  reads its style's escapes exactly: one that's cut short or that the style doesn't have is
+  refused where it is, and the Hex and Text views mark that byte.
+- BitsMixer: Parse CSV reads a CSV file as a Tree: a list of records named by its header line (any
+  line, so a title above it is skipped), or a list of lists without one; *Rows as* Lists gives
+  the data rows as lists and the header's names on their own output. Detect finds the delimiter
+  (comma, semicolon, tab or pipe, or Excel's `sep=` line) and the node shows which; a file it
+  can't decide is refused with words, never read as commas by default. None reads one column.
+  Blank lines at the end of a file aren't rows.
+- BitsMixer: Format CSV writes a Tree of records or lists as CSV, with a header row, quotes only
+  where a field needs them, and a list or a record in a cell as compact JSON. Its last row ends
+  with a line break, as spreadsheets write (*End with a line break*, on by default).
+- BitsMixer: Template fills a text's slots with the values wired into them, one input per slot.
+  The slots are written `${name}`, shell's `$name`, `{name}`, Mustache's `{{name}}` or `%name%`,
+  as its Syntax says; the text is a full-width editor that grows with the node, slots highlighted
+  and a malformed one marked where it is. Each slot can escape its value for JSON, XML text, an
+  XML attribute or a URL; numbers, true/false, bytes and records go in as text, and a list fills
+  the template once per item. *Rename slot…* renames every use of a slot and keeps its wire, and
+  so does editing the text around it or switching to a syntax that still has the slot. A syntax
+  that can't read the text is greyed in the menu, saying why. A slot can be named like any port,
+  `out` included.
+- BitsMixer: Format XML writes a Tree using xmltodict-style, BadgerFish or JsonML. It can also
+  re-indent or minify a parsed XML document, keeping its declaration, doctype, comments, CDATA
+  and mixed content as written.
+- BitsMixer: chains, your own ops made from a sheet. Select some nodes and collapse them into a
+  chain: it becomes one node with the inputs, outputs and parameters you choose, and opens back
+  into its sheet to edit, with a breadcrumb back out. Edits change every use in the document, or
+  keep one as a copy. Chains go into a library shared by your documents, with marks that say when
+  a document's copy is older or changed, an update that shows what it changes, and export and
+  import of chains as files. Wire a list into a chain and it runs on each item; repeat a chain
+  until it fails, until nothing changes or a set number of times, and step through its items or
+  passes inside; bypass it to pass its main input on.
+- BitsMixer: *Save as a chain in the library…* copies a sheet into the library. *Duplicate chain*
+  opens an editable copy from the instance, picker, library or breadcrumb.
+- BitsMixer: undo and redo work across a document’s sheets and chain definitions. Use the toolbar
+  buttons, Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, or Cmd+Z and Cmd+Shift+Z on macOS. The macOS desktop
+  and VS Code also support document undo and redo in their Edit menus.
+- BitsMixer: Detect format identifies binaries from their signatures and exposes matches as a
+  record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to the
+  op that reads them: Parse media, List archive, or the gzip, zlib, bzip2, XZ, LZMA and Zstandard
+  decompressors, set for that format. It knows 16-bit Windows and OS/2 (NE), linear (LE, LX) and
+  plain DOS executables. Opening one of the sheet's popovers closes any other.
+
+- BitsMixer: the Reroute, a dot a wire passes through. Double-click a wire, or Alt-click it, and a
+  dot appears where you clicked. The picker lists it under Wiring. Drag either socket's knob around
+  the ring to steer its wire. The menu turns both sockets a quarter (Alt+R on selected reroutes)
+  or resets them to left and right. You can connect by dragging an empty input to an output.
+  Deleting the dot never cuts the wire: it dissolves, and the wire carries on through. A reroute
+  carries whatever feeds it and takes part in the types' rules; the old BinEye that doesn't know it
+  still opens such a document, keeping the dot and its wires untouched.
+- BitsMixer: let go of a wire on empty canvas and a search opens there, listing what could go. From
+  an output it offers the nodes whose input takes what the wire carries (the Reroute leads the
+  list); from an input with nothing on it, drawn backwards from the port, it offers what could feed
+  it. Typing filters, Enter chooses, and the node lands with the very port the wire needs under
+  your pointer, wired at once. Escape leaves nothing.
+- BitsMixer: twin sockets let a stack of nodes wire straight down. A twin input is on the node's
+  top edge and a twin output is on its bottom edge. Each wire uses the socket you drew it from and dropped it on; drag an input's wire onto its
+  other socket to move it there. The twins show when you hover a node, when a wire you drag comes
+  near, and wherever a wire uses one; otherwise a node looks as before. An older BinEye opens such a
+  document with those wires on the side sockets and keeps them on save.
+- BitsMixer: Set at path, Delete at path and Merge change a tree. Set puts any value (a text, a
+  number with every digit, a bool, bytes as Base64, Hex or text, another tree, a list) at every
+  place a JSONPath finds, and with *Create missing* adds the member where an object lacks it. Delete
+  removes what the path finds, and Merge merges one tree into another, deeply. They take JSON,
+  YAML and TOML trees and give JSON ones, ready for Format JSON, YAML or TOML.
+- BitsMixer: the Tree node builds a record from typed and wired rows. Wire a key or value at its
+  left-edge socket or drop a wire on the cell. Add text around a wired cell, such as
+  `user-${value}`.
+  Add, move or fold nested objects and arrays, keep every digit of a typed number, and lay out
+  literal rows from a pasted JSON sample.
+- BitsMixer: Read PQ key shows an ML-KEM key or ciphertext, or an ML-DSA key or signature, as a
+  Tree of its parts with FIPS 203's and FIPS 204's names (t̂ and ρ, c̃, z and h…), the parameter
+  set found from the size. Each row gives its offset and length, a click marks its bytes in a Hex
+  view, and a pin wires any part out. A size that fits another kind says which one ("the size of
+  an ML-KEM-768 decapsulation key").
+- BitsMixer: Read format shows a PNG, ZIP, gzip or tar file as a Tree of its fields, read by their
+  specifications: chunks, headers, the central directory and each entry, pax records (a pax size
+  applied to the member after it) and GNU tar's large and negative numbers. Each row
+  gives its offset and length and marks its bytes in a Hex view; numbers show in decimal and hex,
+  enums and flags with their names (`0x8 (deflate)`). Format is the detected one, or one you pick;
+  a damaged or cut file is read as far as it goes, with what was wrong listed with its bytes. A
+  format badge's _Open as format view_ adds Read format and a Tree view in one step. Executables
+  read too: a Windows PE (headers, sections, imports, exports, resources, exceptions, relocations,
+  the certificate table, and whether an ARM64 image is ARM64EC or ARM64X), a Linux ELF (program
+  and section headers by name, symbols, dynamic tags, relocations, notes) and a macOS Mach-O (thin
+  or fat, load commands, symbols, function starts, the code signature's directory).
+- Settings: a gear at the bottom of the sidebar opens the app's settings, one section per tool
+  beside General. Words has Drag Lock and the PNG export scale; BitsMixer has Drag Lock, Converters
+  and *Embed added files up to* (Always link, 1, 4, 16, 64 or 256 MiB). A change shows at once in
+  the open tool, and in the app's other tabs or windows. General tells the app's version, its
+  license and privacy policy, and on the web whether the browser keeps the settings for good.
+
+### Changed
+
+- Words and BitsMixer use rounded sheet tabs with coloured type marks, full-title hints, keyboard
+  navigation and a thin overlay scrollbar. BitsMixer's monitor sidebar uses the same tab style.
+- Words asks for confirmation before closing a sheet with content or incoming Number Links.
+
+- BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
+  and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.
+- BitsMixer: one-line fields (names, numbers, paths) no longer show the Lines chip and the length.
+- BitsMixer: an error quotes at most 256 characters of a name, a path or a value, then says how
+  long it is ("…(52,428,800 characters)"), so a huge name is refused at once.
+- BitsMixer: ops and chains run faster per item when a list contains slices of a file.
+- The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5
+  to 6 s. It no longer compresses its own page again at each start. BitsMixer documents open sooner
+  on every desktop and in the browser too: BitsMixer's code loads while the window draws.
+- On Windows the app's window appears as soon as BinEye starts, in its own colours, and the app
+  loads inside it; it used to appear about 0.7 s later, with nothing on screen until then. And if
+  Microsoft Edge WebView2 can't start, BinEye says so instead of closing without a word.
+- A start that takes a while shows what it's doing, in the window's centre: "Loading BinEye",
+  "Starting the engine", "Opening <document>", with a bar only where there's something to measure
+  (in the browser, BitsMixer's download). A quick start shows nothing. If BitsMixer's engine can't
+  start, it says so, with Retry.
+- The web app's first visit starts without waiting for BitsMixer's engine (5 MB): it downloads in
+  the background once the app is ready, so every tool works offline once BinEye has been opened
+  online. A visit that goes offline before that download finished says "BitsMixer needs to be
+  opened once while online before it works offline" when BitsMixer is opened, with Retry.
+- Switching between Words and BitsMixer is quicker, and each tool comes back as you left it: the
+  sheet's zoom, scroll and selected nodes, and its monitors brought up to date. A tool you've
+  opened stays ready while another one shows; a tool you never open isn't loaded.
+- The desktop app and the installed web app reopen the tool you last had open, Words or
+  BitsMixer, with its document; they always reopened Words before. If that tool has nothing to
+  reopen, the other one opens when it has a document. Settings and Help don't count: closing the
+  app on them reopens the tool you had before.
+- The desktop app's open dialog starts in the folder of the last file you opened, and its save
+  dialog in the folder of the last file you saved, each remembered across runs (Windows, macOS and
+  Linux). In Chrome and Edge the file pickers remember their own folders, one for opening and one
+  for saving.
+- The desktop app opens where and as large as you left it, maximized if it was, on Windows, macOS
+  and Linux. It used to open at 800 × 600 wherever the system put it. If the monitor it was on is
+  gone, or the screen got smaller, the window comes back where you can reach it: centred, and no
+  larger than the screen. On Linux with Wayland the size and the maximized state come back, and
+  the system chooses the place.
+- BitsMixer's Text view finds the encoding by itself: a new view is on Auto, and its bar says
+  what it found ("Auto: windows-1253", "Auto: shift_jis"), from the value's first 64 KiB, with the
+  same detector as Detect encoding. Binary data says "Auto: UTF-8, nothing detected". Choosing an
+  encoding sets it as before, and Text views in saved documents keep theirs.
+- BitsMixer's number fields that hold a number of bytes (sizes, offsets, lengths, Most output) take
+  sizes: type `1 GiB`, `1.5 MiB`, `20 kB` or `-2 KiB`, and the field shows the number with its unit
+  beside it ("1 GiB"). A size that isn't a whole number of bytes, or a unit it doesn't know, is
+  refused in words.
+- Number fields read the usual prefixes, in Words and BitsMixer: type `0x1F`, `0b1010` or `0o17`
+  in a field of any base, upper or lower case, with a minus where the field takes negatives, and
+  `_` between digits (`0xFFFF_FFFF`). The field turns to the prefix's base, so what you typed stays
+  as you typed it. Digits the prefix doesn't have (`0x1G`), a prefix with no digits, or a size after
+  a prefix (`0x10 MiB`) are refused in words.
+- BitsMixer's Random takes a seed up to 2^64 − 1 and Counter a start up to 2^64 − 1 and a step from
+  −2^63 to 2^63 − 1, where both stopped at 2^53 − 1. A document keeps such a number exactly, as
+  Words' documents do.
+- BitsMixer's Strings on a large input gives the first runs it finds (1,048,576 by default) and
+  says that the input has more, where it used to fail with "More than 1048576 runs".
+- BitsMixer's Detect encoding, and Decode text on Detect, say a binary input isn't text, where they
+  named a single-byte encoding for it.
+- BitsMixer has the older hashes and ciphers that old files, CTFs and reverse engineering still
+  meet: MD4 (NTLM's), RIPEMD-160 (Bitcoin's), Whirlpool, DES and Triple DES, and Blowfish, in ECB,
+  CBC, CFB and OFB, on the desktop and in the browser. HMAC and PBKDF2 offer MD4, RIPEMD-160 and
+  Whirlpool too. A weak DES key works, as the standard says, and the node's status notes it.
+- BitsMixer has the fast non-cryptographic hashes: xxHash (XXH32, XXH64, XXH3-64 and XXH3-128, in
+  the form xxhsum prints, with a seed up to 2^64 − 1, typed in decimal or with 0x), MurmurHash3 (x86_32,
+  x86_128, x64_128, with a 32-bit seed) and FNV (FNV-1 and FNV-1a, 32 and 64 bits). A large file is
+  hashed as it's read, never held whole.
+- BitsMixer's List archive and Extract file read 7z and RAR (RAR5, and RAR 1.5 to 4.x) too, besides
+  ZIP and tar, on the desktop and in the browser: every 7z method and filter 7-Zip writes, solid
+  blocks (an entry in one is read by decoding its block from its start), and a 7z whose header is
+  encrypted, listed with its password. List archive also gives the archive's own facts: its
+  comment, whether it's solid, locked or has a recovery record. A 7z's encrypted entries are
+  extracted with their password (7-Zip's usual LZMA and LZMA2, with or without a filter); a wrong
+  password is said in words, and no byte of the entry is given. Encrypted RAR entries, and a set
+  of volumes, are refused in words.
+- In List archive, a name that can't be read (bytes that aren't the UTF-8 the format says, or a
+  RAR name in a code page the archive doesn't state) no longer hides the archive: the entry is
+  listed with its name's bytes in hex and the reason, every other entry as usual, and Extract file
+  reaches it by its place in the list (its new Index option).
+- BitsMixer has Parse media: a photo's or an image's metadata as a tree, on the desktop and in the
+  browser. JPEG, PNG and APNG, GIF, WebP, TIFF (BigTIFF, DNG, CR2...), BMP, HEIC and AVIF: the
+  size, depth and colours as the file states them, the camera's tags, every EXIF entry with its
+  words, GPS in decimal degrees, XMP, IPTC, the ICC profile's name, the comments, the embedded
+  thumbnail, and the file's segments, chunks or boxes. A row marks its bytes in a Hex view. Only the
+  file's structure is read, so a 1 GiB image costs a few hundred bytes of reading; a damaged file
+  still gives what it holds, with warnings.
+- Parse media reads audio too: MP3 (ID3v2, ID3v1, APEv2, Xing, VBRI and LAME's tag), FLAC, Ogg
+  Vorbis and Opus (and FLAC in Ogg), WAV (and RF64, BWF's bext), AIFF and AIFF-C, and M4A. A song's
+  duration as the file states it (or counted from its frames, never estimated), its streams' codec,
+  rate, channels and depth, every tag with its bytes, the common names (title, artist, album...)
+  from each block that states them, its chapters, and its cover art on the Pictures output, decoded
+  when the file stores it encoded. A 1 GiB WAV or M4A costs a few hundred bytes of reading.
+- Parse media reads video too: MP4, MOV and 3GP (fragmented MP4 included), Matroska and WebM, AVI
+  (and OpenDML's large files) and FLV. A video's duration as the file states it, its streams'
+  codec, size, rotation and frame rate (only where the file states one), a phone video's place
+  (GPS) and date, every tag with its bytes, chapters, and a Matroska file's attached pictures on
+  the Pictures output. A 1 GiB video costs a few hundred bytes of reading: the media data is
+  skipped by its sizes, never read. A compressed AIFF-C no longer gets a duration, since its
+  frame count can't be read exactly, and an M4A or MP4 also says how long its edit lists play.
+- Parse media reads Windows Media files too: WMV, WMA and other ASF files. Their duration (as
+  Windows gives it), their streams' codec, rate, channels, size and frame rate, their title,
+  artist, album, year, genre and track, every WM/ attribute with its type, markers as chapters,
+  the codecs a file names, whether it's DRM-protected, and its cover art on the Pictures output.
+  A 1 GiB WMV costs about a kilobyte and a half of reading.
+- Parse media reads a JPEG's Multi-Picture Format (MPF) index, as phones write it: the other
+  pictures stored after the first one (a large preview, a second view, a depth or gain map) show
+  as nodes in the tree, each with its own markers, Exif and XMP, and come out on the Pictures
+  output. The first picture's scan data now ends at its own EOI, and bytes after the last picture
+  give a warning. The scans are never read, so a 30 MB photo still costs a few hundred bytes.
+- Parse media reads old files' tags in a local code page: More options, Text encoding (Windows-1253
+  for Greek, Windows-1251 for Cyrillic, Shift_JIS...). It applies to ID3v1, ID3v2's Latin-1 text,
+  WAV's and AVI's INFO, AIFF's text chunks and QuickTime's older text. By default that text is read
+  as the specifications say. Unicode text is never changed by it.
+- Fix mojibake applies the pair you choose: with Wrong encoding chosen, the text is read back
+  whenever it reads back without an error, even when it looked clean (Greek tags read as
+  ISO-8859-1), and What was fixed says "read as ISO-8859-1, now Windows-1253". When it can't, it
+  says which character stopped it.
+- A Tree view's pin of an object Parse media wrote (its tags, its streams) as raw bytes says it
+  isn't in the file, where it gave {}. As text, it says to pin it as a tree.
+- BitsMixer's views resize live: while you drag a Tree, Hex, Text, Entropy or Check view's corner
+  (or an Input's), its rows, columns, chart and scrollbar follow the drag, instead of keeping the
+  old size until you let go. The wires follow too, and the resize is still one change to undo.
+  A Hex view too narrow for 16 bytes a row shows 8, as the Input does, so its bytes and their text
+  are never cut; it can be made narrower than before, and keeps its place when its rows change.
+- A Tree view on a tree an op built about a file (Parse media, List archive, Strings, Find all,
+  Find bytes, Detect encoding's candidates) names that op instead of "JSON", gives the tree's own
+  size (the one the op's output shows) and what it was built from, such as "from 2.5 MiB of JPEG".
+  A value the op wrote itself, such as a warning, says it isn't in the file, and selecting it no
+  longer marks unrelated bytes in a Hex view of the file.
+
+### Fixed
+
+- BitsMixer: an Image view on a list, such as Parse media's Pictures, shows one picture at a time
+  with a ‹ 1 / 2 › stepper, as the Hex view does. It showed the file's main picture instead (with
+  its size and its turn), whatever the list held. Copy and Save act on the picture shown.
+- BitsMixer: on a list, the Hex view's Save writes the item shown, the Entropy view steps through
+  the items and measures the one shown, and Save to file says it writes one value, not a list.
+  They wrote or measured the whole list value: the items with the list's index and trailer.
+- BitsMixer: a click in a Hex view selects the smallest row that holds the byte in a Tree view of
+  what Parse media read from the same file (an EXIF entry rather than the IFD around it, a JPEG's
+  marker, an MPF picture's segment, a box past a fragmented MP4's first 4,096), where it selected
+  the whole tree.
+- BitsMixer: a node that refuses its input shows its refused status, never a spinner that keeps
+  turning after the refusal.
+- BitsMixer: typing into an Input's Text mode, a Template or a Report no longer turns every CR LF
+  of a loaded file into LF: the line ends the edit doesn't touch keep their bytes, and the field's
+  own undo and redo, and a cut pasted back, give them back as they were.
+- BitsMixer: Report HTML settles when chain Checks read it and resumes after Cancel and Run.
+  Repeat and run-per-item instances show a Report error when the page needs a wired value for
+  each item. Report preserves multiline HTML blocks, decimals and quote line breaks. Resolved
+  Markdown keeps inline slot values as text.
+
+
+- BitsMixer: the Tree monitor's selection footer stays fully visible above Pins in the sidebar
+  for records and lists.
+- BitsMixer: the Check monitor's = menu no longer offers a row's own value (`a = a`, or
+  `a first = a item 0`), but does offer the same input's other properties (`a length = a size`),
+  and compares text with bytes (by the text's UTF-8 bytes, the row saying "as UTF-8") and a Tree
+  with another Tree by value; before, a Tree's menu was empty, and with no other Tree wired it now
+  says to wire one. *Another input* starts on another input when one is wired, never on the row's
+  own value. A row saved as `a = a` says why it isn't checked. Where two texts differ inside a
+  character, the row's words start on that whole character.
+- BitsMixer: a JSONPath in Query or a pin finds a JSON5 member whose name has no quotes or single
+  quotes (`{a: 1}`); before, it found nothing.
+- On Windows, when another program has one of your BitsMixer documents open (a backup tool, an
+  antivirus scan, an editor), BinEye says "This document is open in another BinEye window or
+  another program", where it named only another BinEye window.
+- Reloading the page in the desktop app (Ctrl+R, or Reload in the right-click menu) brings back the
+  BitsMixer document you had open, with its unsaved changes. With a large document it often said
+  "The last document is open in another BinEye window" and started a new sheet instead.
+- BitsMixer on the desktop no longer deletes a document's unsaved changes when you open a copy of
+  it (a copy made in Explorer or Finder, or a file sent and sent back). Opening a file from the
+  command line or with a double-click keeps the unsaved changes of the document you had open, and
+  opening that document's file again shows them.
+- BitsMixer in the browser keeps each file's unsaved changes apart too: opening a copy of a
+  document, or the same document dropped without its file, no longer replaces the original's
+  unsaved changes, and the toolbar says when another file of the document keeps some. Opening a
+  document another tab has open says so in words.
+- A second BinEye window that starts while another one has the last document open starts a new
+  sheet and says so, where it showed an empty sheet with no words. Two windows never write the
+  same document at once on Linux and macOS either: the second says "This document is open in
+  another BinEye window", as it does on Windows.
+- BitsMixer never saves a sheet whose Input, File or List node has lost its value: the save stops
+  and says which node and sheet, and the file stays as it was. An Input, File or List without a
+  value says why on the node itself, and one whose value isn't in the document can be typed into
+  (or given a file) at once. A file loaded into a node never takes the place of another node's
+  value.
+- The desktop app shows the tool again when its page is reloaded on a tool's address (Words, for
+  one): it answered "Not Found" before.
+
 ## 4.2.0 – 2026-11-12
 
 ### Added

@@ -1,0 +1,54 @@
+{
+  "source": "made: a window of an instance's Reverse whose output limit is below its size: the size isn't known and the instance isn't done; a run fails at the limit",
+  "graph": {
+    "chains": {
+      "sha256:short": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": { "text": "hello world" }
+          },
+          "rev": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "limits": { "outputBudget": { "absolute": 4 } }
+          }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "n2": { "type": "chain", "chain": "sha256:short" }
+    },
+    "wires": []
+  },
+  "steps": [
+    {
+      "name": "A window inside the limit: the size isn't known and the instance isn't done",
+      "request": { "node": "n2", "port": "o1", "offset": 0, "length": 2 },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "dl" },
+        "size": null,
+        "length": 2,
+        "runs": { "n2/rev": 0 },
+        "seeks": { "n2/rev": 1 },
+        "status": { "n2": "idle" }
+      }
+    },
+    {
+      "name": "The whole value: a whole op over its output limit fails",
+      "request": { "node": "n2", "port": "o1" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "runs": { "n2/rev": 1 },
+        "status": { "n2": "error", "n2/rev": "error" }
+      }
+    }
+  ]
+}

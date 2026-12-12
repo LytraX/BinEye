@@ -1,0 +1,44 @@
+{
+  "title": "Unescape string",
+  "description": "Reads the inside of a string literal in JSON, JavaScript, C or Python and writes the text it stands for, as UTF-8: \\n becomes a line break, \\u00e9 becomes é. Only the chosen language's escapes are read, exactly; another escape, or one cut short, is refused where it is, never guessed. No quotes are expected around the text, and what isn't an escape is kept as it is: a raw tab, line break or quote too, which a JSON or JavaScript literal couldn't hold, since text with escapes in it is often pasted from a log rather than from source code. In C, \\xHH and octal escapes give their bytes, which may not be UTF-8.",
+  "ports": {
+    "in": {
+      "label": "Escaped",
+      "tooltip": "The string literal's body, without its quotes"
+    },
+    "out": {
+      "label": "Text",
+      "tooltip": "The text, as UTF-8 bytes (in C, any bytes)"
+    }
+  },
+  "params": {
+    "style": {
+      "label": "Style",
+      "tooltip": "Whose escapes. JSON: RFC 8259's \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\uXXXX. JavaScript (strict mode): also \\v \\0 \\xHH, \\u with hex digits in braces, a backslash before a line break, and a backslash before any other character as that character. C (C11): also \\a \\? \\' octal, \\x with all its hex digits, \\u and \\U, each \\x or octal a byte. Python: \\a \\v octal \\xHH \\uXXXX \\UXXXXXXXX and a backslash before a line break; \\N and a character's name isn't read",
+      "values": {
+        "json": "JSON",
+        "javascript": "JavaScript",
+        "c": "C",
+        "python": "Python"
+      }
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. Unescape string reads UTF-8 in JSON, JavaScript and Python: Decode text can read another encoding first, or choose C",
+    "unknownEscape": "{{escape}} at offset {{offset}} isn't an escape in this style",
+    "cutShort": "The escape {{escape}} at offset {{offset}} is cut short: it has fewer hex digits than it needs, or a character that isn't one",
+    "pastMax": "The escape at offset {{offset}} is past U+10FFFF, the last code point",
+    "loneSurrogate": "The escape at offset {{offset}} is half of a surrogate pair without its other half, which isn't a character",
+    "pythonSurrogate": "The escape at offset {{offset}} is a surrogate (U+D800 to U+DFFF). Python reads \\ud83d\\ude00 as two code points, not one character, and they have no UTF-8: write \\U0001f600",
+    "pythonName": "Python's \\N escape (a character by its name) at offset {{offset}} needs Unicode's character names, which BitsMixer doesn't hold: write the character, or \\u and its code",
+    "legacyOctal": "The escape at offset {{offset}} is a legacy octal escape (\\1 to \\9, or \\0 before a digit), which strict-mode JavaScript refuses: write \\x and two hex digits",
+    "octalRange": "The octal escape at offset {{offset}} is past \\377 (255)",
+    "hexRange": "The \\x escape at offset {{offset}} is past \\xff, the largest byte",
+    "cUniversal": "The \\u or \\U escape at offset {{offset}} names a surrogate, or a character under U+00A0 other than $, @ and `, which C11 doesn't allow (6.4.3): write it as \\x or as itself"
+  },
+  "examples": {
+    "json-line-break-emoji": "A JSON string's inside back to text: \\n is a line break, the surrogate pair one emoji",
+    "c-xff": "In C, \\xff and \\0 give their bytes, which needn't be UTF-8",
+    "unknown-escape": "JSON has no \\q, so it's refused where it is, never guessed"
+  }
+}

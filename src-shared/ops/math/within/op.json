@@ -1,0 +1,43 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.compare.within",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": [
+    "within",
+    "approximately",
+    "about",
+    "close to",
+    "near",
+    "tolerance",
+    "≈",
+    "~=",
+    "isclose",
+    "almost equal"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "a", "type": "number" },
+    { "id": "b", "type": "number" }
+  ],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [
+    {
+      "id": "tolerance",
+      "type": "text",
+      "lines": false,
+      "default": "0",
+      "control": "text",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

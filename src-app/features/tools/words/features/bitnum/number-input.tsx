@@ -2,7 +2,7 @@ import { memo, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import i18n from 'i18next';
 import cc from 'classcat';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { validateFloatText } from '@utils/float/validate';
@@ -12,8 +12,8 @@ import { decodeFloat } from '@utils/float/decode';
 import { exactText, floatTextOf } from '@utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { HoverHint } from '@/words/ui/hint-tooltip';
-import { exactHoverText, floatClassTag } from './float-view';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { exactHoverText, floatClassTag } from '@ui/controls/compact-number/shared/float-text';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 
@@ -104,7 +104,7 @@ function NumberInputComponent({
     displayText(type, intValue, bits, base, signed, floatShown)
   );
   const [isEditing, setIsEditing] = useState(false);
-  // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id is as before)
+  // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id doesn't)
   const formatSuffix = floatLabel && floatLabel !== 'F' ? `-${floatLabel}` : '';
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}${formatSuffix}`;
   const isConverter = useCase === 'converter';

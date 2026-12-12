@@ -1,0 +1,158 @@
+{
+  "defVersion": 1,
+  "inputs": [{ "port": "i1", "node": "c1" }],
+  "outputs": [
+    { "port": "o1", "node": "c2" },
+    { "port": "o2", "node": "c3" },
+    { "port": "o3", "node": "c4" }
+  ],
+  "params": [],
+  "pair": null,
+  "sheet": {
+    "nodes": [
+      {
+        "id": "c1",
+        "type": "chainInput",
+        "x": 0,
+        "y": 0,
+        "port": "i1",
+        "name": "Text",
+        "order": 0,
+        "valueType": "text"
+      },
+      {
+        "id": "nm",
+        "type": "numberInput",
+        "x": 0,
+        "y": 160,
+        "text": "2",
+        "bits": 8,
+        "signed": false
+      },
+      {
+        "id": "sl",
+        "type": "op",
+        "x": 220,
+        "y": 0,
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": { "start": 0, "toEnd": true, "length": 0 }
+      },
+      {
+        "id": "bp",
+        "type": "op",
+        "x": 440,
+        "y": 0,
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {},
+        "bypass": true
+      },
+      {
+        "id": "hx",
+        "type": "op",
+        "x": 660,
+        "y": 0,
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "params": { "letterCase": "upper" },
+        "repeat": { "until": "count", "max": 2 }
+      },
+      {
+        "id": "c2",
+        "type": "chainOutput",
+        "x": 880,
+        "y": 0,
+        "port": "o1",
+        "name": "Hex",
+        "order": 0,
+        "valueType": "bytes"
+      },
+      { "id": "li", "type": "listInput", "x": 0, "y": 320, "source": "s1", "itemType": "text" },
+      {
+        "id": "tr",
+        "type": "monitor",
+        "monitorType": "tree",
+        "kindVersion": 2,
+        "x": 220,
+        "y": 320,
+        "width": 340,
+        "height": 200,
+        "pins": [{ "id": "pn", "name": "Second", "path": "[1]", "type": "text" }]
+      },
+      {
+        "id": "c3",
+        "type": "chainOutput",
+        "x": 880,
+        "y": 320,
+        "port": "o2",
+        "name": "Second line",
+        "order": 1,
+        "valueType": "text"
+      },
+      {
+        "id": "ck",
+        "type": "monitor",
+        "monitorType": "check",
+        "kindVersion": 1,
+        "checkVersion": 1,
+        "x": 220,
+        "y": 560,
+        "width": 520,
+        "height": 300,
+        "inputs": ["a"],
+        "rows": [
+          {
+            "id": "r1",
+            "what": { "input": "a", "prop": "size" },
+            "test": "gt",
+            "against": { "kind": "typed", "text": "2" }
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "type": "chainOutput",
+        "x": 880,
+        "y": 560,
+        "port": "o3",
+        "name": "Long",
+        "order": 2,
+        "valueType": "bool"
+      }
+    ],
+    "edges": [
+      { "from": { "node": "nm", "port": "out" }, "to": { "node": "sl", "port": "start" } },
+      { "from": { "node": "sl", "port": "out" }, "to": { "node": "bp", "port": "in" } },
+      { "from": { "node": "bp", "port": "out" }, "to": { "node": "hx", "port": "in" } },
+      { "from": { "node": "hx", "port": "out" }, "to": { "node": "c2", "port": "in" } },
+      { "from": { "node": "li", "port": "out" }, "to": { "node": "tr", "port": "in" } },
+      { "from": { "node": "tr", "port": "pn" }, "to": { "node": "c3", "port": "in" } },
+      { "from": { "node": "c1", "port": "out" }, "to": { "node": "ck", "port": "a" } },
+      { "from": { "node": "ck", "port": "passed" }, "to": { "node": "c4", "port": "in" } }
+    ],
+    "convertedEdges": [
+      {
+        "from": { "node": "c1", "port": "out" },
+        "to": { "node": "sl", "port": "in" },
+        "converter": {
+          "op": "text.encoding.encode",
+          "opVersion": 1,
+          "params": { "encoding": "utf-16le", "unencodable": "error", "bom": false }
+        }
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "kindVersion": 1,
+      "kind": "data",
+      "mode": "inline",
+      "form": "text",
+      "encoding": "utf-8",
+      "value": "first\nsecond\nthird"
+    }
+  ],
+  "view": { "zoom": 1, "pan": { "x": 0, "y": 0 } }
+}

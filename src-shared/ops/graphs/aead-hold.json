@@ -1,0 +1,189 @@
+{
+  "source": "made (task 139): the AEADs' decryptions hold their output until the tag is checked (ENGINE.md, \"The AEAD rule\"): 3 MiB of the \"mix\" pattern encrypted by AES-128-GCM and ChaCha20-Poly1305 and decrypted with the tag wired from the encryption; a preview comes only with the run done, a wrong tag gives the error and no bytes; a CTR window at 32 MiB of 64 MiB computed alone. Expected values from scripts/bitsmixer/graph-oracle.mjs (aeadHold: Node's own AES-GCM, ChaCha20-Poly1305 and AES-CTR)",
+  "graph": {
+    "nodes": {
+      "plain": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "mix", "size": 3145728, "seed": 21 } }
+      },
+      "big": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "mix", "size": 67108864, "seed": 21 } }
+      },
+      "genc": {
+        "type": "op",
+        "op": "cipher.aes.encrypt",
+        "opVersion": 1,
+        "params": {
+          "mode": "gcm",
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "nonce": { "hex": "a0a1a2a3a4a5a6a7a8a9aaab" }
+        }
+      },
+      "gdec": {
+        "type": "op",
+        "op": "cipher.aes.decrypt",
+        "opVersion": 1,
+        "params": {
+          "mode": "gcm",
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "nonce": { "hex": "a0a1a2a3a4a5a6a7a8a9aaab" }
+        }
+      },
+      "hash": { "type": "op", "op": "hash.sha2.digest", "opVersion": 1 },
+      "cenc": {
+        "type": "op",
+        "op": "cipher.chacha20.poly1305-encrypt",
+        "opVersion": 1,
+        "params": {
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f" },
+          "nonce": { "hex": "a0a1a2a3a4a5a6a7a8a9aaab" }
+        }
+      },
+      "cdec": {
+        "type": "op",
+        "op": "cipher.chacha20.poly1305-decrypt",
+        "opVersion": 1,
+        "params": {
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f" },
+          "nonce": { "hex": "a0a1a2a3a4a5a6a7a8a9aaab" }
+        }
+      },
+      "tenc": {
+        "type": "op",
+        "op": "cipher.aes.encrypt",
+        "opVersion": 1,
+        "params": {
+          "mode": "ctr",
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "iv": { "hex": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff" }
+        }
+      }
+    },
+    "wires": [
+      { "from": "plain.out", "to": "genc.in" },
+      { "from": "genc.out", "to": "gdec.in" },
+      { "from": "genc.tag", "to": "gdec.tag" },
+      { "from": "gdec.out", "to": "hash.in" },
+      { "from": "plain.out", "to": "cenc.in" },
+      { "from": "cenc.out", "to": "cdec.in" },
+      { "from": "cenc.tag", "to": "cdec.tag" },
+      { "from": "big.out", "to": "tenc.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "AES-GCM's ciphertext: Node's",
+      "request": { "node": "genc" },
+      "expect": {
+        "outcome": "value",
+        "out": { "sha256": "8659fd8cb1968f30ca8ed1c3fe0b2b12fcb8e0c5d5d9417b56bfc539114474be" },
+        "size": 3145728
+      }
+    },
+    {
+      "name": "its tag, the second output: Node's",
+      "request": { "node": "genc", "port": "tag" },
+      "expect": { "outcome": "value", "out": { "hex": "9bd376681253a7eb93336b929ab6acfc" } }
+    },
+    {
+      "name": "a preview of the decryption: its 64 bytes come only with the run done, the tag checked",
+      "request": { "node": "gdec", "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "c725e8b7950aca060a0ed6d4f9e00dc8d681011b00dad7e8441ea80000c0c8aa09b7c7f02cc108a2da4d550fe8f4b7c38a06815932354e976c149fd48a765c90"
+        },
+        "status": { "gdec": "done" },
+        "runs": { "gdec": 1 }
+      }
+    },
+    {
+      "name": "what reads it, a hash: the whole plaintext, from the held value",
+      "request": { "node": "hash" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "252bea67586e326ee45affb806372b32018dd351d901399c0dd018ad20871b6d" },
+        "runs": { "gdec": 0, "hash": 1 }
+      }
+    },
+    {
+      "name": "other associated data",
+      "edit": { "setParam": { "node": "gdec", "param": "aad", "value": { "hex": "78" } } }
+    },
+    {
+      "name": "the tag doesn't match: the node's error, and no byte of the plaintext, even for a preview",
+      "request": { "node": "gdec", "length": 64 },
+      "expect": {
+        "outcome": "error",
+        "error": "cipher.aes.decrypt.errors.badTag",
+        "errorNode": "gdec",
+        "status": { "gdec": "error" }
+      }
+    },
+    {
+      "name": "and what reads it stops at it",
+      "request": { "node": "hash" },
+      "expect": {
+        "outcome": "error",
+        "error": "cipher.aes.decrypt.errors.badTag",
+        "errorNode": "gdec"
+      }
+    },
+    {
+      "name": "ChaCha20-Poly1305's ciphertext and tag: Node's",
+      "request": { "node": "cenc" },
+      "expect": {
+        "outcome": "value",
+        "out": { "sha256": "c87057705e04e9de21f01f54a7c585ff09ecf08403c587f8ce069bc8b81e300f" }
+      }
+    },
+    {
+      "name": "its tag",
+      "request": { "node": "cenc", "port": "tag" },
+      "expect": { "outcome": "value", "out": { "hex": "d2a0e77f1ab54e493b4cd89d4d2f2641" } }
+    },
+    {
+      "name": "its decryption's preview, after the check",
+      "request": { "node": "cdec", "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "c725e8b7950aca060a0ed6d4f9e00dc8d681011b00dad7e8441ea80000c0c8aa09b7c7f02cc108a2da4d550fe8f4b7c38a06815932354e976c149fd48a765c90"
+        },
+        "status": { "cdec": "done" }
+      }
+    },
+    {
+      "name": "another nonce",
+      "edit": {
+        "setParam": {
+          "node": "cdec",
+          "param": "nonce",
+          "value": { "hex": "a0a1a2a3a4a5a6a7a8a9aaac" }
+        }
+      }
+    },
+    {
+      "name": "the tag doesn't match",
+      "request": { "node": "cdec", "length": 64 },
+      "expect": {
+        "outcome": "error",
+        "error": "cipher.chacha20.poly1305-decrypt.errors.badTag",
+        "errorNode": "cdec"
+      }
+    },
+    {
+      "name": "AES-CTR at 32 MiB + 7 of 64 MiB: from its block, the counter block the IV plus its index, no pass",
+      "request": { "node": "tenc", "offset": 33554439, "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "b51e2903d112cfbedddfb819ab81a04e781e7a1d43841dfa268bc15bf69995b52fe40e2abf6e643970a32770ce1cc74262a96f90137040e5463b9843007ca5d8"
+        },
+        "seeks": { "tenc": 1 },
+        "runs": { "tenc": 0 }
+      }
+    }
+  ]
+}

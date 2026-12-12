@@ -1,0 +1,88 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.base85.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["to base85", "ascii85", "to ascii85", "z85", "to z85", "b85encode", "base 85"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["ascii85", "z85", "rfc1924"],
+      "default": "ascii85",
+      "control": "choice"
+    },
+    {
+      "id": "adobe",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "variant",
+        "equals": "ascii85"
+      }
+    },
+    {
+      "id": "foldSpaces",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "variant",
+        "equals": "ascii85"
+      }
+    },
+    {
+      "id": "wrap",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 9007199254740991,
+      "control": "number",
+      "visibleWhen": {
+        "param": "variant",
+        "equals": "ascii85"
+      }
+    },
+    {
+      "id": "padding",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "variant",
+        "equals": "rfc1924"
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {}
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,153 @@
+/** The engine's id of a Tree monitor's pin: the hidden op that gives the pin's value */
+export function pinNodeId(tree: string, pin: string): string {
+  return `${tree}~pin~${pin}`;
+}
+
+/** The engine's id of a Tree monitor's path check */
+export function checkNodeId(tree: string): string {
+  return `${tree}~check`;
+}
+
+/** The engine's id of a Tree monitor's copy probe */
+export function copyNodeId(tree: string): string {
+  return `${tree}~copy`;
+}
+
+/**
+ * The engine's id of a query a Tree monitor's row menu offers: a hidden Query op each,
+ * while the menu is open, for the count each entry shows
+ */
+export function queryProbeId(tree: string, k: number): string {
+  return `${tree}~query~${k}`;
+}
+
+/**
+ * The engine's id of a Query field's completion: a hidden Query op of the
+ * prefix being completed, wired from the same record, whose first matches give the names
+ */
+export function completeNodeId(query: string): string {
+  return `${query}~complete`;
+}
+
+export interface CopyProbe {
+  path: string;
+  first: boolean;
+  seq: number;
+  /**
+   * A Query with the path in place of the item's bytes: on a built record its matches keep their
+   * items, so the copy writes JSON from them
+   */
+  query?: boolean;
+}
+
+export interface PinDraft {
+  pin: string;
+  text: string;
+  /**
+   * The path's language: an XML tree's are XPath, an HTML tree's Query a CSS selector
+   * or an XPath; JSONPath when absent
+   */
+  language?: 'jsonpath' | 'xpath' | 'css';
+}
+
+/** A Text view's item of a list: a hidden Item at on the list wired into it */
+export function textItemId(monitor: string): string {
+  return `${monitor}~item`;
+}
+
+/**
+ * An Entropy view's item of a list: a hidden Item at on the list wired into it, which its ops
+ * measure (the Text view's form: a monitor has one or the other)
+ */
+export function entropyItemId(monitor: string): string {
+  return `${monitor}~item`;
+}
+
+/** The engine's id of a List input's text (a sheet's ids never have a `~`) */
+export function listTextId(node: string): string {
+  return `${node}~text`;
+}
+
+/** The Entropy view's hidden Entropy op */
+export function entropyId(monitor: string): string {
+  return `${monitor}~entropy`;
+}
+
+/** The Entropy view's hidden Byte frequency op */
+export function frequencyId(monitor: string): string {
+  return `${monitor}~freq`;
+}
+
+/** List archive's and Extract file's hidden Archive format, on Detect */
+export function archiveDetectId(node: string): string {
+  return `${node}~archive`;
+}
+
+/** A Text view's Auto: its hidden Detect encoding */
+export function textDetectId(monitor: string): string {
+  return `${monitor}~autoDetect`;
+}
+
+export function treeDetectId(tree: string, port: string): string {
+  return tree + '~cellDetect~' + port.replace(/\./g, '~');
+}
+
+/** A Template slot's hidden Detect encoding, while its bytes rule waits for the first value */
+export function templateDetectId(template: string, slot: string): string {
+  return `${template}~slotDetect~${slot}`;
+}
+
+/** Decode text on Detect reads the encoding and exposes its candidates as JSON. */
+export function detectId(decode: string): string {
+  return `${decode}~detect`;
+}
+
+export function detectJsonId(decode: string): string {
+  return `${decode}~detectJson`;
+}
+
+/**
+ * A record's JSON: the hidden Format JSON on the record a node's port gives (its
+ * engine end: an op's port, or a pin's hidden op)
+ */
+export function recordJsonId(node: string, port: string): string {
+  return `${node}~json~${port}`;
+}
+
+/** A record's hidden JSON */
+export function isRecordJsonNode(id: string): boolean {
+  return id.includes('~json~');
+}
+
+/** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */
+export function lineIndexId(monitor: string): string {
+  return `${monitor}~lines`;
+}
+
+/** A Tree monitor's pin's hidden op */
+export function isPinNode(id: string): boolean {
+  return id.includes('~pin~');
+}
+
+/**
+ * The prefix of a probe's node ids: a graph computed beside the sheet's (`runtime.setProbe`). A
+ * sheet's ids, and the hidden ones its projection adds, never start with a `~`
+ */
+export function probePrefix(name: string): string {
+  return `~${name}~`;
+}
+
+/** A probe's node, by its id (`probePrefix`) */
+export function isProbeNode(id: string): boolean {
+  return id.startsWith('~');
+}
+
+/** A node the page added to the engine's graph, not one of the sheet's */
+export function isHiddenNode(id: string): boolean {
+  return id.includes('~');
+}
+
+/** The op that produces an unwired chain input's list default. */
+export function listDefaultId(portNode: string): string {
+  return `${portNode}~listDefault`;
+}

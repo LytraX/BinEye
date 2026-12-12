@@ -1,0 +1,66 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "negation widens",
+      "params": {
+        "operation": "negate"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001100001ff"
+        }
+      }
+    },
+    {
+      "name": "negation needs a sign bit",
+      "params": {
+        "operation": "negate"
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "engine.errors.integerResultTooWide"
+    },
+    {
+      "name": "absolute value drops the sign",
+      "params": {
+        "operation": "absolute"
+      },
+      "in": {
+        "a": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080080"
+        }
+      }
+    },
+    {
+      "name": "square root converts",
+      "params": {
+        "operation": "sqrt"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080009"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000840"
+        }
+      }
+    }
+  ]
+}

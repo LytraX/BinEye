@@ -1,0 +1,261 @@
+{
+  "source": "draft-eastlake-fnv-35 (The FNV Non-Cryptographic Hash Algorithm, Fowler, Noll, Vo, Eastlake, Hansen; IETF, 2026-02-27), downloaded 2026-11-26: section 8.3's test driver, FNV32svalues and FNV32bvalues, FNV64svalues and FNV64bvalues (FNV-1a of four strings, without and with their terminating NUL)",
+  "cases": [
+    {
+      "name": "fnv1av32: \"\"",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "811c9dc5"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"\" with its NUL",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "050c5d1f"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"a\"",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e40c292c"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"a\" with its NUL",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "hex": "6100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2b24d044"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"foobar\"",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "text": "foobar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bf9cf968"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"foobar\" with its NUL",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "hex": "666f6f62617200"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c1c9eb8"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"Hello!\\x01\\xff\\xed\"",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "hex": "48656c6c6f2101ffed"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fd9d3881"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32: \"Hello!\\x01\\xff\\xed\" with its NUL",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "hex": "48656c6c6f2101ffed00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bf7ff313"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"\"",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cbf29ce484222325"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"\" with its NUL",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af63bd4c8601b7df"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"a\"",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af63dc4c8601ec8c"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"a\" with its NUL",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "hex": "6100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "089be207b544f1e4"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"foobar\"",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "text": "foobar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "85944171f73967e8"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"foobar\" with its NUL",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "hex": "666f6f62617200"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34531ca7168b8f38"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"Hello!\\x01\\xff\\xed\"",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "hex": "48656c6c6f2101ffed"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bd51ea7094ee6fa1"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64: \"Hello!\\x01\\xff\\xed\" with its NUL",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "hex": "48656c6c6f2101ffed00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a0a0fe4d1127ae93"
+        }
+      }
+    }
+  ]
+}

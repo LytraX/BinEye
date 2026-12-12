@@ -1,0 +1,75 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "drop wired: 0, as rfc6229.json's \"key 0102030405, offsets 0 and 16\" types it",
+      "params": {
+        "key": {
+          "hex": "0102030405"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "drop": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b2396305f03dc027ccc3524a0a1118a86982944f18fc82d589c403a47a0d0919"
+        }
+      }
+    },
+    {
+      "name": "drop wired: 1048577 is out of its range",
+      "params": {
+        "key": {
+          "hex": "0102030405"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "drop": {
+          "hex": "0000200001001000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "drop",
+          "value": "1048577",
+          "min": "0",
+          "max": "1048576"
+        }
+      }
+    },
+    {
+      "name": "drop wired: the float 0.5 is refused",
+      "params": {
+        "key": {
+          "hex": "0102030405"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "drop": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "drop",
+          "value": "0.5"
+        }
+      }
+    }
+  ]
+}

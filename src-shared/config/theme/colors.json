@@ -1,4 +1,52 @@
 {
+  "nodeCanvas": {
+    "connections": {
+      "transmitter": {
+        "dark": "#3192EC",
+        "light": "#fff"
+      },
+      "receiver": {
+        "dark": "#E977C3",
+        "light": "#fff"
+      },
+      "mapper": {
+        "dark": "#E977C3",
+        "light": "#fff"
+      },
+      "invalid": {
+        "dark": "#ef4444",
+        "light": "#fff"
+      },
+      "active": {
+        "dark": "#F8EE5E",
+        "light": "#fff"
+      },
+      "hover": {
+        "dark": "#22c55e",
+        "light": "#fff"
+      },
+      "label": {
+        "dark": "#94a3b8",
+        "light": "#fff"
+      }
+    },
+    "lines": {
+      "normal": {
+        "dark": "#3b82f6",
+        "light": "#fff"
+      }
+    },
+    "nodes": {
+      "background": {
+        "dark": "#1e293b",
+        "light": "#fff"
+      },
+      "text": {
+        "dark": "#000000C5",
+        "light": "#fff"
+      }
+    }
+  },
   "tools": {
     "words": {
       "sheets": {
@@ -10,8 +58,8 @@
         },
         "number": {
           "accent": {
-            "dark": "#2d0e5d",
-            "light": "#fff"
+            "dark": "#2dd4bf",
+            "light": "#08877a"
           }
         },
         "calculator": {
@@ -20,38 +68,8 @@
             "light": "#fff"
           },
           "accent": {
-            "dark": "#5d0e58",
-            "light": "#fff"
-          },
-          "connections": {
-            "transmitter": {
-              "dark": "#3192EC",
-              "light": "#fff"
-            },
-            "receiver": {
-              "dark": "#E977C3",
-              "light": "#fff"
-            },
-            "mapper": {
-              "dark": "#E977C3",
-              "light": "#fff"
-            },
-            "invalid": {
-              "dark": "#ef4444",
-              "light": "#fff"
-            },
-            "active": {
-              "dark": "#F8EE5E",
-              "light": "#fff"
-            },
-            "hover": {
-              "dark": "#22c55e",
-              "light": "#fff"
-            },
-            "label": {
-              "dark": "#94a3b8",
-              "light": "#fff"
-            }
+            "dark": "#ffb454",
+            "light": "#a45b00"
           },
           "lines": {
             "normal": {
@@ -153,6 +171,360 @@
               }
             }
           }
+        }
+      }
+    },
+    "bitsmixer": {
+      "sheet": {
+        "background": {
+          "dark": "#2e333d",
+          "light": "#fff"
+        },
+        "accent": {
+          "dark": "#64c4f6",
+          "light": "#0878ab"
+        }
+      },
+      "nodes": {
+        "background": {
+          "dark": "#1e293b",
+          "light": "#fff"
+        },
+        "text": {
+          "dark": "#000000C5",
+          "light": "#fff"
+        },
+        "line": {
+          "dark": "#3b82f6",
+          "light": "#fff"
+        },
+        "monitorText": {
+          "dark": "#e2e8f0",
+          "light": "#fff"
+        },
+        "selected": {
+          "dark": "#93c5fd",
+          "light": "#fff"
+        },
+        "bypassedHeader": {
+          "dark": "#3a4556",
+          "light": "#fff"
+        },
+        "bypassedText": {
+          "dark": "#a8b3c4",
+          "light": "#fff"
+        }
+      },
+      "chain": {
+        "c1": {
+          "dark": "#c4b5fd",
+          "light": "#ddd6fe"
+        },
+        "c2": {
+          "dark": "#7dd3fc",
+          "light": "#bae6fd"
+        },
+        "c3": {
+          "dark": "#86efac",
+          "light": "#bbf7d0"
+        },
+        "c4": {
+          "dark": "#fde047",
+          "light": "#fef08a"
+        },
+        "c5": {
+          "dark": "#fdba74",
+          "light": "#fed7aa"
+        },
+        "c6": {
+          "dark": "#fda4af",
+          "light": "#fecdd3"
+        },
+        "c7": {
+          "dark": "#f0abfc",
+          "light": "#f5d0fe"
+        },
+        "c8": {
+          "dark": "#99f6e4",
+          "light": "#ccfbf1"
+        }
+      },
+      "categories": {
+        "encode": {
+          "dark": "#34d399",
+          "light": "#fff"
+        },
+        "text": {
+          "dark": "#a3e635",
+          "light": "#fff"
+        },
+        "bytes": {
+          "dark": "#38bdf8",
+          "light": "#fff"
+        },
+        "bits": {
+          "dark": "#818cf8",
+          "light": "#fff"
+        },
+        "hash": {
+          "dark": "#f472b6",
+          "light": "#fff"
+        },
+        "cipher": {
+          "dark": "#f59e0b",
+          "light": "#fff"
+        },
+        "kdf": {
+          "dark": "#fb923c",
+          "light": "#fff"
+        },
+        "pq": {
+          "dark": "#a78bfa",
+          "light": "#fff"
+        },
+        "token": {
+          "dark": "#fb7185",
+          "light": "#fff"
+        },
+        "pki": {
+          "dark": "#e879f9",
+          "light": "#fff"
+        },
+        "web": {
+          "dark": "#4ade80",
+          "light": "#fff"
+        },
+        "compress": {
+          "dark": "#2dd4bf",
+          "light": "#fff"
+        },
+        "analyse": {
+          "dark": "#c084fc",
+          "light": "#fff"
+        },
+        "extract": {
+          "dark": "#60a5fa",
+          "light": "#fff"
+        },
+        "parse": {
+          "dark": "#facc15",
+          "light": "#fff"
+        },
+        "record": {
+          "dark": "#a3e635",
+          "light": "#fff"
+        },
+        "format": {
+          "dark": "#fb923c",
+          "light": "#fff"
+        },
+        "date": {
+          "dark": "#86c5f4",
+          "light": "#fff"
+        },
+        "bridge": {
+          "dark": "#0bf5e8",
+          "light": "#fff"
+        },
+        "generate": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        },
+        "list": {
+          "dark": "#fca5a5",
+          "light": "#fff"
+        },
+        "math": {
+          "dark": "#f0abfc",
+          "light": "#fff"
+        },
+        "input": {
+          "dark": "#e2e8f0",
+          "light": "#fff"
+        },
+        "monitor": {
+          "dark": "#3f4a5c",
+          "light": "#fff"
+        }
+      },
+      "hex": {
+        "offset": {
+          "dark": "#64748b",
+          "light": "#fff"
+        },
+        "byte": {
+          "dark": "#e2e8f0",
+          "light": "#fff"
+        },
+        "zero": {
+          "dark": "#475569",
+          "light": "#fff"
+        },
+        "ascii": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        },
+        "pending": {
+          "dark": "#334155",
+          "light": "#fff"
+        },
+        "rule": {
+          "dark": "#334155",
+          "light": "#fff"
+        },
+        "view": {
+          "dark": "#172033",
+          "light": "#fff"
+        }
+      },
+      "status": {
+        "error": {
+          "dark": "#f87171",
+          "light": "#fff"
+        },
+        "warning": {
+          "dark": "#fbbf24",
+          "light": "#fff"
+        }
+      },
+      "check": {
+        "passed": {
+          "dark": "#4ade80",
+          "light": "#fff"
+        },
+        "failed": {
+          "dark": "#f87171",
+          "light": "#fff"
+        },
+        "notChecked": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        }
+      },
+      "diff": {
+        "removed": {
+          "dark": "#fca5a5",
+          "light": "#fff"
+        },
+        "removedGround": {
+          "dark": "rgba(248, 113, 113, 0.13)",
+          "light": "#fff"
+        },
+        "removedMark": {
+          "dark": "rgba(248, 113, 113, 0.38)",
+          "light": "#fff"
+        },
+        "added": {
+          "dark": "#86efac",
+          "light": "#fff"
+        },
+        "addedGround": {
+          "dark": "rgba(74, 222, 128, 0.11)",
+          "light": "#fff"
+        },
+        "addedMark": {
+          "dark": "rgba(74, 222, 128, 0.34)",
+          "light": "#fff"
+        },
+        "fold": {
+          "dark": "#64748b",
+          "light": "#fff"
+        },
+        "foldGround": {
+          "dark": "rgba(100, 116, 139, 0.12)",
+          "light": "#fff"
+        }
+      },
+      "entropy": {
+        "bar": {
+          "dark": "#c084fc",
+          "light": "#fff"
+        },
+        "barRange": {
+          "dark": "rgba(192, 132, 252, 0.4)",
+          "light": "#fff"
+        },
+        "grid": {
+          "dark": "rgba(148, 163, 184, 0.16)",
+          "light": "#fff"
+        },
+        "axis": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        },
+        "hover": {
+          "dark": "rgba(148, 163, 184, 0.18)",
+          "light": "#fff"
+        },
+        "selected": {
+          "dark": "#60a5fa",
+          "light": "#fff"
+        }
+      },
+      "report": {
+        "code": {
+          "keyword": {
+            "dark": "#c084fc",
+            "light": "#7e22ce"
+          },
+          "string": {
+            "dark": "#a3e635",
+            "light": "#3f6212"
+          },
+          "number": {
+            "dark": "#fbbf24",
+            "light": "#92400e"
+          },
+          "literal": {
+            "dark": "#c084fc",
+            "light": "#7e22ce"
+          },
+          "comment": {
+            "dark": "#7d8791",
+            "light": "#5f6673"
+          },
+          "key": {
+            "dark": "#93c5fd",
+            "light": "#1d4ed8"
+          },
+          "tag": {
+            "dark": "#9fa6ad",
+            "light": "#55606e"
+          },
+          "title": {
+            "dark": "#f0abfc",
+            "light": "#a21caf"
+          },
+          "builtIn": {
+            "dark": "#5eead4",
+            "light": "#0f766e"
+          },
+          "meta": {
+            "dark": "#9fa6ad",
+            "light": "#55606e"
+          },
+          "added": {
+            "dark": "#a3e635",
+            "light": "#3f6212"
+          },
+          "removed": {
+            "dark": "#f87171",
+            "light": "#b91c1c"
+          }
+        }
+      },
+      "image": {
+        "checkerLight": {
+          "dark": "#3a3f47",
+          "light": "#fff"
+        },
+        "checkerDark": {
+          "dark": "#2c3037",
+          "light": "#fff"
+        },
+        "edge": {
+          "dark": "rgba(148, 163, 184, 0.35)",
+          "light": "#fff"
         }
       }
     }

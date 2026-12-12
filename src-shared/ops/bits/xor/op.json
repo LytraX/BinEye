@@ -1,0 +1,63 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bits.logic.xor",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bits",
+  "aliases": ["exclusive or", "xor key", "mask"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": {
+          "min": 1
+        }
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": {
+            "min": 1
+          }
+        }
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": {
+    "same": true,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "failsOnInput": false,
+  "notes": []
+}

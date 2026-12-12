@@ -1,0 +1,33 @@
+{
+  "title": "xxHash",
+  "description": "An xxHash digest: XXH64 by default (xxhsum's), or XXH32, XXH3-64 and XXH3-128, with a seed. Written in xxHash's canonical form, big-endian, as xxhsum prints it and other tools compare it. Fast, not for security: anyone can make two inputs with the same hash.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "4, 8, 8 or 16 bytes, by the variant: the canonical form, big-endian (XXH128's high half first), as xxhsum prints it. A Read number node (big-endian, unsigned) gives the number a library's XXH64() returns"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "XXH32 and XXH64 are the classic ones (LZ4's and zstd's frames check with them); XXH3 is the newer, faster family, 64 or 128 bits (xxhsum -H0, -H1, -H3, -H2)",
+      "values": {
+        "xxh32": "XXH32",
+        "xxh64": "XXH64",
+        "xxh3v64": "XXH3-64",
+        "xxh3v128": "XXH3-128"
+      }
+    },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "A whole number, 0 by default: 0 to 4294967295 for XXH32, 0 to 18446744073709551615 (2^64 − 1) for the others; typed in decimal, or hex with 0x. A seed too big for the variant is an error, never cut"
+    }
+  },
+  "errors": {
+    "seedRange": "Seed is {{value}}: {{variant}} takes a seed from 0 to {{max}}"
+  }
+}

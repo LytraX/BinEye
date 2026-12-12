@@ -1,0 +1,93 @@
+// A value edited in place in the edge (edge-field.tsx). The frame's states are the edge's
+// (edge-frame); the view and the editor share one box and one font, so a click into editing
+// doesn't move a thing. The owner's class (the text field's, the bytes field's) sets the font
+
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+.frame {
+  display: flex;
+}
+
+.value {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  // The pill sits on the frame's bottom edge, lifted 7 px into it (the edge's $strip-lift): the
+  // bottom padding keeps the last line clear of it
+  padding: 2px 6px 7px;
+  border: none;
+  background: transparent;
+  font-family: monospace;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-align: right;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  color: #f8fafc;
+}
+
+.plain .value {
+  padding-block: 2px;
+}
+
+.view {
+  cursor: text;
+  user-select: none;
+  // The frame's own hover shows the tint; the view's focus ring is the frame's
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
+    border-radius: 3px;
+  }
+
+  &[aria-invalid='true'] {
+    color: #f87171;
+  }
+
+  // Wired: the value another node gives, not editable here
+  &.disabled {
+    cursor: default;
+    color: var(--joy-palette-text-secondary);
+  }
+}
+
+// Typing: the number input's amber text, red while the check finds a problem
+.editor {
+  color: #f59e0b;
+  caret-color: #fbbf24;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-weight: inherit;
+
+  &[aria-invalid='true'] {
+    color: #ef4444;
+  }
+
+  &::placeholder {
+    color: var(--joy-palette-text-tertiary);
+  }
+}
+
+// Several lines: read from the left, as a text is
+.lines {
+  text-align: left;
+}
+
+// An empty field's quiet text, in the field's own type
+.placeholder {
+  color: var(--joy-palette-text-tertiary);
+  font-weight: normal;
+}

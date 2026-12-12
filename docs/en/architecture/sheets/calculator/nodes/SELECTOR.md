@@ -41,7 +41,7 @@ Breaks an integer into words: halves, quarters, ... down to bytes. Built (kind `
   (`integerWordsPorts(node, inputBits)`). Without an input, and in the model's `ports(node)`, there
   are no halves: a 32-bit word at index 1 is `Word 2`, not `Hi`.
 - **Dot positions:** each output dot is anchored to a marker the words UI places at the right edge,
-  at the height of its word's block ([Anchored ports](../RENDERING_AND_PERFORMANCE.md#anchored-ports)).
+  at the height of its word's block ([Anchored ports](../../../node-canvas/README.md#anchored-ports)).
   Dots of words in the same block row spread around the row's centre, 16 px apart, and their
   section gets the extra room they need (`ui/selectors/integer-words-selector/word-layout.ts`).
 - **Words not shown:** a selected word whose block isn't drawn, because the input is narrower than
@@ -84,6 +84,13 @@ binary formats. Built (kind `selector.bit-range`, in the Selector menu after Col
   rows. A new range starts right after the last range's end, with the same length, clamped (bits
   0–7 when there is none). Without an input the rows stay editable and "No input connected" shows
   under them. Rows can't be reordered or named.
+- **Keys and wheel** (task 123 fix 3, a trial): while a start or length is being typed, Up/Down
+  step it by one and Shift+Up/Down by 8, and the mouse wheel steps it by one (Shift: 8). Each step
+  is clamped to the limits above (start 0 to 1023, length 1 to 1024 minus the start) and taken at
+  once, as Enter would take it; the typing goes on. The wheel is the field's only while it has the
+  focus: over a field at rest it zooms or pans the canvas as anywhere else. Nothing is drawn for
+  it: the fields look and sit as before (spin buttons over the field's edge were tried and left
+  out). It's the compact number input's `spin` prop, off for every other use of that input.
 - **Outputs:** one per range, in row order. The port id is the range's `id` (a `nanoid()` made
   when the range is added), so editing a range keeps its edges; removing it removes its edges.
 - **Values:** a range's value is `(input >> start) & mask(length)`, unsigned, as wide as the
@@ -97,9 +104,9 @@ binary formats. Built (kind `selector.bit-range`, in the Selector menu after Col
   fit the longest label.
 - **Tooltips:** `Bits 8–15 (8 bits)`, or `Bit 8` for one bit.
 - **Dot positions:** each output dot is anchored to a marker at the right edge of its row, at the
-  row's vertical centre ([Anchored ports](../RENDERING_AND_PERFORMANCE.md#anchored-ports)).
+  row's vertical centre ([Anchored ports](../../../node-canvas/README.md#anchored-ports)).
 - **Code:** `node-types/selector-bit-range/` (`model.ts`, `ranges.ts`: limits, the next range,
-  labels, values), the rows in `ui/selectors/bit-range-selector/`, the edits in
+  labels, values), the rows in `src-app/ui/controls/bit-range-selector/` (a shared control), the edits in
   `stores/document/calculator-sheet.ts` (`addBitRange`, `setBitRange`, `removeBitRange`).
 - **Export:** the frame (280 px wide), the title and the labelled output dots; the body is empty
   (Phase C draws the rows). An unmeasured node's height is estimated from its number of rows and

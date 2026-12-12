@@ -1,0 +1,3370 @@
+{
+  "source": "JSONTestSuite's test_parsing files (github.com/nst/JSONTestSuite, MIT; vectors/jsontestsuite/SOURCE.md) as inputs; every expected record is from Python 3's json module (scripts/bitsmixer/json-oracle.py), run apart. y_ files are accepted, n_ files refused (any of Parse JSON's errors); for i_ files, `note` says what Parse JSON does",
+  "cases": [
+    {
+      "name": "i_number_double_huge_neg_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_double_huge_neg_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "3aaf737bacd933a6e8d023446ed66bae319f1533902d386906dc12052614cfcf"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_huge_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_huge_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a028378b99e724829923d80beab8f7eaf2655820f211694bf9c8a1c7b042a9d7"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_neg_int_huge_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_neg_int_huge_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1ad4a276628c4ce086c1594991765a61df93ab79e13417ed48a35cc42f625fe0"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_pos_double_huge_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_pos_double_huge_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ab2ca5138b0062ad5a12f710594d6ccd939a1db23e5262e1d89c1588aafe74f2"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_real_neg_overflow.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_real_neg_overflow.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bbdf402aed130c60950d6892dada791f990b8183ce8d22c9bddd9f58c4ccf5de"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_real_pos_overflow.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_real_pos_overflow.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "34810d42a1abbf96a85de4adec96f444dea04902b5d489e88b56e5b1995f3b17"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_real_underflow.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_real_underflow.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2de8d8a3065cd07e86ad9077bb81a4355d5e6dd626d0c6e5df080b835853da31"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_too_big_neg_int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_too_big_neg_int.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "5eaae62c73186cc07ead098076c641950982c5a071dda003431f43ae02f41c16"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_too_big_pos_int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_too_big_pos_int.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "99b06757c16f5f1641c8b97473fa220714b29322a806d71058f340c6423c2e2f"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_number_very_big_negative_int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_number_very_big_negative_int.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "081b5e791b96058010701b1508aaebb5690f343d99c17facbf7f7af8da6790f7"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_object_key_lone_2nd_surrogate.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_object_key_lone_2nd_surrogate.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "13e4340ca8f4be17474a913a8160bcfa44fb1d4e920ef384eebde01538a22cca"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_1st_surrogate_but_2nd_missing.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_1st_surrogate_but_2nd_missing.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b3365ac52a9b54e3813074fbda1c267bfe041bd7a5bd6b9c8a74dc864f1df9b9"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_1st_valid_surrogate_2nd_invalid.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_1st_valid_surrogate_2nd_invalid.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "26f412da19bff068c1a7c198a3cd24c467629907137ed6d3205d33694c30b8e1"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_UTF-16LE_with_BOM.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_UTF-16LE_with_BOM.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_UTF-8_invalid_sequence.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_UTF-8_invalid_sequence.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_UTF8_surrogate_U+D800.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_UTF8_surrogate_U+D800.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_incomplete_surrogate_and_escape_valid.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_incomplete_surrogate_and_escape_valid.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "759354ed6df14ba462ca3881a45b78bc79aff59d3226d2c93b63a179050a6f1f"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_incomplete_surrogate_pair.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_incomplete_surrogate_pair.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2f1adcc51bef3831980291d340c7154942a6b29095efea08982d4a6493770626"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_incomplete_surrogates_escape_valid.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_incomplete_surrogates_escape_valid.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2ece9891b29b4c21f298e1bd053f35d68d9e1f70eab594e90cf4eec0ac6ee555"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_invalid_lonely_surrogate.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_invalid_lonely_surrogate.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7d5902b2dd62da74b31311a44d186ba3d435a1cd70e92d28137f9b017980bd81"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_invalid_surrogate.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_invalid_surrogate.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f1d87071ec12e52bc2860bca45d19c240cba3405606922f425e04acedaa380a8"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_invalid_utf-8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_invalid_utf-8.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_inverted_surrogates_U+1D11E.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_inverted_surrogates_U+1D11E.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "fc74aa2342d140f4fd76f9068afe15a1a4995f37531cc1d69e39b15391579d48"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_iso_latin_1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_iso_latin_1.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_lone_second_surrogate.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_lone_second_surrogate.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e9f6138cd182c697ef8685dabfcef542f30e61e30b0aa5574cc2f7e004ad68f3"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_string_lone_utf8_continuation_byte.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_lone_utf8_continuation_byte.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_not_in_unicode_range.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_not_in_unicode_range.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_overlong_sequence_2_bytes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_overlong_sequence_2_bytes.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_overlong_sequence_6_bytes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_overlong_sequence_6_bytes.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_overlong_sequence_6_bytes_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_overlong_sequence_6_bytes_null.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_truncated-utf-8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_truncated-utf-8.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_utf16BE_no_BOM.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_utf16BE_no_BOM.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_string_utf16LE_no_BOM.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_string_utf16LE_no_BOM.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*",
+      "note": "implementation-defined: Parse JSON refused"
+    },
+    {
+      "name": "i_structure_500_nested_arrays.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_structure_500_nested_arrays.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6bcfa38a2468fafb6d977a592188a1588bfd218d8d48de5d9fda545df824cd16"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "i_structure_UTF-8_BOM_empty_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/i_structure_UTF-8_BOM_empty_object.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "afdbdfb26c2a393ec44b097aae6146fdc0e59793818aa62b2bb9bed7bf23ae7f"
+        }
+      },
+      "note": "implementation-defined: Parse JSON accepted"
+    },
+    {
+      "name": "n_array_1_true_without_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_1_true_without_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_a_invalid_utf8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_a_invalid_utf8.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_colon_instead_of_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_colon_instead_of_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_comma_after_close.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_comma_after_close.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_comma_and_number.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_comma_and_number.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_double_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_double_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_double_extra_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_double_extra_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_extra_close.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_extra_close.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_extra_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_extra_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_incomplete.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_incomplete.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_incomplete_invalid_value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_incomplete_invalid_value.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_inner_array_no_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_inner_array_no_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_invalid_utf8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_invalid_utf8.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_items_separated_by_semicolon.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_items_separated_by_semicolon.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_just_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_just_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_just_minus.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_just_minus.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_missing_value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_missing_value.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_newlines_unclosed.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_newlines_unclosed.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_number_and_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_number_and_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_number_and_several_commas.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_number_and_several_commas.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_spaces_vertical_tab_formfeed.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_spaces_vertical_tab_formfeed.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_star_inside.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_star_inside.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_unclosed.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_unclosed.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_unclosed_trailing_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_unclosed_trailing_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_unclosed_with_new_lines.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_unclosed_with_new_lines.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_array_unclosed_with_object_inside.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_array_unclosed_with_object_inside.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_incomplete_false.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_incomplete_false.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_incomplete_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_incomplete_null.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_incomplete_true.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_incomplete_true.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_multidigit_number_then_00.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_multidigit_number_then_00.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_++.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_++.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_+1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_+1.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_+Inf.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_+Inf.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_-01.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_-01.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_-1.0..json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_-1.0..json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_-2..json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_-2..json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_-NaN.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_-NaN.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_.-1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_.-1.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_.2e-3.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_.2e-3.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0.1.2.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0.1.2.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0.3e+.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0.3e+.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0.3e.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0.3e.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0.e1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0.e1.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0_capital_E+.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0_capital_E+.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0_capital_E.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0_capital_E.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0e+.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0e+.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_0e.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_0e.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_1.0e+.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_1.0e+.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_1.0e-.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_1.0e-.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_1.0e.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_1.0e.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_1_000.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_1_000.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_1eE2.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_1eE2.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_2.e+3.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_2.e+3.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_2.e-3.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_2.e-3.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_2.e3.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_2.e3.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_9.e+.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_9.e+.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_Inf.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_Inf.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_NaN.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_NaN.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_U+FF11_fullwidth_digit_one.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_U+FF11_fullwidth_digit_one.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_expression.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_expression.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_hex_1_digit.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_hex_1_digit.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_hex_2_digits.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_hex_2_digits.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_infinity.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_infinity.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_invalid+-.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_invalid+-.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_invalid-negative-real.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_invalid-negative-real.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_invalid-utf-8-in-bigger-int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_invalid-utf-8-in-bigger-int.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_invalid-utf-8-in-exponent.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_invalid-utf-8-in-exponent.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_invalid-utf-8-in-int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_invalid-utf-8-in-int.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_minus_infinity.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_minus_infinity.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_minus_sign_with_trailing_garbage.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_minus_sign_with_trailing_garbage.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_minus_space_1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_minus_space_1.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_neg_int_starting_with_zero.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_neg_int_starting_with_zero.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_neg_real_without_int_part.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_neg_real_without_int_part.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_neg_with_garbage_at_end.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_neg_with_garbage_at_end.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_real_garbage_after_e.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_real_garbage_after_e.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_real_with_invalid_utf8_after_e.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_real_with_invalid_utf8_after_e.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_real_without_fractional_part.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_real_without_fractional_part.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_starting_with_dot.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_starting_with_dot.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_with_alpha.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_with_alpha.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_with_alpha_char.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_with_alpha_char.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_number_with_leading_zero.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_number_with_leading_zero.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_bad_value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_bad_value.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_bracket_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_bracket_key.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_comma_instead_of_colon.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_comma_instead_of_colon.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_double_colon.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_double_colon.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_emoji.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_emoji.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_garbage_at_end.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_garbage_at_end.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_key_with_single_quotes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_key_with_single_quotes.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_lone_continuation_byte_in_key_and_trailing_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_lone_continuation_byte_in_key_and_trailing_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_missing_colon.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_missing_colon.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_missing_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_missing_key.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_missing_semicolon.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_missing_semicolon.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_missing_value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_missing_value.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_no-colon.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_no-colon.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_non_string_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_non_string_key.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_non_string_key_but_huge_number_instead.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_non_string_key_but_huge_number_instead.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_repeated_null_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_repeated_null_null.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_several_trailing_commas.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_several_trailing_commas.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_single_quote.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_single_quote.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_trailing_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_trailing_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_trailing_comment.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_trailing_comment.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_trailing_comment_open.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_trailing_comment_open.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_trailing_comment_slash_open.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_trailing_comment_slash_open.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_trailing_comment_slash_open_incomplete.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_trailing_comment_slash_open_incomplete.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_two_commas_in_a_row.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_two_commas_in_a_row.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_unquoted_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_unquoted_key.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_unterminated-value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_unterminated-value.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_with_single_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_with_single_string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_object_with_trailing_garbage.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_object_with_trailing_garbage.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_single_space.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_single_space.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_1_surrogate_then_escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_1_surrogate_then_escape.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_1_surrogate_then_escape_u.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_1_surrogate_then_escape_u.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_1_surrogate_then_escape_u1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_1_surrogate_then_escape_u1.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_1_surrogate_then_escape_u1x.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_1_surrogate_then_escape_u1x.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_accentuated_char_no_quotes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_accentuated_char_no_quotes.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_backslash_00.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_backslash_00.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_escape_x.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_escape_x.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_escaped_backslash_bad.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_escaped_backslash_bad.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_escaped_ctrl_char_tab.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_escaped_ctrl_char_tab.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_escaped_emoji.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_escaped_emoji.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_incomplete_escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_incomplete_escape.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_incomplete_escaped_character.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_incomplete_escaped_character.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_incomplete_surrogate.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_incomplete_surrogate.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_incomplete_surrogate_escape_invalid.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_incomplete_surrogate_escape_invalid.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_invalid-utf-8-in-escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_invalid-utf-8-in-escape.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_invalid_backslash_esc.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_invalid_backslash_esc.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_invalid_unicode_escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_invalid_unicode_escape.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_invalid_utf8_after_escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_invalid_utf8_after_escape.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_leading_uescaped_thinspace.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_leading_uescaped_thinspace.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_no_quotes_with_bad_escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_no_quotes_with_bad_escape.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_single_doublequote.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_single_doublequote.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_single_quote.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_single_quote.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_single_string_no_double_quotes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_single_string_no_double_quotes.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_start_escape_unclosed.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_start_escape_unclosed.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_unescaped_ctrl_char.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_unescaped_ctrl_char.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_unescaped_newline.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_unescaped_newline.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_unescaped_tab.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_unescaped_tab.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_unicode_CapitalU.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_unicode_CapitalU.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_string_with_trailing_garbage.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_string_with_trailing_garbage.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_100000_opening_arrays.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_100000_opening_arrays.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_U+2060_word_joined.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_U+2060_word_joined.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_UTF8_BOM_no_data.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_UTF8_BOM_no_data.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_angle_bracket_..json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_angle_bracket_..json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_angle_bracket_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_angle_bracket_null.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_array_trailing_garbage.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_array_trailing_garbage.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_array_with_extra_array_close.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_array_with_extra_array_close.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_array_with_unclosed_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_array_with_unclosed_string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_ascii-unicode-identifier.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_ascii-unicode-identifier.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_capitalized_True.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_capitalized_True.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_close_unopened_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_close_unopened_array.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_comma_instead_of_closing_brace.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_comma_instead_of_closing_brace.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_double_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_double_array.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_end_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_end_array.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_incomplete_UTF8_BOM.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_incomplete_UTF8_BOM.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_lone-invalid-utf-8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_lone-invalid-utf-8.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_lone-open-bracket.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_lone-open-bracket.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_no_data.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_no_data.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_null-byte-outside-string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_null-byte-outside-string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_number_with_trailing_garbage.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_number_with_trailing_garbage.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_object_followed_by_closing_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_object_followed_by_closing_object.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_object_unclosed_no_value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_object_unclosed_no_value.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_object_with_comment.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_object_with_comment.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_object_with_trailing_garbage.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_object_with_trailing_garbage.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_array_apostrophe.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_array_apostrophe.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_array_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_array_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_array_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_array_object.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_array_open_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_array_open_object.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_array_open_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_array_open_string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_array_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_array_string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_object.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_object_close_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_object_close_array.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_object_comma.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_object_comma.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_object_open_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_object_open_array.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_object_open_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_object_open_string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_object_string_with_apostrophes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_object_string_with_apostrophes.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_open_open.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_open_open.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_single_eacute.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_single_eacute.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_single_star.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_single_star.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_trailing_#.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_trailing_#.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_uescaped_LF_before_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_uescaped_LF_before_string.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_unclosed_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_unclosed_array.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_unclosed_array_partial_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_unclosed_array_partial_null.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_unclosed_array_unfinished_false.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_unclosed_array_unfinished_false.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_unclosed_array_unfinished_true.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_unclosed_array_unfinished_true.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_unclosed_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_unclosed_object.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_unicode-identifier.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_unicode-identifier.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_whitespace_U+2060_word_joiner.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_whitespace_U+2060_word_joiner.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "n_structure_whitespace_formfeed.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/n_structure_whitespace_formfeed.json"
+        }
+      },
+      "error": "parse.json.parse.errors.*"
+    },
+    {
+      "name": "y_array_arraysWithSpaces.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_arraysWithSpaces.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "090f4b7e05253b7b2960a7c6f86878ec1a1c446882a3018a0d7e73d9601f700f"
+        }
+      }
+    },
+    {
+      "name": "y_array_empty-string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_empty-string.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "746219bd70a5684d276d1aed0152437214e42e00c5de93184464a3561290fdf6"
+        }
+      }
+    },
+    {
+      "name": "y_array_empty.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_empty.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "0c56205a7ef0b98232702c316b4546d37bdfa9f58f7189d34ac14e881499c7d4"
+        }
+      }
+    },
+    {
+      "name": "y_array_ending_with_newline.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_ending_with_newline.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a055773f709005d403ea453bed6a235c9d8d2c8b1404b51faa0e93750a05e5d3"
+        }
+      }
+    },
+    {
+      "name": "y_array_false.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_false.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4abcfe18a394218ead044e78b857f4b9ea4b09facf3027cc3ff58073bbd30aed"
+        }
+      }
+    },
+    {
+      "name": "y_array_heterogeneous.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_heterogeneous.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "9d4db75f2e1fd7b5430e738ba7ee8c9498e41c0aa174772d9de4cda03a7400e7"
+        }
+      }
+    },
+    {
+      "name": "y_array_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_null.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6e0bc2da414a0b918ab59a2c8771d249a4c227eb7066949888d2770da95508e3"
+        }
+      }
+    },
+    {
+      "name": "y_array_with_1_and_newline.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_with_1_and_newline.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b04623d2aeba4abc24526db32b9c5829b821675cd108924015b7eba6211f8177"
+        }
+      }
+    },
+    {
+      "name": "y_array_with_leading_space.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_with_leading_space.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "86b100ca2890cf48393cc89270c95b44959a727ec3eac80e0cf354e829fac240"
+        }
+      }
+    },
+    {
+      "name": "y_array_with_several_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_with_several_null.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7ef247740b787680b14cf34f16ba4bc92860eb4bd9e8a0ddcb7db59f4ea946e6"
+        }
+      }
+    },
+    {
+      "name": "y_array_with_trailing_space.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_array_with_trailing_space.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "fd3e7cdb5096eaa108eda00c41d919f9d3894e2e12ce0062acf19f9bffc9ebed"
+        }
+      }
+    },
+    {
+      "name": "y_number.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ae61d984fb2a7d7d644b2ed8570b0ebc40c51f9f8a77c45c3d8002abbba15279"
+        }
+      }
+    },
+    {
+      "name": "y_number_0e+1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_0e+1.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "47ee2094e493ba6df3b8dd34f274ea7b70aae2d05ff648a6aa2bec7286cc14c7"
+        }
+      }
+    },
+    {
+      "name": "y_number_0e1.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_0e1.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "20bc5bb65f498cb3b01f458f9dcee418a695ac9f75cdcafd9345575a12701f91"
+        }
+      }
+    },
+    {
+      "name": "y_number_after_space.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_after_space.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "27dda4fca6e09331c9ba0dbd10fd70d101402b1c38015e26103a86eca6dff351"
+        }
+      }
+    },
+    {
+      "name": "y_number_double_close_to_zero.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_double_close_to_zero.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bd65bc6a03a5f39575219bda1fb775e32e7ef2fbbda731b45af59a64a27e1d78"
+        }
+      }
+    },
+    {
+      "name": "y_number_int_with_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_int_with_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bca47e70bf7b5a4ea7658f3618b467083bf737c0615c0d41e8d06bce3ebf787f"
+        }
+      }
+    },
+    {
+      "name": "y_number_minus_zero.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_minus_zero.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "eb2b1d38a853959e053c6b60ab82f15c2ee2a3a8e15e716b4a593a8c122aa8b8"
+        }
+      }
+    },
+    {
+      "name": "y_number_negative_int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_negative_int.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "92a74de0c35034ed148af8ca9ff955e156af2656b593179537ab634c48935417"
+        }
+      }
+    },
+    {
+      "name": "y_number_negative_one.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_negative_one.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "5f9391f4bcee9c41d894c60e06d725daa2bdb3a78e8448e59030398c388ee258"
+        }
+      }
+    },
+    {
+      "name": "y_number_negative_zero.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_negative_zero.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "eb2b1d38a853959e053c6b60ab82f15c2ee2a3a8e15e716b4a593a8c122aa8b8"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_capital_e.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_capital_e.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "60cc778af2c525fcb9845d0e0cc332b097b32797b5bf26b9341e350ed37e3cd2"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_capital_e_neg_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_capital_e_neg_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "714a6ed1e4c7817385d80016ab59d67afe8915989c757dfcd81797fa264313ad"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_capital_e_pos_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_capital_e_pos_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8454791a50b5c41597a7f5317a57362b244ddb3ed16d4af37af5f1a8e535e254"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_exponent.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_exponent.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7a6035a6684453119ec2b3de6d1ecf2f8763c0edfa476e5295f106b69ef50b56"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_fraction_exponent.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_fraction_exponent.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "9b037c83b3d2d7745fbef8073fccf3087776fd1e8b2e3fcf4042216f9afbd2f0"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_neg_exp.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_neg_exp.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "722deb15e008d24e5b7b62a220b222e64bae5535496f1075a0bd624201fd9f82"
+        }
+      }
+    },
+    {
+      "name": "y_number_real_pos_exponent.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_real_pos_exponent.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2ce595c5de635a4a075fbbcbf9db4b55f572a6f322be77239c770524885a026c"
+        }
+      }
+    },
+    {
+      "name": "y_number_simple_int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_simple_int.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e145ff58e755f70710dbc4ca2870c4919b51e60bd3d561f4e205b002cb68f443"
+        }
+      }
+    },
+    {
+      "name": "y_number_simple_real.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_number_simple_real.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bfe101e7dc773c620d4fb94490b0aa2ee947ea5b62475f44289ad33eb8a13324"
+        }
+      }
+    },
+    {
+      "name": "y_object.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "adb98f5c119d3235dab1386d0d340f9a084dd39fb3cf3ee02642890f799a7c27"
+        }
+      }
+    },
+    {
+      "name": "y_object_basic.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_basic.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b8dba3d04465110f5803749adb17367654d4619d65d360f4053bd77bcc11564b"
+        }
+      }
+    },
+    {
+      "name": "y_object_duplicated_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_duplicated_key.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "5d5e57938a9e67a69cd6a4b46f0d875de72622540eb38361c0af8a6ed323b732"
+        }
+      }
+    },
+    {
+      "name": "y_object_duplicated_key_and_value.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_duplicated_key_and_value.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a76ace9feb8670f7ca075ff968e2cb82834f33697cc99aff8b8f2a96a9f5d621"
+        }
+      }
+    },
+    {
+      "name": "y_object_empty.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_empty.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8fa34b6cf76a4861faaa66b4307ccf52f37f703c4f5e57c366df5c9105af91fb"
+        }
+      }
+    },
+    {
+      "name": "y_object_empty_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_empty_key.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4ac5217bb0a2262520567275eb8b0bff9c71a177eca2ec4c0cddd3e88acc3de0"
+        }
+      }
+    },
+    {
+      "name": "y_object_escaped_null_in_key.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_escaped_null_in_key.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6da9ed273580d46fd31d9d552e9d5888bb264084283fdc53e749d0406de14a2d"
+        }
+      }
+    },
+    {
+      "name": "y_object_extreme_numbers.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_extreme_numbers.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f034eda92ce13a95db78ca4c94a4783cef8a07e716b7afb3a32c365f5b1b96a2"
+        }
+      }
+    },
+    {
+      "name": "y_object_long_strings.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_long_strings.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "897a948603279b9f251c261daf25ec768915f3d6bd1ff751db06b46a2ede2c39"
+        }
+      }
+    },
+    {
+      "name": "y_object_simple.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_simple.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d2560047facacbd56ed6dd8c50b9d5c24a62ead82db88f384e877ccc13b1c792"
+        }
+      }
+    },
+    {
+      "name": "y_object_string_unicode.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_string_unicode.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "eec08483fba1a1d2bc7aa7f7fc62f2488a2bb1f9963d3138adf9eeb8f7670888"
+        }
+      }
+    },
+    {
+      "name": "y_object_with_newlines.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_object_with_newlines.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6b7df78272dfce9e2f8856de72500fa1f3effa7a5d572fbb5ec96b2534a0e294"
+        }
+      }
+    },
+    {
+      "name": "y_string_1_2_3_bytes_UTF-8_sequences.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_1_2_3_bytes_UTF-8_sequences.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1fdebb598a9207f9e0d4adc3da8ddb315a59844ebea415089d8d89d73844d0d9"
+        }
+      }
+    },
+    {
+      "name": "y_string_accepted_surrogate_pair.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_accepted_surrogate_pair.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "96c890d91ff825e9ad36a324e496335020f909f9b70b89a898d0b6c05e8326ca"
+        }
+      }
+    },
+    {
+      "name": "y_string_accepted_surrogate_pairs.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_accepted_surrogate_pairs.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2d426d023e4d6c5ba1121ebb0db86eb962153f9466abee43aaf20379d88d75a8"
+        }
+      }
+    },
+    {
+      "name": "y_string_allowed_escapes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_allowed_escapes.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6b949d04e6266df8cbeee588402be766b92b9851b3ddac28beda7d72d2f14f77"
+        }
+      }
+    },
+    {
+      "name": "y_string_backslash_and_u_escaped_zero.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_backslash_and_u_escaped_zero.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d0e4276f31dc95fdf5e368147849525380c30b1248230edf562a530e221a4126"
+        }
+      }
+    },
+    {
+      "name": "y_string_backslash_doublequotes.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_backslash_doublequotes.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a35d57894e7ed01a4cc6a98c733fe23f556a5c6d4216f5ebfe570fde5b9d4a2e"
+        }
+      }
+    },
+    {
+      "name": "y_string_comments.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_comments.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7eef3408978abc6ca3fbbc2e19198937d6b1b60f2ce13a6d6e4d5d4db4f4102e"
+        }
+      }
+    },
+    {
+      "name": "y_string_double_escape_a.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_double_escape_a.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b5beb83d43b3368ea6eed9e9a2cdaac03ef14b69194df4fe4f2e3feb85598428"
+        }
+      }
+    },
+    {
+      "name": "y_string_double_escape_n.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_double_escape_n.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "5f965401fb88a97e226aeadfc9038038399c03b269e0032bb5a50656465fc42a"
+        }
+      }
+    },
+    {
+      "name": "y_string_escaped_control_character.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_escaped_control_character.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8f85b65cf7089ea61cec9c19b025fc15a5475652eeeefa1be4bbeca278d2e0b8"
+        }
+      }
+    },
+    {
+      "name": "y_string_escaped_noncharacter.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_escaped_noncharacter.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a491e9a938fa0101c1e0e725615f206b4f561832f27db85e3cfb3361d42ac1e0"
+        }
+      }
+    },
+    {
+      "name": "y_string_in_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_in_array.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "61aaea1d33c2baab4f2a28900cb638609c2dc5246bf093b159777cbb1276ea99"
+        }
+      }
+    },
+    {
+      "name": "y_string_in_array_with_leading_space.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_in_array_with_leading_space.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "3261eaf7de8a339a3f1f602db023689c385e1de0713b64c67a75a82faae56cf1"
+        }
+      }
+    },
+    {
+      "name": "y_string_last_surrogates_1_and_2.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_last_surrogates_1_and_2.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "089346cab2beeb05680019664ca0024063b50aeabddcb2cbba78076d34e60070"
+        }
+      }
+    },
+    {
+      "name": "y_string_nbsp_uescaped.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_nbsp_uescaped.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "afbb019527cf19ff06dc6b42afc1a2584762109e06993213f2101e1df75420fc"
+        }
+      }
+    },
+    {
+      "name": "y_string_nonCharacterInUTF-8_U+10FFFF.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_nonCharacterInUTF-8_U+10FFFF.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4912efe1b87b07a73167ee4503177274e6ac0353c3d3323a737bd14737c40f21"
+        }
+      }
+    },
+    {
+      "name": "y_string_nonCharacterInUTF-8_U+FFFF.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_nonCharacterInUTF-8_U+FFFF.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89449551ec99e98007baaa90e3227a997bbee435c95db5c4571351a5a48c3924"
+        }
+      }
+    },
+    {
+      "name": "y_string_null_escape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_null_escape.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "0533feb5bb343d7ad0091a078d3f0c279997c80728290cad57b3a4a9d6e83630"
+        }
+      }
+    },
+    {
+      "name": "y_string_one-byte-utf-8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_one-byte-utf-8.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f9b2604a59876105dc679c98e8cd72176eed1423169ac316a3f69b9e0464e712"
+        }
+      }
+    },
+    {
+      "name": "y_string_pi.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_pi.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "77a74cac54b26cc8df63b2d3d526cb8473b5202894ceb4ad2d5de1f5ecbc8cda"
+        }
+      }
+    },
+    {
+      "name": "y_string_reservedCharacterInUTF-8_U+1BFFF.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_reservedCharacterInUTF-8_U+1BFFF.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e7493cf2c86cb8d4c405e6d1f051dbd0bfc7ad7018f23b5f1feea3c54a00b728"
+        }
+      }
+    },
+    {
+      "name": "y_string_simple_ascii.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_simple_ascii.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f6d5f2d9bcc9e80682f441af8af701a83e3dc361e2be3625a0447a4e9bbe81c4"
+        }
+      }
+    },
+    {
+      "name": "y_string_space.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_space.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ec51fffb6d6ec3323425469695b67b8c8ef9b2c9738c68953665373dfbcb5916"
+        }
+      }
+    },
+    {
+      "name": "y_string_surrogates_U+1D11E_MUSICAL_SYMBOL_G_CLEF.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_surrogates_U+1D11E_MUSICAL_SYMBOL_G_CLEF.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ce428b7db076262d3d0d1c676fec80678c5467b2ce88fc73e034a04d423bf643"
+        }
+      }
+    },
+    {
+      "name": "y_string_three-byte-utf-8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_three-byte-utf-8.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "99367e49a3d34f73042794448569dcdca3a776e488f2badf69e4d5b4cf97b375"
+        }
+      }
+    },
+    {
+      "name": "y_string_two-byte-utf-8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_two-byte-utf-8.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f230b0691e4573fcf376846c350c7f0a5a7220e3e268f14afaef0c2c490e6abe"
+        }
+      }
+    },
+    {
+      "name": "y_string_u+2028_line_sep.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_u+2028_line_sep.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "80153e888dadeb7e4b26f5398b315aec34291761ff05cff0b6ab8ab0605ff4a4"
+        }
+      }
+    },
+    {
+      "name": "y_string_u+2029_par_sep.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_u+2029_par_sep.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "139e497102f08065c5b0c579345979325c28946de6f010f95fbd3a9ce71d7b95"
+        }
+      }
+    },
+    {
+      "name": "y_string_uEscape.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_uEscape.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "305da7162049c725f002726dd164c1aa6cccd45da39b3a41be49ba0dafdc3a88"
+        }
+      }
+    },
+    {
+      "name": "y_string_uescaped_newline.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_uescaped_newline.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e4f22a026a13214d2afb0e10842a16764f1b65f03c76102bf704d70fa006f980"
+        }
+      }
+    },
+    {
+      "name": "y_string_unescaped_char_delete.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unescaped_char_delete.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2e1bbf85ba4b5df36dd55238a26c01d00310421d35dda95743128088f766b2ad"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1b91858eef9366c1b0604c40fe95bcf3ac1e1db62d17a54aff0837ddc1c236cf"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicodeEscapedBackslash.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicodeEscapedBackslash.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b5d4bd161429927c0c960d4f2bf8989c0bc0613976a25b745b73c0e94b608073"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_2.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_2.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e11846dec08ce7fe46388c865ec46712c8cb7b05d98e60234a88e99781b1bf6b"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_U+10FFFE_nonchar.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_U+10FFFE_nonchar.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a611112d82cf6d48a8dd85bdf51763d156de499a1039c146f07fbe287bbdb351"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_U+1FFFE_nonchar.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_U+1FFFE_nonchar.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1a72929b9660bd04b25d1189ca288e64cd972e100e0aab553709036b1147ac35"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_U+200B_ZERO_WIDTH_SPACE.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_U+200B_ZERO_WIDTH_SPACE.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e1a6d4ea5c21633057c04d038ebba7af392195e8863592e85cdfcbdfbee1749c"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_U+2064_invisible_plus.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_U+2064_invisible_plus.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "0584fc92528f915737909358a446426c61180911e65766f7883a9104bec144e6"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_U+FDD0_nonchar.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_U+FDD0_nonchar.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "08ad521f078e0c16ea07220669f0268110058a48091d40c1295d2b6cdc497a25"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_U+FFFE_nonchar.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_U+FFFE_nonchar.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "66366751358e0aabe1810f883ce7810416b9327a2d199d0f5688dd0fdb47e260"
+        }
+      }
+    },
+    {
+      "name": "y_string_unicode_escaped_double_quote.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_unicode_escaped_double_quote.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7955e8d580f67e2a6e531d5d4df37fa9197593a00bb8d6d740c2e0ed53955696"
+        }
+      }
+    },
+    {
+      "name": "y_string_utf8.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_utf8.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b1e8187a03bd346a373ed624c84956093d7787b74e050d169cf7b654ac97b77e"
+        }
+      }
+    },
+    {
+      "name": "y_string_with_del_character.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_string_with_del_character.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "652c6e2d1da8dceb186c32cf0cde241f65c804f45149d4d0be584159b376e09f"
+        }
+      }
+    },
+    {
+      "name": "y_structure_lonely_false.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_lonely_false.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "88a3f0ebc97cd858e271ff168b7f1a2d3f467302ef7c5cb9b7f6ec3c01bff803"
+        }
+      }
+    },
+    {
+      "name": "y_structure_lonely_int.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_lonely_int.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8589577ef9ead247c7b505aff146b3077e0671c070069a03a896838942da2a6d"
+        }
+      }
+    },
+    {
+      "name": "y_structure_lonely_negative_real.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_lonely_negative_real.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "39ff9149d4f6de2969102fe418d079efd485934b51348b70555ae58f2e839907"
+        }
+      }
+    },
+    {
+      "name": "y_structure_lonely_null.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_lonely_null.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "86704249c14486d8b61bc87e8fca5066853b3950e754b4cea1d372311f976482"
+        }
+      }
+    },
+    {
+      "name": "y_structure_lonely_string.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_lonely_string.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "10d48745c12cfa158fdaf9c2c94f72615dd2e52fe61bdf78c9f242a49042b7c3"
+        }
+      }
+    },
+    {
+      "name": "y_structure_lonely_true.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_lonely_true.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a90a427d29585e23954a903732aa3cd234279432a97fc0de4b00de9a63092c8e"
+        }
+      }
+    },
+    {
+      "name": "y_structure_string_empty.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_string_empty.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4c1f0ca953549d3a6c295608ae486a138c221e09095411fc2f862a6fca306b2a"
+        }
+      }
+    },
+    {
+      "name": "y_structure_trailing_newline.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_trailing_newline.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "835c8b26e549aad4e6d9b802e9c6dab87e523f36f01e028bbd69c66ab41c9a50"
+        }
+      }
+    },
+    {
+      "name": "y_structure_true_in_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_true_in_array.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2929a3418520153cd9df8ab0375efe6fc87200910167f07caa2ef9c390c139f9"
+        }
+      }
+    },
+    {
+      "name": "y_structure_whitespace_array.json",
+      "in": {
+        "in": {
+          "file": "jsontestsuite/y_structure_whitespace_array.json"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "5bd500eff0c72976903f6f6f75d695b4fb0e39480be58756a227ae9634750419"
+        }
+      }
+    }
+  ]
+}

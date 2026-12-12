@@ -2,10 +2,10 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { NumberMonitor } from '@/words/ui/monitors/number-monitor/number-monitor';
 import { ColorMonitor } from '@/words/ui/monitors/color-monitor/color-monitor';
-import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
+import { BitsMapper } from '@ui/controls/bits-mapper';
 import { LedMonitor } from '@/words/ui/monitors/led-monitor/led-monitor';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
@@ -23,9 +23,9 @@ import { isLedLit, ledChip, ledColorOf } from '../../node-types/monitor-led/mode
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
-import nodesStyles from '../nodes.module.scss';
-import { BaseNode } from '../base/base-node';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import styles from './monitor-node.module.scss';
 
 /** The text of each empty state */

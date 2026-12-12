@@ -1,0 +1,36 @@
+{
+  "title": "ChaCha20-Poly1305 decrypt",
+  "description": "Decrypts ChaCha20-Poly1305 (RFC 8439 section 2.8) and checks its 16-byte tag before any plaintext goes on: a wrong tag is the node's error.",
+  "ports": {
+    "in": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes"
+    },
+    "out": {
+      "label": "Plaintext",
+      "tooltip": "The decrypted bytes, only once the tag is checked"
+    }
+  },
+  "params": {
+    "key": {
+      "label": "Key",
+      "tooltip": "32 bytes. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "nonce": {
+      "label": "Nonce",
+      "tooltip": "12 bytes (RFC 8439's). It must never repeat under one key. It can be wired from another node"
+    },
+    "tag": {
+      "label": "Tag",
+      "tooltip": "The 16-byte tag the encryption gave: wire ChaCha20-Poly1305 encrypt's Tag here. A wrong one is the node's error, and no plaintext goes on"
+    },
+    "aad": {
+      "label": "Associated data",
+      "tooltip": "Checked by the tag, not encrypted. Empty by default. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "badTag": "The tag doesn't match: the output isn't authentic (wrong key, nonce, associated data or tag, or changed ciphertext)",
+    "tooLong": "RFC 8439 decrypts at most {{limit}} bytes under one nonce (2^32 − 1 blocks of 64): this input is longer"
+  }
+}

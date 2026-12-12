@@ -1,0 +1,70 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bits.logic.xor-bruteforce",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bits",
+  "aliases": [
+    "xor brute force",
+    "xor crack",
+    "brute force xor",
+    "single byte xor",
+    "repeating key xor",
+    "cryptanalysis"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "results", "type": "record", "ownBytes": true },
+    { "id": "key", "type": "bytes" },
+    { "id": "text", "type": "bytes" }
+  ],
+  "params": [
+    {
+      "id": "keyLength",
+      "type": "enum",
+      "values": ["auto", "fixed"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "keyLengthNumber",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 64,
+      "control": "stepper",
+      "visibleWhen": { "param": "keyLength", "equals": "fixed" }
+    },
+    {
+      "id": "crib",
+      "type": "text",
+      "default": "",
+      "control": "text"
+    },
+    {
+      "id": "resultCount",
+      "type": "int",
+      "default": 10,
+      "min": 1,
+      "max": 100,
+      "control": "stepper"
+    },
+    {
+      "id": "sample",
+      "type": "int",
+      "default": 4096,
+      "min": 1,
+      "max": 1048576,
+      "control": "number",
+      "unit": "bytes"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

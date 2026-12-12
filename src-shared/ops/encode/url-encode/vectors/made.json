@@ -1,0 +1,211 @@
+{
+  "source": "Made from RFC 3986 sections 2.1 and 2.3 and the WHATWG URL Standard's percent-encode sets (section 1.3); every output is from Python's urllib.parse.quote with each set's characters (scripts/bitsmixer/op-oracle.py), and the UTF-8 and ASCII cases also from Node's own WHATWG URL code (encodeURIComponent, URLSearchParams, URL; op-oracle.mjs)",
+  "made": true,
+  "cases": [
+    {
+      "name": "RFC 3986 2.1: a space is %20",
+      "params": {},
+      "in": { "in": { "text": "a b" } },
+      "out": { "out": { "text": "a%20b" } }
+    },
+    {
+      "name": "the unreserved characters stay",
+      "params": {},
+      "in": { "in": { "text": "AZaz09-._~" } },
+      "out": { "out": { "text": "AZaz09-._~" } }
+    },
+    {
+      "name": "every printable ASCII character, unreserved",
+      "params": { "set": "unreserved" },
+      "in": {
+        "in": {
+          "text": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "out": {
+        "out": { "sha256": "d1403cdd9e2999019d8c2d9b789dbbd554edb91630a3179c2c2a89ba0467dcf0" }
+      }
+    },
+    {
+      "name": "every printable ASCII character, component",
+      "params": { "set": "component" },
+      "in": {
+        "in": {
+          "text": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "out": {
+        "out": { "sha256": "7f6b7523787df39fbfee005643a0511e79fef5c42ded3f3bf077aa3879de60ac" }
+      }
+    },
+    {
+      "name": "every printable ASCII character, form",
+      "params": { "set": "form" },
+      "in": {
+        "in": {
+          "text": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "out": {
+        "out": { "sha256": "294f4a028065aaff91d3b04126248a97b394450aa1909445f67d781a8f0ae3ad" }
+      }
+    },
+    {
+      "name": "every printable ASCII character, path",
+      "params": { "set": "path" },
+      "in": {
+        "in": {
+          "text": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "out": {
+        "out": { "sha256": "2986737625a8e688d8806848a2bf9df05cef44eea90fe6c0fcb4821c390c7adb" }
+      }
+    },
+    {
+      "name": "every printable ASCII character, query",
+      "params": { "set": "query" },
+      "in": {
+        "in": {
+          "text": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "out": {
+        "out": { "sha256": "dc77fccc6391a2d99ebf85a6922fb20990b20b4c9e1b9a6092b34d8b44309600" }
+      }
+    },
+    {
+      "name": "every printable ASCII character, fragment",
+      "params": { "set": "fragment" },
+      "in": {
+        "in": {
+          "text": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "out": {
+        "out": { "sha256": "07e11e3cb741a825b29c1af4b37472e6cbcc2ee57bf34bb729f8d21d015eaf39" }
+      }
+    },
+    {
+      "name": "every byte value, unreserved",
+      "params": { "set": "unreserved" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "c57cfa443e460b93b5bf5e0d4b49dd5d0068139c4195ebc4fee587858ea532c3" }
+      }
+    },
+    {
+      "name": "every byte value, component",
+      "params": { "set": "component" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "971a669f8ad0bed5d9c94bc6e0ea09ac4e535ccba878d5b63043d4bf0be6bbcb" }
+      }
+    },
+    {
+      "name": "every byte value, form",
+      "params": { "set": "form" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "eefdc8acf1ec08f573af8fc65ea1431da9ea416936d7bbb784e0b8e8ae158dbc" }
+      }
+    },
+    {
+      "name": "every byte value, path",
+      "params": { "set": "path" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "a992a8afde44c829e205bc5c93a84bf2f6e19fb11aa4b220b04df6619590039e" }
+      }
+    },
+    {
+      "name": "every byte value, query",
+      "params": { "set": "query" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "31fad4c07d727e56ee8512180f36e3d5afdcbca56febf1406293f244e757476c" }
+      }
+    },
+    {
+      "name": "every byte value, fragment",
+      "params": { "set": "fragment" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "82ed599dd184e4a728f1ae2a51f6d77a6a07534f5ffab5afb98fcd76b1bd1aa1" }
+      }
+    },
+    {
+      "name": "UTF-8 text, component",
+      "params": { "set": "component" },
+      "in": { "in": { "text": "café & crème brûlée = 10€ (ok)!" } },
+      "out": {
+        "out": { "sha256": "ef0b2a85bd73527a0c6a27a0cbeceb950efb165ef4d5c863f68d1ba17cb8d8b6" }
+      }
+    },
+    {
+      "name": "UTF-8 text, form",
+      "params": { "set": "form" },
+      "in": { "in": { "text": "name=Zoë Ω&q=a+b c~*" } },
+      "out": {
+        "out": { "sha256": "c13dff6a482a47f888259f1c947b62cbe6c48ab54e89a2d220de268a668a3f5c" }
+      }
+    },
+    {
+      "name": "a URL's path, path",
+      "params": { "set": "path" },
+      "in": { "in": { "text": "/a b/c%20d/{x}^`|\"" } },
+      "out": {
+        "out": { "sha256": "ee92eeca51d2d91a27456053c26e5d77e467aeb53753b9cc56ab0684da0b7608" }
+      }
+    },
+    {
+      "name": "a query, query",
+      "params": { "set": "query" },
+      "in": { "in": { "text": "q=a b&r=<\"x\">#f" } },
+      "out": {
+        "out": { "sha256": "f6669d599e64b690a093ceebca74bc7066fa4d7ff03dace021a9439d2527a883" }
+      }
+    },
+    {
+      "name": "a fragment, fragment",
+      "params": { "set": "fragment" },
+      "in": { "in": { "text": "sec 1 <\"`>#2" } },
+      "out": {
+        "out": { "sha256": "2e7f83a5bd6f44033d23abc333c41e4cf3df153a774eae281cd33f4e6762a19f" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, unreserved, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 91 } } },
+      "out": {
+        "out": { "sha256": "145768232228c17f4c9b7858aabc423424576fb63cf44e15fbe6d4765fc08bd8" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, form",
+      "params": { "set": "form" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 92 } } },
+      "out": {
+        "out": { "sha256": "e4cad8efc2bbd49aeb66faffa40d7cbfd223bcd03525d4833245ea6ff1eeb52d" }
+      }
+    },
+    {
+      "name": "3 MiB and 1 byte, component, across chunks",
+      "params": { "set": "component" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 93 } } },
+      "out": {
+        "out": { "sha256": "ce44f84cd9d552067c03936d3c0e74600d7dedcc1baf738419abb19ac36459f2" }
+      }
+    },
+    {
+      "name": "an unknown set",
+      "params": { "set": "userinfo" },
+      "in": { "in": { "text": "a" } },
+      "error": {
+        "key": "engine.errors.paramValue",
+        "values": { "name": "set", "value": "userinfo" }
+      }
+    }
+  ]
+}

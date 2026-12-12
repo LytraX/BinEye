@@ -1,0 +1,18 @@
+{
+  "title": "First",
+  "description": "A list's first item. An empty list is an error.",
+  "ports": {
+    "in": {
+      "label": "List",
+      "tooltip": "A list of any type"
+    },
+    "out": {
+      "label": "First",
+      "tooltip": "The first item, of the list's item type"
+    }
+  },
+  "params": {},
+  "errors": {
+    "empty": "The list is empty: it has no first item"
+  }
+}

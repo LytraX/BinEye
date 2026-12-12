@@ -26,3 +26,7 @@ export function themeColor(path: string, mode: ThemeMode = 'dark'): string {
 
   return '';
 }
+
+export function themeCssColor(path: string): string {
+  return `light-dark(${themeColor(path, 'light')}, ${themeColor(path, 'dark')})`;
+}

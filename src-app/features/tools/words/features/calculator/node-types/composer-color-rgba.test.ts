@@ -2,10 +2,10 @@
  * The Color RGBA Composer's model: ports, values and validity.
  * Spec: docs/en/architecture/sheets/calculator/nodes/COMPOSER.md, Color RGBA Composer.
  */
-import { maskInt } from '@shared/format/document';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { maskInt } from '@shared/format/common/int-value';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge, portKey } from '../graph/edges';
+import { Edge, portKey } from '@features/node-canvas/graph/edges';
 import { getInvalidPorts } from '../helpers/connection-helpers';
 import { computeNodeValues } from '../hooks/use-node-values';
 import { colorMonitorColor } from './monitor-color/model';

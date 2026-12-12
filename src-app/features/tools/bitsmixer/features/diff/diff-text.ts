@@ -1,0 +1,158 @@
+/**
+ * The Diff monitor's text, for its Copy and its Save: in Lines, the unified diff (`--- A`, `+++ B`,
+ * each `@@ -a,n +b,n @@` group with 3 lines of context, as `diff -u` writes it); in Bytes, each
+ * differing range's offset and its bytes, A's (`-`) over B's (`+`), 16 to a line. A note ends it
+ * when the budget stopped the diff, when more ranges differ than were read, and when the sizes
+ * differ. Written as UTF-8 bytes, a piece at a time: a Save streams them into its file, a Copy
+ * joins them (up to its limit).
+ */
+import { hexOffset, hexPairs } from '@/bitsmixer/utils/format';
+import {
+  CONTEXT,
+  type ByteRange,
+  type BytesSummary,
+  type Hunk,
+  type LinesSummary,
+} from './diff-model';
+
+/** A side's lines and bytes (diff-read.ts's `SideLines`, or a test's) */
+export interface SideSource {
+  line(n: number): Promise<{ bytes: Uint8Array; cut: boolean }>;
+  bytes(start: number, end: number): Promise<Uint8Array>;
+}
+
+/** The words the text's notes use, in the page's language */
+export interface DiffTextWords {
+  /** The budget stopped the diff: lines from `a` of A and `b` of B (from 1) aren't compared */
+  stopped: (a: number, b: number) => string;
+  /** More ranges differ than were read */
+  cut: (shown: number, all: number) => string;
+  /** `side` is `by` bytes longer */
+  longer: (side: 'a' | 'b', by: number) => string;
+  /** A range's bytes past those written */
+  more: (bytes: number) => string;
+}
+
+const encoder = new TextEncoder();
+const NO_NEWLINE = encoder.encode('\n\\ No newline at end of file\n');
+/** A range's bytes written: the rest is counted */
+export const RANGE_BYTES = 256;
+
+/** The hunks grouped as `diff -u` groups them: changes closer than twice the context share one */
+export function hunkGroups(hunks: readonly Hunk[], context = CONTEXT): Hunk[][] {
+  const groups: Hunk[][] = [];
+  for (const h of hunks) {
+    const g = groups[groups.length - 1];
+    const last = g?.[g.length - 1];
+    if (last && h.a - (last.a + last.an) <= context * 2) g.push(h);
+    else groups.push([h]);
+  }
+  return groups;
+}
+
+/** A range's numbers as `diff -u` writes them: from 1; an empty range names the line before it */
+function range(start: number, count: number): string {
+  return `${count === 0 ? start : start + 1},${count}`;
+}
+
+export async function* unifiedText(
+  hunks: readonly Hunk[],
+  summary: LinesSummary,
+  sides: { a: SideSource; b: SideSource },
+  names: { a: string; b: string },
+  words: DiffTextWords,
+  context = CONTEXT
+): AsyncGenerator<Uint8Array> {
+  yield encoder.encode(`--- ${names.a}\n+++ ${names.b}\n`);
+  const endA = summary.stopped ? summary.stopA : summary.linesA;
+  const line = async (prefix: string, side: SideSource, n: number) => {
+    const { bytes } = await side.line(n);
+    const ended = bytes.length > 0 && bytes[bytes.length - 1] === 0x0a;
+    const parts = [encoder.encode(prefix), bytes];
+    if (!ended) parts.push(NO_NEWLINE);
+    return parts;
+  };
+  for (const group of hunkGroups(hunks, context)) {
+    const first = group[0];
+    const last = group[group.length - 1];
+    const fromA = Math.max(0, first.a - context);
+    const lead = first.a - fromA;
+    const toA = Math.min(endA, last.a + last.an + context);
+    const trail = toA - (last.a + last.an);
+    const fromB = first.b - lead;
+    const countA = toA - fromA;
+    const countB = last.b + last.bn + trail - fromB;
+    yield encoder.encode(`@@ -${range(fromA, countA)} +${range(fromB, countB)} @@\n`);
+    let a = fromA;
+    for (const h of group) {
+      for (; a < h.a; a++) yield* await line(' ', sides.a, a);
+      for (let k = 0; k < h.an; k++) yield* await line('-', sides.a, h.a + k);
+      for (let k = 0; k < h.bn; k++) yield* await line('+', sides.b, h.b + k);
+      a = h.a + h.an;
+    }
+    for (; a < toA; a++) yield* await line(' ', sides.a, a);
+  }
+  if (summary.stopped)
+    yield encoder.encode(`${words.stopped(summary.stopA + 1, summary.stopB + 1)}\n`);
+}
+
+/** An offset as the Hex view writes it */
+export function offsetText(n: number, digits = 8): string {
+  return `0x${hexOffset(n, digits)}`;
+}
+
+export async function* rangesText(
+  ranges: readonly ByteRange[],
+  summary: BytesSummary,
+  cut: boolean,
+  sides: { a: SideSource; b: SideSource },
+  names: { a: string; b: string },
+  words: DiffTextWords
+): AsyncGenerator<Uint8Array> {
+  yield encoder.encode(`--- ${names.a}\n+++ ${names.b}\n`);
+  const digits = Math.max(8, Math.max(summary.sizeA, summary.sizeB).toString(16).length);
+  for (const r of ranges) {
+    const n = r.end - r.start;
+    yield encoder.encode(
+      `@@ ${offsetText(r.start, digits)}-${offsetText(r.end - 1, digits)} (${n}) @@\n`
+    );
+    const shown = Math.min(n, RANGE_BYTES);
+    const a = await sides.a.bytes(r.start, r.start + shown);
+    const b = await sides.b.bytes(r.start, r.start + shown);
+    let out = '';
+    for (let at = 0; at < shown; at += 16) {
+      const row = (x: Uint8Array) => hexPairs(x.subarray(at, at + 16));
+      out += `-${offsetText(r.start + at, digits)}  ${row(a)}\n`;
+      out += `+${offsetText(r.start + at, digits)}  ${row(b)}\n`;
+    }
+    if (n > shown) out += `${words.more(n - shown)}\n`;
+    yield encoder.encode(out);
+  }
+  if (cut) yield encoder.encode(`${words.cut(ranges.length, summary.ranges)}\n`);
+  if (summary.sizeA !== summary.sizeB) {
+    const longer = summary.sizeA > summary.sizeB ? 'a' : 'b';
+    yield encoder.encode(`${words.longer(longer, Math.abs(summary.sizeA - summary.sizeB))}\n`);
+  }
+}
+
+/** The pieces joined, up to `max` bytes: past them, `tooLarge` */
+export async function joinText(
+  pieces: AsyncGenerator<Uint8Array>,
+  max: number,
+  tooLarge: () => Error
+): Promise<string> {
+  const parts: Uint8Array[] = [];
+  let length = 0;
+  for await (const p of pieces) {
+    length += p.length;
+    if (length > max) throw tooLarge();
+    parts.push(p);
+  }
+  const all = new Uint8Array(length);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.length;
+  }
+  return new TextDecoder().decode(all);
+}

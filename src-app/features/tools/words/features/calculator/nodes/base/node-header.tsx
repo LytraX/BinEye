@@ -1,90 +1,55 @@
-import React, { ReactNode, useState } from 'react';
-import cc from 'classcat';
-import { LuEllipsisVertical as MoreIcon, LuX as CloseIcon } from 'react-icons/lu';
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { CopyIndicator } from '@ui/copy-feedback';
+import {
+  NodeHeader as CanvasNodeHeader,
+  NodeHeaderProps as CanvasNodeHeaderProps,
+} from '@features/node-canvas/nodes/node-header';
 import { useCalculatorNodeMoreMenu } from '@/words/stores/calculator-store';
-import styles from './node-header.module.scss';
 
-export interface NodeHeaderProps {
-  nodeId: string;
-  backgroundColor: string;
-  textColor: string;
-  spacePressed: boolean;
-  children: ReactNode;
-  onDragStart: (e: React.MouseEvent, nodeId: string) => void;
+export interface NodeHeaderProps extends Omit<CanvasNodeHeaderProps, 'actions'> {
   onMorePress?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
   onDeletePress?: (e: React.MouseEvent, nodeId: string) => void;
 }
 
-export const NodeHeader: React.FC<NodeHeaderProps> = ({
-  nodeId,
-  backgroundColor,
-  textColor,
-  spacePressed,
-  children,
-  onDragStart,
-  onMorePress,
-  onDeletePress,
-}) => {
+/**
+ * The node canvas's header, told by the calculator store whether this node's More menu is open
+ * (only the headers re-render when a menu opens or closes, not the nodes)
+ */
+export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePress, ...props }) => {
+  const { t } = useTranslation();
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
-  const [isHovered, setIsHovered] = useState(false);
-
-  const handleMoreClick = (e: React.MouseEvent<HTMLElement>) => {
-    e.stopPropagation();
-    if (onMorePress) {
-      onMorePress(e, nodeId);
-    }
-  };
-
-  const handleDeleteClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (onDeletePress) {
-      onDeletePress(e, nodeId);
-    }
-  };
-
   return (
-    <div
-      onMouseDown={e => {
-        if (!spacePressed) {
-          onDragStart(e, nodeId);
-        }
+    <CanvasNodeHeader
+      {...props}
+      actions={{
+        left: onMorePress
+          ? [
+              {
+                id: 'more',
+                hint: t('ui.more'),
+                icon: (
+                  <CopyIndicator>
+                    <LuEllipsisVertical />
+                  </CopyIndicator>
+                ),
+                menuExpanded: moreMenuNode?.id === props.nodeId,
+                onClick: e => onMorePress(e, props.nodeId),
+              },
+            ]
+          : [],
+        right: onDeletePress
+          ? [
+              {
+                id: 'close',
+                hint: t('ui.close'),
+                icon: <LuX />,
+                onClick: e => onDeletePress(e, props.nodeId),
+              },
+            ]
+          : [],
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className={styles.root}
-      style={
-        {
-          backgroundColor,
-          color: textColor,
-          cursor: spacePressed ? 'grab' : 'move',
-          borderColor: backgroundColor,
-          '--buttons-opacity': isHovered ? 1 : 0,
-        } as React.CSSProperties
-      }
-    >
-      {onMorePress && (
-        <span
-          onClick={handleMoreClick}
-          data-export="skip"
-          className={cc([
-            styles.button,
-            styles.buttonLeft,
-            moreMenuNode?.id === nodeId && styles.buttonActive,
-          ])}
-        >
-          <MoreIcon />
-        </span>
-      )}
-      <span className={styles.text}>{children}</span>
-      {onDeletePress && (
-        <span
-          onClick={handleDeleteClick}
-          data-export="skip"
-          className={cc([styles.button, styles.buttonRight])}
-        >
-          <CloseIcon />
-        </span>
-      )}
-    </div>
+    />
   );
 };

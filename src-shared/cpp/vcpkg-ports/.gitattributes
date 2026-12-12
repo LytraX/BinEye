@@ -1,0 +1,3 @@
+# vcpkg's port files, kept byte for byte as vcpkg has them (its patches are whitespace-exact, and
+# the overlay check compares every file but portfile.cmake with vcpkg's): never convert line endings
+* -text

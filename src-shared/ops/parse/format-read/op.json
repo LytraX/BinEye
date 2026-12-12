@@ -1,0 +1,138 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.format.read",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "format",
+    "structure",
+    "header",
+    "fields",
+    "png",
+    "zip",
+    "gzip",
+    "tar",
+    "pe",
+    "exe",
+    "dll",
+    "elf",
+    "so",
+    "mach-o",
+    "dylib",
+    "format view",
+    "file format",
+    "binary structure"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "fields",
+      "type": "record"
+    },
+    {
+      "id": "errors",
+      "type": "record"
+    },
+    {
+      "id": "formatName",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["detected", "elf", "gzip", "macho", "pe", "png", "tar", "zip"],
+      "default": "detected",
+      "control": "choice"
+    }
+  ],
+  "formats": ["elf", "gzip", "macho", "pe", "png", "tar", "zip"],
+  "reads": [
+    {
+      "id": "elf32",
+      "params": {
+        "format": "elf"
+      }
+    },
+    {
+      "id": "elf64",
+      "params": {
+        "format": "elf"
+      }
+    },
+    {
+      "id": "gzip",
+      "params": {
+        "format": "gzip"
+      }
+    },
+    {
+      "id": "macho32",
+      "params": {
+        "format": "macho"
+      }
+    },
+    {
+      "id": "macho64",
+      "params": {
+        "format": "macho"
+      }
+    },
+    {
+      "id": "macho-fat",
+      "params": {
+        "format": "macho"
+      }
+    },
+    {
+      "id": "pe32",
+      "params": {
+        "format": "pe"
+      }
+    },
+    {
+      "id": "pe32+",
+      "params": {
+        "format": "pe"
+      }
+    },
+    {
+      "id": "png",
+      "params": {
+        "format": "png"
+      }
+    },
+    {
+      "id": "tar",
+      "params": {
+        "format": "tar"
+      }
+    },
+    {
+      "id": "zip",
+      "params": {
+        "format": "zip"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

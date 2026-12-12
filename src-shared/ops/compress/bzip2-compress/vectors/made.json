@@ -1,0 +1,324 @@
+{
+  "source": "Made for task 140 by scripts/bitsmixer/compress-oracle.py. Compression is proven by round trips, never by its bytes: each case's output goes back through the decompressor (back), and compress-oracle.py --outputs decompresses it with Python's zlib, gzip, bz2 and lzma (Zstandard: by the round trip and its own reader of the frame's header only)",
+  "made": true,
+  "cases": [
+    {
+      "name": "empty",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "1 byte",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "a sentence",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "4 KiB and 7 of random",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4103,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "100,000 bytes of text",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 1, 250,000 bytes of text",
+      "params": {
+        "blockSize": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 2, 250,000 bytes of text",
+      "params": {
+        "blockSize": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 2
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 3, 250,000 bytes of text",
+      "params": {
+        "blockSize": 3
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 3
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 4, 250,000 bytes of text",
+      "params": {
+        "blockSize": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 4
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 5, 250,000 bytes of text",
+      "params": {
+        "blockSize": 5
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 5
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 6, 250,000 bytes of text",
+      "params": {
+        "blockSize": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 6
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 7, 250,000 bytes of text",
+      "params": {
+        "blockSize": 7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 8, 250,000 bytes of text",
+      "params": {
+        "blockSize": 8
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 8
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 9, 250,000 bytes of text",
+      "params": {
+        "blockSize": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 250000,
+            "seed": 9
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 1, 2 MiB and 7 of a counter",
+      "params": {
+        "blockSize": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 1, 1.5 MiB of random",
+      "params": {
+        "blockSize": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 9, 2 MiB and 7 of a counter",
+      "params": {
+        "blockSize": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "block size 9, 1.5 MiB of random",
+      "params": {
+        "blockSize": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.bzip2.decompress",
+        "params": {}
+      }
+    }
+  ]
+}

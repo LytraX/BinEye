@@ -1,11 +1,11 @@
 import { memo, useMemo } from 'react';
 import cc from 'classcat';
-import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
+import { BitColorResolution, ColorRGBAParts } from '@shared/domain/blocks';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/colors';
-import { rgbaOf } from '@shared/data-access/words';
+import { rgbaOf } from '@shared/tools/words/words';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { DataAttributes } from '@utils/types';
-import { ColorCircle, ColorSlider, ColorView } from '@/words/ui/color-controls';
+import { ColorCircle, ColorSlider, ColorView } from '@ui/controls/color-controls';
 import { useColorWord } from '@/words/stores/number-sheet-hooks';
 import { BYTE_MIN_WIDTH } from '../bitnum/block-widths';
 import { NumContainer } from '../bitnum/num-container';

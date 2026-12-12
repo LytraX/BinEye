@@ -1,0 +1,56 @@
+{
+  "source": "Python mmh3's README (github.com/hajimes/mmh3, its README.md read 2026-11-26), \"Basic usage\" and the seed's example: mmh3.hash's signed 32-bit numbers for MurmurHash3 x86_32; the expected bytes are those numbers' 32 bits little-endian, as the reference writes its output",
+  "cases": [
+    {
+      "name": "mmh3.hash(b\"foo\", 0) = -156908512",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "foo"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "20c4a5f6"
+        }
+      }
+    },
+    {
+      "name": "mmh3.hash(b\"foo\", 42) = -1322301282",
+      "params": {
+        "variant": "x86v32",
+        "seed": 42
+      },
+      "in": {
+        "in": {
+          "text": "foo"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9e482fb1"
+        }
+      }
+    },
+    {
+      "name": "mmh3.hash(b\"quux\", 4294967295) = 258499980",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "text": "quux"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8c65680f"
+        }
+      }
+    }
+  ]
+}

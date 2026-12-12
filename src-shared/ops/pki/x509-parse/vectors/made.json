@@ -1,0 +1,4597 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "made": "python -I -B scripts/bitsmixer/pki-oracle.py --write",
+  "cases": [
+    {
+      "name": "the EC leaf, PEM: every member",
+      "in": {
+        "in": {
+          "file": "leaf-ec.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "0123456789abcdef01"],
+                    ["decimal", "20988295479420645121"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=leaf.example.test,OU=Δοκιμή,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.11"],
+                            ["name", "organizationalUnitName"],
+                            ["short", "OU"],
+                            ["value", "Δοκιμή"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "leaf.example.test"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    ["curve", "P-256"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", false],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020388"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature", "keyAgreement"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "301406082b0601050507030106082b06010505070302"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.1"],
+                                    ["name", "TLS Web Server Authentication"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.2"],
+                                    ["name", "TLS Web Client Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "leaf.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "*.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "ip"],
+                                    ["value", "192.0.2.1"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "ip"],
+                                    ["value", "2001:db8::1"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "email"],
+                                    ["value", "admin@example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "uri"],
+                                    ["value", "https://example.test/"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "1.3.6.1.5.5.7.1.1"],
+                      ["name", "Authority Information Access"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "3052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "access",
+                              [
+                                {
+                                  "object": [
+                                    [
+                                      "method",
+                                      {
+                                        "object": [
+                                          ["oid", "1.3.6.1.5.5.7.48.1"],
+                                          ["name", "OCSP"]
+                                        ]
+                                      }
+                                    ],
+                                    [
+                                      "location",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ocsp.example.test/"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    [
+                                      "method",
+                                      {
+                                        "object": [
+                                          ["oid", "1.3.6.1.5.5.7.48.2"],
+                                          ["name", "CA Issuers"]
+                                        ]
+                                      }
+                                    ],
+                                    [
+                                      "location",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ca.example.test/ca.cer"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.31"],
+                      ["name", "X509v3 CRL Distribution Points"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "30253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "points",
+                              [
+                                {
+                                  "object": [
+                                    [
+                                      "names",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ca.example.test/ca.crl"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.32"],
+                      ["name", "X509v3 Certificate Policies"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "30403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "policies",
+                              [
+                                {
+                                  "object": [["oid", "2.23.140.1.2.1"]]
+                                },
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.4.1.55555.1.1"],
+                                    [
+                                      "qualifiers",
+                                      [
+                                        {
+                                          "object": [
+                                            ["oid", "1.3.6.1.5.5.7.2.1"],
+                                            ["name", "Policy Qualifier CPS"],
+                                            ["cps", "https://example.test/cps"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b7b2093740ac114e12d23aba6f1ac98af25c980f"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b7b2093740ac114e12d23aba6f1ac98af25c980f"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "89f7a2e89ff40280139ae71762eab04654509ef8"],
+                    ["sha256", "3a2e9bee5a499aed6eb94d5c9a3524a1512299e40c038f42ea0a88719756a1a2"]
+                  ]
+                }
+              ],
+              ["selfSigned", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the EC leaf, DER",
+      "in": {
+        "in": {
+          "file": "leaf-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "0123456789abcdef01"],
+                    ["decimal", "20988295479420645121"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=leaf.example.test,OU=Δοκιμή,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.11"],
+                            ["name", "organizationalUnitName"],
+                            ["short", "OU"],
+                            ["value", "Δοκιμή"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "leaf.example.test"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    ["curve", "P-256"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", false],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020388"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature", "keyAgreement"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "301406082b0601050507030106082b06010505070302"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.1"],
+                                    ["name", "TLS Web Server Authentication"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.2"],
+                                    ["name", "TLS Web Client Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "leaf.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "*.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "ip"],
+                                    ["value", "192.0.2.1"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "ip"],
+                                    ["value", "2001:db8::1"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "email"],
+                                    ["value", "admin@example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "uri"],
+                                    ["value", "https://example.test/"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "1.3.6.1.5.5.7.1.1"],
+                      ["name", "Authority Information Access"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "3052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "access",
+                              [
+                                {
+                                  "object": [
+                                    [
+                                      "method",
+                                      {
+                                        "object": [
+                                          ["oid", "1.3.6.1.5.5.7.48.1"],
+                                          ["name", "OCSP"]
+                                        ]
+                                      }
+                                    ],
+                                    [
+                                      "location",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ocsp.example.test/"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    [
+                                      "method",
+                                      {
+                                        "object": [
+                                          ["oid", "1.3.6.1.5.5.7.48.2"],
+                                          ["name", "CA Issuers"]
+                                        ]
+                                      }
+                                    ],
+                                    [
+                                      "location",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ca.example.test/ca.cer"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.31"],
+                      ["name", "X509v3 CRL Distribution Points"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "30253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "points",
+                              [
+                                {
+                                  "object": [
+                                    [
+                                      "names",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ca.example.test/ca.crl"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.32"],
+                      ["name", "X509v3 Certificate Policies"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "30403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "policies",
+                              [
+                                {
+                                  "object": [["oid", "2.23.140.1.2.1"]]
+                                },
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.4.1.55555.1.1"],
+                                    [
+                                      "qualifiers",
+                                      [
+                                        {
+                                          "object": [
+                                            ["oid", "1.3.6.1.5.5.7.2.1"],
+                                            ["name", "Policy Qualifier CPS"],
+                                            ["cps", "https://example.test/cps"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b7b2093740ac114e12d23aba6f1ac98af25c980f"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b7b2093740ac114e12d23aba6f1ac98af25c980f"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "89f7a2e89ff40280139ae71762eab04654509ef8"],
+                    ["sha256", "3a2e9bee5a499aed6eb94d5c9a3524a1512299e40c038f42ea0a88719756a1a2"]
+                  ]
+                }
+              ],
+              ["selfSigned", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the RSA CA, self-signed",
+      "in": {
+        "in": {
+          "file": "ca-rsa.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "1001"],
+                    ["decimal", "4097"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "RSA"],
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"],
+                    [
+                      "bits",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZcfuMFQKv\nEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+\nTVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHP\nQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/\nwrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt\n/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "30030101ff"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", true]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020106"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["keyCertSign", "cRLSign"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.32"],
+                      ["name", "X509v3 Certificate Policies"],
+                      ["critical", false],
+                      ["hex", "300830060604551d2000"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "policies",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "2.5.29.32.0"],
+                                    ["name", "X509v3 Any Policy"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "2fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "003ad40e950d2dee2cd311cc952c0f96f29d9551"],
+                    ["sha256", "589e95e7928d10060f181740a7c0fbf2a6817f99a6fd1d16de2d1c7587860e2d"]
+                  ]
+                }
+              ],
+              ["selfSigned", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an Ed25519 certificate, self-signed",
+      "in": {
+        "in": {
+          "file": "ed25519.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "2001"],
+                    ["decimal", "8193"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Ed25519"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Ed25519"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Ed25519"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Ed25519"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "ED25519"],
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACePlB+mOS0zoiZYJBUaRW/EWcdMWIRRtTCEut370eRc=\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414ef097671af85ff851d1a3d32293c1df45d6042da"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "ef097671af85ff851d1a3d32293c1df45d6042da"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b09"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "6e7fb524d483d2d8bfc012a39159e34f5f5c1776"],
+                    ["sha256", "07dfb094e2578d6cd20907c6c57c7c35ed9c95c1cbbb76c805c70c306712be67"]
+                  ]
+                }
+              ],
+              ["selfSigned", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the hand-built certificate: a BMPString name, UTCTime 2049 and GeneralizedTime 2099, private extensions",
+      "in": {
+        "in": {
+          "file": "hand.der"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "00808182838485868788898a8b8c8d8e8f90919293"],
+                    ["decimal", "733638984146374504468842393305531626983303254675"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "serialNumber=SN-0001,CN=Hand-built Ω"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "Hand-built Ω"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.5"],
+                            ["name", "serialNumber"],
+                            ["short", "serialNumber"],
+                            ["value", "SN-0001"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2049-12-31T23:59:59Z"],
+                    ["notAfter", "2099-12-31T23:59:59Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "ED25519"],
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACePlB+mOS0zoiZYJBUaRW/EWcdMWIRRtTCEut370eRc=\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "30060101ff020100"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            ["ca", true],
+                            ["pathLength", "0"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "1.3.6.1.4.1.55555.9.1"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "0481c5000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4"
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "1.3.6.1.4.1.55555.9.2"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "04820128000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324252627"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "73791e3338b7fef15f8499ffc3bd48612c42fe39b542b57bf62a7e6bc26cfd2491ae3ee12946eb8509cfb2875288454532b0c08b84d6448ef4c12d240f32911ac325f776252c00d918821e5cb473f5ebcc8b1c7fde38b16cd3d83fa5f9c4c778ba680886435602a70d8bcc01308a4fc65291d86217bcd5076fea5998a43cfc83900684940ffbf34a42fdeec58b0be24160b8fc7312c3a3395c8ea1716842cdf5d2f1719036cad098339d8d4020a5b0ba6653fa28e97d941d1720bd3bd6a7abfac606d74ddfc51992f8b8a2f63b6e05b5d6d08fc36c7d21c4c825d59340a6b7f07fb737368d62bea43e935dd6aa8a8c4a44f123623e4d2ebebe9019f9843e7765"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "c786fbb5ad1867ca1ac740be6c82772195b7580b"],
+                    ["sha256", "c110ec663d990e115e9e5cde27e0d01e650f30fd213b7814dd006fcc5b959116"]
+                  ]
+                }
+              ],
+              ["selfSigned", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CSR, PEM",
+      "in": {
+        "in": {
+          "file": "csr-ec.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "csr"],
+              [
+                "version",
+                {
+                  "number": "1"
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.4.3.3"],
+                    ["name", "ecdsa-with-SHA384"]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    [
+                      "text",
+                      "emailAddress=csr@example.test,CN=csr.example.test,O=BinEye Test,C=GR"
+                    ],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "csr.example.test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "1.2.840.113549.1.9.1"],
+                            ["name", "emailAddress"],
+                            ["short", "emailAddress"],
+                            ["value", "csr@example.test"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "384"
+                      }
+                    ],
+                    ["curve", "P-384"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEIMmhl1QC9xlWEmBxXYU41sXq3XmSHXVw\nQ7E0OGRfgEhn9yLtQ5O6iYvATF7OcHMGgl87iNloaahVL2/npJdwPE0pwLDYpq+5\nj95+TJ+SR/MmlGOOdA6/0U0B8pjz2aX+\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "302882106373722e6578616d706c652e7465737482147777772e6373722e6578616d706c652e74657374"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "csr.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "www.csr.example.test"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "300a06082b06010505070302"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.2"],
+                                    ["name", "TLS Web Client Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", false],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "306402303d4646a1cafca38f3bcc1ac76a8bc53759674d6d7494c7a58549c5c7b5962add04d98badc5282ea817b24b4a38f45ca9023073b6f52272be613aca12048fbd955e17fbf6d2011f01083644f77b264b37ce9d87fb85b4bcc889cccaa98edcfe9a645d"
+              ],
+              ["signatureValid", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CSR, DER",
+      "in": {
+        "in": {
+          "file": "csr-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "csr"],
+              [
+                "version",
+                {
+                  "number": "1"
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.4.3.3"],
+                    ["name", "ecdsa-with-SHA384"]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    [
+                      "text",
+                      "emailAddress=csr@example.test,CN=csr.example.test,O=BinEye Test,C=GR"
+                    ],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "csr.example.test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "1.2.840.113549.1.9.1"],
+                            ["name", "emailAddress"],
+                            ["short", "emailAddress"],
+                            ["value", "csr@example.test"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "384"
+                      }
+                    ],
+                    ["curve", "P-384"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEIMmhl1QC9xlWEmBxXYU41sXq3XmSHXVw\nQ7E0OGRfgEhn9yLtQ5O6iYvATF7OcHMGgl87iNloaahVL2/npJdwPE0pwLDYpq+5\nj95+TJ+SR/MmlGOOdA6/0U0B8pjz2aX+\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "302882106373722e6578616d706c652e7465737482147777772e6373722e6578616d706c652e74657374"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "csr.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "www.csr.example.test"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "300a06082b06010505070302"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.2"],
+                                    ["name", "TLS Web Client Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", false],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "306402303d4646a1cafca38f3bcc1ac76a8bc53759674d6d7494c7a58549c5c7b5962add04d98badc5282ea817b24b4a38f45ca9023073b6f52272be613aca12048fbd955e17fbf6d2011f01083644f77b264b37ce9d87fb85b4bcc889cccaa98edcfe9a645d"
+              ],
+              ["signatureValid", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CRL, PEM",
+      "in": {
+        "in": {
+          "file": "crl.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "crl"],
+              [
+                "version",
+                {
+                  "number": "2"
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              ["thisUpdate", "2026-06-01T00:00:00Z"],
+              ["nextUpdate", "2026-07-01T00:00:00Z"],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.20"],
+                      ["name", "X509v3 CRL Number"],
+                      ["critical", false],
+                      ["hex", "02021000"],
+                      [
+                        "value",
+                        {
+                          "object": [["number", "4096"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "revoked",
+                [
+                  {
+                    "object": [
+                      [
+                        "serial",
+                        {
+                          "object": [
+                            ["hex", "1a2b"],
+                            ["decimal", "6699"]
+                          ]
+                        }
+                      ],
+                      ["date", "2026-02-01T00:00:00Z"],
+                      ["reason", "keyCompromise"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "serial",
+                        {
+                          "object": [
+                            ["hex", "00c0ffee"],
+                            ["decimal", "12648430"]
+                          ]
+                        }
+                      ],
+                      ["date", "2026-02-15T12:00:00Z"],
+                      ["reason", "superseded"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "serial",
+                        {
+                          "object": [
+                            ["hex", "7f000001"],
+                            ["decimal", "2130706433"]
+                          ]
+                        }
+                      ],
+                      ["date", "2026-03-01T08:30:00Z"],
+                      ["reason", "cessationOfOperation"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "2d559694ecd1c80573cc3ff3bcf65464defaf3abdc2a8382e33c2dfb30a210f0bebb96039673cc7970e562d8cd6e367706dacbca1e20b35ca1018dc141260c4fca25c2c55ad017116a0a199e307092adf4c43afdaaaada5a7f90628e9ecf4dcfc669fe44be341ef31a7ff4453ffbc40289c005d9a65e9140e66caede1745e5e7167c4d0154f2068c1e2ff25c406b0ef194e877d316727c8d76ed55a9ce579b51b77283b0b5075cb675112ca29af76f5513cd22cabacc00d07ab36d6369dca7aabb26687741e42e0ac11146ceaed9396cb625948f1e975992da24508608e9094b7d48561b660c787bfe7aa83a950f5e7908397b94c7edb847cf0e0ab5a65e1d99"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CRL, DER",
+      "in": {
+        "in": {
+          "file": "crl.der"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "crl"],
+              [
+                "version",
+                {
+                  "number": "2"
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              ["thisUpdate", "2026-06-01T00:00:00Z"],
+              ["nextUpdate", "2026-07-01T00:00:00Z"],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.20"],
+                      ["name", "X509v3 CRL Number"],
+                      ["critical", false],
+                      ["hex", "02021000"],
+                      [
+                        "value",
+                        {
+                          "object": [["number", "4096"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "revoked",
+                [
+                  {
+                    "object": [
+                      [
+                        "serial",
+                        {
+                          "object": [
+                            ["hex", "1a2b"],
+                            ["decimal", "6699"]
+                          ]
+                        }
+                      ],
+                      ["date", "2026-02-01T00:00:00Z"],
+                      ["reason", "keyCompromise"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "serial",
+                        {
+                          "object": [
+                            ["hex", "00c0ffee"],
+                            ["decimal", "12648430"]
+                          ]
+                        }
+                      ],
+                      ["date", "2026-02-15T12:00:00Z"],
+                      ["reason", "superseded"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "serial",
+                        {
+                          "object": [
+                            ["hex", "7f000001"],
+                            ["decimal", "2130706433"]
+                          ]
+                        }
+                      ],
+                      ["date", "2026-03-01T08:30:00Z"],
+                      ["reason", "cessationOfOperation"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "2d559694ecd1c80573cc3ff3bcf65464defaf3abdc2a8382e33c2dfb30a210f0bebb96039673cc7970e562d8cd6e367706dacbca1e20b35ca1018dc141260c4fca25c2c55ad017116a0a199e307092adf4c43afdaaaada5a7f90628e9ecf4dcfc669fe44be341ef31a7ff4453ffbc40289c005d9a65e9140e66caede1745e5e7167c4d0154f2068c1e2ff25c406b0ef194e877d316727c8d76ed55a9ce579b51b77283b0b5075cb675112ca29af76f5513cd22cabacc00d07ab36d6369dca7aabb26687741e42e0ac11146ceaed9396cb625948f1e975992da24508608e9094b7d48561b660c787bfe7aa83a950f5e7908397b94c7edb847cf0e0ab5a65e1d99"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a bundle of three, with openssl's subject= lines",
+      "in": {
+        "in": {
+          "file": "bundle.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "462072c5c9198dd3cc2590f4105c4a6bce1e037f2fe44e6b833808da868347e7"
+        }
+      }
+    },
+    {
+      "name": "the bundle as Certificate",
+      "params": {
+        "kind": "certificate"
+      },
+      "in": {
+        "in": {
+          "file": "bundle.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "462072c5c9198dd3cc2590f4105c4a6bce1e037f2fe44e6b833808da868347e7"
+        }
+      }
+    },
+    {
+      "name": "a CRL, a CSR and a certificate in one text",
+      "in": {
+        "in": {
+          "text": "-----BEGIN X509 CRL-----\nMIICLDCCARQCAQEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1IxFDASBgNV\nBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290IENBFw0y\nNjA2MDEwMDAwMDBaFw0yNjA3MDEwMDAwMDBaMG0wIQICGisXDTI2MDIwMTAwMDAw\nMFowDDAKBgNVHRUEAwoBATAjAgQAwP/uFw0yNjAyMTUxMjAwMDBaMAwwCgYDVR0V\nBAMKAQQwIwIEfwAAARcNMjYwMzAxMDgzMDAwWjAMMAoGA1UdFQQDCgEFoDAwLjAf\nBgNVHSMEGDAWgBSyIcsxPBG0mNK2OyiMK1WZs7VTMTALBgNVHRQEBAICEAAwDQYJ\nKoZIhvcNAQELBQADggEBAC1VlpTs0cgFc8w/87z2VGTe+vOr3CqDguM8LfswohDw\nvruWA5ZzzHlw5WLYzW42dwbay8oeILNcoQGNwUEmDE/KJcLFWtAXEWoKGZ4wcJKt\n9MQ6/aqq2lp/kGKOns9Nz8Zp/kS+NB7zGn/0RT/7xAKJwAXZpl6RQOZsrt4XReXn\nFnxNAVTyBoweL/JcQGsO8ZTod9MWcnyNdu1Vqc5Xm1G3coOwtQdctnURLKKa929V\nE80iyrrMANB6s21jadynqrsmaHdB5C4KwRFGzq7ZOWy2JZSPHpdZktokUIYI6QlL\nfUhWG2YMeHv+eqg6lQ9eeQg5e5TH7bhHzw4KtaZeHZk=\n-----END X509 CRL-----\n-----BEGIN CERTIFICATE REQUEST-----\nMIIByzCCAVICAQAwXzELMAkGA1UEBhMCR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0\nMRkwFwYDVQQDDBBjc3IuZXhhbXBsZS50ZXN0MR8wHQYJKoZIhvcNAQkBFhBjc3JA\nZXhhbXBsZS50ZXN0MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEIMmhl1QC9xlWEmBx\nXYU41sXq3XmSHXVwQ7E0OGRfgEhn9yLtQ5O6iYvATF7OcHMGgl87iNloaahVL2/n\npJdwPE0pwLDYpq+5j95+TJ+SR/MmlGOOdA6/0U0B8pjz2aX+oHQwcgYJKoZIhvcN\nAQkOMWUwYzAxBgNVHREEKjAoghBjc3IuZXhhbXBsZS50ZXN0ghR3d3cuY3NyLmV4\nYW1wbGUudGVzdDAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIw\nCQYDVR0TBAIwADAKBggqhkjOPQQDAwNnADBkAjA9RkahyvyjjzvMGsdqi8U3WWdN\nbXSUx6WFScXHtZYq3QTZi63FKC6oF7JLSjj0XKkCMHO29SJyvmE6yhIEj72VXhf7\n9tIBHwEINkT3eyZLN86dh/uFtLzIiczKqY7c/ppkXQ==\n-----END CERTIFICATE REQUEST-----\n-----BEGIN CERTIFICATE-----\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\nCJ+mKYRlog90gGkbawk=\n-----END CERTIFICATE-----\n"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "d2a67728e28cad1784229c066028e0cc3df195d176b5e2cb2a42b597067a6fc9"
+        }
+      }
+    },
+    {
+      "name": "two DER certificates one after another",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "leaf-ec.der"
+            },
+            {
+              "file": "hand.der"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "35e82c87d9f09d09e03a6710d49026eb90e5565caf70c05087df340424a7ccd1"
+        }
+      }
+    },
+    {
+      "name": "a self-issued certificate whose signature doesn't verify: not self-signed",
+      "in": {
+        "in": {
+          "hex": "3082012a3081dda00302010202022001300506032b6570301e311c301a06035504030c1342696e45796520546573742045643235353139301e170d3236303130313030303030305a170d3336303130313030303030305a301e311c301a06035504030c1342696e45796520546573742045643235353139302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917a33f303d300c0603551d130101ff04023000300e0603551d0f0101ff040403020780301d0603551d0e04160414ef097671af85ff851d1a3d32293c1df45d6042da300506032b6570034100ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b08"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "2001"],
+                    ["decimal", "8193"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Ed25519"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Ed25519"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Ed25519"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Ed25519"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "ED25519"],
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACePlB+mOS0zoiZYJBUaRW/EWcdMWIRRtTCEut370eRc=\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414ef097671af85ff851d1a3d32293c1df45d6042da"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "ef097671af85ff851d1a3d32293c1df45d6042da"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b08"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "91ccd82581c20f6412f26fd0ca887a0a75003775"],
+                    ["sha256", "54144265ba5780af9e9012e5f57618bad3311c6502fe903cb53f3d63e5b4eca6"]
+                  ]
+                }
+              ],
+              ["selfSigned", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CSR whose signature doesn't verify",
+      "in": {
+        "in": {
+          "hex": "308201cb30820152020100305f310b300906035504061302475231143012060355040a0c0b42696e45796520546573743119301706035504030c106373722e6578616d706c652e74657374311f301d06092a864886f70d0109011610637372406578616d706c652e746573743076301006072a8648ce3d020106052b810400220362000420c9a1975402f719561260715d8538d6c5eadd79921d757043b13438645f804867f722ed4393ba898bc04c5ece707306825f3b88d96869a8552f6fe7a497703c4d29c0b0d8a6afb98fde7e4c9f9247f32694638e740ebfd14d01f298f3d9a5fea074307206092a864886f70d01090e3165306330310603551d11042a302882106373722e6578616d706c652e7465737482147777772e6373722e6578616d706c652e74657374300e0603551d0f0101ff04040302078030130603551d25040c300a06082b0601050507030230090603551d1304023000300a06082a8648ce3d040303036700306402303d4646a1cafca38f3bcc1ac76a8bc53759674d6d7494c7a58549c5c7b5962add04d98badc5282ea817b24b4a38f45ca9023073b6f52272be613aca12048fbd955e17fbf6d2011f01083644f77b264b37ce9d87fb85b4bcc889cccaa98edcfe9b645d"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "csr"],
+              [
+                "version",
+                {
+                  "number": "1"
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.4.3.3"],
+                    ["name", "ecdsa-with-SHA384"]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    [
+                      "text",
+                      "emailAddress=csr@example.test,CN=csr.example.test,O=BinEye Test,C=GR"
+                    ],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "csr.example.test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "1.2.840.113549.1.9.1"],
+                            ["name", "emailAddress"],
+                            ["short", "emailAddress"],
+                            ["value", "csr@example.test"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "384"
+                      }
+                    ],
+                    ["curve", "P-384"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEIMmhl1QC9xlWEmBxXYU41sXq3XmSHXVw\nQ7E0OGRfgEhn9yLtQ5O6iYvATF7OcHMGgl87iNloaahVL2/npJdwPE0pwLDYpq+5\nj95+TJ+SR/MmlGOOdA6/0U0B8pjz2aX+\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "302882106373722e6578616d706c652e7465737482147777772e6373722e6578616d706c652e74657374"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "csr.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "www.csr.example.test"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "300a06082b06010505070302"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.2"],
+                                    ["name", "TLS Web Client Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", false],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "306402303d4646a1cafca38f3bcc1ac76a8bc53759674d6d7494c7a58549c5c7b5962add04d98badc5282ea817b24b4a38f45ca9023073b6f52272be613aca12048fbd955e17fbf6d2011f01083644f77b264b37ce9d87fb85b4bcc889cccaa98edcfe9b645d"
+              ],
+              ["signatureValid", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the empty input: refused",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.empty",
+        "values": {}
+      }
+    },
+    {
+      "name": "a certificate read as a CRL: refused",
+      "params": {
+        "kind": "crl"
+      },
+      "in": {
+        "in": {
+          "file": "leaf-ec.pem"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.otherKind",
+        "values": {
+          "block": "1",
+          "what": "a certificate",
+          "how": "its PEM label says CERTIFICATE",
+          "kind": "a CRL"
+        }
+      }
+    },
+    {
+      "name": "a CRL read as a CSR: refused",
+      "params": {
+        "kind": "csr"
+      },
+      "in": {
+        "in": {
+          "file": "crl.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.otherKind",
+        "values": {
+          "block": "1",
+          "what": "a CRL",
+          "how": "by its DER's layout",
+          "kind": "a CSR"
+        }
+      }
+    },
+    {
+      "name": "a private key under Auto: refused",
+      "in": {
+        "in": {
+          "file": "../../public-key/vectors/ec-p256-pkcs8.pem"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.isKey",
+        "values": {
+          "block": "1",
+          "what": "a private key"
+        }
+      }
+    },
+    {
+      "name": "an encrypted key: refused",
+      "in": {
+        "in": {
+          "file": "../../public-key/vectors/rsa-encrypted-pkcs8.pem"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.encrypted",
+        "values": {}
+      }
+    },
+    {
+      "name": "DER that is no certificate, CRL or CSR: refused",
+      "in": {
+        "in": {
+          "hex": "300602010102010a"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "a certificate, then bytes that aren't an element: refused",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "leaf-ec.der"
+            },
+            {
+              "hex": "300501"
+            }
+          ]
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.trailingBytes",
+        "values": {
+          "offset": "1057"
+        }
+      }
+    },
+    {
+      "name": "bad Base64 in the second block: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\nCJ+mKYRlog90gGkbawk=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMII*\n-----END CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.badBase64",
+        "values": {
+          "line": "11",
+          "char": "\"*\""
+        }
+      }
+    },
+    {
+      "name": "a TRUSTED CERTIFICATE: the CA, its trust settings, its fingerprints over the certificate alone",
+      "in": {
+        "in": {
+          "file": "trusted.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "1001"],
+                    ["decimal", "4097"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "RSA"],
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"],
+                    [
+                      "bits",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZcfuMFQKv\nEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+\nTVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHP\nQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/\nwrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt\n/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "30030101ff"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", true]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020106"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["keyCertSign", "cRLSign"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.32"],
+                      ["name", "X509v3 Certificate Policies"],
+                      ["critical", false],
+                      ["hex", "300830060604551d2000"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "policies",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "2.5.29.32.0"],
+                                    ["name", "X509v3 Any Policy"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "2fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "003ad40e950d2dee2cd311cc952c0f96f29d9551"],
+                    ["sha256", "589e95e7928d10060f181740a7c0fbf2a6817f99a6fd1d16de2d1c7587860e2d"]
+                  ]
+                }
+              ],
+              ["selfSigned", true],
+              [
+                "trust",
+                {
+                  "object": [
+                    [
+                      "trusted",
+                      [
+                        {
+                          "object": [
+                            ["oid", "1.3.6.1.5.5.7.3.1"],
+                            ["name", "TLS Web Server Authentication"]
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "rejected",
+                      [
+                        {
+                          "object": [
+                            ["oid", "1.3.6.1.5.5.7.3.2"],
+                            ["name", "TLS Web Client Authentication"]
+                          ]
+                        }
+                      ]
+                    ],
+                    ["alias", "BinEye Test Root"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a TRUSTED CERTIFICATE as Certificate",
+      "params": {
+        "kind": "certificate"
+      },
+      "in": {
+        "in": {
+          "file": "trusted.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "1001"],
+                    ["decimal", "4097"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "RSA"],
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"],
+                    [
+                      "bits",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZcfuMFQKv\nEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+\nTVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHP\nQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/\nwrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt\n/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "30030101ff"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", true]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020106"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["keyCertSign", "cRLSign"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.32"],
+                      ["name", "X509v3 Certificate Policies"],
+                      ["critical", false],
+                      ["hex", "300830060604551d2000"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "policies",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "2.5.29.32.0"],
+                                    ["name", "X509v3 Any Policy"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "2fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "003ad40e950d2dee2cd311cc952c0f96f29d9551"],
+                    ["sha256", "589e95e7928d10060f181740a7c0fbf2a6817f99a6fd1d16de2d1c7587860e2d"]
+                  ]
+                }
+              ],
+              ["selfSigned", true],
+              [
+                "trust",
+                {
+                  "object": [
+                    [
+                      "trusted",
+                      [
+                        {
+                          "object": [
+                            ["oid", "1.3.6.1.5.5.7.3.1"],
+                            ["name", "TLS Web Server Authentication"]
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "rejected",
+                      [
+                        {
+                          "object": [
+                            ["oid", "1.3.6.1.5.5.7.3.2"],
+                            ["name", "TLS Web Client Authentication"]
+                          ]
+                        }
+                      ]
+                    ],
+                    ["alias", "BinEye Test Root"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a TRUSTED CERTIFICATE's bytes under a CERTIFICATE label: refused, the bytes left over named",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XCMCowCgYIKwYBBQUHAwGgCgYIKwYBBQUH\nAwIMEEJpbkV5ZSBUZXN0IFJvb3Q=\n-----END CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notKind",
+        "values": {
+          "block": "1",
+          "kind": "a certificate",
+          "reason": "it ends at byte 888 of the item's 932"
+        }
+      }
+    },
+    {
+      "name": "an empty subject, the name in a critical SAN",
+      "in": {
+        "in": {
+          "file": "empty-subject.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "3001"],
+                    ["decimal", "12289"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", ""],
+                    ["attributes", []]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    ["curve", "P-256"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "300a06082b06010505070301"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.1"],
+                                    ["name", "TLS Web Server Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", true],
+                      ["hex", "3014821273686f72742e6578616d706c652e74657374"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "short.example.test"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b7b2093740ac114e12d23aba6f1ac98af25c980f"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b7b2093740ac114e12d23aba6f1ac98af25c980f"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "b61fe6e7c4796d2db1d0ece254ed626680c25a3c5b9844f8122b656fba3a2ad6dbd1b7171cbe56ba3f66ff2dd18b6d7b8cd1673c613747b69499cfc8e985e0944a1d482846e929b44de9c4592c26c1ca345c9d3a5bbee39148be6e9d63a499de2d720d62de833147ee8626be8676e41c38e1a2f971b4d4d38b391bc34f005ac4745c0ef0fe4608a40d828d3479a8f623ee124bdce6b346b1f6051666a61d6b3b35a78042f4ac96abbb994be3879d00b98083155c801d39a88b39c49952a7aa579ddab9136c75e2481171e5a77893bb3bb16d7e7619c2128be8a29c633b7b998f7c65e4ad935f2961f704a01c252f6fe54f51c61c90bbe32aba221fb5cc7ecaa7"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "884dbd3bdcd12bab0bd8aee54dc0fb20e7910eee"],
+                    ["sha256", "e1cb83d2b1b3245fabbfb2aa9163b23f8ca828e5a9b8b52a744a1021aa9df8f9"]
+                  ]
+                }
+              ],
+              ["selfSigned", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a PEM on one line: read as on several",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----MIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3QgRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNVBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkFRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwAcqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6WCJ+mKYRlog90gGkbawk=-----END CERTIFICATE-----"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "2001"],
+                    ["decimal", "8193"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Ed25519"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Ed25519"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Ed25519"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Ed25519"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "ED25519"],
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACePlB+mOS0zoiZYJBUaRW/EWcdMWIRRtTCEut370eRc=\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", true],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020780"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414ef097671af85ff851d1a3d32293c1df45d6042da"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "ef097671af85ff851d1a3d32293c1df45d6042da"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b09"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "6e7fb524d483d2d8bfc012a39159e34f5f5c1776"],
+                    ["sha256", "07dfb094e2578d6cd20907c6c57c7c35ed9c95c1cbbb76c805c70c306712be67"]
+                  ]
+                }
+              ],
+              ["selfSigned", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a PEM whose line breaks are \\n, two characters: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----\\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\\nCJ+mKYRlog90gGkbawk=\\n-----END CERTIFICATE-----"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.escapedLineEnd",
+        "values": {
+          "line": "1"
+        }
+      }
+    },
+    {
+      "name": "a BEGIN label with two hyphens together isn't one: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERT--IFICATE-----\nAAEC\n-----END CERT--IFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.badLabel",
+        "values": {
+          "line": "1"
+        }
+      }
+    },
+    {
+      "name": "a certificate and its private key in one PEM: the key skipped, named by block and label",
+      "in": {
+        "in": {
+          "file": "combined.pem"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["kind", "certificate"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              [
+                "serial",
+                {
+                  "object": [
+                    ["hex", "0123456789abcdef01"],
+                    ["decimal", "20988295479420645121"]
+                  ]
+                }
+              ],
+              [
+                "signatureAlgorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.11"],
+                    ["name", "sha256WithRSAEncryption"]
+                  ]
+                }
+              ],
+              [
+                "issuer",
+                {
+                  "object": [
+                    ["text", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "BinEye Test Root CA"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "subject",
+                {
+                  "object": [
+                    ["text", "CN=leaf.example.test,OU=Δοκιμή,O=BinEye Test,C=GR"],
+                    [
+                      "attributes",
+                      [
+                        {
+                          "object": [
+                            ["oid", "2.5.4.6"],
+                            ["name", "countryName"],
+                            ["short", "C"],
+                            ["value", "GR"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.10"],
+                            ["name", "organizationName"],
+                            ["short", "O"],
+                            ["value", "BinEye Test"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.11"],
+                            ["name", "organizationalUnitName"],
+                            ["short", "OU"],
+                            ["value", "Δοκιμή"]
+                          ]
+                        },
+                        {
+                          "object": [
+                            ["oid", "2.5.4.3"],
+                            ["name", "commonName"],
+                            ["short", "CN"],
+                            ["value", "leaf.example.test"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "validity",
+                {
+                  "object": [
+                    ["notBefore", "2026-01-01T00:00:00Z"],
+                    ["notAfter", "2036-01-01T00:00:00Z"]
+                  ]
+                }
+              ],
+              [
+                "publicKey",
+                {
+                  "object": [
+                    ["algorithm", "EC"],
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"],
+                    [
+                      "bits",
+                      {
+                        "number": "256"
+                      }
+                    ],
+                    ["curve", "P-256"],
+                    [
+                      "pem",
+                      "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+                    ]
+                  ]
+                }
+              ],
+              [
+                "extensions",
+                [
+                  {
+                    "object": [
+                      ["oid", "2.5.29.19"],
+                      ["name", "X509v3 Basic Constraints"],
+                      ["critical", false],
+                      ["hex", "3000"],
+                      [
+                        "value",
+                        {
+                          "object": [["ca", false]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.15"],
+                      ["name", "X509v3 Key Usage"],
+                      ["critical", true],
+                      ["hex", "03020388"],
+                      [
+                        "value",
+                        {
+                          "object": [["usages", ["digitalSignature", "keyAgreement"]]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.37"],
+                      ["name", "X509v3 Extended Key Usage"],
+                      ["critical", false],
+                      ["hex", "301406082b0601050507030106082b06010505070302"],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "usages",
+                              [
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.1"],
+                                    ["name", "TLS Web Server Authentication"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.5.5.7.3.2"],
+                                    ["name", "TLS Web Client Authentication"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.17"],
+                      ["name", "X509v3 Subject Alternative Name"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "names",
+                              [
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "leaf.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "dns"],
+                                    ["value", "*.example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "ip"],
+                                    ["value", "192.0.2.1"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "ip"],
+                                    ["value", "2001:db8::1"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "email"],
+                                    ["value", "admin@example.test"]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    ["type", "uri"],
+                                    ["value", "https://example.test/"]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "1.3.6.1.5.5.7.1.1"],
+                      ["name", "Authority Information Access"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "3052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "access",
+                              [
+                                {
+                                  "object": [
+                                    [
+                                      "method",
+                                      {
+                                        "object": [
+                                          ["oid", "1.3.6.1.5.5.7.48.1"],
+                                          ["name", "OCSP"]
+                                        ]
+                                      }
+                                    ],
+                                    [
+                                      "location",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ocsp.example.test/"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                },
+                                {
+                                  "object": [
+                                    [
+                                      "method",
+                                      {
+                                        "object": [
+                                          ["oid", "1.3.6.1.5.5.7.48.2"],
+                                          ["name", "CA Issuers"]
+                                        ]
+                                      }
+                                    ],
+                                    [
+                                      "location",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ca.example.test/ca.cer"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.31"],
+                      ["name", "X509v3 CRL Distribution Points"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "30253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "points",
+                              [
+                                {
+                                  "object": [
+                                    [
+                                      "names",
+                                      [
+                                        {
+                                          "object": [
+                                            ["type", "uri"],
+                                            ["value", "http://ca.example.test/ca.crl"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.32"],
+                      ["name", "X509v3 Certificate Policies"],
+                      ["critical", false],
+                      [
+                        "hex",
+                        "30403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073"
+                      ],
+                      [
+                        "value",
+                        {
+                          "object": [
+                            [
+                              "policies",
+                              [
+                                {
+                                  "object": [["oid", "2.23.140.1.2.1"]]
+                                },
+                                {
+                                  "object": [
+                                    ["oid", "1.3.6.1.4.1.55555.1.1"],
+                                    [
+                                      "qualifiers",
+                                      [
+                                        {
+                                          "object": [
+                                            ["oid", "1.3.6.1.5.5.7.2.1"],
+                                            ["name", "Policy Qualifier CPS"],
+                                            ["cps", "https://example.test/cps"]
+                                          ]
+                                        }
+                                      ]
+                                    ]
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.14"],
+                      ["name", "X509v3 Subject Key Identifier"],
+                      ["critical", false],
+                      ["hex", "0414b7b2093740ac114e12d23aba6f1ac98af25c980f"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b7b2093740ac114e12d23aba6f1ac98af25c980f"]]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["oid", "2.5.29.35"],
+                      ["name", "X509v3 Authority Key Identifier"],
+                      ["critical", false],
+                      ["hex", "30168014b221cb313c11b498d2b63b288c2b5599b3b55331"],
+                      [
+                        "value",
+                        {
+                          "object": [["keyId", "b221cb313c11b498d2b63b288c2b5599b3b55331"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "signature",
+                "a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+              ],
+              [
+                "fingerprints",
+                {
+                  "object": [
+                    ["sha1", "89f7a2e89ff40280139ae71762eab04654509ef8"],
+                    ["sha256", "3a2e9bee5a499aed6eb94d5c9a3524a1512299e40c038f42ea0a88719756a1a2"]
+                  ]
+                }
+              ],
+              ["selfSigned", false],
+              [
+                "skipped",
+                [
+                  {
+                    "object": [
+                      [
+                        "block",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      ["label", "PRIVATE KEY"]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a certificate, a private key and a certificate: a list of two, the key skipped",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "leaf-ec.pem"
+            },
+            {
+              "file": "../../public-key/vectors/ec-p256-pkcs8.pem"
+            },
+            {
+              "file": "ca-rsa.pem"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "f5f3cc46f670417a0ba3e09b77fc2a7cca146257d518c7c0e1a8011c64277196"
+        }
+      }
+    },
+    {
+      "name": "a certificate and its key as Certificate: the key refused",
+      "params": {
+        "kind": "certificate"
+      },
+      "in": {
+        "in": {
+          "file": "combined.pem"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.isKey",
+        "values": {
+          "block": "2",
+          "what": "a private key"
+        }
+      }
+    },
+    {
+      "name": "a certificate's DER read as a CRL: refused, named by its layout",
+      "params": {
+        "kind": "crl"
+      },
+      "in": {
+        "in": {
+          "file": "leaf-ec.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.otherKind",
+        "values": {
+          "block": "1",
+          "what": "a certificate",
+          "how": "by its DER's layout",
+          "kind": "a CRL"
+        }
+      }
+    },
+    {
+      "name": "DH parameters' DER (a prime and 2): refused in the general words, not called a public key",
+      "in": {
+        "in": {
+          "file": "dh-params.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "an ECDSA signature value's DER (two INTEGERs): refused in the general words",
+      "in": {
+        "in": {
+          "file": "ecdsa-signature.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "a BasicOCSPResponse's DER (a time after its responder): refused in the general words, not called a CRL",
+      "in": {
+        "in": {
+          "file": "ocsp-basic.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "a BasicOCSPResponse's DER as CRL: refused, OpenSSL's reason",
+      "params": {
+        "kind": "crl"
+      },
+      "in": {
+        "in": {
+          "file": "ocsp-basic.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notKind"
+      }
+    },
+    {
+      "name": "an RSA public key's DER (PKCS #1) under Auto: named a public key",
+      "in": {
+        "in": {
+          "hex": "3082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.isKey",
+        "values": {
+          "block": "1",
+          "what": "a public key"
+        }
+      }
+    },
+    {
+      "name": "a CSR read as a certificate: refused, named by its label",
+      "params": {
+        "kind": "certificate"
+      },
+      "in": {
+        "in": {
+          "file": "csr-ec.pem"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.otherKind",
+        "values": {
+          "block": "1",
+          "what": "a CSR",
+          "how": "its PEM label says CERTIFICATE REQUEST",
+          "kind": "a certificate"
+        }
+      }
+    },
+    {
+      "name": "a private key's DER under Auto: refused, Public key named",
+      "in": {
+        "in": {
+          "file": "../../public-key/vectors/rsa-pkcs8.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.isKey",
+        "values": {
+          "block": "1",
+          "what": "a private key"
+        }
+      }
+    },
+    {
+      "name": "a public key as Certificate: refused, Public key named",
+      "params": {
+        "kind": "certificate"
+      },
+      "in": {
+        "in": {
+          "file": "../../public-key/vectors/ec-p256.pub.pem"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.isKey",
+        "values": {
+          "block": "1",
+          "what": "a public key"
+        }
+      }
+    },
+    {
+      "name": "a certificate's DER cut short: refused, the lengths said",
+      "in": {
+        "in": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c656166"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.derCut",
+        "values": {
+          "offset": "0",
+          "length": "1053",
+          "have": "396"
+        }
+      }
+    },
+    {
+      "name": "text that is neither PEM nor DER: refused",
+      "in": {
+        "in": {
+          "text": "hello"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notDer",
+        "values": {
+          "byte": "68"
+        }
+      }
+    },
+    {
+      "name": "a DER header that can't be read: refused",
+      "in": {
+        "in": {
+          "hex": "30ff00"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.derHeader",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a certificate whose signed part has another tag: refused, OpenSSL's reason in words",
+      "params": {
+        "kind": "certificate"
+      },
+      "in": {
+        "in": {
+          "hex": "3082041d31820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notKind"
+      }
+    },
+    {
+      "name": "a CRL of 100,000 entries (made here; its signature not a real one)",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "3083200b833083200b69020101300d06092a864886f70d01010b050030123110300e06035504030c074269672043524c170d3236303130313030303030305a170d3236303230313030303030305a3083200b20"
+            },
+            {
+              "generate": {
+                "pattern": "repeat",
+                "text": "0\u0013\u0002\u0002AB\u0017\r260101000000Z",
+                "size": 2100000
+              }
+            },
+            {
+              "hex": "300d06092a864886f70d01010b0500030400010203"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "64dd1df4e4e5de9cf9f2bf738bb22b02f476273f96aa321632179e81b595eff7"
+        }
+      }
+    }
+  ]
+}

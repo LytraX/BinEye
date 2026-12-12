@@ -1,0 +1,37 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.logic.not",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["not", "logical not", "!", "invert", "negate bool", "NOT"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "bool"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bool"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

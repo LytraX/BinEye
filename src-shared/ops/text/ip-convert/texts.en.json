@@ -1,0 +1,53 @@
+{
+  "title": "Change IP format",
+  "description": "Writes IPv4 addresses in another form: dotted (192.168.1.1), decimal (3232235777), hex (0xc0a80101) or octal (030052000401). One address a line; line breaks (LF or CR LF) and blank lines stay as they are, and spaces and tabs around an address are dropped. Detect reads each line by the C convention, with no guessing: a dot means dotted, 0x hex, a leading 0 octal, anything else decimal. A dotted part with a leading zero is refused, since 010 is 8 to some readers and 10 to others. IPv4 only.",
+  "ports": {
+    "in": {
+      "label": "Addresses",
+      "tooltip": "IPv4 addresses, one a line, as text"
+    },
+    "out": {
+      "label": "Converted",
+      "tooltip": "The same addresses in the chosen form, one a line"
+    }
+  },
+  "params": {
+    "from": {
+      "label": "From",
+      "tooltip": "How the addresses are written. Detect: a dot means dotted, 0x hex, a leading 0 octal, anything else decimal, line by line. Hex reads its digits with or without 0x, in either case; hex without 0x needs From Hex. Octal reads its digits with or without the leading 0",
+      "values": {
+        "detect": "Detect",
+        "dotted": "Dotted",
+        "decimal": "Decimal",
+        "hex": "Hex",
+        "octal": "Octal"
+      }
+    },
+    "to": {
+      "label": "To",
+      "tooltip": "Dotted: four decimal parts. Decimal: the 32-bit number. Hex: 0x and eight lower-case digits. Octal: a leading 0, then the octal digits (0 alone for 0.0.0.0)",
+      "values": {
+        "dotted": "Dotted",
+        "decimal": "Decimal",
+        "hex": "Hex",
+        "octal": "Octal"
+      }
+    }
+  },
+  "errors": {
+    "leadingZero": "The dotted part at offset {{offset}} starts with 0: 010 is 8 to some readers and 10 to others. Write the part without its leading zeros",
+    "partPast255": "The dotted part at offset {{offset}} is past 255: each of the four parts is a byte",
+    "tooFewParts": "The address ending at offset {{offset}} has too few dotted parts ({{parts}}); an IPv4 address has four",
+    "tooManyParts": "The dot at offset {{offset}} starts a fifth dotted part; an IPv4 address has four",
+    "pastMax": "The number at offset {{offset}} is past 4294967295 (2^32 − 1), the largest IPv4 address",
+    "notDigit": "The byte at offset {{offset}} isn't a digit of the {{form}} form",
+    "hexWithout0x": "The byte at offset {{offset}} is a hex digit on a line read as decimal: hex without 0x needs From Hex",
+    "noDigits": "Digits are missing at offset {{offset}}: an empty dotted part, or 0x with nothing after it",
+    "moreOnLine": "The byte at offset {{offset}} comes after the line's address: one address a line, with only spaces and tabs around it"
+  },
+  "examples": {
+    "decimal-and-back": "3232235777 as 192.168.1.1, and back",
+    "detect-each-line": "Hex, dotted and octal lines, each read by its own form under Detect",
+    "leading-zero-refused": "A dotted part with a leading zero, refused at the zero"
+  }
+}

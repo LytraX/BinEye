@@ -1,0 +1,134 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "not of an adapted value",
+      "params": {
+        "operation": "not"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800fa"
+        }
+      }
+    },
+    {
+      "name": "popcount of an adapted value",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "000010000101"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "trailingZeros of an adapted value",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0001100000ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080008"
+        }
+      }
+    },
+    {
+      "name": "highestBit of an adapted value",
+      "params": {
+        "operation": "highestBit"
+      },
+      "in": {
+        "a": {
+          "hex": "0001100000ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080008"
+        }
+      }
+    },
+    {
+      "name": "negative population needs a width",
+      "params": {
+        "operation": "popcount"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fb"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "leading zeros need a width for -5",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fb"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "leading zeros need a width for 5",
+      "params": {
+        "operation": "leadingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "trailing zeros of an adapted zero need a width",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "trailing zeros of a chosen zero give its width",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
+    }
+  ]
+}

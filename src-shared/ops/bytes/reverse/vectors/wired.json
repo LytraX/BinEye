@@ -1,0 +1,63 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "unit wired: 2, as made.json's \"units of 2\" types it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdef"
+        },
+        "unit": {
+          "hex": "0000080002"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "efcdab"
+        }
+      }
+    },
+    {
+      "name": "unit wired: 65 is out of its range",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdef"
+        },
+        "unit": {
+          "hex": "0000080041"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "unit",
+          "value": "65",
+          "min": "1",
+          "max": "64"
+        }
+      }
+    },
+    {
+      "name": "unit wired: the float 2.5 is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdef"
+        },
+        "unit": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "unit",
+          "value": "2.5"
+        }
+      }
+    }
+  ]
+}

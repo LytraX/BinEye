@@ -1,0 +1,121 @@
+{
+  "source": "made for task 134: the Check monitor's hidden graph in small (docs/local/plans/bitsmixer-check-monitor.md 4). Three rows wired into the summary (math.logic.checks): one true, one whose op fails (Contains text with an empty Find), one false (Equal of 'hello world' and 'hello'). The failing row arrives absent (absentWhenFailed) and counts as not passed, without failing the summary. Equal's internal Same for gives 5 (where 'hello' ends), and the size, 11, when the two are equal. Expected values by hand: 'world' in 'hello world'; 'hello world'[:5] == 'hello'",
+  "graph": {
+    "nodes": {
+      "text": { "type": "input", "value": { "text": "hello world", "valueType": "text" } },
+      "short": { "type": "input", "value": { "text": "hello", "valueType": "text" } },
+      "r1": {
+        "type": "op",
+        "op": "text.test.contains",
+        "opVersion": 1,
+        "params": { "find": "world" }
+      },
+      "r2": {
+        "type": "op",
+        "op": "text.test.contains",
+        "opVersion": 1,
+        "params": { "find": "" }
+      },
+      "r3": { "type": "op", "op": "bytes.test.equal", "opVersion": 1, "params": {} },
+      "same": { "type": "op", "op": "bytes.test.equal", "opVersion": 1, "params": {} },
+      "sum": {
+        "type": "op",
+        "op": "math.logic.checks",
+        "opVersion": 1,
+        "params": { "rows": 3, "notChecked": 1 }
+      }
+    },
+    "wires": [
+      { "from": "text.out", "to": "r1.in" },
+      { "from": "text.out", "to": "r2.in" },
+      { "from": "text.out", "to": "r3.a" },
+      { "from": "short.out", "to": "r3.b" },
+      { "from": "text.out", "to": "same.a" },
+      { "from": "text.out", "to": "same.b" },
+      { "from": "r1.out", "to": "sum.row1" },
+      { "from": "r2.out", "to": "sum.row2" },
+      { "from": "r3.out", "to": "sum.row3" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the failing row doesn't fail the summary: passed is false",
+      "request": { "node": "sum" },
+      "expect": { "outcome": "value", "out": { "hex": "00" } }
+    },
+    {
+      "name": "failures: the failing row, the false one and the one not checked",
+      "request": { "node": "sum", "port": "failures" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080003" } }
+    },
+    {
+      "name": "the failing row itself is its own error",
+      "request": { "node": "r2" },
+      "expect": {
+        "outcome": "error",
+        "error": "text.test.contains.errors.findEmpty",
+        "errorNode": "r2"
+      }
+    },
+    {
+      "name": "Equal's Same for: 5, where the shorter one ends",
+      "request": { "node": "r3", "port": "same" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080005" } }
+    },
+    {
+      "name": "two equal values: Equal is true",
+      "request": { "node": "same" },
+      "expect": { "outcome": "value", "out": { "hex": "01" } }
+    },
+    {
+      "name": "and Same for is their size, 11",
+      "request": { "node": "same", "port": "same" },
+      "expect": { "outcome": "value", "out": { "hex": "000008000b" } }
+    },
+    {
+      "name": "the failing row fixed",
+      "edit": { "setParam": { "node": "r2", "param": "find", "value": "hello" } },
+      "expect": {}
+    },
+    {
+      "name": "failures: the false row and the one not checked",
+      "request": { "node": "sum", "port": "failures" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080002" } }
+    },
+    {
+      "name": "the false row and the one not checked taken out",
+      "edit": { "disconnect": { "to": "sum.row3" } },
+      "expect": {}
+    },
+    {
+      "name": "two rows",
+      "edit": { "setParam": { "node": "sum", "param": "rows", "value": 2 } },
+      "expect": {}
+    },
+    {
+      "name": "and none not checked",
+      "edit": { "setParam": { "node": "sum", "param": "notChecked", "value": 0 } },
+      "expect": {}
+    },
+    {
+      "name": "every row passed",
+      "request": { "node": "sum" },
+      "expect": { "outcome": "value", "out": { "hex": "01" } }
+    },
+    {
+      "name": "no failures",
+      "request": { "node": "sum", "port": "failures" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080000" } }
+    },
+    {
+      "name": "a row past rows' count that's unwired counts as not passed",
+      "edit": { "setParam": { "node": "sum", "param": "rows", "value": 3 } },
+      "expect": {}
+    },
+    {
+      "name": "failures 1",
+      "request": { "node": "sum", "port": "failures" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080001" } }
+    }
+  ]
+}

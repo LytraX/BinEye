@@ -1,0 +1,840 @@
+{
+  "source": "made by scripts/bitsmixer/template-oracle.py: Template (text.template.fill) on lists per item, failed and unwired sources, real ops' values, a record's JSON, read back by Parse JSON and a Tree, and a chain's instances; each text by the oracle's own reading",
+  "graph": {
+    "nodes": {
+      "t1": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<li>${item}</li>",
+          "slots": "[{\"escape\":\"xmlText\",\"name\":\"item\"}]"
+        }
+      },
+      "t1l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "a & b"
+              },
+              {
+                "text": "<three>"
+              }
+            ]
+          }
+        }
+      },
+      "t2": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "${k}=${v}${sep}",
+          "slots": "[{\"name\":\"k\"},{\"escape\":\"url\",\"name\":\"v\"},{\"name\":\"sep\"}]"
+        }
+      },
+      "t2k": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              },
+              {
+                "text": "c"
+              }
+            ]
+          }
+        }
+      },
+      "t2v": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "1 2"
+              },
+              {
+                "text": "é"
+              },
+              {
+                "text": "&"
+              }
+            ]
+          }
+        }
+      },
+      "t2s": {
+        "type": "input",
+        "value": {
+          "text": ";",
+          "valueType": "text"
+        }
+      },
+      "t3": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "${a}${b}",
+          "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+        }
+      },
+      "t3a": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "x"
+              },
+              {
+                "text": "y"
+              }
+            ]
+          }
+        }
+      },
+      "t3b": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "1"
+              },
+              {
+                "text": "2"
+              },
+              {
+                "text": "3"
+              }
+            ]
+          }
+        }
+      },
+      "t4n": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "00010800fe"
+              },
+              {
+                "hex": "010140000000000000000c40"
+              }
+            ]
+          }
+        }
+      },
+      "t4b": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "74657874"
+              },
+              {
+                "hex": "00ff"
+              },
+              {
+                "hex": "c3a9"
+              }
+            ]
+          }
+        }
+      },
+      "t4": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "${n}:${b}",
+          "slots": "[{\"name\":\"n\"},{\"bytes\":\"detect\",\"name\":\"b\"}]"
+        }
+      },
+      "t5": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "[${x}]",
+          "slots": "[{\"name\":\"x\"}]"
+        }
+      },
+      "t5j": {
+        "type": "input",
+        "value": {
+          "text": "{not json",
+          "valueType": "text"
+        }
+      },
+      "t5p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "t5f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "t6": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "[${x}]",
+          "slots": "[{\"missing\":\"empty\",\"name\":\"x\"}]"
+        }
+      },
+      "t6j": {
+        "type": "input",
+        "value": {
+          "text": "{not json",
+          "valueType": "text"
+        }
+      },
+      "t6p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "t6f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "t7": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "a${x}b",
+          "slots": "[{\"missing\":\"empty\",\"name\":\"x\"}]"
+        }
+      },
+      "t8": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "{\"user\": \"${name}\", \"id\": ${id}}",
+          "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"name\":\"id\"}]"
+        }
+      },
+      "t8n": {
+        "type": "input",
+        "value": {
+          "text": "Ann \"the\" O'Neil\nline two",
+          "valueType": "text"
+        }
+      },
+      "t8i": {
+        "type": "input",
+        "value": {
+          "hex": "000008002a",
+          "valueType": "number"
+        }
+      },
+      "t8p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "t8f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "t9": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "{{\"user\": \"{name}\", \"tags\": [{tag}]}}",
+          "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"name\":\"tag\"}]",
+          "syntax": "brace"
+        }
+      },
+      "t9n": {
+        "type": "input",
+        "value": {
+          "text": "O\"Neil",
+          "valueType": "text"
+        }
+      },
+      "t9g": {
+        "type": "input",
+        "value": {
+          "text": "\"a\", \"b\"",
+          "valueType": "text"
+        }
+      },
+      "t9p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "t9f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "t10": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "${n} bytes",
+          "slots": "[{\"name\":\"n\"}]"
+        }
+      },
+      "t10d": {
+        "type": "input",
+        "value": {
+          "hex": "00010203"
+        }
+      },
+      "t10len": {
+        "type": "op",
+        "op": "bytes.measure.size",
+        "opVersion": 1,
+        "params": {}
+      },
+      "t11": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "payload=${r}",
+          "slots": "[{\"escape\":\"url\",\"name\":\"r\"}]"
+        }
+      },
+      "t11j": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": [1, 2], \"b\": \"c d\"}",
+          "valueType": "text"
+        }
+      },
+      "t11p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "t11f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "t12": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "${first} ${last} <${email}>",
+          "slots": "[{\"name\":\"first\"},{\"name\":\"last\"},{\"name\":\"email\"}]"
+        }
+      },
+      "t12first": {
+        "type": "input",
+        "value": {
+          "text": "Ada",
+          "valueType": "text"
+        }
+      },
+      "t12last": {
+        "type": "input",
+        "value": {
+          "text": "Lovelace",
+          "valueType": "text"
+        }
+      },
+      "t12email": {
+        "type": "input",
+        "value": {
+          "text": "ada@example.org",
+          "valueType": "text"
+        }
+      },
+      "t12tree": {
+        "type": "op",
+        "op": "record.tree.build",
+        "opVersion": 1,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"name\": \"to\", \"slot\": 0}]}}"
+        }
+      },
+      "t12f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "plainInstance": {
+        "type": "chain",
+        "chain": "sha256:template-detect",
+        "params": {}
+      },
+      "plainData": {
+        "type": "input",
+        "value": {
+          "hex": "7265616461626c65"
+        }
+      },
+      "binaryInstance": {
+        "type": "chain",
+        "chain": "sha256:template-detect",
+        "params": {}
+      },
+      "binaryData": {
+        "type": "input",
+        "value": {
+          "hex": "00ff"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "t1l.out",
+        "to": "t1.slot1"
+      },
+      {
+        "from": "t2k.out",
+        "to": "t2.slot1"
+      },
+      {
+        "from": "t2v.out",
+        "to": "t2.slot2"
+      },
+      {
+        "from": "t2s.out",
+        "to": "t2.slot3"
+      },
+      {
+        "from": "t3a.out",
+        "to": "t3.slot1"
+      },
+      {
+        "from": "t3b.out",
+        "to": "t3.slot2"
+      },
+      {
+        "from": "t4n.out",
+        "to": "t4.slot1"
+      },
+      {
+        "from": "t4b.out",
+        "to": "t4.slot2"
+      },
+      {
+        "from": "t5j.out",
+        "to": "t5p.in"
+      },
+      {
+        "from": "t5p.out",
+        "to": "t5f.in"
+      },
+      {
+        "from": "t5f.out",
+        "to": "t5.slot1"
+      },
+      {
+        "from": "t6j.out",
+        "to": "t6p.in"
+      },
+      {
+        "from": "t6p.out",
+        "to": "t6f.in"
+      },
+      {
+        "from": "t6f.out",
+        "to": "t6.slot1"
+      },
+      {
+        "from": "t8n.out",
+        "to": "t8.slot1"
+      },
+      {
+        "from": "t8i.out",
+        "to": "t8.slot2"
+      },
+      {
+        "from": "t8.out",
+        "to": "t8p.in"
+      },
+      {
+        "from": "t8p.out",
+        "to": "t8f.in"
+      },
+      {
+        "from": "t9n.out",
+        "to": "t9.slot1"
+      },
+      {
+        "from": "t9g.out",
+        "to": "t9.slot2"
+      },
+      {
+        "from": "t9.out",
+        "to": "t9p.in"
+      },
+      {
+        "from": "t9p.out",
+        "to": "t9f.in"
+      },
+      {
+        "from": "t10d.out",
+        "to": "t10len.in"
+      },
+      {
+        "from": "t10len.out",
+        "to": "t10.slot1"
+      },
+      {
+        "from": "t11j.out",
+        "to": "t11p.in"
+      },
+      {
+        "from": "t11p.out",
+        "to": "t11f.in"
+      },
+      {
+        "from": "t11f.out",
+        "to": "t11.slot1"
+      },
+      {
+        "from": "t12first.out",
+        "to": "t12.slot1"
+      },
+      {
+        "from": "t12last.out",
+        "to": "t12.slot2"
+      },
+      {
+        "from": "t12email.out",
+        "to": "t12.slot3"
+      },
+      {
+        "from": "t12.out",
+        "to": "t12tree.slot1"
+      },
+      {
+        "from": "t12tree.out",
+        "to": "t12f.in"
+      },
+      {
+        "from": "plainData.out",
+        "to": "plainInstance.i1"
+      },
+      {
+        "from": "binaryData.out",
+        "to": "binaryInstance.i1"
+      }
+    ],
+    "chains": {
+      "sha256:template-detect": {
+        "nodes": {
+          "input": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "tpl": {
+            "type": "op",
+            "op": "text.template.fill",
+            "opVersion": 1,
+            "params": {
+              "template": "<${b}>",
+              "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "tpl.slot1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "tpl.out",
+            "valueType": "text"
+          }
+        ],
+        "params": [],
+        "pair": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "a list of texts: one text per item",
+      "request": {
+        "node": "t1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "<li>one</li>"
+            },
+            {
+              "text": "<li>a &amp; b</li>"
+            },
+            {
+              "text": "<li>&lt;three&gt;</li>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two lists pair by position, a single value goes with each",
+      "request": {
+        "node": "t2"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "a=1%202;"
+            },
+            {
+              "text": "b=%C3%A9;"
+            },
+            {
+              "text": "c=%26;"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lists of different lengths are refused",
+      "request": {
+        "node": "t3"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listLengths",
+        "errorNode": "t3",
+        "errorValues": {
+          "a": "slot1",
+          "aCount": "2",
+          "b": "slot2",
+          "bCount": "3"
+        }
+      }
+    },
+    {
+      "name": "a list of numbers and a list of bytes, each item detected",
+      "request": {
+        "node": "t4"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "1:text"
+            },
+            {
+              "text": "-2:AP8="
+            },
+            {
+              "text": "3.5:é"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a failed source fails the slot, naming it",
+      "request": {
+        "node": "t5"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "text.template.fill.errors.slotMissing",
+        "errorNode": "t5",
+        "errorValues": {
+          "slot": "${x}"
+        }
+      }
+    },
+    {
+      "name": "a failed source written as nothing",
+      "request": {
+        "node": "t6"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[]"
+        }
+      }
+    },
+    {
+      "name": "an unwired slot written as nothing",
+      "request": {
+        "node": "t7"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "JSON built by a template, read by Parse JSON",
+      "request": {
+        "node": "t8"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"user\": \"Ann \\\"the\\\" O'Neil\\nline two\", \"id\": 42}"
+        }
+      }
+    },
+    {
+      "name": "Parse JSON reads the template's JSON back",
+      "request": {
+        "node": "t8f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"user\":\"Ann \\\"the\\\" O'Neil\\nline two\",\"id\":42}"
+        }
+      }
+    },
+    {
+      "name": "JSON from a braces template, read by Parse JSON",
+      "request": {
+        "node": "t9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"user\":\"O\\\"Neil\",\"tags\":[\"a\",\"b\"]}"
+        }
+      }
+    },
+    {
+      "name": "a number from Length",
+      "request": {
+        "node": "t10"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "4 bytes"
+        }
+      }
+    },
+    {
+      "name": "a record's JSON into a slot, URL-escaped",
+      "request": {
+        "node": "t11"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "payload=%7B%22a%22%3A%5B1%2C2%5D%2C%22b%22%3A%22c%20d%22%7D"
+        }
+      }
+    },
+    {
+      "name": "a template's text as a Tree's value",
+      "request": {
+        "node": "t12f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"to\":\"Ada Lovelace <ada@example.org>\"}"
+        }
+      }
+    },
+    {
+      "name": "a chain instance detects plain bytes",
+      "request": {
+        "node": "plainInstance",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<readable>"
+        }
+      }
+    },
+    {
+      "name": "a chain instance detects binary bytes",
+      "request": {
+        "node": "binaryInstance",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<AP8=>"
+        }
+      }
+    }
+  ]
+}

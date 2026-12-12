@@ -1,0 +1,44 @@
+{
+  "title": "To Charcode",
+  "description": "Writes each character of a text as its code point, a number in base 10, 16, 2 or 8, the numbers joined by a delimiter: Hello is 72 101 108 108 111. A character is a code point, so an emoji is one number. Hex is lower case, with no prefix. The text is read as UTF-8.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text, as UTF-8 bytes"
+    },
+    "out": {
+      "label": "Codes",
+      "tooltip": "The code points as numbers, as text"
+    }
+  },
+  "params": {
+    "base": {
+      "label": "Base",
+      "tooltip": "The numbers' base: 10, 16 (lower case, no 0x), 2 or 8",
+      "values": {
+        "dec": "10",
+        "hex": "16",
+        "bin": "2",
+        "oct": "8"
+      }
+    },
+    "delimiter": {
+      "label": "Delimiter",
+      "tooltip": "What goes between two numbers. With None, each number is padded with zeros to the width of U+10FFFF in its base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), so From Charcode can read them back",
+      "values": {
+        "space": "Space",
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "lineBreak": "Line break",
+        "none": "None (fixed width)"
+      }
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. To Charcode reads UTF-8: Decode text can read another encoding first"
+  },
+  "examples": {
+    "hello-codes": "Hello as its five code points in base 10, joined by spaces",
+    "hex-fixed-width": "Hex codes with no delimiter, each padded to six digits so they can be read back"
+  }
+}

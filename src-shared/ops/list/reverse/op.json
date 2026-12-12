@@ -1,0 +1,38 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.shape.reverse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["backwards", "invert order", "flip"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "list"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "list",
+      "typeOf": "in"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

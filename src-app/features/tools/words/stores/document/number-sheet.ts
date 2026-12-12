@@ -5,12 +5,13 @@
  * colour outside the resolution changes nothing.
  */
 import {
-  maskInt,
+  createNumberSheet,
   normalizeNumberDefinitions,
   NumberDefinition,
   NumberSheetV2,
   Resolution,
-} from '@shared/format/document';
+} from '@shared/format/words';
+import { maskInt } from '@shared/format/common/int-value';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
 import {
   getColor32,
@@ -24,7 +25,7 @@ import {
   shiftWordRightArithmetic,
   shiftWordRightLogical,
   wordMask,
-} from '@shared/data-access/words';
+} from '@shared/tools/words/words';
 
 export type SignMapRecord = Record<string, boolean>;
 
@@ -234,6 +235,19 @@ function sameDefinitions(a: readonly NumberDefinition[], b: readonly NumberDefin
   return (
     a.length === b.length &&
     a.every((d, i) => d.type === b[i].type && d.bits === b[i].bits && d.visible === b[i].visible)
+  );
+}
+
+const EMPTY_NUMBER_SHEET = createNumberSheet('', '');
+
+/** A nonzero value or custom number settings would be lost on close. */
+export function numberSheetHasContent(sheet: NumberSheetV2): boolean {
+  return (
+    sheet.int !== EMPTY_NUMBER_SHEET.int ||
+    sheet.intResolution !== EMPTY_NUMBER_SHEET.intResolution ||
+    Object.values(sheet.signMap).some(Boolean) ||
+    sheet.converters !== undefined ||
+    !sameDefinitions(sheet.numberDefinitions, EMPTY_NUMBER_SHEET.numberDefinitions)
   );
 }
 

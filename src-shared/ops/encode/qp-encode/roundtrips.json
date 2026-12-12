@@ -1,0 +1,12 @@
+{
+  "source": "Made: random bytes encoded as binary and decoded again (RFC 2045 6.7); text mode writes every line break as CRLF, so random bytes can't come back from it",
+  "trips": [
+    {
+      "name": "binary, decoded strictly",
+      "there": { "params": { "mode": "binary" } },
+      "back": { "op": "encode.qp.decode", "params": { "strict": true } },
+      "sizes": [0, 1, 2, 3, 75, 76, 77, 100, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 11
+    }
+  ]
+}

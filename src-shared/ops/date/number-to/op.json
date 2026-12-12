@@ -1,0 +1,89 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.epoch.from-number",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": [
+    "from unix timestamp",
+    "unix timestamp",
+    "epoch",
+    "filetime",
+    "windows filetime to unix",
+    "cocoa time",
+    "hfs+",
+    "gps time",
+    "dos date",
+    "fat time"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "epoch",
+      "type": "enum",
+      "control": "choice",
+      "default": "unixSeconds",
+      "values": [
+        "unixSeconds",
+        "unixMilliseconds",
+        "unixMicroseconds",
+        "unixNanoseconds",
+        "filetime",
+        "cocoa",
+        "hfs",
+        "gps",
+        "dos"
+      ]
+    },
+    {
+      "id": "offsetIfNone",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "none",
+      "offsetPresets": ["none", "UTC"],
+      "visibleWhen": {
+        "param": "epoch",
+        "equals": "dos"
+      }
+    },
+    {
+      "id": "outputOffset",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "UTC",
+      "offsetPresets": ["UTC"]
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

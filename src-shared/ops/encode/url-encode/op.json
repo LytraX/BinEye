@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.url.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["percent encode", "urlencode", "encodeURIComponent", "escape"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "set",
+      "type": "enum",
+      "values": ["unreserved", "component", "form", "path", "query", "fragment"],
+      "default": "unreserved",
+      "control": "choice"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [3, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 3 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.archive.extract",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "zip",
+    "unzip",
+    "tar",
+    "untar",
+    "archive",
+    "extract",
+    "entry",
+    "file",
+    ".zip",
+    ".tar",
+    ".tar.gz",
+    "tgz",
+    "jar",
+    "apk",
+    "docx",
+    "forensics",
+    "malware",
+    "7z",
+    "rar",
+    ".7z",
+    ".rar",
+    "rar5",
+    "solid"
+  ],
+  "reads": ["zip", "tar", "7z", "rar4", "rar5"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    },
+    {
+      "id": "password",
+      "type": "bytes",
+      "optional": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["detect", "zip", "tar", "sevenZip", "rar"],
+      "default": "detect",
+      "control": "segmented"
+    },
+    {
+      "id": "entry",
+      "type": "text",
+      "lines": false,
+      "default": "",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "occurrence",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 16777216,
+      "control": "stepper"
+    },
+    {
+      "id": "index",
+      "type": "text",
+      "lines": false,
+      "default": "",
+      "control": "text",
+      "advanced": true
+    },
+    {
+      "id": "maxEntries",
+      "type": "int",
+      "default": 1000000,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    },
+    {
+      "id": "maxOutput",
+      "shared": "mostOutput"
+    }
+  ],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "passThrough": {
+    "from": "in",
+    "to": "out"
+  },
+  "notes": []
+}

@@ -1,0 +1,141 @@
+# vcpkg overlay ports of BitsMixer's engine
+
+`vcpkg-configuration.json` names this folder in `overlay-ports`, so vcpkg builds the ports here
+instead of its own. Two ports are here: `openssl` and `zstd`.
+
+## openssl: trimmed to BitsMixer's algorithms
+
+**Why (the user's decision, 2026-11-17):** BitsMixer's engine links OpenSSL 3 for its hashes,
+ciphers and KDFs, natively and in WebAssembly. OpenSSL's default provider references every
+algorithm it has, so a static link keeps them all: vcpkg's port adds 725 KB gzipped to the
+WebAssembly engine, the trimmed one about 400 KB (task 106's measurement). The trim applies to
+**every triplet**, so the desktop and the web offer the same algorithms: an op that works on one
+works on the other. The engine's test runner checks that set on every platform (`openssl` in its
+report, compared between native and WebAssembly).
+
+**What's kept:** what `bitsmixer-nodes.md` section 6 needs: MD5, SHA-1, SHA-2, SHA-3, SHAKE,
+BLAKE2b/s; AES (ECB, CBC, CTR, GCM, CFB, OFB, CCM), ChaCha20, ChaCha20-Poly1305; HMAC, PBKDF2,
+scrypt, HKDF; and (task 139) ML-KEM (FIPS 203) and ML-DSA (FIPS 204), which OpenSSL 3.5+ builds by
+default: no option names them, and none had to come back.
+
+**Task 146 brought back DES and RIPEMD-160** (`no-des` and `no-rmd160` removed): the DES ops'
+Triple DES (DES-EDE3 in ECB, CBC, CFB and OFB; single DES is DES-EDE3 with its key three times,
+two-key 3DES K1 K2 K1) and RIPEMD-160 are in OpenSSL 3's default provider. **The legacy provider
+stays out** (`no-legacy`, with `no-bf`, `no-md4` and `no-whirlpool`): built into libcrypto
+(`no-module`), its table references every algorithm it has, and it cost the web worker 31.4 KB
+gzipped against 20.5 KB for this way (11.8 KB for OpenSSL's 3DES and RIPEMD-160, 8.6 KB for the
+engine's own MD4, Whirlpool and Blowfish, `src-shared/cpp/bineye/hash/md4.h`, `whirlpool.h`,
+`cipher/blowfish.h`; OpenSSL's own low-level MD4, Whirlpool and Blowfish without the provider
+cost 27.3 KB). ENGINE.md, "The legacy algorithms", has the measurement.
+
+**Task 212 brought back EC and X25519/X448** (`no-ec` and `no-ecx` removed): the JWT ops'
+ECDSA (ES256, ES384, ES512 and ES256K, on P-256, P-384, P-521 and secp256k1) and Ed25519 (EdDSA)
+are in the default provider with them. With them came the hybrid groups such as X25519MLKEM768
+(no op uses them; they come with EC and X25519, not with an option of their own). The size: ENGINE.md,
+"JSON Web Tokens".
+
+**What's dropped:** ARIA, Blowfish (the engine has its own), Camellia, CAST, IDEA, MDC2, MD4 (the
+engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SLH-DSA (task 139: no op uses it; 14.7 KB
+gzipped of the web worker), SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, CT,
+OCSP, CMS, TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider (so single DES, DESX, CFB1
+and CFB8 DES, PBKDF1 and the PVK KDF aren't there either), the error strings, file names in errors,
+sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them brings it
+back here (and its size is measured: `scripts/bitsmixer/wasm-size.mjs`).
+
+### The diff against vcpkg's port
+
+`openssl/` is vcpkg's `ports/openssl` at the registry baseline of `vcpkg-configuration.json`
+(`9eec002`, openssl 3.6.5, port-version 2), byte for byte, with one block added to `portfile.cmake`,
+between `# BinEye: trimmed` and `# BinEye: end`, after the options every platform shares and before
+the platform's own portfile is included:
+
+```cmake
+list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
+vcpkg_list(APPEND CONFIGURE_OPTIONS
+    no-aria no-bf no-camellia no-cast no-idea ... no-quic no-multiblock no-rfc3779 no-sm2-precomp no-slh-dsa
+)
+```
+
+- The `no-` options are task 106's measured set. Task 106 put them in the Emscripten branch of
+  `unix/portfile.cmake`; here they're in `portfile.cmake`, before the branch, so every triplet gets
+  them (Windows's nmake build and the Unix make build both read `CONFIGURE_OPTIONS`).
+- `enable-capieng` (Windows's CryptoAPI engine) and `enable-ec_nistp_64_gcc_128` (an elliptic-curve
+  speed-up on gcc and clang) are vcpkg's defaults that go. The second stayed out when EC came back:
+  a token is one signature, so the curves' speed doesn't matter here, and the build stays the same
+  on every compiler.
+- Nothing else differs: no patch, no version. `.gitattributes` keeps git from changing the files'
+  line endings (vcpkg's patches are whitespace-exact).
+
+`scripts/bitsmixer/check-vcpkg-overlays.mjs` holds it to that, and the engine's workflow runs it:
+it fails when the overlay's version isn't the baseline's openssl, when any file but `portfile.cmake`
+differs from vcpkg's, when the overlay has a file vcpkg's port doesn't, or when `portfile.cmake`
+differs outside the block.
+
+### When the baseline moves
+
+A new baseline in `vcpkg-configuration.json` (with `.github/actions/setup-vcpkg`'s commit, as that
+file says) makes the check fail until the overlay follows:
+
+1. Replace `openssl/` with vcpkg's `ports/openssl` at the new baseline (from a vcpkg clone at that
+   commit: `git -C <vcpkg> archive <baseline> ports/openssl | tar -x --strip-components=1 -C
+   src-shared/cpp/vcpkg-ports`).
+2. Put the block back into `portfile.cmake`, at the same place. If vcpkg's port changed its options
+   (a new `enable-` default, a renamed `no-` option), adjust the block, and say so in the commit.
+3. `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg at the new baseline>`.
+4. Build the engine natively and in WebAssembly and run its tests (`ENGINE.md`, "The checks"): the
+   `openssl` line of the report lists the algorithms, the same on every platform.
+5. Measure the size (`scripts/bitsmixer/wasm-size.mjs`) and compare it with the last one in
+   `ENGINE.md`.
+
+## zstd: without what the ops never reach
+
+**Why (the user's decision, 2026-11-25, task 140 fix 1):** vcpkg's port builds zstd with
+`ZSTD_LEGACY_SUPPORT=1`, the decoders of the formats before 1.0 (v0.5 to v0.7, level 5), and
+`ZSTD_MULTITHREAD_SUPPORT=1`. BitsMixer's Zstandard ops read and write RFC 8878's frames only: the
+decoder lets only a frame's or a skippable frame's magic number reach zstd
+(`bineye/compress/zstd.cpp`, `magicMatch`), so an old frame was "not Zstandard" before this overlay
+too; and the compressor runs in one thread (`ZSTD_c_nbWorkers` 0). Like the OpenSSL trim, it applies
+to **every triplet**.
+
+**What's dropped**, each through zstd's own CMake options (no source patch), and what each saves of
+the web worker (`bm-engine-worker.wasm`, gzip -9, each option alone against vcpkg's port as it is):
+
+| Option | Saves, gzipped |
+| --- | --- |
+| `ZSTD_LEGACY_SUPPORT=0`: the legacy formats' decoders | 24,485 bytes |
+| `ZSTD_MULTITHREAD_SUPPORT=0`: the multithreaded compressor (`zstdmt`) and its pool | 6,067 bytes |
+
+Measured and **not kept:** `ZSTD_BUILD_DICTBUILDER=0` saves 4 bytes (the linker drops the
+dictionary builder already: nothing calls it), and `ZSTD_BUILD_DEPRECATED` is off in vcpkg's port
+already. Macros that aren't build options (`ZSTD_STRIP_ERROR_STRINGS`, `HUF_FORCE_DECOMPRESS_X1` …)
+aren't used: they'd change the library's behaviour or speed, not only leave out dead code.
+
+**Same bytes:** the compressor's output doesn't change (neither option touches the single-threaded
+compressor), and every vector passes as before.
+
+### The diff against vcpkg's port
+
+`zstd/` is vcpkg's `ports/zstd` at the registry baseline (`9eec002`, zstd 1.5.7, port-version 0),
+byte for byte, with one block added to `portfile.cmake`, between `# BinEye: without` and
+`# BinEye: end`, before `vcpkg_cmake_configure`:
+
+```cmake
+list(APPEND VCPKG_CMAKE_CONFIGURE_OPTIONS
+    -DZSTD_LEGACY_SUPPORT=0
+    -DZSTD_MULTITHREAD_SUPPORT=0
+)
+```
+
+`vcpkg_cmake_configure` puts `VCPKG_CMAKE_CONFIGURE_OPTIONS` after the port's own options, so these
+win over its `-DZSTD_LEGACY_SUPPORT=1` and `-DZSTD_MULTITHREAD_SUPPORT=1` (CMake takes the last `-D`
+of a name), without touching the port's lines. zstd's configure cache shows them
+(`ZSTD_LEGACY_SUPPORT:BOOL=0`, `ZSTD_MULTITHREAD_SUPPORT:BOOL=0`).
+
+**The licence and the version:** the overlay keeps vcpkg's `vcpkg.json` as it is (`BSD-3-Clause OR
+GPL-2.0-only`; BitsMixer takes the BSD side, as `check-licenses.mjs` and the ops' `library.license`
+record), and its version is the baseline's, which `check-vcpkg-overlays.mjs` holds it to. So the
+version-bump check, which reads zstd's version from the baseline, still sees a new zstd.
+
+**When the baseline moves:** as for OpenSSL above, with `ports/zstd`: replace `zstd/` with vcpkg's
+port at the new baseline, put the block back before `vcpkg_cmake_configure`, run the check, build
+and test, and measure.

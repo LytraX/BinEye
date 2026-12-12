@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { useCopyFeedback } from '@ui/copy-feedback';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import {
@@ -9,15 +11,17 @@ import {
   useDocumentStore,
   useNumberSheetList,
 } from '@/words/stores';
-import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isReferencedNumberNode, isValueNumberNode } from '../../node-types/number/model';
-import type { MoreMenuProps } from '../../node-types/types';
+import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const { t } = useTranslation();
   const sheets = useNumberSheetList();
   const clipboardCopyNumberNode = useCalculatorStore(state => state.clipboardCopyNumberNode);
+  const clipboardRefused = useClipboardRefusal(state => state.text);
+  const feedback = useCopyFeedback();
   const linkNumberNodeToBitsSheet = useCalculatorStore(state => state.linkNumberNodeToBitsSheet);
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
@@ -41,7 +45,9 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
 
   const handleCopyValue = () => {
     if (!node) return;
-    void clipboardCopyNumberNode(node);
+    void clipboardCopyNumberNode(node).then(status => {
+      if (status) feedback(anchorEl, status);
+    });
   };
 
   const handleRemoveNode = () => {
@@ -77,7 +83,12 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
 
   return (
     <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
-      <ContextMenu.Item label={t('ui.copyValue')} onAction={handleCopyValue} />
+      <ContextMenu.Item
+        label={t('ui.copyValue')}
+        disabled={clipboardRefused}
+        detail={clipboardRefused ? t('ui.clipboard.refused') : undefined}
+        onAction={handleCopyValue}
+      />
       <ContextMenu.Group show={numberNode !== null}>
         <ContextMenu.Divider />
         <ContextMenu.Surface

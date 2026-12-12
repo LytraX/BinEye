@@ -1,0 +1,574 @@
+// The Check monitor (UI.md, "The Check monitor"): the monitors' dark body, the Inputs
+// rows on top (their ports on the left), the bar with the count, the rows (one grid), the outputs
+// (their ports on the right). The pickers are the Tree view's pin type chip, in the rows' tones.
+.body {
+  --bm-check-passed: #4ade80;
+  --bm-check-failed: #f87171;
+  --bm-check-grey: #94a3b8;
+  cursor: default;
+  outline: none;
+}
+
+// ---- inputs ----
+.inputs {
+  flex: none;
+  padding: 4px 0 2px;
+  display: grid;
+  // The letter, the source's title, its type, its value's start
+  grid-template-columns: 22px fit-content(140px) auto minmax(0, 1fr);
+}
+
+.inputRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 12px 0 14px;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+  min-width: 0;
+}
+
+.letter {
+  font-family: var(--font-family-monospace, monospace);
+  font-weight: 600;
+  color: var(--joy-palette-neutral-100);
+}
+
+.inputSource {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inputType {
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
+  white-space: nowrap;
+}
+
+.inputValue {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-family-monospace, monospace);
+  font-size: 0.7rem;
+  color: var(--joy-palette-neutral-300);
+}
+
+.inputHint {
+  grid-column: 2 / -1;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.inputEmpty .letter {
+  color: var(--joy-palette-neutral-500);
+}
+
+// A letter a row keeps while its wire is gone: quiet, its hollow port says it waits
+.inputKept .letter {
+  color: var(--joy-palette-neutral-400);
+}
+
+// ---- the bar ----
+.bar {
+  border-top: 1px solid var(--joy-palette-neutral-800);
+}
+
+.summary {
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summaryQuiet {
+  color: var(--joy-palette-text-tertiary);
+}
+
+// ---- the rows: one grid, every row a subgrid of it, so the columns line up ----
+.rows {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  // The grid's own padding and gaps: a subgrid's padding would be taken from its edge tracks (the
+  // 16 px icon's), so the rows have none of their own
+  padding: 4px 8px 4px 12px;
+  display: grid;
+  // The state, what, the quantifier, the test, against, the menu. Against keeps room for a short
+  // value: in a narrow monitor a long what gives way first (both cut with "…")
+  grid-template-columns: 16px fit-content(45%) auto auto minmax(3.5em, 1fr) 22px;
+  column-gap: 6px;
+  align-content: start;
+  row-gap: 1px;
+  scrollbar-width: thin;
+  // The drop line's frame while a row is dragged
+  position: relative;
+}
+
+// A row's block: its name's line, its chips, its failure line; hovered and selected
+// as one. The tone is drawn by ::before, a little wider than the grid's columns (a subgrid's padding
+// would come out of the 16 px icon's track), behind the block's content (isolation)
+.item {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -4px 0 -6px;
+    z-index: -1;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  // The rows' tones, as the Tree view's and the list tree's
+  &:hover::before {
+    background-color: rgba(148, 163, 184, 0.08);
+  }
+
+  &:hover .more {
+    opacity: 1;
+  }
+}
+
+// The grip: at the block's left edge, in the rows' left padding, shown on hover
+.grip {
+  position: absolute;
+  left: -13px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-500);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.1s;
+
+  &:hover {
+    color: var(--joy-palette-neutral-200);
+  }
+}
+
+.item:hover .grip,
+.rowDragged .grip {
+  opacity: 1;
+}
+
+.rowsDragging,
+.rowsDragging * {
+  cursor: grabbing !important;
+}
+
+.rowDragged {
+  opacity: 0.55;
+}
+
+// Where a dragged row would go: a line in the gap
+.dropLine {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background-color: var(--joy-palette-primary-400);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rowSelected::before,
+.rowSelected:hover::before {
+  background-color: rgba(96, 165, 250, 0.16);
+}
+
+// The chips' line: a subgrid of the block, so the columns line up in every row
+.row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 24px;
+  box-sizing: border-box;
+}
+
+.row_off {
+  opacity: 0.45;
+}
+
+.state {
+  position: relative;
+  width: 16px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // 16 px at 100 %, centred on the chips; the status popover's list has its own
+  font-size: 1rem;
+}
+
+.state_passed {
+  color: var(--bm-check-passed);
+}
+
+.state_failed {
+  color: var(--bm-check-failed);
+}
+
+.state_notChecked,
+.state_off,
+.state_running {
+  color: var(--bm-check-grey);
+}
+
+.state_running svg {
+  animation: bm-check-spin 2.4s linear infinite;
+}
+
+@keyframes bm-check-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// A named row: the name is a label on its own small line above the chips, quiet as a
+// pin's name; the chips stay under it, shown and editable
+.name {
+  grid-column: 2 / -2;
+  justify-self: start;
+  max-width: 100%;
+  padding-top: 3px;
+  line-height: 14px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--joy-palette-neutral-400);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameInput {
+  grid-column: 2 / -2;
+  margin-top: 2px;
+  height: 18px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--joy-palette-neutral-100);
+  background: var(--joy-palette-neutral-900);
+  border: 1px solid #60a5fa;
+  border-radius: 4px;
+  padding: 0 6px;
+  outline: none;
+  min-width: 0;
+}
+
+// The line under a failing or not-checked row: what was expected and what was found
+.line {
+  grid-column: 2 / -1;
+  height: 16px;
+  line-height: 16px;
+  margin-top: -1px;
+  padding-bottom: 2px;
+  cursor: default;
+  font-family: var(--font-family-monospace, monospace);
+  font-size: 0.6875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--joy-palette-neutral-400);
+}
+
+.line_failed {
+  color: color-mix(in srgb, var(--bm-check-failed) 80%, var(--joy-palette-neutral-200));
+}
+
+.more {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    background-color: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-neutral-100);
+  }
+}
+
+.rowSelected .more {
+  opacity: 1;
+}
+
+.add {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin: 4px 0 2px;
+}
+
+// ---- the chips: the pin type chip's look, in the row's tones ----
+.chipWrap {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.chip {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-200);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-700);
+  }
+
+  &:focus-visible {
+    outline: 1px solid #60a5fa;
+  }
+}
+
+.chipText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipOpen {
+  background-color: var(--joy-palette-neutral-700);
+}
+
+// What: the letter and its part, in the path field's blue monospace
+.chip_what {
+  font-family: var(--font-family-monospace, monospace);
+  color: #93c5fd;
+  background-color: transparent;
+  border-color: var(--joy-palette-neutral-700);
+}
+
+// The test: its sign or words, plain
+.chip_test {
+  color: var(--joy-palette-neutral-100);
+  font-weight: 600;
+}
+
+// A value: the monospace of the hex view
+.chip_value {
+  font-family: var(--font-family-monospace, monospace);
+  color: var(--joy-palette-neutral-100);
+  background-color: transparent;
+  border-color: var(--joy-palette-neutral-700);
+}
+
+.chip_quiet {
+  background-color: transparent;
+  color: var(--joy-palette-text-tertiary);
+  padding: 0 4px;
+}
+
+// Nothing typed yet, or a value that doesn't read: amber, as a draft's
+.chip_bad {
+  font-family: var(--font-family-monospace, monospace);
+  background-color: transparent;
+  border-color: #b45309;
+  color: #fbbf24;
+}
+
+// A row's kind (the Tree's): the test's words, at the row's weight
+.chip_kind {
+  color: var(--joy-palette-neutral-100);
+}
+
+// An edit box's helper on its edge (the edge's item): open, its text lit as on hover
+.edgeChipOpen {
+  color: var(--joy-palette-neutral-200);
+}
+
+.tolerance {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.tolerance::before {
+  content: '±';
+}
+
+// ---- the menu and its editor ----
+.menu {
+  min-width: 180px;
+  max-width: 380px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.menuGroup {
+  padding: 6px 10px 2px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.menuItem {
+  gap: 0;
+}
+
+.menuLabel {
+  flex: 1 1 auto;
+  font-family: var(--font-family-monospace, monospace);
+}
+
+.menuDetail {
+  flex: none;
+  margin-inline-start: 12px;
+  font-size: 0.7rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// A choice that can't be picked: greyed, its detail (why) wrapping under a long reason
+.menuItemDisabled {
+  cursor: default;
+
+  .menuLabel {
+    opacity: 0.45;
+  }
+
+  .menuDetail {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    text-align: end;
+  }
+}
+
+.menuEditor {
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  margin-top: 4px;
+  padding: 8px 10px 6px;
+
+  &:first-child {
+    border-top: none;
+    margin-top: 0;
+  }
+}
+
+// A line in place of choices there are none of
+.menuNote {
+  max-width: 300px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--joy-palette-text-secondary);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+}
+
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.readerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.readerLabel {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+
+// ---- outputs ----
+// A strip, as the result strip: 10 px above
+// *passed* and below *failures*, so the last port stands 22 px above the node's bottom edge, clear
+// of the corner handle
+.outputs {
+  flex: none;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  padding: 10px 0;
+}
+
+.outputRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0 18px 0 12px;
+  font-size: 0.75rem;
+}
+
+.outputLabel {
+  position: relative;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.outputValue {
+  min-width: 3em;
+  text-align: right;
+  font-family: var(--font-family-monospace, monospace);
+  color: var(--joy-palette-neutral-100);
+}
+
+// A row's Ignore case: the checkbox, with its hover over it
+.caseToggle {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+}

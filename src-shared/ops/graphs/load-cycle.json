@@ -1,0 +1,16 @@
+{
+  "source": "made: a graph with a cycle is refused when it loads",
+  "graph": {
+    "nodes": {
+      "a": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "b": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "c": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "a.out", "to": "b.in" },
+      { "from": "b.out", "to": "c.in" },
+      { "from": "c.out", "to": "a.in" }
+    ]
+  },
+  "load": { "refused": "engine.errors.graphCycle" }
+}

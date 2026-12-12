@@ -1,0 +1,125 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.des.encrypt",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": [
+    "des",
+    "3des",
+    "tdes",
+    "triple des",
+    "des-ede3",
+    "des-ede",
+    "tdea",
+    "fips 46",
+    "legacy",
+    "encrypt"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    },
+    {
+      "id": "weakKey",
+      "type": "number",
+      "internal": true
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["des", "tdes2key", "tdes3key"],
+      "default": "des",
+      "control": "segmented"
+    },
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["ecb", "cbc", "cfb", "ofb"],
+      "default": "cbc",
+      "control": "choice"
+    },
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": [8, 16, 24]
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": [8, 16, 24]
+        }
+      }
+    },
+    {
+      "id": "iv",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "0000000000000000"
+      },
+      "constraint": {
+        "len": 8
+      },
+      "visibleWhen": {
+        "param": "mode",
+        "in": ["cbc", "cfb", "ofb"]
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 8
+        }
+      }
+    },
+    {
+      "id": "padding",
+      "type": "enum",
+      "values": ["pkcs7", "none"],
+      "default": "pkcs7",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "mode",
+        "in": ["ecb", "cbc"]
+      }
+    }
+  ],
+  "passThrough": { "from": "in", "to": "out" },
+  "shape": "streaming",
+  "seekable": true,
+  "seekableWhen": {
+    "param": "mode",
+    "in": ["ecb"]
+  },
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "failsWith": "padding",
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

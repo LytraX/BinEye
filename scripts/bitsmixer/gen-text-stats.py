@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""The tables Detect encoding and Fix mojibake read a text by: writes
+src-shared/cpp/bineye/text/text_stats.inc.
+
+    python -I scripts/bitsmixer/gen-text-stats.py [--check]
+
+Standard library only, from data kept in the repo:
+
+- **The character classes:** UnicodeData.txt's general categories (src-shared/unicode/ucd, Unicode
+  18.0.0), folded into the classes the scores count: letter (L*), mark (M*), number (N*), space
+  (Z*), punctuation (P*), symbol (S*), control (Cc), format (Cf), private use (Co), surrogate (Cs),
+  and unassigned (no entry). As runs: each run's first code point and its class, sorted.
+- **Common Han:** the ideographs any of Unihan's commonness fields lists
+  (src-shared/unicode/unihan, Unicode 18.0.0's Unihan, kept as those fields' lines): kHanyuPinlu
+  (the Xiandai Hanyu Pinlu Cidian's frequency counts, Mandarin), kJoyoKanji and kJinmeiyoKanji
+  (Japan's lists for everyday use and names), kGradeLevel (Hong Kong's primary school grades).
+  Unicode 18's Unihan has no kFrequency any more. As a bitset over U+4E00..U+9FFF and a sorted list
+  of the few outside it.
+- **Common Hangul:** the 2,350 syllables of KS X 1001 (its rows 0x30 to 0x48), from WHATWG's
+  index-euc-kr.txt (src-shared/encodings/data/whatwg): Unihan has no data on Hangul. As a bitset
+  over U+AC00..U+D7A3.
+
+--check fails when the file differs from what this would write.
+"""
+import os
+import sys
+
+sys.dont_write_bytecode = True
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+UCD = os.path.join(REPO, "src-shared", "unicode", "ucd")
+UNIHAN = os.path.join(REPO, "src-shared", "unicode", "unihan")
+WHATWG = os.path.join(REPO, "src-shared", "encodings", "data", "whatwg")
+OUT = os.path.join(REPO, "src-shared", "cpp", "bineye", "text", "text_stats.inc")
+
+# The classes, in text/stats.h's order
+CLASSES = ["Unassigned", "Letter", "Mark", "Number", "Space", "Punct", "Symbol", "Control",
+           "Format", "Private", "Surrogate"]
+OF = {"L": "Letter", "M": "Mark", "N": "Number", "Z": "Space", "P": "Punct", "S": "Symbol",
+      "Cc": "Control", "Cf": "Format", "Co": "Private", "Cs": "Surrogate"}
+
+
+def category_runs():
+    cls = ["Unassigned"] * 0x110000
+    rows = []
+    with open(os.path.join(UCD, "UnicodeData.txt"), encoding="utf-8") as f:
+        for line in f:
+            p = line.rstrip("\n").split(";")
+            if len(p) > 2:
+                rows.append(p)
+    i = 0
+    while i < len(rows):
+        cp = int(rows[i][0], 16)
+        gc = rows[i][2]
+        c = OF.get(gc) or OF[gc[0]]
+        if rows[i][1].endswith(", First>"):
+            last = int(rows[i + 1][0], 16)
+            for x in range(cp, last + 1):
+                cls[x] = c
+            i += 2
+            continue
+        cls[cp] = c
+        i += 1
+    runs = []
+    prev = None
+    for cp in range(0x110000):
+        if cls[cp] != prev:
+            runs.append((cp, cls[cp]))
+            prev = cls[cp]
+    return runs
+
+
+def common_han():
+    fields = {"Unihan_Readings.txt": ("kHanyuPinlu",),
+              "Unihan_OtherMappings.txt": ("kJoyoKanji", "kJinmeiyoKanji"),
+              "Unihan_DictionaryLikeData.txt": ("kGradeLevel",)}
+    out = set()
+    for name, keep in fields.items():
+        with open(os.path.join(UNIHAN, name), encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("#"):
+                    continue
+                p = line.rstrip("\n").split("\t")
+                if len(p) >= 3 and p[1] in keep:
+                    out.add(int(p[0][2:], 16))
+    return out
+
+
+def common_hangul():
+    out = set()
+    with open(os.path.join(WHATWG, "index-euc-kr.txt"), encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            p = line.split("\t")
+            pointer, cp = int(p[0]), int(p[1], 16)
+            lead, trail = pointer // 190 + 0x81, pointer % 190 + 0x41
+            # KS X 1001's Hangul: rows 0x30 to 0x48 (EUC-KR's leads B0 to C8, trails A1 to FE)
+            if 0xB0 <= lead <= 0xC8 and 0xA1 <= trail <= 0xFE and 0xAC00 <= cp <= 0xD7A3:
+                out.add(cp)
+    return out
+
+
+def bitset(cps, first, last):
+    n = last - first + 1
+    b = bytearray((n + 7) // 8)
+    for c in cps:
+        if first <= c <= last:
+            b[(c - first) >> 3] |= 1 << ((c - first) & 7)
+    return bytes(b)
+
+
+def rows_of(values, per, fmt):
+    lines = []
+    for i in range(0, len(values), per):
+        lines.append("    " + ", ".join(fmt(v) for v in values[i:i + per]) + ",")
+    return lines
+
+
+def build():
+    runs = category_runs()
+    han = common_han()
+    hangul = common_hangul()
+    assert len(hangul) == 2350, len(hangul)
+    han_bits = bitset(han, 0x4E00, 0x9FFF)
+    han_far = sorted(c for c in han if not 0x4E00 <= c <= 0x9FFF)
+    hangul_bits = bitset(hangul, 0xAC00, 0xD7A3)
+    out = ["// Generated by scripts/bitsmixer/gen-text-stats.py from the UCD's UnicodeData.txt, the",
+           "// Unihan fields in src-shared/unicode/unihan and WHATWG's index-euc-kr.txt. Do not edit:",
+           "// change the data, then run the script. Included by text/stats.cpp only.",
+           "",
+           "// The character classes as runs: (first code point << 4) | class",
+           "const uint32_t kClassRuns[%d] = {" % len(runs)]
+    out += rows_of([(cp << 4) | CLASSES.index(c) for cp, c in runs], 8, lambda v: "0x%07X" % v)
+    out += ["};", "",
+            "// Common Han (%d): U+4E00..U+9FFF as bits, then the few outside" % len(han),
+            "const uint8_t kCommonHan[%d] = {" % len(han_bits)]
+    out += rows_of(list(han_bits), 24, str)
+    out += ["};", "const uint32_t kCommonHanFar[%d] = {" % len(han_far)]
+    out += rows_of(han_far, 8, lambda v: "0x%05X" % v)
+    out += ["};", "",
+            "// Common Hangul: KS X 1001's %d syllables, U+AC00..U+D7A3 as bits" % len(hangul),
+            "const uint8_t kCommonHangul[%d] = {" % len(hangul_bits)]
+    out += rows_of(list(hangul_bits), 24, str)
+    out += ["};", ""]
+    return "\n".join(out), len(runs), len(han), len(han_far)
+
+
+def main():
+    text, runs, han, far = build()
+    if "--check" in sys.argv:
+        same = os.path.exists(OUT) and open(OUT, encoding="utf-8", newline="").read() == text
+        print("text_stats.inc: %s" % ("up to date" if same else "OUT OF DATE"))
+        return 0 if same else 1
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print("wrote %s: %d class runs, %d common Han (%d outside U+4E00..U+9FFF), 2350 Hangul"
+          % (os.path.relpath(OUT, REPO), runs, han, far))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

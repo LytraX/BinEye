@@ -1,8 +1,8 @@
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
-import { CalculatorEngine } from '@/words/features/calculator/engine/calculator-engine';
+import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { nodeMinSize } from '@/words/features/calculator/node-types/registry';
-import { findFreePosition } from './placement';
+import { findFreePosition } from '@features/node-canvas/placement/placement';
 
 /**
  * Find a position for a new node within the visible area, avoiding existing nodes (using their
@@ -13,7 +13,7 @@ import { findFreePosition } from './placement';
  * @returns Position {x, y} or null if the canvas isn't mounted
  */
 export function getOptimalNodePosition(
-  engine: CalculatorEngine,
+  engine: NodeCanvasEngine,
   nodes: CalculatorNode[],
   nodeWidth: number,
   nodeHeight: number

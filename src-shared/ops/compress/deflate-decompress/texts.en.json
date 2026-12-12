@@ -1,0 +1,40 @@
+{
+  "title": "Deflate decompress",
+  "description": "Decompresses deflate (RFC 1951): a gzip file (.gz, HTTP's Content-Encoding: RFC 1952), a zlib stream (inside PNG and PDF: RFC 1950) or raw deflate (as inside ZIP), as Format says, never guessed. A gzip file's members are read one after another; bytes after the last one, a truncated stream and a wrong CRC-32, ADLER-32 or length are errors with their offset",
+  "ports": {
+    "in": {
+      "label": "Compressed",
+      "tooltip": "The gzip file, zlib stream or raw deflate data"
+    },
+    "out": {
+      "label": "Output",
+      "tooltip": "The decompressed bytes"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "gzip: .gz files and HTTP's Content-Encoding (RFC 1952). zlib: inside PNG, PDF and many file formats (RFC 1950). Raw deflate: with no header or check, as inside ZIP (RFC 1951)",
+      "values": {
+        "gzip": "gzip",
+        "zlib": "zlib",
+        "raw": "Raw deflate"
+      }
+    },
+    "maxOutput": {
+      "label": "Most output",
+      "tooltip": "The most bytes it gives (4 GiB by default, up to 1 TiB); more is an error. Compressed data can expand by thousands of times, and a few KB made on purpose can stand for terabytes (a decompression bomb): this stops it before it fills the memory and the disk"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: {{format}} has at least one stream",
+    "notFormat": "This isn't {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't {{format}}: it starts with {{head}}, which is {{other}}'s header",
+    "truncated": "The {{format}} data ends early: the input stops at byte {{offset}}, inside a stream (truncated)",
+    "damaged": "The {{format}} data is damaged at byte {{offset}}",
+    "badCheck": "The {{format}} data's {{check}} doesn't match its contents (found at byte {{offset}}): it's damaged",
+    "trailing": "{{count}} bytes after the last {{format}} stream, from byte {{offset}}, aren't {{format}}. Slice them off if they belong there",
+    "mostOutput": "The decompressed {{format}} data passed Most output ({{limit}} bytes). Raise it if the data is meant to be this large: a few bytes that expand this far may be a decompression bomb",
+    "memory": "There isn't enough memory to decompress {{format}}"
+  }
+}

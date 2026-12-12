@@ -1,0 +1,697 @@
+{
+  "source": "made (task 131): Query's Values on YAML, TOML, XML and HTML parsed in the graph, each item type; TOML's expected values from tomllib, XML's from ElementTree's itertext(), HTML's from html.parser, YAML's by hand; the numbers by number-oracle.py's reader (scripts/bitsmixer/values-oracle.py)",
+  "graph": {
+    "nodes": {
+      "yaml": {
+        "type": "input",
+        "value": {
+          "text": "# The project's settings\nname: demo   # its name\nports: [8080, 8443]\nratio: 0.75\ndebug: false\ntags:\n  - web     # first\n  - \"api\"\n",
+          "valueType": "text"
+        }
+      },
+      "toml": {
+        "type": "input",
+        "value": {
+          "text": "title = \"TOML\"\n[[fruit]]\nname = \"apple\"\nweight = 1_000\nfresh = true\n[[fruit]]\nname = \"banana\"\nweight = 0x2A\nfresh = false\n",
+          "valueType": "text"
+        }
+      },
+      "prices": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<catalog>\n  <book id=\"b1\"><title>Dune</title><price>19,99</price></book>\n  <book id=\"b2\"><title>Emma</title><price>7,50</price></book>\n  <book id=\"b3\"><title>Ulysses</title><price>out of print</price></book>\n  <book id=\"b4\"><title>Ada</title><price>1.234,00</price></book>\n</catalog>\n",
+          "valueType": "text"
+        }
+      },
+      "html": {
+        "type": "input",
+        "value": {
+          "text": "<!doctype html><table><tr><td>3</td><td>true</td></tr><tr><td>4.5</td><td>x</td></tr></table>",
+          "valueType": "text"
+        }
+      },
+      "py": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 1
+      },
+      "pt": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 1
+      },
+      "px": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 1
+      },
+      "ph": {
+        "type": "op",
+        "op": "parse.html.parse",
+        "opVersion": 1
+      },
+      "y1": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.ports[*]",
+          "itemType": "number"
+        }
+      },
+      "y2": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.ports[*]",
+          "itemType": "text"
+        }
+      },
+      "y3": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.tags[*]",
+          "itemType": "text"
+        }
+      },
+      "y4": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.tags[*]",
+          "itemType": "bytes"
+        }
+      },
+      "y5": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.debug",
+          "itemType": "bool"
+        }
+      },
+      "y6": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.ratio",
+          "itemType": "number"
+        }
+      },
+      "ycomments": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$[*]",
+          "itemType": "text"
+        }
+      },
+      "t1": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.fruit[*].weight",
+          "itemType": "number"
+        }
+      },
+      "t2": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.fruit[*].name",
+          "itemType": "text"
+        }
+      },
+      "t3": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.fruit[*].fresh",
+          "itemType": "bool"
+        }
+      },
+      "x1": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "//book/price",
+          "itemType": "number",
+          "mark": "comma",
+          "group": "dot",
+          "misfit": "skip"
+        }
+      },
+      "x2": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "//book/title",
+          "itemType": "text"
+        }
+      },
+      "x3": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "//book/@id",
+          "itemType": "bytes"
+        }
+      },
+      "x4": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "//book/price",
+          "itemType": "number",
+          "mark": "comma",
+          "group": "dot"
+        }
+      },
+      "h1": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "td",
+          "itemType": "text"
+        }
+      },
+      "h2": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "td",
+          "itemType": "number",
+          "misfit": "skip"
+        }
+      },
+      "h3": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "td",
+          "itemType": "bool",
+          "misfit": "skip"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "yaml.out",
+        "to": "py.in"
+      },
+      {
+        "from": "toml.out",
+        "to": "pt.in"
+      },
+      {
+        "from": "prices.out",
+        "to": "px.in"
+      },
+      {
+        "from": "html.out",
+        "to": "ph.in"
+      },
+      {
+        "from": "py.out",
+        "to": "y1.in"
+      },
+      {
+        "from": "py.out",
+        "to": "y2.in"
+      },
+      {
+        "from": "py.out",
+        "to": "y3.in"
+      },
+      {
+        "from": "py.out",
+        "to": "y4.in"
+      },
+      {
+        "from": "py.out",
+        "to": "y5.in"
+      },
+      {
+        "from": "py.out",
+        "to": "y6.in"
+      },
+      {
+        "from": "py.comments",
+        "to": "ycomments.in"
+      },
+      {
+        "from": "pt.out",
+        "to": "t1.in"
+      },
+      {
+        "from": "pt.out",
+        "to": "t2.in"
+      },
+      {
+        "from": "pt.out",
+        "to": "t3.in"
+      },
+      {
+        "from": "px.out",
+        "to": "x1.in"
+      },
+      {
+        "from": "px.out",
+        "to": "x2.in"
+      },
+      {
+        "from": "px.out",
+        "to": "x3.in"
+      },
+      {
+        "from": "px.out",
+        "to": "x4.in"
+      },
+      {
+        "from": "ph.out",
+        "to": "h1.in"
+      },
+      {
+        "from": "ph.out",
+        "to": "h2.in"
+      },
+      {
+        "from": "ph.out",
+        "to": "h3.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "y1: $.ports[*] as number",
+      "request": {
+        "node": "y1",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "00001000901f"
+            },
+            {
+              "hex": "00001000fb20"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "y2: $.ports[*] as text",
+      "request": {
+        "node": "y2",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "8080"
+            },
+            {
+              "text": "8443"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "y3: $.tags[*] as text",
+      "request": {
+        "node": "y3",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "web"
+            },
+            {
+              "text": "api"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "y4: $.tags[*] as bytes",
+      "request": {
+        "node": "y4",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "web"
+            },
+            {
+              "text": "\"api\""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "y5: $.debug as bool",
+      "request": {
+        "node": "y5",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bool",
+          "items": [
+            {
+              "hex": "00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "y6: $.ratio as number",
+      "request": {
+        "node": "y6",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "01014000000000000000e83f"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ycomments: $[*] as text",
+      "request": {
+        "node": "ycomments",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": " The project's settings"
+            },
+            {
+              "text": " its name"
+            },
+            {
+              "text": " first"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "t1: $.fruit[*].weight as number",
+      "request": {
+        "node": "t1",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "00001000e803"
+            },
+            {
+              "hex": "000008002a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "t2: $.fruit[*].name as text",
+      "request": {
+        "node": "t2",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "apple"
+            },
+            {
+              "text": "banana"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "t3: $.fruit[*].fresh as bool",
+      "request": {
+        "node": "t3",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bool",
+          "items": [
+            {
+              "hex": "01"
+            },
+            {
+              "hex": "00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "x1: //book/price as number, Skip",
+      "request": {
+        "node": "x1",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "010140003d0ad7a370fd3340"
+            },
+            {
+              "hex": "010140000000000000001e40"
+            },
+            {
+              "hex": "010140000000000000489340"
+            }
+          ],
+          "skipped": 1
+        }
+      }
+    },
+    {
+      "name": "x2: //book/title as text",
+      "request": {
+        "node": "x2",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "Dune"
+            },
+            {
+              "text": "Emma"
+            },
+            {
+              "text": "Ulysses"
+            },
+            {
+              "text": "Ada"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "x3: //book/@id as bytes",
+      "request": {
+        "node": "x3",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "\"b1\""
+            },
+            {
+              "text": "\"b2\""
+            },
+            {
+              "text": "\"b3\""
+            },
+            {
+              "text": "\"b4\""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "x4: //book/price as number",
+      "request": {
+        "node": "x4",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "record.path.query.errors.notNumber",
+        "errorValues": {
+          "text": "out of print",
+          "found": "o",
+          "position": "1",
+          "item": "3",
+          "items": "4"
+        }
+      }
+    },
+    {
+      "name": "x4: its matches stay when Values fails",
+      "request": {
+        "node": "x4"
+      },
+      "expect": {
+        "outcome": "value"
+      }
+    },
+    {
+      "name": "x4: and its count",
+      "request": {
+        "node": "x4",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080004"
+        }
+      }
+    },
+    {
+      "name": "h1: td as text",
+      "request": {
+        "node": "h1",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "3"
+            },
+            {
+              "text": "true"
+            },
+            {
+              "text": "4.5"
+            },
+            {
+              "text": "x"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "h2: td as number, Skip",
+      "request": {
+        "node": "h2",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "0000080003"
+            },
+            {
+              "hex": "010140000000000000001240"
+            }
+          ],
+          "skipped": 2
+        }
+      }
+    },
+    {
+      "name": "h3: td as bool, Skip",
+      "request": {
+        "node": "h3",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bool",
+          "items": [
+            {
+              "hex": "01"
+            }
+          ],
+          "skipped": 3
+        }
+      }
+    }
+  ]
+}

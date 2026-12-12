@@ -1,0 +1,259 @@
+{
+  "source": "Made: newlines (LF in the unit the encoding has) counted per 64 KiB block by Python, bytes.count and unit-aligned compares (scripts/bitsmixer/op-oracle.py's lines_index, which checks these cases); several blocks, a short last block, and units that look like LF at odd offsets",
+  "made": true,
+  "cases": [
+    {
+      "name": "nothing: no blocks",
+      "params": {
+        "unit": "byte"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "LF, CRLF and a lone CR (which isn\u2019t a newline)",
+      "params": {
+        "unit": "byte"
+      },
+      "in": {
+        "in": {
+          "hex": "6162630d0a0d0a610d620a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03000000"
+        }
+      }
+    },
+    {
+      "name": "UTF-8 text: 3 lines",
+      "params": {
+        "unit": "byte"
+      },
+      "in": {
+        "in": {
+          "hex": "416c7068610ace91cebbcf86ceb10a0aceb2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03000000"
+        }
+      }
+    },
+    {
+      "name": "UTF-16 LE: 0A 00 counts at even offsets only",
+      "params": {
+        "unit": "utf16le"
+      },
+      "in": {
+        "in": {
+          "hex": "41000a000a0a000a42000a00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02000000"
+        }
+      }
+    },
+    {
+      "name": "UTF-16 BE: 00 0A counts at even offsets only",
+      "params": {
+        "unit": "utf16be"
+      },
+      "in": {
+        "in": {
+          "hex": "0041000a0a0a0a00000a0042"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02000000"
+        }
+      }
+    },
+    {
+      "name": "UTF-32 LE: 0A 00 00 00 at offsets of 4 only",
+      "params": {
+        "unit": "utf32le"
+      },
+      "in": {
+        "in": {
+          "hex": "0a0000000a0000000000000a0a000000410a0000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03000000"
+        }
+      }
+    },
+    {
+      "name": "UTF-32 BE: 00 00 00 0A at offsets of 4 only",
+      "params": {
+        "unit": "utf32be"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000a000000000a0000000000000a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02000000"
+        }
+      }
+    },
+    {
+      "name": "3 MiB + 1 of random bytes: 49 blocks, the last of 1 byte",
+      "params": {
+        "unit": "byte"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145729,
+            "seed": 41
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3000000ff000000fa000000f80000001e010000e8000000fc00000001010000fb000000f8000000f8000000f8000000f80000000301000005010000f1000000f00000000a0100000d01000001010000f0000000f8000000f1000000fd00000001010000f00000000401000006010000f100000010010000e2000000f8000000fb000000ed000000ee000000f6000000f900000004010000fc000000080100000b010000f800000007010000ee000000fa000000060100001c010000f800000000000000"
+        }
+      }
+    },
+    {
+      "name": "2 MiB + 5 of Base64 in 76-character lines",
+      "params": {
+        "unit": "byte"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "base64",
+            "size": 1572867,
+            "seed": 42,
+            "lineLength": 76
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "530300005303000053030000530300005303000053030000530300005303000054030000530300005303000053030000530300005303000053030000530300005303000054030000530300005303000053030000530300005303000053030000530300005403000053030000530300005303000053030000530300005303000067010000"
+        }
+      }
+    },
+    {
+      "name": "Hex in 64-character lines, 10,007 bytes: one short block",
+      "params": {
+        "unit": "byte"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "hex",
+            "size": 5003,
+            "seed": 43,
+            "lineLength": 64
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c000000"
+        }
+      }
+    },
+    {
+      "name": "1 MiB + 3 of random bytes as UTF-16 LE",
+      "params": {
+        "unit": "utf16le"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048579,
+            "seed": 44
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000000000000000000001000000010000000100000000000000010000000000000000000000000000000000000002000000010000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "1 MiB + 3 of random bytes as UTF-16 BE",
+      "params": {
+        "unit": "utf16be"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048579,
+            "seed": 45
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000020000000000000000000000010000000100000000000000000000000100000000000000000000000000000001000000000000000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "1 MiB + 6 of counter bytes as UTF-32 LE",
+      "params": {
+        "unit": "utf32le"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 1048582
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "1 MiB + 6 of random bytes as UTF-32 BE",
+      "params": {
+        "unit": "utf32be"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048582,
+            "seed": 46
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ]
+}

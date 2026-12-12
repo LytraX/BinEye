@@ -1,0 +1,713 @@
+{
+  "source": "RFC 9562 and the standard-library reference in scripts/bitsmixer/uuid-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/uuid-oracle.py --write",
+  "cases": [
+    {
+      "name": "Version 1 steps in 100 ns ticks at the RFC instant",
+      "params": {
+        "version": "v1",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "2022-02-22T14:22:22-05:00",
+        "count": 3
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "c232ab00-9414-11ec-a6a4-93965517a830\nc232ab01-9414-11ec-a6a4-93965517a830\nc232ab02-9414-11ec-a6a4-93965517a830"
+        }
+      }
+    },
+    {
+      "name": "Version 1 at its last tick",
+      "params": {
+        "version": "v1",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "5236-03-31T21:21:00.6846975Z"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "ffffffff-ffff-1fff-a6a4-93965517a830"
+        }
+      }
+    },
+    {
+      "name": "Version 1 count exceeds the timestamp field",
+      "params": {
+        "version": "v1",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "5236-03-31T21:21:00.6846975Z",
+        "count": 2
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timeRange"
+      }
+    },
+    {
+      "name": "Version 6 steps in 100 ns ticks at the RFC instant",
+      "params": {
+        "version": "v6",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "2022-02-22T14:22:22-05:00",
+        "count": 3
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "1ec9414c-232a-6b00-a6a4-93965517a830\n1ec9414c-232a-6b01-a6a4-93965517a830\n1ec9414c-232a-6b02-a6a4-93965517a830"
+        }
+      }
+    },
+    {
+      "name": "Version 6 at its last tick",
+      "params": {
+        "version": "v6",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "5236-03-31T21:21:00.6846975Z"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "ffffffff-ffff-6fff-a6a4-93965517a830"
+        }
+      }
+    },
+    {
+      "name": "Version 6 count exceeds the timestamp field",
+      "params": {
+        "version": "v6",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "5236-03-31T21:21:00.6846975Z",
+        "count": 2
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timeRange"
+      }
+    },
+    {
+      "name": "RFC 9562 A.2 DNS name",
+      "params": {
+        "version": "v3",
+        "name": {
+          "text": "www.example.com"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "5df41881-3aed-3515-88a7-2f4a814cf09e"
+        }
+      }
+    },
+    {
+      "name": "v3 namespace URL",
+      "params": {
+        "version": "v3",
+        "namespaceId": "URL",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "e3c5138d-fa47-372c-a143-e9a287f8075f"
+        }
+      }
+    },
+    {
+      "name": "v3 namespace OID",
+      "params": {
+        "version": "v3",
+        "namespaceId": "OID",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "cb64f91e-26b7-3047-be68-359c5944c5e9"
+        }
+      }
+    },
+    {
+      "name": "v3 namespace X.500",
+      "params": {
+        "version": "v3",
+        "namespaceId": "X.500",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "26999ecf-cbff-3c20-8344-2ee569c472c7"
+        }
+      }
+    },
+    {
+      "name": "v3 namespace fdd39ad0-238f-46af-adb4-6c85480369c7",
+      "params": {
+        "version": "v3",
+        "namespaceId": "fdd39ad0-238f-46af-adb4-6c85480369c7",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "cc20bb4f-f4a6-3042-9743-7846d5d606b9"
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.4 DNS name",
+      "params": {
+        "version": "v5",
+        "name": {
+          "text": "www.example.com"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "2ed6657d-e927-568b-95e1-2665a8aea6a2"
+        }
+      }
+    },
+    {
+      "name": "v5 namespace URL",
+      "params": {
+        "version": "v5",
+        "namespaceId": "URL",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "79d4db4c-73a9-5cec-bd37-4fc862e2120d"
+        }
+      }
+    },
+    {
+      "name": "v5 namespace OID",
+      "params": {
+        "version": "v5",
+        "namespaceId": "OID",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "ea62808a-8d0b-51d8-835e-165aafceceb7"
+        }
+      }
+    },
+    {
+      "name": "v5 namespace X.500",
+      "params": {
+        "version": "v5",
+        "namespaceId": "X.500",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "40847142-7914-54bc-87ee-7b940a4487ab"
+        }
+      }
+    },
+    {
+      "name": "v5 namespace fdd39ad0-238f-46af-adb4-6c85480369c7",
+      "params": {
+        "version": "v5",
+        "namespaceId": "fdd39ad0-238f-46af-adb4-6c85480369c7",
+        "name": {
+          "text": "café"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "9f2dadb5-052a-5b5c-9d5e-79ae982492c8"
+        }
+      }
+    },
+    {
+      "name": "A name can contain arbitrary bytes",
+      "params": {
+        "version": "v5",
+        "namespaceId": "fdd39ad0-238f-46af-adb4-6c85480369c7",
+        "name": {
+          "hex": "ff002e"
+        }
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "2ee8ab01-c532-569f-8c0d-bfd1b3e0406a"
+        }
+      }
+    },
+    {
+      "name": "Three version 4 UUIDs as rfc bytes",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "count": 3,
+        "byteOrder": "rfc"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-4830-8b75-fdb713465aa4\n65f2f098-2338-46fe-a44c-1d98268bf9e3\n31c1143f-0fa4-4316-93a0-92cb67ac12ff"
+        },
+        "bytes": {
+          "hex": "a6a49296551748308b75fdb713465aa465f2f098233846fea44c1d98268bf9e331c1143f0fa4431693a092cb67ac12ff"
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.4 in rfc byte order",
+      "params": {
+        "version": "v5",
+        "name": {
+          "text": "www.example.com"
+        },
+        "count": 3,
+        "byteOrder": "rfc"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2"
+        },
+        "bytes": {
+          "hex": "2ed6657de927568b95e12665a8aea6a22ed6657de927568b95e12665a8aea6a22ed6657de927568b95e12665a8aea6a2"
+        }
+      }
+    },
+    {
+      "name": "Three version 4 UUIDs as microsoft bytes",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "count": 3,
+        "byteOrder": "microsoft"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-4830-8b75-fdb713465aa4\n65f2f098-2338-46fe-a44c-1d98268bf9e3\n31c1143f-0fa4-4316-93a0-92cb67ac12ff"
+        },
+        "bytes": {
+          "hex": "9692a4a6175530488b75fdb713465aa498f0f2653823fe46a44c1d98268bf9e33f14c131a40f164393a092cb67ac12ff"
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.4 in microsoft byte order",
+      "params": {
+        "version": "v5",
+        "name": {
+          "text": "www.example.com"
+        },
+        "count": 3,
+        "byteOrder": "microsoft"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2"
+        },
+        "bytes": {
+          "hex": "7d65d62e27e98b5695e12665a8aea6a27d65d62e27e98b5695e12665a8aea6a27d65d62e27e98b5695e12665a8aea6a2"
+        }
+      }
+    },
+    {
+      "name": "Version 4 in canonical form",
+      "params": {
+        "form": "canonical",
+        "seed": "000102030405060708090A0B0C0D0E0F"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-4830-8b75-fdb713465aa4"
+        }
+      }
+    },
+    {
+      "name": "Version 4 in uppercase form",
+      "params": {
+        "form": "uppercase",
+        "seed": "000102030405060708090A0B0C0D0E0F"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "A6A49296-5517-4830-8B75-FDB713465AA4"
+        }
+      }
+    },
+    {
+      "name": "Version 4 in braced form",
+      "params": {
+        "form": "braced",
+        "seed": "000102030405060708090A0B0C0D0E0F"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "{a6a49296-5517-4830-8b75-fdb713465aa4}"
+        }
+      }
+    },
+    {
+      "name": "Version 4 in urn form",
+      "params": {
+        "form": "urn",
+        "seed": "000102030405060708090A0B0C0D0E0F"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "urn:uuid:a6a49296-5517-4830-8b75-fdb713465aa4"
+        }
+      }
+    },
+    {
+      "name": "Version 4 in hex form",
+      "params": {
+        "form": "hex",
+        "seed": "000102030405060708090A0B0C0D0E0F"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296551748308b75fdb713465aa4"
+        }
+      }
+    },
+    {
+      "name": "Version 4 traverses two XOF blocks",
+      "params": {
+        "version": "v4",
+        "count": 8,
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-4830-8b75-fdb713465aa4\n65f2f098-2338-46fe-a44c-1d98268bf9e3\n31c1143f-0fa4-4316-93a0-92cb67ac12ff\n47b404f2-e33f-4831-94dc-c2280eb7b0c3\n28100679-c941-4bd3-8077-2b9d4f24868c\nc22e5646-84ca-4c6a-934f-1ed8025f0c02\n56494c6a-ac44-4a6f-b60c-0dfadfea9519\n6646fb6d-fd8b-47bf-8cf0-b51f9dc85332"
+        }
+      }
+    },
+    {
+      "name": "Version 8 traverses two XOF blocks",
+      "params": {
+        "version": "v8",
+        "count": 8,
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-8830-8b75-fdb713465aa4\n65f2f098-2338-86fe-a44c-1d98268bf9e3\n31c1143f-0fa4-8316-93a0-92cb67ac12ff\n47b404f2-e33f-8831-94dc-c2280eb7b0c3\n28100679-c941-8bd3-8077-2b9d4f24868c\nc22e5646-84ca-8c6a-934f-1ed8025f0c02\n56494c6a-ac44-8a6f-b60c-0dfadfea9519\n6646fb6d-fd8b-87bf-8cf0-b51f9dc85332"
+        }
+      }
+    },
+    {
+      "name": "One thousand strictly increasing UUIDs in one millisecond",
+      "params": {
+        "version": "v7",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "2022-02-22T14:22:22-05:00",
+        "count": 1000
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "sha256": "bdc099e81a6853afaa9c46fca2f97fc6ecd20bf5f042bb33ccb977fdddc94af5"
+        }
+      }
+    },
+    {
+      "name": "First UUID in the RFC millisecond",
+      "params": {
+        "version": "v7",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "2022-02-22T14:22:22-05:00"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "017f22e2-79b0-7830-8b75-fdb713465aa4"
+        }
+      }
+    },
+    {
+      "name": "Nil has all bits clear",
+      "params": {
+        "version": "nil"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "00000000-0000-0000-0000-000000000000"
+        }
+      }
+    },
+    {
+      "name": "Max has all bits set",
+      "params": {
+        "version": "max"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "ffffffff-ffff-ffff-ffff-ffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "One hundred thousand URNs fit the output budget",
+      "params": {
+        "version": "max",
+        "count": 100000,
+        "form": "urn"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "sha256": "949c5dce1e8c8008294fffdf3810a05395ecb560edf518cf9eb6092f67f91540"
+        }
+      }
+    },
+    {
+      "name": "The default seed is empty",
+      "params": {},
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.emptySeed"
+      }
+    },
+    {
+      "name": "A short seed is refused",
+      "params": {
+        "seed": "00"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.seedLength"
+      }
+    },
+    {
+      "name": "A seed is hexadecimal",
+      "params": {
+        "seed": "g00102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.seedCharacter"
+      }
+    },
+    {
+      "name": "A time-based UUID needs a time",
+      "params": {
+        "version": "v7",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.emptyTime"
+      }
+    },
+    {
+      "name": "A civil time lacks the required offset",
+      "params": {
+        "version": "v1",
+        "time": "2022-02-22T19:22:22",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timeOffset"
+      }
+    },
+    {
+      "name": "Gregorian timestamps require 100 ns alignment",
+      "params": {
+        "version": "v6",
+        "time": "2022-02-22T19:22:22.000000001Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timePrecision"
+      }
+    },
+    {
+      "name": "UNIX timestamps require millisecond alignment",
+      "params": {
+        "version": "v7",
+        "time": "2022-02-22T19:22:22.0001Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.v7Precision"
+      }
+    },
+    {
+      "name": "Subnanosecond input exceeds the UUID field resolution",
+      "params": {
+        "version": "v7",
+        "time": "2022-02-22T19:22:22.0000000001Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.v7Precision"
+      }
+    },
+    {
+      "name": "A date before the Gregorian epoch is refused",
+      "params": {
+        "version": "v1",
+        "time": "1582-10-14T23:59:59.9999999Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timeRange"
+      }
+    },
+    {
+      "name": "A date before the UNIX epoch is refused",
+      "params": {
+        "version": "v7",
+        "time": "1969-12-31T23:59:59.999Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timeRange"
+      }
+    },
+    {
+      "name": "A date after the unsigned millisecond field is refused",
+      "params": {
+        "version": "v7",
+        "time": "+011000-01-01T00:00:00Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.timeRange"
+      }
+    },
+    {
+      "name": "Malformed date text is refused",
+      "params": {
+        "version": "v7",
+        "time": "yesterday",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.wire"
+      }
+    },
+    {
+      "name": "A date outside the civil calendar range is refused",
+      "params": {
+        "version": "v7",
+        "time": "+300000000001-01-01T00:00:00Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.range"
+      }
+    },
+    {
+      "name": "An out-of-range calendar field is named",
+      "params": {
+        "version": "v7",
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "time": "2022-13-01T00:00:00Z"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.field",
+        "values": {
+          "detail": "month"
+        }
+      }
+    },
+    {
+      "name": "A leap second is refused",
+      "params": {
+        "version": "v7",
+        "time": "2016-12-31T23:59:60Z",
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.leapSecond"
+      }
+    },
+    {
+      "name": "An unknown namespace is refused",
+      "params": {
+        "version": "v3",
+        "namespaceId": "IP"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.uuid.make.errors.namespaceInvalid"
+      }
+    },
+    {
+      "name": "Count 0 is out of range",
+      "params": {
+        "count": 0
+      },
+      "in": {},
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": {
+          "name": "count",
+          "min": "1",
+          "max": "100000"
+        }
+      }
+    },
+    {
+      "name": "Count 100001 is out of range",
+      "params": {
+        "count": 100001
+      },
+      "in": {},
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": {
+          "name": "count",
+          "min": "1",
+          "max": "100000"
+        }
+      }
+    }
+  ]
+}

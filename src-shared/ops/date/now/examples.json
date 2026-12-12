@@ -1,0 +1,36 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "stored-time",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.clock.now",
+            "opVersion": 1,
+            "params": {
+              "time": "2026-12-04T21:29:07.120Z"
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Read the stored time",
+          "request": {
+            "node": "dateOp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2026-12-04T21:29:07.12Z"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

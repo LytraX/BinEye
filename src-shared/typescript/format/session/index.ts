@@ -11,8 +11,14 @@ export {
   SESSION_FORMAT,
   SESSION_KEY,
   SESSION_V2_VERSION,
-} from './v2';
-export type { FocusedBlockV2, SessionV2, SessionV2Json, SessionViewV2, SheetViewV2 } from './v2';
+} from './schema';
+export type {
+  FocusedBlockV2,
+  SessionV2,
+  SessionV2Json,
+  SessionViewV2,
+  SheetViewV2,
+} from './schema';
 export {
   LEGACY_SESSION_KEY,
   legacySessionToV2,

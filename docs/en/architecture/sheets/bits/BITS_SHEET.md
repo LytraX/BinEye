@@ -18,9 +18,9 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Formats, Rows |
 | `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row's scroller |
 | `features/num-group/row-blocks.tsx`, `use-row-window.ts`, `row-window.ts` | The row's blocks: which of them are rendered (the row window) and the spacers for the others. See [What is rendered](#what-is-rendered) |
-| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx`, `float-view.ts` (a block's float lines, label strip, class tags and hover texts) |
+| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx`, `float-view.ts` (a block's float lines, label strip and hover texts; the class tag and the exact-value hover are `src-app/ui/controls/compact-number/shared/float-text.ts`, shared with the compact number view) |
 | `src-app/utils/float/` | The float core: the formats (`formats.ts`), decode and classify (`decode.ts`), the shortest and exact texts (`text.ts`), parsing rounded to nearest, ties to even (`parse.ts`), `nextUp`/`nextDown` and the step (`neighbours.ts`); `printToFloat` and `validateFloatNumber` for the callers |
-| `ui/hint-tooltip/` | The hover texts of the float lines, the step items and the label strip: a Joy `Tooltip` mounted only while it shows, on an anchor laid over the hovered element; its text is made then. Elements without a hover text have nothing of it |
+| `src-app/ui/controls/hint-tooltip/` | The hover texts of the float lines, the step items and the label strip: a Joy `Tooltip` mounted only while it shows, on an anchor laid over the hovered element; its text is made then. Elements without a hover text have nothing of it |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks); `geometry.ts`: boxes, thumb, ratio ↔ px |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
@@ -31,7 +31,7 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `stores/document-store.ts` | The number sheet actions, one per user edit |
 | `stores/sheet-actions.ts` | `setNumberResolution` (the document change, and the focus it removes) |
 | `stores/view-state-store.ts` | Focus, scroll and flags per number sheet (the session's `view.sheets`) |
-| `src-shared/typescript/data-access/words.ts` | Bigint word, shift and colour helpers (any width, 1024 bits included) |
+| `src-shared/typescript/tools/words/words.ts` | Bigint word, shift and colour helpers (any width, 1024 bits included) |
 | `features/surface/surface.tsx` | Mounts the bits view and the calculator view once and shows the active one |
 
 ## Model

@@ -18,6 +18,8 @@ export interface DialogConfig {
   cancelButtonProps?: Partial<ButtonProps>;
   showCancel?: boolean;
   actions?: DialogAction[];
+  /** Cancel stays enabled while the confirm's work runs (the work stops at Cancel) */
+  cancelWhileLoading?: boolean;
 }
 
 export interface DialogState extends DialogConfig {

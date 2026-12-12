@@ -1,0 +1,72 @@
+{
+  "defVersion": 1,
+  "inputs": [{ "port": "i1", "node": "c1" }],
+  "outputs": [
+    { "port": "o1", "node": "c2" },
+    { "port": "o2", "node": "c3" }
+  ],
+  "params": [{ "id": "p1", "name": "Key", "targets": [{ "node": "x1", "param": "key" }] }],
+  "pair": null,
+  "sheet": {
+    "nodes": [
+      {
+        "id": "c1",
+        "type": "chainInput",
+        "x": 0,
+        "y": 0,
+        "port": "i1",
+        "name": "Data",
+        "order": 0,
+        "valueType": "bytes"
+      },
+      {
+        "id": "x1",
+        "type": "op",
+        "x": 220,
+        "y": 0,
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": { "key": { "hex": "5a" } }
+      },
+      { "id": "rr", "type": "reroute", "x": 400, "y": 40 },
+      {
+        "id": "n3",
+        "type": "chain",
+        "x": 520,
+        "y": 0,
+        "chain": "encode.fixture.reverse-hex",
+        "hash": "sha256:623dc49e390f6273321af2ed34356ad0f81e6c67c3a914ef77081be222b229e2",
+        "params": {}
+      },
+      {
+        "id": "c2",
+        "type": "chainOutput",
+        "x": 760,
+        "y": 0,
+        "port": "o1",
+        "name": "Hex",
+        "order": 0,
+        "valueType": "bytes"
+      },
+      {
+        "id": "c3",
+        "type": "chainOutput",
+        "x": 760,
+        "y": 160,
+        "port": "o2",
+        "name": "Masked",
+        "order": 1,
+        "valueType": "bytes"
+      }
+    ],
+    "edges": [
+      { "from": { "node": "c1", "port": "out" }, "to": { "node": "x1", "port": "in" } },
+      { "from": { "node": "x1", "port": "out" }, "to": { "node": "rr", "port": "in" } },
+      { "from": { "node": "rr", "port": "out" }, "to": { "node": "n3", "port": "i1" } },
+      { "from": { "node": "n3", "port": "o1" }, "to": { "node": "c2", "port": "in" } },
+      { "from": { "node": "x1", "port": "out" }, "to": { "node": "c3", "port": "in" } }
+    ]
+  },
+  "sources": [],
+  "view": { "zoom": 1, "pan": { "x": 0, "y": 0 } }
+}

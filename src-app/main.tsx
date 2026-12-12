@@ -1,11 +1,39 @@
 import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
-import { isVSCode } from '@utils/system';
+import { isCppBackend, isPWA, isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
 import { startVscodeHost } from '@services/vscode/host';
 import { registerServiceWorker } from '@services/service-worker';
+import { keepWasmAfterStart } from '@/bitsmixer/engine/wasm-background';
+import { installDialogFolders } from '@utils/dialog-folders';
+import { askPersistentStorage } from '@utils/store/persistent-storage';
+import { localStorageStorage } from '@utils/store/host-storage';
+import { markLoad } from '@utils/load-marks';
+import { trackStartBytes } from '@ui/start-loader/start-bytes';
+import { startToolNow } from '@features/index-controller/start-route';
+import { loadBitsMixer } from '@features/tools/bitsmixer-route';
 import { App } from './app';
+
+// The main bundle is evaluated (LOADING.md)
+markLoad('main');
+// The web: the start's loader counts BitsMixer's files against their sizes from the build
+if (!isCppBackend) trackStartBytes();
+// A start that goes to BitsMixer: its chunk loads while React renders the shell, and
+// evaluated it fetches its engine's .wasm. The route's lazy import is the same module
+if (startToolNow() === 'bitsmixer') {
+  // A failure is the route's to show, when it loads it
+  loadBitsMixer().catch(() => undefined);
+}
+
+// The open and save dialogs start where the last file was opened and saved
+installDialogFolders();
+
+// The installed app: the browser asked, once ever, to keep the settings and documents under
+// storage pressure; a browser tab never asks. What it keeps shows only in Settings.
+if (!isCppBackend && !isVSCode) {
+  void askPersistentStorage({ installed: isPWA === true, record: localStorageStorage });
+}
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
 startVscodeHost();
@@ -20,3 +48,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // On the web host: the offline worker, and the "new version" notice after a deploy
 registerServiceWorker();
+// The web: BitsMixer's engine kept in the background once the start is over, so every tool works
+// offline once BinEye has been opened online (never the desktop or VS Code)
+keepWasmAfterStart();

@@ -2,9 +2,9 @@
  * Bit Range selector ranges: limits, the next range, labels and values. Each range is an output
  * port whose id is the range's `id`. Spec: docs/en/architecture/sheets/calculator/nodes/SELECTOR.md.
  */
-import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/document';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import type { PortDescription } from '../../helpers/connection-helpers';
+import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/words';
+import { BitIntResolution } from '@shared/domain/blocks';
+import type { PortDescription } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
 
 export type { BitRange };

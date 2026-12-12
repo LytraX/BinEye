@@ -1,0 +1,118 @@
+// The drop-to-add popover: a small panel at the point a wire was let go, sized by its
+// content and kept inside the window by the component. It floats over everything (a portal) and
+// dresses in the app's menu colours, so it belongs with the other floating panels.
+.popover {
+  position: fixed;
+  z-index: 1100;
+  min-width: 220px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  background: var(--menu-bg-primary);
+  color: var(--menu-text-primary);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-border-radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  padding: 6px;
+  font-size: 13px;
+}
+
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--joy-palette-background-level1, inherit);
+  color: var(--menu-text-primary);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-border-radius);
+  padding: 5px 8px;
+  font-size: 13px;
+  outline: none;
+
+  &::placeholder {
+    color: var(--menu-text-secondary);
+  }
+}
+
+// What the wire carries, in the tool's words: a quiet line under the search
+.carrying {
+  padding: 6px 8px 2px;
+  color: var(--menu-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The list's frame: the place of the app's scrollbar (FlexyScrollbar), over the list's right edge
+.listWrap {
+  position: relative;
+  margin-top: 4px;
+}
+
+// The native scrollbar hidden: the app's is drawn in its place. The rows end where the bar's
+// track starts (its 6 px), so a press on a row never lands on the track
+.list {
+  max-height: 244px;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.none {
+  padding: 8px;
+  color: var(--menu-text-secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--menu-border-radius);
+  cursor: pointer;
+
+  &.active {
+    background: var(--menu-bg-hover);
+    color: var(--menu-text-hover);
+  }
+
+  &.disabled {
+    color: var(--menu-text-disabled);
+    cursor: default;
+  }
+}
+
+.title {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The landing port label sits next to the title.
+.detail {
+  flex: none;
+  color: var(--menu-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+// The entry's mark (its port signature, or the Reroute's two dots and their wire) at the row's
+// right edge — a column of its own, wide enough for the widest multi-port signature, its marks
+// packed to its end, so every row's marks end at the same x, flush with the row's end, and line
+// up down the list; the title and its detail keep the row's left
+.glyphs {
+  margin-left: auto;
+  flex: none;
+  width: 96px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  overflow: hidden;
+}

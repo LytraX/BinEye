@@ -1,0 +1,17 @@
+{
+  "title": "Reverse",
+  "description": "Reverses the order of the bytes, or of groups of bytes: with a unit of 4, each 4-byte group keeps its own order.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to reverse" },
+    "out": { "label": "Reversed", "tooltip": "The same bytes, last first" }
+  },
+  "params": {
+    "unit": {
+      "label": "Unit",
+      "tooltip": "How many bytes move together (1: every byte)"
+    }
+  },
+  "errors": {
+    "notWholeUnits": "{{size}} bytes aren't a whole number of {{unit}}-byte units"
+  }
+}

@@ -1,0 +1,123 @@
+// The edge's classes (edge-frame.tsx), from the number input's mixins (_edge-frame.scss)
+@use 'edge-frame' as edge;
+
+.frame {
+  @include edge.frame;
+  @include edge.frame-rest;
+  position: relative;
+  background-color: transparent;
+}
+
+.hoverable:hover {
+  @include edge.frame-hover;
+}
+
+.editing,
+.editing:hover {
+  @include edge.frame-editing;
+}
+
+.editing:focus-within {
+  @include edge.frame-editing-focus;
+}
+
+.error,
+.error:hover,
+.error:focus-within {
+  @include edge.frame-error;
+}
+
+// The field takes the strip's lift off its bottom margin, as the number input's container does
+.host {
+  position: relative;
+  margin-bottom: -(edge.$strip-lift);
+}
+
+.strip {
+  @include edge.strip;
+}
+
+.row {
+  @include edge.pill-row;
+}
+
+.pill {
+  @include edge.pill;
+  @include edge.pill-chips;
+}
+
+// A pill on its own in a row (a rule's chips, a kind), not on a field's edge: the same pill
+.pillInline {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+  // Its own width in a grid's cell too (a grid stretches its items)
+  justify-self: start;
+  align-self: center;
+}
+
+// An item that is a value: the chip's text
+.chipValue {
+  @include edge.pill-item;
+}
+
+// An item that is a control (a choice's side, a dropdown): the chip's text, no button look
+.chipButton {
+  @include edge.pill-item;
+  @include edge.pill-item-control;
+
+  &[aria-disabled='true'],
+  &:disabled {
+    @include edge.pill-item-disabled;
+  }
+}
+
+.chipVerbatim {
+  @include edge.pill-item-verbatim;
+}
+
+// The chosen one
+.chipActive,
+.chipActive:hover:not([aria-disabled='true']):not(:disabled) {
+  @include edge.pill-item-active;
+}
+
+.chevron {
+  @include edge.pill-chevron;
+}
+
+.corner {
+  @include edge.corner;
+}
+
+// A corner that is a button element: the corner's own look, and a disabled state
+button.corner {
+  font-family: inherit;
+  line-height: 1;
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.5;
+
+    &:hover,
+    &:active {
+      background: var(--joy-palette-neutral-800);
+      color: var(--joy-palette-neutral-400);
+    }
+  }
+
+  &:focus-visible {
+    @include edge.corner-shown;
+    outline: 1px solid var(--joy-palette-focusVisible);
+  }
+}
+
+// Keep the corner visible during the copy confirmation, even when the pointer leaves the host.
+.corner[data-copy-complete],
+.cornerOnHover:hover .corner,
+.cornerOnFocus:focus-within .corner {
+  @include edge.corner-shown;
+}

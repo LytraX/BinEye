@@ -1,0 +1,48 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "demo",
+      "source": "Python base64.a85decode with adobe=True.",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "<~z~>",
+              "valueType": "text"
+            }
+          },
+          "result": {
+            "type": "op",
+            "op": "encode.base85.decode",
+            "opVersion": 1,
+            "params": {
+              "adobe": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "result.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "result"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

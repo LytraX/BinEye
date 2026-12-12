@@ -1,0 +1,19 @@
+# An ML-KEM encapsulation key, FIPS 203 (2024) 7.1, Algorithm 13 (K-PKE.KeyGen) and 16
+# (ML-KEM.KeyGen_internal): ek = ByteEncode12(t-hat) || rho, 384k + 32 bytes. The parameter set is
+# found from the size: ML-KEM-512 (k = 2), 800 bytes; ML-KEM-768 (k = 3), 1184; ML-KEM-1024 (k = 4),
+# 1568 (FIPS 203 8, Table 3).
+format "ml-kem-ek" {
+  title "ML-KEM encapsulation key";
+  version 1;
+  root ek;
+}
+
+struct ek {
+  let k = _size == 800 ? 2 : _size == 1184 ? 3 : _size == 1568 ? 4 : 0;
+  require k != 0 "an ML-KEM encapsulation key is 800, 1184 or 1568 bytes";
+  let parameter_set = k == 2 ? 512 : k == 3 ? 768 : 1024;
+  # t-hat, the public vector in the NTT domain: k polynomials of 256 12-bit coefficients
+  bytes(384 * k) t_hat;
+  # rho, the seed of the matrix A-hat
+  bytes(32) rho;
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.qp.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["quoted-printable", "qp", "mime"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["text", "binary"],
+      "default": "text",
+      "control": "segmented"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [4, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 4 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

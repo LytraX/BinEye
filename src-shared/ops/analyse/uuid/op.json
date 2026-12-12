@@ -1,0 +1,48 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "analyse.uuid.read",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "analyse",
+  "aliases": ["uuid", "guid", "parse uuid", "decode uuid", "microsoft guid"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "byteOrder",
+      "type": "enum",
+      "values": ["rfc", "microsoft"],
+      "default": "rfc",
+      "control": "choice"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

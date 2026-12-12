@@ -1,0 +1,28 @@
+{
+  "title": "Trim",
+  "description": "Removes white space (or the characters you choose) from a text's start, its end, or both. White space is Unicode's White_Space property: spaces, tabs, line breaks, the no-break and the wide spaces. Nothing inside the text changes. On a list of texts, trims each one.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text to trim (UTF-8). Bytes: decode them first (Decode text)"
+    },
+    "out": { "label": "Trimmed", "tooltip": "The text without the characters at its ends" }
+  },
+  "params": {
+    "where": {
+      "label": "Where",
+      "tooltip": "Which ends lose their white space (or the characters you choose)",
+      "values": { "both": "Both ends", "start": "Start", "end": "End" }
+    },
+    "what": {
+      "label": "What",
+      "tooltip": "White space: Unicode's White_Space property (Unicode 18, no locale). These characters: any of the characters you type, in any order",
+      "values": { "whiteSpace": "White space", "these": "These characters" }
+    },
+    "characters": {
+      "label": "Characters",
+      "tooltip": "The characters to remove from the ends, each one on its own: \"-_ \" removes dashes, underscores and spaces. A character is a Unicode code point"
+    }
+  },
+  "errors": {}
+}

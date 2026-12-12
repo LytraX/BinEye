@@ -1,0 +1,137 @@
+# tar, from POSIX.1-2017 (IEEE Std 1003.1-2017), pax, "ustar Interchange Format" and "pax
+# Interchange Format": 512-byte headers, each followed by its file's data padded to 512, until a
+# block of zeros ends the archive. The header's fields are text, as the standard writes them; its
+# numbers are computed values: octal text (parse_int()), or GNU tar's base-256 when the field's
+# first byte has bit 7 set (a big-endian two's complement over the field's bytes, bit 6 of the first
+# byte the sign), which GNU tar writes for a uid or gid past 2,097,151, a negative mtime or a member
+# of 8 GiB or more. A number that can't be read is an error of its own, left out; the others are
+# still computed. When the size can't be read, the next member's place isn't known: the members
+# stop there with an error. The typeflag is an enum.
+#
+# A pax extended header's records ('x', and 'g' for the global one) are split into their length,
+# key and value. An 'x' header's `size` record is the next member's data size (POSIX: its records
+# override that header's fields), the last one when it has several. A pax header after it ('x' or
+# 'g') and a GNU long name or link ('L', 'K') keep their own sizes, and the size goes on past them
+# to the next member that isn't one (in a run of 'x' headers, the first that has a size wins), as
+# Python's tarfile reads them. Its other records, `path` and `linkpath` among them, stay as text and
+# aren't applied to the next header, and a 'g' header's size isn't applied.
+#
+# GNU's long names and links ('L', 'K') are read as their typeflags and data only: the name in the
+# data isn't applied to the next header.
+format tar {
+  title "tar archive";
+  version 2;
+  root tar;
+}
+
+# ustar's typeflag values, pax's 'x' and 'g', and GNU's 'L' and 'K'
+enum typeflag {
+  0x30 = regular, 0x00 = regular_old, 0x31 = link, 0x32 = symbolic_link,
+  0x33 = character_special, 0x34 = block_special, 0x35 = directory, 0x36 = fifo,
+  0x37 = contiguous, 0x78 = pax_extended, 0x67 = pax_global, 0x4c = gnu_long_name,
+  0x4b = gnu_long_link
+}
+
+struct tar {
+  member members[] until _pos + 512 > _end || u8(_pos) == 0 if _size >= 512 && u8(0) != 0;
+  # Two blocks of zeros, and the zeros that fill the last record
+  bytes(_end - _pos) end_of_archive if _pos < _end;
+}
+
+struct member {
+  header header size 512;
+  # The member before, when it passes on an 'x' header's `size`: that size is this member's (the
+  # ustar field holds 0 when the size needs more than 11 octal digits). A pax header ('x', 'g') or
+  # a GNU long name or link ('L', 'K') has its own size: what an 'x' passes on goes past it to the
+  # member that isn't one
+  let before = _parent.members[len(_parent.members) - 1] if len(_parent.members) > 0;
+  let pax_size = before.size_for_next
+      if exists(before) && exists(before.size_for_next)
+          && header.typeflag != 0x78 && header.typeflag != 0x67
+          && header.typeflag != 0x4c && header.typeflag != 0x4b;
+  let data_size = exists(pax_size) ? pax_size : header.size_value
+      if exists(pax_size) || exists(header.size_value);
+  # Types 1 to 6 have no data (their size is ignored); any other needs its size, or the next
+  # member's place isn't known
+  require exists(data_size) && data_size >= 0
+          || header.typeflag >= 0x31 && header.typeflag <= 0x36
+      "this member's size can't be read, so where the next member starts isn't known";
+  match (header.typeflag) data size data_size
+      if (header.typeflag < 0x31 || header.typeflag > 0x36) && data_size > 0 {
+    0x78 => pax_records;
+    0x67 => pax_records;
+    _ => bytes;
+  }
+  # The data's padding to 512 bytes
+  bytes((512 - data_size % 512) % 512) _
+      if (header.typeflag < 0x31 || header.typeflag > 0x36) && data_size > 0;
+  # The size for the member after it. An 'x' header's is its last `size` record (a later record
+  # overrides an earlier one), unless a size is passed on to it: the first 'x' header with one wins
+  # (as Python's tarfile reads them). A 'g', 'L' or 'K' header passes on the size it was given
+  let last_size = find_last(data.records, _.key == "size")
+      if header.typeflag == 0x78 && exists(find_last(data.records, _.key == "size"));
+  let size_for_next = exists(before) && exists(before.size_for_next)
+      ? before.size_for_next : parse_int(last_size.value, 10)
+      if (header.typeflag == 0x78 || header.typeflag == 0x67 || header.typeflag == 0x4c
+              || header.typeflag == 0x4b)
+          && (exists(last_size) || exists(before) && exists(before.size_for_next));
+}
+
+# The ustar header block: each text field ends at a NUL, or fills its bytes
+struct header {
+  strz(100) name size 100;
+  asciiz(8) mode size 8;
+  asciiz(8) uid size 8;
+  asciiz(8) gid size 8;
+  asciiz(12) size size 12;
+  asciiz(12) mtime size 12;
+  asciiz(8) chksum size 8;
+  u8 typeflag enum typeflag;
+  strz(100) linkname size 100;
+  # "ustar" and "00" (GNU tar writes "ustar  " with a NUL)
+  asciiz(6) magic size 6;
+  asciiz(2) version size 2;
+  strz(32) uname size 32;
+  strz(32) gname size 32;
+  asciiz(8) devmajor size 8;
+  asciiz(8) devminor size 8;
+  strz(155) prefix size 155;
+  # The block's last 12 bytes are padding
+  bytes(12) _;
+  # Each number: octal text, or base-256 when its first byte has bit 7 set. A positive base-256
+  # number is the bytes after the first with the first's low 6 bits above them; a 12-byte one whose
+  # first byte has any of those bits set is past 2^63 - 1, and uint_be() of the whole field says so
+  let mode_value = u8(_start + 100) < 0x80 ? parse_int(mode, 8)
+      : u8(_start + 100) >= 0xC0 ? int_be(_start + 100, 8)
+      : (u8(_start + 100) & 0x3F) * 0x100000000000000 + uint_be(_start + 101, 7);
+  let uid_value = u8(_start + 108) < 0x80 ? parse_int(uid, 8)
+      : u8(_start + 108) >= 0xC0 ? int_be(_start + 108, 8)
+      : (u8(_start + 108) & 0x3F) * 0x100000000000000 + uint_be(_start + 109, 7);
+  let gid_value = u8(_start + 116) < 0x80 ? parse_int(gid, 8)
+      : u8(_start + 116) >= 0xC0 ? int_be(_start + 116, 8)
+      : (u8(_start + 116) & 0x3F) * 0x100000000000000 + uint_be(_start + 117, 7);
+  let size_value = u8(_start + 124) < 0x80 ? parse_int(size, 8)
+      : u8(_start + 124) >= 0xC0 ? int_be(_start + 124, 12)
+      : u8(_start + 124) & 0x3F ? uint_be(_start + 124, 12) : uint_be(_start + 125, 11);
+  # Seconds since 1970 (before it, negative)
+  let mtime_value = u8(_start + 136) < 0x80 ? parse_int(mtime, 8)
+      : u8(_start + 136) >= 0xC0 ? int_be(_start + 136, 12)
+      : u8(_start + 136) & 0x3F ? uint_be(_start + 136, 12) : uint_be(_start + 137, 11);
+  # The sum of the header's bytes, the checksum's own counted as spaces
+  let chksum_value = parse_int(chksum, 8);
+}
+
+struct pax_records {
+  pax_record records[] eos;
+}
+
+# "%d %s=%s\n": the record's length in decimal (the whole record's), a space, the key, '=', the
+# value (UTF-8) and a newline
+struct pax_record {
+  ascii(search(" ", _pos, min(_end - 1, _pos + 20)) - _pos) length;
+  bytes(1) _;
+  str(search("=", _pos, _start + parse_int(length, 10) - 2) - _pos) key;
+  bytes(1) _;
+  str(_start + parse_int(length, 10) - 1 - _pos) value;
+  bytes(1) _;
+}

@@ -1,0 +1,1201 @@
+// BitsMixer's node bodies (bitsmixer-nodes.md 4.1). Texts use the Joy palette's tokens as the
+// calculator's option rows do (operator-node.module.scss): --joy-palette-text-primary for labels,
+// the tertiary text for quiet parts, never --node-text-color (the header's dark text)
+
+@mixin parameter-row-padding {
+  padding: 2px 16px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0 4px;
+}
+
+// A row: its label left, its control right, its port (when it has one) at the node's left edge
+.row,
+.rowTall,
+.inputRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 28px;
+  @include parameter-row-padding;
+  box-sizing: border-box;
+}
+
+.rowTall {
+  align-items: flex-start;
+  padding-block: 4px;
+
+  // A margin, not a padding: the label's box is its line, the port's anchor
+  .paramLabel {
+    margin-top: 3px;
+  }
+}
+
+// An output's row above the strip (Query's count): its port at the right edge, so its
+// label and value sit right
+.outputRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 28px;
+  padding: 2px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+
+  // An output's row on a node of several: its name where the strips' names are, its words in the
+  // strips' size
+  &.namedRow {
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 0.75rem;
+  }
+
+  // The node's last row (a parser's Comments): a strip's height, so its port stands 22 px above the
+  // bottom edge as the result strip's does
+  &:last-child {
+    min-height: 42px;
+    padding-block: 10px;
+  }
+}
+
+.inputLabel,
+.paramLabel {
+  position: relative;
+  flex: none;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.paramLabel {
+  cursor: default;
+}
+
+.inputType {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+// An input row takes the node's width without setting it: the size of what's wired in grows
+// while the engine works
+.inputRow {
+  width: 0;
+  min-width: 100%;
+}
+
+.inputSize {
+  color: var(--joy-palette-text-tertiary);
+}
+
+// A wired number's or bool's value on an input row, its kind quiet after it
+.inputScalar {
+  color: var(--joy-palette-text-secondary);
+  font-family: monospace;
+  margin-right: 4px;
+}
+
+// A parameter wired from a pin with no value: the pin's state, quiet
+.wiredState {
+  position: relative;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.control {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  flex: 1;
+}
+
+.action {
+  align-items: center;
+  gap: 6px;
+}
+
+// A setting that would hide a wired parameter's row: disabled, its hover on the
+// whole control (a disabled control gets no pointer events of its own)
+.controlLocked {
+  position: relative;
+
+  > * {
+    pointer-events: none;
+  }
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The range beside the stepper: as quiet as the calculator's (operator-node's .amountRange)
+.range {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+// A number parameter's compact number input: the hover text (its range) is laid over it, and its
+// chip pill under the value needs the room the edge's strip takes
+.numberField {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 4px;
+}
+
+.paramValue {
+  color: var(--joy-palette-text-secondary);
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+
+// "More options": the folded advanced parameters, a quiet line between the rows
+.moreOptions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin: 2px 12px;
+  padding: 1px 4px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--joy-palette-text-tertiary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-text-secondary);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+}
+
+.foldSummary {
+  margin-inline-start: 4px;
+}
+
+.portBody .moreOptions {
+  margin-inline: -4px 0;
+}
+
+// The result strip: the size chip and the first bytes, over a hairline
+.strip {
+  // The row's hover text is laid over it
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  // The output port sits on the strip's middle: 10px above and below its text keep the port clear
+  // of the node's corner and its resize handle
+  min-height: 42px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  font-size: 0.75rem;
+  // The node's width, never its own: what the strip says changes as the engine works (a size, the
+  // first bytes, "waiting for …"), and the node mustn't change width with it (the header's rule)
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  transition: opacity 0.2s;
+}
+
+// Waiting on another node: the strip dims (4.5)
+.stripWaiting > :not(.stripWaitingText) {
+  opacity: 0.4;
+}
+
+.stripWaitingText {
+  margin-inline-start: auto;
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+// The size: the compact number's chip (compact-number-input.module.scss .info)
+.stripSize {
+  flex: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.stripHex,
+.stripText {
+  font-family: monospace;
+  font-size: 0.78rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.stripQuiet,
+.quiet {
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+// A number's kind beside its value: `uint8`, `binary64`, quiet
+.scalarKind {
+  flex: none;
+  color: var(--joy-palette-text-tertiary);
+  font-family: monospace;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+// A wired count of bytes' largest exact IEC unit, after its kind, a rule between
+.wiredSize {
+  padding-left: 6px;
+  margin-left: 6px;
+  border-left: 1px solid var(--joy-palette-neutral-700);
+}
+
+// A number or a bool in a Hex or Text view: while its value is read, the view's quiet words
+.monitorEmpty.monitorScalar {
+  font-style: normal;
+  color: var(--joy-palette-text-secondary);
+}
+
+// A number or a bool in a Hex or Text view, like Words' numbers: the value large
+// in monospace (its size set by scalarLayout), wrapped by characters at the floor and cut with an
+// ellipsis past the view's lines; its kind small and quiet under it
+.scalarView {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.scalarValue {
+  position: relative;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--joy-palette-text-primary);
+  font-family: monospace;
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: center;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  user-select: text;
+  cursor: text;
+}
+
+.scalarViewKind {
+  position: relative;
+  flex: none;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+// An output's name at the start of its strip or row, on a node with two or more outputs: a quiet
+// caption, upright (the italic grey is a missing value's); a chain's long name is cut
+.stripName {
+  flex: none;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+}
+
+// Parse HTML's parse errors: a quiet note, its list on hover
+.stripNote {
+  flex: none;
+  color: var(--joy-palette-warning-300);
+  font-style: italic;
+  white-space: nowrap;
+  cursor: default;
+  border-bottom: 1px dotted currentColor;
+}
+
+.notePopper {
+  z-index: 1300;
+}
+
+.noteList {
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: var(--joy-palette-text-primary);
+  font-size: 0.75rem;
+}
+
+.noteTitle {
+  padding: 3px 8px 5px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.72rem;
+  white-space: normal;
+}
+
+.noteQuiet {
+  padding: 3px 8px;
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+}
+
+.noteEntry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+  }
+
+  code {
+    font-size: 0.74rem;
+    color: var(--joy-palette-warning-200);
+  }
+}
+
+.noteWhere {
+  color: var(--joy-palette-text-tertiary);
+  white-space: nowrap;
+}
+
+// A repeating node's value that isn't its last pass: "pass 2 of 3", at the end
+.stripPass {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.stripError {
+  color: #f87171;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+// The Input node: the body (its field: the bar, the face, the line under it) and the strip, the
+// corner handle over them (resizable)
+.inputWrap {
+  position: relative;
+}
+
+.inputBody {
+  min-width: 0;
+
+  .fileFailure {
+    padding: 2px 16px 4px;
+  }
+}
+
+.numberInputBody,
+.portBody {
+  padding: 8px 16px 2px;
+
+  .fileFailure {
+    padding-inline: 0;
+  }
+}
+
+.listInputBody {
+  padding-block-start: 8px;
+
+  > .row {
+    padding-inline: 32px;
+  }
+}
+
+// The Number input: the calculator's field, under the kind's switch
+.numberInputField {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 6px;
+}
+
+// The List input: a field of lines; under it the same lines again, invisible but for
+// the refused line's mark, so the mark sits under its line
+.listField {
+  position: relative;
+  margin: 4px 0 6px;
+}
+
+// The line height and the padding above and below are counted in code too (node-sizes.ts,
+// LIST_LINE and LIST_FIELD_PAD): list-field-sizes.test.ts holds them together
+.listFieldText,
+.listFieldMarks {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.listFieldText {
+  position: relative;
+  display: block;
+  resize: vertical;
+  min-height: 60px;
+  border: 1px solid var(--bm-node-line, #3f4a5c);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  outline: none;
+
+  &:focus {
+    border-color: #64748b;
+  }
+}
+
+.listFieldMarks {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  color: transparent;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+// The List input's field: the node's height for it, edge to edge in the node. A line above it, as
+// the Input's bar draws over its face; the strip's line is the one under it. No side borders or
+// corners against the node's frame, no grip (the node resizes from its corner); hovered, a faint
+// frame inside the edge, editing, the amber of a field being edited, as the Input's face. The
+// native scrollbar is hidden: the app's is drawn over the right edge, and the marks under the text
+// wrap at the same width
+.listFieldSized {
+  // The height given is the lines' room: the line above comes on top of it
+  box-sizing: content-box;
+  margin: 0;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+
+  .listFieldText,
+  .listFieldMarks {
+    height: 100%;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .listFieldText {
+    resize: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+    transition: box-shadow 0.15s;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
+    }
+
+    &:focus,
+    &:focus:hover {
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55);
+    }
+  }
+}
+
+// A row other than the strip under the sized field: a line under it as well
+.listFieldLineUnder {
+  border-bottom: 1px solid var(--joy-palette-neutral-800);
+}
+
+.listFieldBad {
+  text-decoration: underline wavy #f87171;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+
+// The file node
+.fileRow {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 16px;
+}
+
+.fileName {
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+
+// The Input's "from <name>" mark: quiet beside Load file…; it opens the source's
+// popover (where the file was, Copy path, Show in folder), underlined on hover
+.fileFrom {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+// The File node's name, size and mode: only the name is cut, so the size and the
+// "linked" or "in the sheet" word always show whole, down to the node's least width
+.fileLine {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 320px;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.fileLineName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileLineFixed {
+  flex: none;
+  white-space: pre;
+}
+
+.fileFailure {
+  padding: 2px 16px 4px;
+  color: #f87171;
+  font-size: 0.75rem;
+  max-width: 300px;
+}
+
+// The hex monitor: a view, not a field. Nothing in it looks typed into: a dark header with light
+// text and an eye, a quiet tool bar of icon buttons, the bytes on the view's own darker ground
+.monitorBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.monitorBar {
+  display: flex;
+  cursor: default;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--joy-palette-neutral-800);
+  flex: none;
+}
+
+.parameterRowPadding {
+  @include parameter-row-padding;
+}
+
+.monitorSize {
+  flex: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// A chip of the bar that gives way at a small width (the Entropy view's fact at its
+// least): an ellipsis, its words on hover
+.monitorSizeShrinks {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+}
+
+.monitorAt {
+  color: var(--joy-palette-text-tertiary);
+  font-family: monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.monitorAt {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+// The Entropy view's bar: its mode, and its Block size as a quiet chip that opens the
+// edit popper (no field in a view's bar)
+.entropyMode {
+  display: inline-flex;
+  flex: none;
+}
+
+.entropyBlock {
+  position: relative;
+  flex: none;
+  appearance: none;
+  border: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-700);
+    color: var(--joy-palette-neutral-100);
+  }
+}
+
+// The text monitor's encoding: the encoding control's field, quiet in the bar
+.monitorEncoding {
+  display: inline-flex;
+  margin-right: 4px;
+}
+
+.monitorTools,
+.monitorToolItems {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  // A record in the view: its bytes aren't drawn, so neither are their tools
+  &[hidden] {
+    display: none;
+  }
+}
+
+.monitorTools {
+  margin-inline-start: auto;
+}
+
+// The bar's icon buttons (Go to, Start, End): glyphs with no frame until hovered, so the bar reads
+// as a view's tools, not a form
+.monitorIcon {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+// The Image view's zoom: Fit or "3×", quiet before its buttons
+.imageZoom {
+  min-width: 3em;
+  text-align: right;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--joy-palette-neutral-400);
+  white-space: nowrap;
+}
+
+// The zoom's label on a folded bar opens the zoom's menu (Zoom out, Zoom in): a quiet control, its
+// chevron small
+.imageZoomMenu {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 22px;
+  padding: 0 2px 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    font-size: 10px;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// 1:1 is a word, not a glyph: as wide as it needs
+.imageOneToOne {
+  width: auto;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+// A list in a Hex or Text view: "‹ 7 / 12 ›", the item shown
+.listStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.listStepperText {
+  position: relative;
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--joy-palette-neutral-300);
+  white-space: nowrap;
+}
+
+// End while the engine makes the value to its end
+.busyIcon {
+  animation: bm-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes bm-busy {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+
+// The monitors' eye, before the title in the header
+.viewGlyph {
+  display: inline-flex;
+  margin-right: 6px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.monitorEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.8125rem;
+  font-style: italic;
+  padding: 0 24px;
+  text-align: center;
+}
+
+// A record wired into a Hex or Text view: one quiet line in the view's own
+// style, and the two ways to see it: a Tree view, Format JSON
+.monitorRecord {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.monitorRecordActions {
+  display: flex;
+  gap: 8px;
+  font-style: normal;
+}
+
+.nodeAction {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  border-radius: var(--joy-radius-sm);
+  background: transparent;
+  color: var(--joy-palette-neutral-300);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: none;
+  cursor: pointer;
+
+  &:hover:not([aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+    outline-offset: 2px;
+  }
+
+  &:active:not([aria-disabled='true']),
+  &[aria-pressed='true']:not([aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+// The corner handle: two short strokes, as a window's grip
+.resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  z-index: 2;
+  cursor: nwse-resize;
+  background:
+    linear-gradient(
+      135deg,
+      transparent 50%,
+      var(--joy-palette-neutral-500) 50%,
+      var(--joy-palette-neutral-500) 58%,
+      transparent 58%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 70%,
+      var(--joy-palette-neutral-500) 70%,
+      var(--joy-palette-neutral-500) 78%,
+      transparent 78%
+    );
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+// The header's right-click target (bm-node-frame.tsx): no box of its own
+.headerHit {
+  display: contents;
+}
+
+.headerTitle {
+  display: inline-block;
+}
+
+.headerHit[data-bm-header-actions] .headerTitle {
+  max-width: calc(100% - 44px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+// The header's mark or icon before the title (a monitor's, the chain mark), for every kind: its
+// box centred on the title text's centre line, whatever the glyph inside
+.headerMark {
+  // Positioned: a chain mark's hover text is laid over the mark itself
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 1em;
+  vertical-align: -0.1em;
+  line-height: 0;
+
+  // The hover text's marker stays hidden
+  > :not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+// A bypassed node: its rows dimmed, still readable and editable (a parameter changed
+// now is kept for when it's turned on), a row coming up when it's pointed at; the pass-through
+// line under them stays as drawn
+.bypassed {
+  position: relative;
+
+  > :not(.passLine) {
+    position: relative;
+    opacity: 0.42;
+    transition: opacity 0.15s;
+  }
+
+  > :not(.passLine):hover,
+  > :not(.passLine):focus-within {
+    opacity: 0.8;
+  }
+}
+
+// The pass-through line: from the main input's row at the left edge to the output's
+// strip at the right edge, in the wire's colour, under the rows
+.passLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.chainMark {
+  flex: 0 0 auto;
+  margin-inline-end: 3px;
+  opacity: 0.6;
+}
+
+.chainOutputLabel {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.opaqueChainNote {
+  padding: 8px 12px;
+  max-width: 320px;
+  line-height: 1.4;
+}
+
+// The Chain input and Chain output nodes (chain-port-node.tsx): rows as the Input node's, the
+// values folded under one quiet line; inside the body's padding, so their rows have none of their own
+.portBody .row {
+  padding-inline: 0;
+}
+
+.portConstant {
+  padding-bottom: 4px;
+
+  &[data-muted='true'] > :not(.portConstantNote, .fileFailure) {
+    opacity: 0.6;
+  }
+
+  &[data-muted='true']:focus-within > :not(.portConstantNote, .fileFailure) {
+    opacity: 1;
+  }
+}
+
+.portConstantNote {
+  color: var(--node-muted-color, #94a3b8);
+  font-size: 11px;
+  padding-bottom: 4px;
+}
+
+.stripSource {
+  color: var(--node-muted-color, #94a3b8);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.portValue {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 0 4px;
+
+  .listField {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.portField {
+  flex: 1;
+  min-width: 0;
+
+  [data-bm-input-line] {
+    padding-inline: 2px;
+  }
+}
+
+// The clear cross in the row’s control place
+.portClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--joy-palette-text-tertiary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+  }
+}
+
+// A Chain output's last row: its port at the left edge, a strip's height, its type in words
+.portEnd {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.emptyChain {
+  padding: 12px 16px 8px;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+// A parameter row shown on the chain (inside its definition): the chain mark after the label,
+// quiet, on the label's centre line
+.promotedMark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline-start: 4px;
+  font-size: 0.75rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// A Template slot's row: its `${name}` and its rules' chips left, what's wired in right
+.slotRow {
+  justify-content: flex-start;
+  gap: 8px;
+
+  .inputType {
+    margin-left: auto;
+  }
+}
+
+.slotName {
+  font-family: monospace;
+  font-size: 0.8125rem;
+}
+
+.slotChips {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+// A template without slots: where its inputs come from, quiet
+.slotsEmpty {
+  padding: 2px 16px 4px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+// What an edit's side effect did to the node's wires (a slot taken away), until the next edit
+.wireNotice {
+  padding: 2px 16px;
+  color: var(--app-secondary-text-color, #b3b0be);
+  font-size: 11px;
+}
+
+// The slot's name chip: the template's own marks, in the editor's font
+.slotNameChip {
+  display: inline-flex;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+}
+
+// The Template's editor: the node's content under its slot rows, the node's full width
+.templateField {
+  padding: 6px 16px 2px;
+  min-width: 0;
+}
+
+.templateHost {
+  width: 100%;
+}
+
+// Its text's pieces, drawn under the transparent text: a slot in the accent of a value going in,
+// an escape quieter than the text, a slot the syntax refuses in the error red
+.templateSlot {
+  color: #7dd3fc;
+  background-color: rgba(56, 189, 248, 0.12);
+  border-radius: 2px;
+}
+
+.templateEscape {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.templateProblem {
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.14);
+  border-radius: 2px;
+  text-decoration: underline wavy rgba(248, 113, 113, 0.8);
+  text-underline-offset: 2px;
+}
+
+// The Template node's body: its corner resizes it
+.templateWrap {
+  position: relative;
+}

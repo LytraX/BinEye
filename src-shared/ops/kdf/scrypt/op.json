@@ -1,0 +1,105 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "kdf.scrypt.derive",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "kdf",
+  "aliases": ["scrypt", "password", "key derivation", "rfc 7914", "kdf", "memory hard"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "salt",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "port": {
+        "type": "bytes"
+      }
+    },
+    {
+      "id": "n",
+      "type": "int",
+      "default": 16384,
+      "min": 2,
+      "max": 4294967296,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "r",
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 1073741823,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "p",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 1073741823,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 64,
+      "min": 1,
+      "max": 1048576,
+      "control": "number",
+      "unit": "bytes",
+      "port": {
+        "type": "number"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [
+    {
+      "engine": "wasm",
+      "kind": "slower",
+      "factor": 0.5
+    }
+  ],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

@@ -8,8 +8,8 @@ import type {
   Selection,
   StoredFloatFormat,
   StoredFloatRounding,
-} from '@shared/format/document';
-import { BitIntResolution, BitOperation } from './blocks';
+} from '@shared/format/words';
+import { BitIntResolution, BitOperation } from '@shared/domain/blocks';
 
 export type CalculatorNodeId = string;
 export const CalculatorNodeTypes = {

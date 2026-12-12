@@ -8,7 +8,7 @@ import {
   COMPOSER_MAX_BITS,
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import type {
   CalculatorNode,
   CalculatorNodeComposerTypes,
@@ -16,8 +16,8 @@ import type {
   ComposerWordBits,
   ComposerWordCount,
 } from '@shared/tools/words/domain/nodes';
-import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import type { BitIntResolution } from '@shared/domain/blocks';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { COMPOSER_OUTPUT_PORT } from '../composer-parts';
 import {
   integerWordsPortDescription,

@@ -1,5 +1,5 @@
 import { TbLogicXor, TbLogicAnd } from 'react-icons/tb';
-import { BitnumOperations } from '@shared/tools/words/domain/blocks';
+import { BitnumOperations } from '@shared/domain/blocks';
 import { IconType } from 'react-icons';
 
 export const InteractiveBitnumOperations: {

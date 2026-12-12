@@ -1,0 +1,577 @@
+name: BitsMixer engine
+
+# The checks of BitsMixer's engine and ops (bitsmixer-nodes.md 3.6; docs/en/architecture/bitsmixer/
+# ENGINE.md), on pull requests into master and the release branches that touch the engine, the ops,
+# their scripts or this file.
+# Every step is one of scripts/bitsmixer/*.mjs (and scripts/check-comments.mjs), the same scripts a
+# contributor runs locally.
+# Where it runs: the runners input of a manual run, else the repository variable RUNNERS, else
+# github (docs/en/setup/runners.md).
+
+on:
+  pull_request:
+    branches: [master, 'release/**']
+    paths:
+      - 'src-shared/cpp/**'
+      - 'src-shared/ops/**'
+      # The test fixture's chains, and the page's code that makes the chains' graph forms
+      # (scripts/bitsmixer/lib/chain-plan.mjs) with every module it imports: a change there
+      # changes what the chain vectors run. chain-plan.test.ts holds the lists to that closure
+      - 'src-shared/ops-fixtures/**'
+      - 'src-shared/typescript/tools/bitsmixer/projection/**'
+      - 'src-shared/typescript/tools/bitsmixer/number-value.ts'
+      - 'src-shared/typescript/tools/bitsmixer/encodings/**'
+      - 'src-shared/typescript/tools/bitsmixer/chain-entry.ts'
+      - 'src-shared/typescript/tools/bitsmixer/chain-spec.ts'
+      - 'src-shared/typescript/tools/bitsmixer/client/types.ts'
+      - 'src-shared/typescript/tools/bitsmixer/list-types.ts'
+      - 'src-shared/typescript/tools/bitsmixer/op-folders.ts'
+      - 'src-shared/typescript/tools/bitsmixer/op-spec.ts'
+      - 'src-shared/typescript/format/bitsmixer/chain-constants.ts'
+      - 'src-shared/typescript/format/bitsmixer/chains.ts'
+      - 'src-shared/typescript/format/bitsmixer/schema.ts'
+      - 'src-shared/typescript/format/bitsmixer/sha256.ts'
+      - 'src-shared/typescript/format/bitsmixer/source-references.ts'
+      - 'src-shared/typescript/format/common/int-schema.ts'
+      - 'src-shared/typescript/format/common/int-value.ts'
+      - 'src-shared/typescript/format/common/junction.ts'
+      - 'src-shared/typescript/format/common/jsonpath.ts'
+      - 'src-shared/typescript/format/detection/types.ts'
+      - 'src-shared/typescript/format/words/**'
+      - 'src-shared/typescript/format/__frozen__/document-v1.ts'
+      - 'scripts/bitsmixer/**'
+      - 'scripts/ci/setup-ccache.sh'
+      - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
+      - '.github/workflows/bitsmixer-engine.yml'
+  workflow_dispatch:
+    inputs:
+      # No default: a run from the CLI without -f runners follows the RUNNERS variable
+      runners:
+        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        type: choice
+        options: [github, self]
+      base:
+        description: The ref the version bump is checked against
+        type: string
+        default: master
+      minutes:
+        description: The fuzz job's long run, minutes per op (every op, with -fork); empty fuzzes what changed against base
+        type: string
+        default: ''
+      sizes:
+        description: The wasm job's sizes, the ops changed against base or every op (about 85 minutes)
+        type: choice
+        options: [changed, all]
+        default: changed
+  # The weekly long fuzz run (the fuzz job), from master; the other jobs don't run on it. In the
+  # afternoon in Greece: the self-hosted runner is a workstation, asleep at night
+  schedule:
+    - cron: '17 12 * * 0'
+
+permissions:
+  contents: read
+
+# One run per branch or PR: a new push cancels the run it supersedes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: 7.0.0
+
+jobs:
+  # The spec, the texts, the vectors files, the format, the version bump, the licenses and the
+  # OpenSSL overlay
+  spec:
+    name: spec
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the version bump compares with the base
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+
+      - name: Install packages
+        run: |
+          npm ci
+          bash scripts/ci/install-linux-packages.sh python3-venv
+
+      # The clang-format the engine is formatted with locally (VS 18's, 20.1.8): versions format
+      # differently, and Ubuntu 22.04's apt has 14, which can't read .clang-format. LLVM's build
+      # from PyPI, in a venv under the run's temp folder, so the self-hosted runner keeps nothing.
+      - name: clang-format 20.1.8
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clang-format"
+          "$RUNNER_TEMP/clang-format/bin/pip" install --no-cache-dir --quiet clang-format==20.1.8
+          echo "CLANG_FORMAT=$RUNNER_TEMP/clang-format/bin/clang-format" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/clang-format/bin/clang-format" --version
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-spec
+
+      - name: The spec, the texts and the vectors files
+        run: npx jest src-shared/typescript/tools/bitsmixer
+
+      - name: op.schema.json matches the zod schema
+        run: node scripts/bitsmixer/write-op-schema.mjs --check
+
+      - name: Format
+        run: node scripts/bitsmixer/check-format.mjs
+
+      # No task references in the comments (checks.yml runs it too, in npm run check)
+      - name: Comments
+        run: node scripts/check-comments.mjs
+
+      # Against the PR's base, or the manual run's
+      - name: The version bump
+        env:
+          BASE: ${{ github.base_ref || inputs.base }}
+        run: node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
+
+      - name: Licenses
+        run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
+
+      # The overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, zstd without its legacy
+      # decoders): vcpkg's ports at the baseline but for their one block. A baseline bump fails
+      # here until the overlays follow (their README).
+      - name: The vcpkg overlays match the baseline
+        run: node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg "$VCPKG_ROOT"
+
+  # The engine and its tests natively, and the ops' imports
+  native:
+    name: native (${{ matrix.os }})
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      # macOS only on the self-hosted runners (bineye-macos, the Mac mini): GitHub's macOS minutes
+      # cost 10x, so a run on GitHub's runners leaves it out
+      matrix:
+        include: >-
+          ${{ fromJSON((inputs.runners || vars.RUNNERS || 'github') == 'self'
+          && '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"},{"os":"macos","self":"bineye-macos","hosted":"macos-15"}]'
+          || '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"}]') }}
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && matrix.self || matrix.hosted }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # The chain vectors' graph forms come from the page's projection (test-engine.mjs), which
+      # needs the npm packages (zod)
+      - name: Install Node packages
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ] && [ "$RUNNER_OS" = Windows ]; then
+            # The native vectors need the production schema dependencies.
+            npm config get cache
+            npm ci --omit=dev --prefer-offline --no-audit
+          else
+            npm ci
+          fi
+
+      - name: Install packages (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          bash scripts/ci/install-linux-packages.sh ninja-build
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-${{ matrix.os }}
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
+
+      - name: Build
+        run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" --vcpkg "$VCPKG_ROOT"
+
+      - name: Keep item timings between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine-timings.json
+          key: bm-engine-timings-native-${{ matrix.os }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-native-${{ matrix.os }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-
+
+      # The core, the vectors (chunk boundaries, determinism), the graph scenarios and the
+      # evaluator's own tests, and the trimmed OpenSSL's algorithms
+      - name: The vectors and the graph scenarios
+        env:
+          MAX_JOBS: ${{ matrix.os == 'windows' && 8 || 4 }}
+        run: |
+          export BM_COMPRESS_OUT="$RUNNER_TEMP/compressed"
+          mkdir -p "$BM_COMPRESS_OUT"
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout 20 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs "$MAX_JOBS" --worker-memory-mib 1280
+
+      - name: The generated format detection corpus
+        run: |
+          python3 -I scripts/bitsmixer/format-corpus.py --out "$RUNNER_TEMP/formats" \
+            --compressed "$RUNNER_TEMP/compressed"
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --format-corpus "$RUNNER_TEMP/formats/corpus.tsv"
+
+      - name: The store and the evaluator from several threads
+        run: |
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --suites concurrency --scale 1 --timeout 10 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --jobs 1
+
+      - name: No side effects in pure ops
+        run: node scripts/bitsmixer/check-op-imports.mjs --build "$RUNNER_TEMP/engine"
+
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-${{ matrix.os }}
+          path: ${{ runner.temp }}/report-${{ matrix.os }}.jsonl
+          retention-days: 7
+
+  # The same runner in WebAssembly under Node (the graph scenarios on the sliced executor): the
+  # same results, byte for byte; and the sizes
+  wasm:
+    name: wasm
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
+    needs: native
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    # About 5 minutes to the size step, then about half a minute a build on the self-hosted
+    # runner: a few changed ops take about 10 minutes in all. Every op's size (the manual
+    # run's sizes: all) builds the engine once per op, about 85 minutes
+    timeout-minutes: ${{ inputs.sizes == 'all' && 150 || 30 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the sizes compare with the base
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+
+      # The size step reads what changed as code, comments aside: TypeScript's parser for TS files
+      - name: Install packages
+        run: |
+          npm ci
+          bash scripts/ci/install-linux-packages.sh ninja-build
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-wasm
+
+      - name: Setup Emscripten
+        run: |
+          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+          {
+            echo "EMSDK=$RUNNER_TEMP/emsdk"
+            echo "EM_CONFIG=$RUNNER_TEMP/emsdk/.emscripten"
+            echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache"
+          } >> "$GITHUB_ENV"
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
+
+      - name: Build
+        run: |
+          node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/wasm" --wasm \
+            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm"
+
+      - name: Keep item timings between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine-timings.json
+          key: bm-engine-timings-wasm-${{ (inputs.runners || vars.RUNNERS || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-wasm-${{ (inputs.runners || vars.RUNNERS || 'github') }}-
+
+      - name: The vectors in WebAssembly
+        run: |
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
+            --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout 20 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib 1280
+
+      - name: The generated format detection corpus in WebAssembly
+        run: |
+          python3 -I scripts/bitsmixer/format-corpus.py --out "$RUNNER_TEMP/formats"
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
+            --format-corpus "$RUNNER_TEMP/formats/corpus.tsv"
+
+      - name: Get the native reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/native
+
+      # Every native platform against WebAssembly: the same results, byte for byte
+      - name: Native against WebAssembly
+        run: |
+          for r in "$RUNNER_TEMP"/native/report-*.jsonl; do
+            echo "== $(basename "$r") against WebAssembly"
+            node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/report-wasm.jsonl"
+          done
+
+      # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
+      # changed (comments aside) against the version bump's base; the manual run's sizes: all
+      # measures every op.
+      - name: The size each op adds to the .wasm
+        env:
+          SIZES: ${{ inputs.sizes || 'changed' }}
+          BASE: ${{ github.base_ref || inputs.base }}
+        run: |
+          set -o pipefail
+          if [ "$SIZES" = "all" ]; then
+            which=(--all)
+          else
+            which=(--base "origin/$BASE")
+          fi
+          node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" "${which[@]}" \
+            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
+          grep -E '^(\||Measured|No op|OVER)' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
+
+  # The engine and every suite under ThreadSanitizer and AddressSanitizer, the concurrency tests
+  # included (pins, evictions and edits from several threads)
+  sanitizers:
+    name: sanitizers (${{ matrix.sanitize }})
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitize: [thread, address]
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    # clang 18 or newer, as for the fuzz job below
+    env:
+      CC: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'clang-20' || 'clang-18' }}
+      CXX: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install packages
+        run: |
+          npm ci
+          # The compiler's own major version, so a plain clang++ works as well as clang++-20
+          llvm_version="$("$CXX" -dumpversion)"
+          llvm_version="${llvm_version%%.*}"
+          bash scripts/ci/install-linux-packages.sh ninja-build "llvm-$llvm_version"
+          "$CXX" --version
+          symbolizer="$(command -v "llvm-symbolizer-$llvm_version" || command -v llvm-symbolizer)"
+          "$symbolizer" --version
+          echo "ASAN_SYMBOLIZER_PATH=$symbolizer" >> "$GITHUB_ENV"
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-sanitizers
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
+
+      - name: Build
+        run: |
+          node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --sanitize ${{ matrix.sanitize }} --config RelWithDebInfo --vcpkg "$VCPKG_ROOT"
+
+      - name: Keep item timings between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine-timings.json
+          key: bm-engine-timings-${{ matrix.sanitize }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-${{ matrix.sanitize }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-
+
+      - name: Every suite
+        env:
+          WORKER_MIB: ${{ matrix.sanitize == 'thread' && 2048 || 1536 }}
+          TSAN_OPTIONS: halt_on_error=1 second_deadlock_stack=1
+          ASAN_OPTIONS: detect_leaks=1 halt_on_error=1
+        run: |
+          export TSAN_OPTIONS="$TSAN_OPTIONS:external_symbolizer_path=$ASAN_SYMBOLIZER_PATH"
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --suites core,vectors,graphs,container,concurrency --scale 1 --timeout 40 --item-timeout 25 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
+
+  # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
+  # - a PR fuzzes only what changed against its base (the version bump's comparison): an op whose
+  #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
+  #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
+  # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork. A
+  #   manual run without `minutes` fuzzes what changed against its `base`;
+  # - up to 12 targets at once, bounded by the job's available CPU and memory. Each target
+  #   uses -rss_limit_mb=2048;
+  # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
+  #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
+  # - a crash's input is uploaded as an artifact.
+  fuzz:
+    name: fuzz
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 300 || 45 }}
+    # clang 18 or newer: AddressSanitizer before LLVM 18 can die as it starts on kernels that
+    # randomise with 32 bits (Ubuntu 22.04's clang 14 did, on bineye-linux). bineye-linux has
+    # clang-20 from apt.llvm.org beside the system's 14 (docs/en/setup/runners.md); GitHub's
+    # ubuntu-24.04 image ships clang-18.
+    env:
+      CC: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'clang-20' || 'clang-18' }}
+      CXX: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # what changed is compared with the base
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+
+      # The plan reads what changed as code, comments aside: TypeScript's parser for TS files
+      - name: Install Node packages
+        run: npm ci
+
+      # Which ops, and how long: before anything is built
+      - name: The plan
+        id: plan
+        env:
+          LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          BASE: ${{ github.base_ref || inputs.base }}
+        run: |
+          if [ -n "$LONG" ]; then
+            node scripts/bitsmixer/fuzz.mjs --plan --all --github-output
+          else
+            node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
+          fi
+
+      - name: Install packages
+        if: steps.plan.outputs.mode != 'none'
+        run: |
+          bash scripts/ci/install-linux-packages.sh ninja-build
+          "$CXX" --version
+
+      - name: Setup vcpkg
+        if: steps.plan.outputs.mode != 'none'
+        id: vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-fuzz
+
+      # The kept corpus: beside the self-hosted runner's vcpkg cache, or the Actions cache
+      - name: Where the corpus is kept
+        if: steps.plan.outputs.mode != 'none'
+        id: corpus
+        run: |
+          if [ -n "${BINEYE_VCPKG_CACHE:-}" ]; then
+            dir="$(dirname "$BINEYE_VCPKG_CACHE")/bitsmixer-fuzz-corpus"
+            # Each instance trims its own corpus. Keep the existing instance's corpus in place.
+            if [ "$RUNNER_NAME" != bineye-linux ]; then
+              dir="$dir-$RUNNER_NAME"
+            fi
+            echo "persistent=true" >> "$GITHUB_OUTPUT"
+          else
+            dir="$RUNNER_TEMP/bitsmixer-fuzz-corpus"
+            echo "persistent=false" >> "$GITHUB_OUTPUT"
+          fi
+          mkdir -p "$dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "corpus: $dir ($(find "$dir" -type f | wc -l) files)"
+
+      - name: Restore the corpus
+        if: steps.plan.outputs.mode != 'none' && steps.corpus.outputs.persistent == 'false'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: bitsmixer-fuzz-corpus-${{ github.run_id }}
+          restore-keys: bitsmixer-fuzz-corpus-
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        run: bash scripts/ci/setup-ccache.sh
+
+      - name: Build the fuzz targets
+        if: steps.plan.outputs.mode != 'none'
+        run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/fuzz" --fuzz --vcpkg "$VCPKG_ROOT"
+
+      - name: Fuzz
+        if: steps.plan.outputs.mode != 'none'
+        env:
+          LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          MINUTES: ${{ inputs.minutes || '10' }}
+          OPS: ${{ steps.plan.outputs.ops }}
+          SECONDS_EACH: ${{ steps.plan.outputs.seconds }}
+          CORPUS: ${{ steps.corpus.outputs.dir }}
+        run: |
+          common=(--build "$RUNNER_TEMP/fuzz" --max-len 4096 --corpus "$CORPUS" --corpus-cap-mb 16
+                  --max-jobs 12 --worker-memory-mib 2048
+                  --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
+          if [ -n "$LONG" ]; then
+            node scripts/bitsmixer/fuzz.mjs --all --seconds $((MINUTES * 60)) --fork 2 "${common[@]}"
+          else
+            # The plan's own choice
+            node scripts/bitsmixer/fuzz.mjs --ops "$OPS" --seconds "$SECONDS_EACH" "${common[@]}"
+          fi
+
+      - name: Save the corpus
+        if: always() && steps.plan.outputs.mode != 'none' && steps.corpus.outputs.persistent == 'false'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: bitsmixer-fuzz-corpus-${{ github.run_id }}
+
+      - name: Upload the crashes' inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bitsmixer-fuzz-crashes
+          path: |
+            ${{ runner.temp }}/fuzz-artifacts/
+            ${{ runner.temp }}/fuzz.json
+          if-no-files-found: ignore
+          retention-days: 14

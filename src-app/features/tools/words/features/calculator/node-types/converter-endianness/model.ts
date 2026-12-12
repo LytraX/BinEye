@@ -5,7 +5,7 @@ import {
   CalculatorNodeConverterTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { NodeKindModel } from '../types';
 

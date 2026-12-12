@@ -1,0 +1,98 @@
+{
+  "source": "made (task 124): Parse TOML's record through the ops that read records. A pyproject-like file (a table, a sub-table defined after it, an array of tables, a literal string with a backslash, an offset date-time, 1_048_576, 0x20, 1.5e3) written by Format JSON, minified: the date-time as a string, the numbers as JSON writes them; a text pin of the date-time; a number pin (0x20: an 8-bit integer, 00 00 08 00 then 0x20); a Query of every target's name and its count (2); inf refused by Format JSON. Expected texts by hand; scripts/bitsmixer/toml-oracle.py --graphs checks each JSON text against Python's tomllib reading the same input",
+  "graph": {
+    "nodes": {
+      "pyproject": {
+        "type": "input",
+        "value": {
+          "text": "[project]\nname = \"bineye-tools\"\nversion = \"4.3.0\"\nrequires-python = \">=3.11\"\ndependencies = [\"ryml>=0.16\", 'toml\\test']\nreleased = 2026-11-21T09:30:00Z\n\n[project.urls]\nhome = \"https://example.org\"\n\n[[tool.targets]]\nname = \"web\"\nsize = 1_048_576\n\n[[tool.targets]]\nname = \"native\"\nsize = 0x20\nratio = 1.5e3\n"
+        }
+      },
+      "parse": { "type": "op", "op": "parse.toml.parse", "opVersion": 1 },
+      "json": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      },
+      "released": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": { "path": "$.project.released" }
+      },
+      "size": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": { "path": "$.tool.targets[1].size" }
+      },
+      "query": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": { "expression": "$.tool.targets[*].name" }
+      },
+      "names": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      },
+      "inf": { "type": "input", "value": { "text": "a = -inf\n" } },
+      "parseInf": { "type": "op", "op": "parse.toml.parse", "opVersion": 1 },
+      "infJson": { "type": "op", "op": "format.json.format", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "pyproject.out", "to": "parse.in" },
+      { "from": "parse.out", "to": "json.in" },
+      { "from": "parse.out", "to": "released.in" },
+      { "from": "parse.out", "to": "size.in" },
+      { "from": "parse.out", "to": "query.in" },
+      { "from": "query.out", "to": "names.in" },
+      { "from": "inf.out", "to": "parseInf.in" },
+      { "from": "parseInf.out", "to": "infJson.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "TOML to JSON: the tables gathered under their names, the date-time a string",
+      "request": { "node": "json" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"project\":{\"name\":\"bineye-tools\",\"version\":\"4.3.0\",\"requires-python\":\">=3.11\",\"dependencies\":[\"ryml>=0.16\",\"toml\\\\test\"],\"released\":\"2026-11-21T09:30:00Z\",\"urls\":{\"home\":\"https://example.org\"}},\"tool\":{\"targets\":[{\"name\":\"web\",\"size\":1048576},{\"name\":\"native\",\"size\":32,\"ratio\":1.5e3}]}}"
+        }
+      }
+    },
+    {
+      "name": "A text pin of the date-time: its text",
+      "request": { "node": "released" },
+      "expect": { "outcome": "value", "out": { "text": "2026-11-21T09:30:00Z" } }
+    },
+    {
+      "name": "A number pin: 0x20 is 32",
+      "request": { "node": "size" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080020" } }
+    },
+    {
+      "name": "A Query of every target's name",
+      "request": { "node": "names" },
+      "expect": { "outcome": "value", "out": { "text": "[\"web\",\"native\"]" } }
+    },
+    {
+      "name": "Its count",
+      "request": { "node": "query", "port": "count" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080002" } }
+    },
+    {
+      "name": "JSON has no inf",
+      "request": { "node": "infJson" },
+      "expect": {
+        "outcome": "error",
+        "error": "format.json.format.errors.nonFinite",
+        "errorNode": "infJson"
+      }
+    }
+  ]
+}

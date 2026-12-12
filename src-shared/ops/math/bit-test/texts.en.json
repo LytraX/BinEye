@@ -1,0 +1,32 @@
+{
+  "title": "Bit test",
+  "description": "Tests whether an integer's bit is set or its count of set bits is odd. With Auto width, bits extend with the value's sign, and parity of a negative value requires a chosen width. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "Value",
+      "tooltip": "The integer"
+    },
+    "out": {
+      "label": "Set",
+      "tooltip": "True or false"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Test",
+      "tooltip": "BIT reads the indexed bit. PARITY is true when an odd count of bits is set. A negative value needs a chosen width for parity.",
+      "values": {
+        "bit": "BIT",
+        "parity": "PARITY"
+      }
+    },
+    "bit": {
+      "label": "Bit",
+      "tooltip": "The bit to read, starting from 0. A chosen width limits the available bits."
+    }
+  },
+  "errors": {
+    "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)",
+    "bitPastWidth": "Bit {{bit}} is past A's width ({{width}} bits): there's no such bit"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.encoding.fix-mojibake",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "mojibake",
+    "fix encoding",
+    "garbled text",
+    "double encoded",
+    "utf-8 as latin-1",
+    "repair text",
+    "ftfy"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [
+    { "id": "out", "type": "text" },
+    { "id": "what", "type": "text" }
+  ],
+  "params": [
+    {
+      "id": "wrong",
+      "type": "encoding",
+      "values": ["auto"],
+      "default": "auto",
+      "control": "encoding"
+    },
+    { "id": "right", "type": "encoding", "default": "utf-8", "control": "encoding" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": 268435456 },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "passThrough": { "from": "in", "to": "out" },
+  "notes": []
+}

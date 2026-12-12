@@ -1,0 +1,25 @@
+{
+  "source": "Made: random bytes of whole words swapped twice",
+  "trips": [
+    {
+      "name": "2-byte words",
+      "there": { "params": { "width": "w2" } },
+      "back": { "op": "bytes.order.swap-endianness", "params": { "width": "w2" } },
+      "sizes": [0, 2, 8, 4096, 4104, 65536, 1048584, 4194312],
+      "seed": 16
+    },
+    {
+      "name": "4-byte words",
+      "back": { "op": "bytes.order.swap-endianness" },
+      "sizes": [0, 4, 8, 4096, 4104, 65536, 1048584, 4194312],
+      "seed": 17
+    },
+    {
+      "name": "8-byte words",
+      "there": { "params": { "width": "w8" } },
+      "back": { "op": "bytes.order.swap-endianness", "params": { "width": "w8" } },
+      "sizes": [0, 8, 16, 4096, 4104, 65536, 1048584, 4194312],
+      "seed": 18
+    }
+  ]
+}

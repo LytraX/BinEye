@@ -1,4 +1,5 @@
 #include "HostStorage.h"
+#include "AtomicFile.h"
 #include "../utils/BindingGuard.h"
 #include <chrono>
 #include <cstdlib>
@@ -60,13 +61,6 @@ static fs::path filePath() {
     return directory() / FILE_NAME;
 }
 
-static unsigned long processId() {
-#ifdef _WIN32
-    return GetCurrentProcessId();
-#else
-    return static_cast<unsigned long>(getpid());
-#endif
-}
 
 static std::string createToken() {
     std::random_device random;
@@ -185,83 +179,47 @@ static std::optional<std::string> keepAside(const fs::path& path) {
     return name;
 }
 
-// Writes `bytes` to a temp file in the same folder, then replaces `target` with it
-static bool writeAtomically(const fs::path& target, const std::string& bytes) {
-    fs::path temp = target;
-    temp += fmt::format(".{}.tmp", processId());
-
-#ifdef _WIN32
-    HANDLE file = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-                              FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        return false;
-    }
-    size_t offset = 0;
-    bool written = true;
-    while (offset < bytes.size()) {
-        DWORD chunk = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1 << 20));
-        DWORD done = 0;
-        if (!WriteFile(file, bytes.data() + offset, chunk, &done, nullptr) || done == 0) {
-            written = false;
-            break;
-        }
-        offset += done;
-    }
-    written = written && FlushFileBuffers(file);
-    CloseHandle(file);
-
-    if (written) {
-        // A reader without FILE_SHARE_DELETE (an editor, a virus scanner) makes the replace fail
-        // for a moment: retry briefly
-        for (int attempt = 0; attempt < 10; ++attempt) {
-            if (MoveFileExW(temp.c_str(), target.c_str(),
-                            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-                return true;
-            }
-            DWORD error = GetLastError();
-            if (error != ERROR_ACCESS_DENIED && error != ERROR_SHARING_VIOLATION) {
-                break;
-            }
-            Sleep(20);
-        }
-    }
-    DeleteFileW(temp.c_str());
-    return false;
-#else
-    {
-        std::ofstream file(temp, std::ios::out | std::ios::binary | std::ios::trunc);
-        if (!file.is_open()) {
-            return false;
-        }
-        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        file.close();
-        if (file.fail()) {
-            std::error_code ec;
-            fs::remove(temp, ec);
-            return false;
-        }
-    }
-    // rename() replaces the target atomically
+// The file's change stamp: its size and modification time, `"0"` when there is no file. Another
+// window's write (an atomic replace) changes it; reading it costs no read of the file.
+static std::string fileStamp(const fs::path& path) {
     std::error_code ec;
-    fs::rename(temp, target, ec);
+    auto size = fs::file_size(path, ec);
     if (ec) {
-        fs::remove(temp, ec);
-        return false;
+        return "0";
     }
-    return true;
-#endif
+    auto time = fs::last_write_time(path, ec);
+    if (ec) {
+        return "0";
+    }
+    return fmt::format("{}-{}", size, time.time_since_epoch().count());
 }
 
-// The file's object (`{}` when there is none), or nullopt when it can't be read. An unreadable
-// file is kept aside and reads as `{}`.
-static std::optional<std::string> readStorage() {
+// What a read found
+struct StorageRead {
+    // The file's object; `{}` when there is none or it was kept aside as unreadable
+    std::string content;
+    // No file, or an unreadable one kept aside: what the page holds must not be replaced by `{}`
+    bool empty = false;
+    std::string stamp;
+};
+
+// The file read, or nullopt when it can't be read. An unreadable file is kept aside and reads as
+// `{}`.
+static std::optional<StorageRead> readStorage() {
     std::lock_guard<std::mutex> lock(fileMutex);
     fs::path path = filePath();
     std::string content;
+    // The temp files a window killed mid-write left, at this process's first read
+    static bool swept = false;
+    if (!swept) {
+        swept = true;
+        AtomicFile::sweep(path.parent_path(), path.filename().u8string() + ".");
+    }
 
+    std::string stamp = fileStamp(path);
     switch (readBytes(path, content)) {
     case ReadStatus::Missing:
-        return std::string("{}");
+        return StorageRead{"{}", true, "0"};
     case ReadStatus::Failed:
         fmtprint("[Storage] Could not read {}\n", path.u8string());
         return std::nullopt;
@@ -270,7 +228,7 @@ static std::optional<std::string> readStorage() {
     }
 
     if (isStorageObject(content)) {
-        return content;
+        return StorageRead{std::move(content), false, stamp};
     }
 
     auto kept = keepAside(path);
@@ -279,7 +237,7 @@ static std::optional<std::string> readStorage() {
         return std::nullopt;
     }
     pendingUnreadable = kept;
-    return std::string("{}");
+    return StorageRead{"{}", true, "0"};
 }
 
 std::string writeStorage(const std::string& json) {
@@ -294,11 +252,12 @@ std::string writeStorage(const std::string& json) {
 
     std::error_code ec;
     fs::create_directories(directory(), ec);
-    if (!writeAtomically(filePath(), json)) {
+    if (!AtomicFile::write(filePath(), json)) {
         fmtprint("[Storage] Could not write {}\n", filePath().u8string());
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
     }
-    return writeResponse(true);
+    // The stamp of the file as written: the page's next read can skip it while it stays
+    return FileSystemBindings::createJsonResponse(true, fileStamp(filePath()), "");
 }
 
 void registerRoutes(httplib::Server& svr) {
@@ -316,6 +275,20 @@ void registerRoutes(httplib::Server& svr) {
             res.status = 403;
             res.set_content("Forbidden", "text/plain");
             return;
+        }
+
+        // `since`: the stamp the page last saw; while the file still has it, nothing is read
+        std::string since = req.get_param_value("since");
+        if (!since.empty()) {
+            std::string stamp;
+            {
+                std::lock_guard<std::mutex> lock(fileMutex);
+                stamp = fileStamp(filePath());
+            }
+            if (stamp == since && stamp != "0") {
+                res.set_content("{\"unchanged\":true}", "application/json");
+                return;
+            }
         }
 
         auto storage = readStorage();
@@ -336,7 +309,12 @@ void registerRoutes(httplib::Server& svr) {
             }
         }
 
-        res.set_content("{\"storage\":" + *storage + ",\"unreadable\":" + unreadable + "}",
+        json_object* stamp = json_object_new_string(storage->stamp.c_str());
+        std::string stampJson = json_object_to_json_string(stamp);
+        json_object_put(stamp);
+        res.set_content("{\"storage\":" + storage->content + ",\"unreadable\":" + unreadable +
+                            ",\"empty\":" + (storage->empty ? "true" : "false") +
+                            ",\"stamp\":" + stampJson + "}",
                         "application/json");
     });
 }
@@ -376,25 +354,33 @@ void registerBindings(webview::webview& w, int serverPort) {
     std::string jsCode = fmt::format(R"(
         (function () {{
             if (window !== window.top || location.origin !== '{}') return;
-            var storage = null;
-            var unreadable = null;
-            try {{
-                var xhr = new XMLHttpRequest();
-                xhr.open('GET', '{}', false);
-                xhr.send();
-                if (xhr.status === 200) {{
-                    var result = JSON.parse(xhr.responseText);
-                    storage = result.storage;
-                    unreadable = result.unreadable;
-                }} else {{
+            function read(since) {{
+                try {{
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', '{}' + (since ? '&since=' + encodeURIComponent(since) : ''), false);
+                    xhr.send();
+                    if (xhr.status === 200) return JSON.parse(xhr.responseText);
                     console.error('BinEye: the storage file could not be read (' + xhr.status + ')');
+                }} catch (error) {{
+                    console.error('BinEye: the storage file could not be read', error);
                 }}
-            }} catch (error) {{
-                console.error('BinEye: the storage file could not be read', error);
+                return null;
             }}
+            var result = read();
             window.bineye = window.bineye || {{}};
-            window.bineye.storage = storage;
-            window.bineye.storageUnreadable = unreadable;
+            window.bineye.storage = result ? result.storage : null;
+            window.bineye.storageUnreadable = result ? result.unreadable : null;
+            window.bineye.storageStamp = result ? result.stamp : null;
+            // Read again later (another window's writes), skipped while the file keeps the stamp
+            // `since`: 'unchanged'; 'none' when there is nothing to take in (no file, an unreadable
+            // one kept aside, a failed read: this window's values stay); else the content
+            window.bineye.readStorage = function (since) {{
+                var again = read(since);
+                if (!again) return {{ status: 'none' }};
+                if (again.unchanged) return {{ status: 'unchanged' }};
+                if (again.empty || again.unreadable) return {{ status: 'none' }};
+                return {{ status: 'changed', storage: again.storage, stamp: again.stamp }};
+            }};
         }})();
     )",
         Server::getUrl(),

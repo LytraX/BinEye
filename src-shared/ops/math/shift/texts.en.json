@@ -1,0 +1,34 @@
+{
+  "title": "Shift",
+  "description": "Shifts or rotates an integer's bits. Adapted integers shift exactly up to 1,024 bits. A negative integer needs a chosen width for >>>, and all rotates need a chosen width. Shifts at a chosen width follow the calculator. Integers only. On numbers; the Bits category's Rotate works on bytes. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "Value",
+      "tooltip": "The integer to shift"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "An exact integer or a result at A's chosen width"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "<<: left, zeros in. >>: right, the sign bit in when A is signed, else zeros. >>>: right, zeros in. ROL, ROR: the bits that leave come back at the other end",
+      "values": {
+        "shiftLeft": "<<",
+        "shiftRight": ">>",
+        "shiftRightUnsigned": ">>>",
+        "rotateLeft": "ROL",
+        "rotateRight": "ROR"
+      }
+    },
+    "amount": {
+      "label": "Amount",
+      "tooltip": "Bits to shift by, 0 to 1024: at a chosen width, a shift by the width or more shifts every bit out (0, or all ones for >> of a negative). A rotate uses the remainder"
+    }
+  },
+  "errors": {
+    "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)"
+  }
+}

@@ -71,7 +71,7 @@ namespace StringUtils {
 #ifdef _WIN32
     // Windows-only conversions between the app's UTF-8 strings and the wide Win32 APIs. The
     // narrow APIs read strings in the machine's ANSI code page: characters outside it (CJK on a
-    // Greek machine) come out as '?', which mangles paths and URLs (task 68, M3/M4). Keep the
+    // Greek machine) come out as '?', which mangles paths and URLs. Keep the
     // strings UTF-8 in the app and cross to UTF-16 here, at the API boundary.
     inline std::wstring utf8ToWide(const std::string& text) {
         if (text.empty()) {

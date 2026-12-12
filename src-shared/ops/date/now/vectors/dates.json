@@ -1,0 +1,35 @@
+{
+  "source": "Civil arithmetic and standard-library cross-checks in scripts/bitsmixer/date-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/date-oracle.py --write",
+  "cases": [
+    {
+      "name": "No stored time",
+      "in": {},
+      "error": {
+        "key": "date.clock.now.errors.emptyNow"
+      }
+    },
+    {
+      "name": "Stored millisecond UTC value",
+      "in": {},
+      "params": {
+        "time": "2026-12-04T21:29:07.120Z"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07.12Z"
+        }
+      }
+    },
+    {
+      "name": "Stored time must be UTC",
+      "in": {},
+      "params": {
+        "time": "2026-12-04T21:29:07.123456789+02:00"
+      },
+      "error": {
+        "key": "date.clock.now.errors.nowUtc"
+      }
+    }
+  ]
+}

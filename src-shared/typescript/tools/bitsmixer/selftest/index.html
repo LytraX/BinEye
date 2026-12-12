@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BinEye: BitsMixer self-test</title>
+  </head>
+  <body>
+    <p>BitsMixer self-test (BinEye --bm-selftest). This page runs by itself and closes.</p>
+    <!-- A script that doesn't load ends the self-test at once, instead of at its deadline -->
+    <script
+      type="module"
+      src="./selftest.js"
+      onerror="window.__bmTest({ op: 'done', results: { passed: false, error: 'selftest.js did not load' } })"
+    ></script>
+  </body>
+</html>

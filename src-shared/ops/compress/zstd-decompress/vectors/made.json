@@ -1,0 +1,1946 @@
+{
+  "source": "Made for task 140 by scripts/bitsmixer/compress-oracle.py: every stream is made by Python's zlib, gzip, bz2 or lzma (Zstandard's frames by hand from RFC 8878, raw and RLE blocks and XXH64), and every expected output is Python's reading of it; every expected failure is one Python refuses too. RFC 1950, 1951 and 1952's edge cases are made by hand",
+  "made": true,
+  "cases": [
+    {
+      "name": "raw blocks: empty",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd045001000099e9d851"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "raw blocks: 1 byte",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd04500900004184b695d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "41"
+        }
+      }
+    },
+    {
+      "name": "raw blocks: a sentence",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "raw blocks: 4 KiB and 7 of random",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd04503980005d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5dc58585360a4da4c076670c6f5e97554b1014177202f36dc250c1e025160c60e403908ec813c433354b46ce6e2192c4aacea139d759522a484df7d32a76a7ed102a698f08a5f9f696b4892bb281f711dbf690ee8e9693841a8cc8614ea75939ccbab2853ae3e396083581800de208421238f90dd7ad889c550cbad240abc3b6fc42010356df9fdc4fd0a98090fa22710030a96ba752443ac4aa78361ce7bb7eef17730d25abc211db94a5b93e0ac6a42d186311224daa3497ed671419f41a46e9215227071f0895b35b01df99ddf2a874dd7a865fd0cd8593effd3e3af69ef9aef75d6bd74c58f83b2cb1676b6c80b9f5a5150052f8b8bb7d508cc7abeabecc08f90e1876541926c17b06bb3868ffe294dbd59aa1f2e24d3c6fa8bdae0911dd3a9259599005d01390ce37fcaefb399e3839625ece91aa5d99746000ca345edb4217b3b08c49b023b8fc274ad3a9dc5adbac60a5328b406145dd40dfeb34c5ed03a259e72d5c889005e8907601371a513fe4f28e4b966c98900334e9d54ab814bcfc4c573189dea6dd395e8b19387177a08be1e2565f8ed415de1ca986333bfdb4a55ce5d956839dc6457523cfbb7bb3486ea1dae3a8c4eb68702dc003acede2c6eb831445865d72bbfdf753007e907574301bf6d8bc7a8dbbb673ec6cd91d99ce5ec688486aef8cc7ec3b4f795096f216747ad40acadd48164a6090c67fbee1f1ce6f37345e1a63c7cafbd423bd65ba63bfefd8bc7b8616aa22c9bb05c0a4c351a2603b4a9a8f8630f5b9dd97304368a4ab7bb61f15f2e63ccdb9088f446d9bf7f7d1fdc1248cdee880e4221ba0124678c3cdbccbfdd14a2ec5a6adea8702583dc5dbbc996279d62c7be4c8611c4be71d3f794cc877a8846bed07f4dfcf36de5631a4a283a17593814f047640d287f7d0a50312ca575e856ec36207a295ce7d9b9a4406a023e3b3e619820a8a8b573803c99308a8b2d85c1b4f7310c6c5c8feb0371d198407f6c78e651d9a297a2edf1f19c014956d18ae3f0580e6cfafaa2b630ecd22e683faa7d66fc7d3c90f81af2d6a3f8618421a12c501dd5b35a0d1634c3c5145c19fc2b9ab4035859b6e0b281bee91ec62b0d064ebc51b4f87e7984ba279d2dbf17467ad5d56868cd3d5c5d310bd5bbc2a6740f81948d68dcd9801a50c875ece22d66b15fb49e2f8926326ea711e5154a25fbc022b4bf3dd94171e63f5c0afacc3a0ecb2f910a2a68e8433ad38b5132b470ff6d8b84683211f9bc3f8c8ed03f626fe746e3b5da84aef36e114d945b4f066c7e41f7f2c8166dd4187dbddead570e9ee7dd091008bd3135b1fd414e0dca3f856cdcd994b1e58370a806fff706b173777d928f723a6874fd357725d990f044456f7d9d45075706a1f9e1cb58dd1f164959d696bbf244012232f81a7f1878a85617d6bcfa17adc559ca67017acaf605cb5548a2efdcbbb2b94a279802c33c6762452f1416b8e3852e1e4c60d90740187b11e26dcc90954d6f2ea2c15849c0a3136eda7dc9e1d86d8708bb5ae762ceb5a79b5aa3c0dc639f5e816ba73bb711cbd87ac53d1d3874ad5f1edd87ed7942b01927ba2a864c32d1b65bb44b5323a8a2d6eec3bb45819cec3539cb84c38199b293d12d653101c8f879a2e4cba0303ce0e33c42716db325a77358ff0ad2ac840e4d0ee67fc49aa81467ad42dcebb24563703f20f587cfd3df62c41112dafcd36382c7adea8f8eb032ef56c036031ceb642711b2389493fa56bfae7cc3456dc9d68d10e3fb203ae6f9a34f09b47f574dfdb4a94cc305e5f51008891dccd9ac1f3d69323ce4b8e299e0aff87a95e837a7cf6520ce5b65d1a5dedfee6348fa19085331dc7208e5c6e94fe22b180a937bac2789b0d18da283324efaef451d5a73b22601a439eae7da549bf070cc2d82f807c73cf948d49359e9acd4bf07a144982ffa5492b4a029942946f67054ce2f80805579b9dc638d016f729f9d1bbeb6d05a122912b8e0017dec6c55c6f358f680543f28c8637dd0668cf314225aa91187d282580b4e4a009b46917d921f830f55cbc8835081a48af9451771166e8f6f003984df65aa70c4d5a68733570abdf0a4b174c408ca129537d4d2c12ddabb2299ccd33090d7941af04045911db9c747a473f5a9128cefe2d1b7090b24c307876681ec6577597b71e6dfa8b61d857b79619ed4e88672af976dd1d185586009cf7d50587f8fc071ac4de4ade55d3fbbb42e5438b7e4921b02c207d1dfc6a3f4636ccf2a8fabed901e2e6e8dcfd455253a53b4687a175e4a48fb510debc65598090d785c9d257d5c8460f0266f370671ba8e9245e678aad33add6deec72a597ed7634b2e78b3324e06046393eb3373108b5bb2199d9bb91a6cf35ee1e456bc0296e8e90453d6cee98cb23f5dbec7b6e63892b5b37e852b67efbdf2b6fb4f72a54bc1e0571882b498c6d4ab89ff73424fac23b21224f459997abb387b71b764ea41f9be4b1e2739f5e897f046b1288f8205652066d7622c23ce1e915bcb66878bcb7a2790fb6c30e005e105653ab7f2028f4b1edc8796c285dd6452e25da4f4abc78a97d423eca0ef32f08274cd4728a789ed377787a161ede596e8287554a6d593da17abac631d6b88a0e003de3365a529649db067cbb7f1a21aae2987961413effbd7f93610d3b6d63da070c70615b98755d9d704c509665ccd57bb83399461843a6aa7f5bf51b7ec169bda623902815d12e64787a37255c70e7adf4bc69c6c0cd1f957348439787824af237ce6084dc197020308ba7bb347d87b7f7715e95fcd1a4541f72f0ade9d6c6eba48d916a72fe1af836ac6cf3a875f8514aea56a6a27fbdd325fa66c14fb1151f1040ce9cf0c243c65608852e6b34353cf8f6fbde12c88c2027995b80d71cf787787e8afaf8c304ff11d68f2f726dba2b231d63a6b38d14f11d5f7672cb0b67e403bf17448f4a06817bb00ff6229171ab1e3af15243534ccb1099f3d8c46f2930c5a31e47dfff0b44f41e10806600163bf70f81bedac60cc51edd769486fd471530c7d6ac87aec3b1ccdd4041c4f81f60f4fb8e8911383ec1d996f5bf26998af156f7c9b5b889c20546f499a8be67ad0a3e9cd457b2d8a6426f1b806147f8bed1c96493a9bc54b56e3a17b6ff4b529289502de23975eee497ca7d000fd5cadd2f6c062de0a222931a4a73aeedb8ac60115b762076486a8c0edd7c43de0e12d6ee6b43c747692ba368f8cfd26598f85e2bd5267d8132b99aa3aceb0f6a45865d846b848bfdd9917e20699566f847883ede75763002181ee83a5967f044ebe3eeb4b03da7ff09bda1e504d30142b426bbdc7bcbc7ec67e16c27c04def0c3f65712ab5a36977da3bc1838b3819870d8245242a374152970abccace20a3097eda3693716c3a15638734bdc23d7fbd9d17620874914eedc63c5bf30fc2f8aa30a72894ca11828562912703b235cad21d07aca413d67335c2bb28b9470baffa81f36a88a54920ea1009d710fda05554e1acec5d884df1f8ef957f1a9597cc0ddcedaa9298def92b717b308785c2c510a11cf3ffb60a45a72ecca5c26f6a02462bd25ae50dc63f8850de90430a003b190f2d074e6aac235e9defb3285f9d6c88fdc17975295321962e694ef90bdb854ee1d2c1c8729e279cdcb80ec65eec064c43f7dd61ada56c49606e39acd291a9aa4c40148abae9c96e37575312cb2f5ae5c33ef782904882cea5ef3245912e9209b6a83e54f44d84498911c5ea1f24aab84ff7219b9154a81b8ae9c9d2596aa2dbd5422eab612337843a10772d334a554f2a89e224321f0cadd53e69da5d38846d10c1c0f352f9062219cedc5e629e7d168abce9e53707066c7ead06c0810c8598fece20cb09f70bb0e676172b875273acc2d8ddf7c76e067ba765b602a2f4b39eb6a029ffec79e60f0f22c20a2a6f0e83b8e09c9417da34c7741e91389cc50c83eefeefb016a9aee2c8aa00eddc919348b66a342f1049284e2d40c212465e0fc4469c2d0ed8c43b6b3eefbf04498c45b87a972da7f387013ff6a945f15e529a30c638e7692cb6cf15a24f3adf89d409d0abf084c717811e4ddf90b66f105a29aaea3330740be99b4a59ba1c0ecb2c5c6fece2ae04272d4466645ac01b62a667ee2e5b5b58bb518fdf723d5504335d5418249aa4a6a3e272167b6721a21d4261e249912a1cc5a3bcf820f4c4c78fdc4b5c621cb7ebe7d582a65c75ded55a1729a8d8600c2a10c4ab030186f6835d105afc1a91065b630a89d68b077363bc108da9939e0c98079a818c3b87f81b4986e15ed5676fd014a749cb37e3c7badb96cf4962d12ba7fb2736067f3d4d13947d0d1af2079e28530bd78e69958148c8710804d5be5778f7e3264f4f06fb8b9d2849af0387c5b2773be264c31345f3bd1873952aaee50f3ac4d4f9b5f1d39aeeddf7adf47b3f787b66071ad5b3a988eb0566fd359891fd7c949b28e614ab287f228bf4165a9136b0082bc6d6050d0fcb557d3f581a1935fee51a78011e0308b5fab1746cad8bc8cf5ab7dc9def0212fedfa69e547868b025d21c523bf6f50a21a8a8c205908bf69c56f940f956ea8e19086adfaefa78122b6a48b0cf5f001baefd5d07de9c34f9979cc4e7d2e19fdcc1188aaa54554af6635044f8795c3d72f7ff63f500fdea2d31be3d2076316cb17bc0f3074e1921e62930651fa95503e7e3693dfb734b6e63ea5c86c85ed1700b9b58078c3beec728b2ba7b6cfab96511e7358fc5927dc87649bfdaff8c1b38a3466151d224cbf843b340d5b12b4cdb2117a16ffcf64e6aa19efef6f936bd1ae890f0ff4a83b0466eba87057ba378f7ed06951159097ef9125269604e7963bb721e1c1df9ce9665a7391fd0fc22609573add11d40babd5f519ab817cb1ad444f1f4191ec151b80ed735051c2094cf1302d62037736f60011e066f011f90476abfaaf8dc1969718badbd2f4b4b01b803333d0859ab71c8b3ebc266d23c7736c997ae9334dfd65b891babfbd7ef66629b9de1b396126da98aba313cd193ef863051840cf92a4ab734e42381b390f1cd56b18307c6eab48681c42b43b67b7d5eb932b7372c79bc0a8138cc323f9f4a5e7b8d402bbea06274afa2b0a7b54c6231c1230143799488821b6013aa073000b43260267a0513146dc79609a2f198a1b7e36d2cbe59811bc3820aefaee77a003994f66c5dc35b4b327c86c472c08df5202f259a410b9e29925ea0471f4a8d4628329e00f4964dd728884edaac1a02ec7aad87118e1ff411ceb3a3cff306aa85244a5c2acea6407e2bb1944b9ea6694448a9ddfe8d109bf3e54c60756b770f21d34223475bb71bdf4481a72ca287242a1b18cc4f794b26909edc38ed7b27d0f1af89c7ba0d1e55c284c8ea2d01bcbffa1fef7a39d4f56c9e117de8e3a6bb5ad2b7f20f04d8540157e9555a61507a5928b56a49cf5fe454d19fb95349a782b65839fc50109354e74fd06040ed3d80988f7ac12a001b628786aa45a5c121d609b654b6effdd1babf824c5d4a3a1b1a726eeb1e59fb1195b0f68066b979dfee0ca3c4a8d56da25d7fd8d6890b09af0d434ad7332dc5d3eae2b7dca7a3a51e228dfb79d400199c4d7fb824dbdcfba85e99c7872a8218af140eb67a904a2df78965ba343f75c65b4060f851eeacf49a68a28c0"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "30f1ef1e58f2f9f5e12a9d21e269cad47f88ca517ba654edbdd8469a1309cbe7"
+        }
+      }
+    },
+    {
+      "name": "RLE blocks: 300,000 zero bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd04500200100002001000039f04002d28de26"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "886715e4051e827f4fe215df3053af3f85ad0d352db2c829c7487af6d78efe30"
+        }
+      }
+    },
+    {
+      "name": "RLE blocks: 3 MiB of zero bytes (past 1 MiB)",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd045002001000020010000200100002001000020010000200100002001000020010000200100002001000020010000200100002001000020010000200100002001000020010000200100002001000020010000200100002001000020010000300100072b432e4"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bbd05cf6097ac9b1f89ea29d2542c1b7b67ee46848393895f5a9e43fa1f621e5"
+        }
+      }
+    },
+    {
+      "name": "a content size of 1 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd2456b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "a content size of 2 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd44505800c10a00436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e70de3fbe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "a content size of 4 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd845056000000b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "a content size of 8 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffdc4505600000000000000b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "no checksum",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0050b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "two frames",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd04506100006669727374206672616d650a0ec2c72a28b52ffd00506900007365636f6e64206672616d650a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6669727374206672616d650a7365636f6e64206672616d650a"
+        }
+      }
+    },
+    {
+      "name": "skippable frames around a frame",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "502a4d1807000000736b697070656428b52ffd045031000061667465720a4487ba845f2a4d1800000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61667465720a"
+        }
+      }
+    },
+    {
+      "name": "only a skippable frame",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "502a4d180a00000078787878787878787878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "cut to 1 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "cut to 2 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b5"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "cut to 3 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52f"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "cut to 4 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "4"
+        }
+      }
+    },
+    {
+      "name": "cut to 5 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd04"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "5"
+        }
+      }
+    },
+    {
+      "name": "cut to 6 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "6"
+        }
+      }
+    },
+    {
+      "name": "cut to 7 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b1"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "cut to 8 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b102"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "8"
+        }
+      }
+    },
+    {
+      "name": "cut to 9 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "9"
+        }
+      }
+    },
+    {
+      "name": "cut to 10 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b1020043"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "10"
+        }
+      }
+    },
+    {
+      "name": "cut to 11 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "11"
+        }
+      }
+    },
+    {
+      "name": "cut to 12 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "12"
+        }
+      }
+    },
+    {
+      "name": "cut to 13 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d70"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "13"
+        }
+      }
+    },
+    {
+      "name": "cut to 14 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "14"
+        }
+      }
+    },
+    {
+      "name": "cut to 15 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d707265"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "15"
+        }
+      }
+    },
+    {
+      "name": "cut to 16 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d70726573"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "16"
+        }
+      }
+    },
+    {
+      "name": "cut to 17 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "17"
+        }
+      }
+    },
+    {
+      "name": "cut to 18 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d707265737365"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "18"
+        }
+      }
+    },
+    {
+      "name": "cut to 19 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d70726573736564"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "19"
+        }
+      }
+    },
+    {
+      "name": "cut to 20 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "20"
+        }
+      }
+    },
+    {
+      "name": "cut to 21 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d707265737365642064"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "21"
+        }
+      }
+    },
+    {
+      "name": "cut to 22 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d70726573736564206461"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "22"
+        }
+      }
+    },
+    {
+      "name": "cut to 23 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "23"
+        }
+      }
+    },
+    {
+      "name": "cut to 24 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d707265737365642064617461"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "24"
+        }
+      }
+    },
+    {
+      "name": "cut to 25 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d70726573736564206461746120"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "25"
+        }
+      }
+    },
+    {
+      "name": "cut to 26 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "26"
+        }
+      }
+    },
+    {
+      "name": "cut to 27 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d707265737365642064617461206361"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "27"
+        }
+      }
+    },
+    {
+      "name": "cut to 28 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "28"
+        }
+      }
+    },
+    {
+      "name": "cut to 29 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "29"
+        }
+      }
+    },
+    {
+      "name": "cut to 30 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e2065"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "30"
+        }
+      }
+    },
+    {
+      "name": "cut to 31 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e206578"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "31"
+        }
+      }
+    },
+    {
+      "name": "cut to 32 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "cut to 33 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e2065787061"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "33"
+        }
+      }
+    },
+    {
+      "name": "cut to 34 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "34"
+        }
+      }
+    },
+    {
+      "name": "cut to 35 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e64"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "35"
+        }
+      }
+    },
+    {
+      "name": "cut to 36 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e6420"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "36"
+        }
+      }
+    },
+    {
+      "name": "cut to 37 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "37"
+        }
+      }
+    },
+    {
+      "name": "cut to 38 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e64206279"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "38"
+        }
+      }
+    },
+    {
+      "name": "cut to 39 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e6420627920"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "39"
+        }
+      }
+    },
+    {
+      "name": "cut to 40 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "40"
+        }
+      }
+    },
+    {
+      "name": "cut to 41 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e64206279207468"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "41"
+        }
+      }
+    },
+    {
+      "name": "cut to 42 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "42"
+        }
+      }
+    },
+    {
+      "name": "cut to 43 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f75"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "43"
+        }
+      }
+    },
+    {
+      "name": "cut to 44 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "44"
+        }
+      }
+    },
+    {
+      "name": "cut to 45 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f757361"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "45"
+        }
+      }
+    },
+    {
+      "name": "cut to 46 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "46"
+        }
+      }
+    },
+    {
+      "name": "cut to 47 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e64"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "47"
+        }
+      }
+    },
+    {
+      "name": "cut to 48 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "48"
+        }
+      }
+    },
+    {
+      "name": "cut to 49 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e647320"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "49"
+        }
+      }
+    },
+    {
+      "name": "cut to 50 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "50"
+        }
+      }
+    },
+    {
+      "name": "cut to 51 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f66"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "51"
+        }
+      }
+    },
+    {
+      "name": "cut to 52 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f6620"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "52"
+        }
+      }
+    },
+    {
+      "name": "cut to 53 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "53"
+        }
+      }
+    },
+    {
+      "name": "cut to 54 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f66207469"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "54"
+        }
+      }
+    },
+    {
+      "name": "cut to 55 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "55"
+        }
+      }
+    },
+    {
+      "name": "cut to 56 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "56"
+        }
+      }
+    },
+    {
+      "name": "cut to 57 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d6573"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "57"
+        }
+      }
+    },
+    {
+      "name": "cut to 58 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "58"
+        }
+      }
+    },
+    {
+      "name": "cut to 59 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b20"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "59"
+        }
+      }
+    },
+    {
+      "name": "cut to 60 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "60"
+        }
+      }
+    },
+    {
+      "name": "cut to 61 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b206120"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "61"
+        }
+      }
+    },
+    {
+      "name": "cut to 62 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b20612064"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "62"
+        }
+      }
+    },
+    {
+      "name": "cut to 63 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "63"
+        }
+      }
+    },
+    {
+      "name": "cut to 64 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b206120646563"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "64"
+        }
+      }
+    },
+    {
+      "name": "cut to 65 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "65"
+        }
+      }
+    },
+    {
+      "name": "cut to 66 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "66"
+        }
+      }
+    },
+    {
+      "name": "cut to 67 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "67"
+        }
+      }
+    },
+    {
+      "name": "cut to 68 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d7072"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "68"
+        }
+      }
+    },
+    {
+      "name": "cut to 69 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d707265"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "69"
+        }
+      }
+    },
+    {
+      "name": "cut to 70 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "70"
+        }
+      }
+    },
+    {
+      "name": "cut to 71 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d7072657373"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "71"
+        }
+      }
+    },
+    {
+      "name": "cut to 72 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "72"
+        }
+      }
+    },
+    {
+      "name": "cut to 73 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "73"
+        }
+      }
+    },
+    {
+      "name": "cut to 74 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "74"
+        }
+      }
+    },
+    {
+      "name": "cut to 75 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "75"
+        }
+      }
+    },
+    {
+      "name": "cut to 76 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72207265"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "76"
+        }
+      }
+    },
+    {
+      "name": "cut to 77 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "77"
+        }
+      }
+    },
+    {
+      "name": "cut to 78 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072656164"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "78"
+        }
+      }
+    },
+    {
+      "name": "cut to 79 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72207265616473"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "79"
+        }
+      }
+    },
+    {
+      "name": "cut to 80 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "80"
+        }
+      }
+    },
+    {
+      "name": "cut to 81 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072656164732069"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "81"
+        }
+      }
+    },
+    {
+      "name": "cut to 82 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72207265616473206974"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "82"
+        }
+      }
+    },
+    {
+      "name": "cut to 83 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "83"
+        }
+      }
+    },
+    {
+      "name": "cut to 84 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072656164732069742061"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "84"
+        }
+      }
+    },
+    {
+      "name": "cut to 85 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72207265616473206974206173"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "85"
+        }
+      }
+    },
+    {
+      "name": "cut to 86 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "86"
+        }
+      }
+    },
+    {
+      "name": "cut to 87 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072656164732069742061732061"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "87"
+        }
+      }
+    },
+    {
+      "name": "cut to 88 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72207265616473206974206173206120"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "88"
+        }
+      }
+    },
+    {
+      "name": "cut to 89 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "89"
+        }
+      }
+    },
+    {
+      "name": "cut to 90 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072656164732069742061732061207374"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "90"
+        }
+      }
+    },
+    {
+      "name": "cut to 91 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f72207265616473206974206173206120737472"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "91"
+        }
+      }
+    },
+    {
+      "name": "cut to 92 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "92"
+        }
+      }
+    },
+    {
+      "name": "cut to 93 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f722072656164732069742061732061207374726561"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "93"
+        }
+      }
+    },
+    {
+      "name": "cut to 94 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "94"
+        }
+      }
+    },
+    {
+      "name": "cut to 95 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "95"
+        }
+      }
+    },
+    {
+      "name": "cut to 96 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "96"
+        }
+      }
+    },
+    {
+      "name": "cut to 97 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f6"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "97"
+        }
+      }
+    },
+    {
+      "name": "cut to 98 of 99 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f607"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.truncated",
+        "values": {
+          "format": "zstd",
+          "offset": "98"
+        }
+      }
+    },
+    {
+      "name": "empty input",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.empty",
+        "values": {
+          "format": "zstd"
+        }
+      }
+    },
+    {
+      "name": "then 4 bytes of text",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f607796a756e6b"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.trailing",
+        "values": {
+          "format": "zstd",
+          "count": "4",
+          "offset": "99"
+        }
+      }
+    },
+    {
+      "name": "a wrong checksum",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0450b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60778"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.badCheck",
+        "values": {
+          "format": "zstd",
+          "check": "XXH64",
+          "offset": "99"
+        }
+      }
+    },
+    {
+      "name": "a 268,435,456-byte window (windowLog 28)",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0490b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.window",
+        "values": {
+          "format": "zstd",
+          "window": "268435456",
+          "max": "134217728"
+        }
+      }
+    },
+    {
+      "name": "a 2,147,483,648-byte window (windowLog 31)",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd04a8b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.window",
+        "values": {
+          "format": "zstd",
+          "window": "2147483648",
+          "max": "134217728"
+        }
+      }
+    },
+    {
+      "name": "a 128 MiB window (windowLog 27): read",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0488b10200436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2ee7f60779"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "1 MiB of zeros with Most output 1,000",
+      "params": {
+        "maxOutput": 1000
+      },
+      "in": {
+        "in": {
+          "hex": "28b52ffd04500200100002001000020010000200100002001000020010000200100003001000f13e16e1"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.mostOutput",
+        "values": {
+          "format": "zstd",
+          "limit": "1000"
+        }
+      }
+    },
+    {
+      "name": "gzip data",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "1f8b080000000000000a2d8bc10d80300cc456b90958806727399a20fa6853354182edc9839f2dcbc5fa5ceaae0261109503fa4c0ec1f1222ebb3dd96127a275f51d8468fd2f5b58cacc2d40cfe491deb70f050934a256000000"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.notFormatIs",
+        "values": {
+          "format": "zstd",
+          "head": "1F 8B 08 00",
+          "other": "gzip"
+        }
+      }
+    },
+    {
+      "name": "xz data",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "fd377a585a000004e6d6b4460200210116000000742fe5a3e00055004d5d00219bc9a7341a41f3a5c84b7ac513f67f2f94a7f128261febfb41cbacabe6081dac533529cca611fe991c96bff2af0249aa2d5894c78794341e1cc6d9f9e4580e69862e92a3e468e228dcde0cb200000000a592ac8c0e4cf8c1000169560491b1161fb6f37d010000000004595a"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.notFormatIs",
+        "values": {
+          "format": "zstd",
+          "head": "FD 37 7A 58",
+          "other": "xz"
+        }
+      }
+    },
+    {
+      "name": "bzip2 data",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "425a6839314159265359718e97a10000081d804001000808003f63de60200054351a0d34340341aa7899466a7a9ea669079d5f9229b0d27de655eee244d35a082c118ed202b3a06a707d54413a1b54eb5850eb9155196b020789908a49be2ee48a70a120e31d2f42"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.notFormatIs",
+        "values": {
+          "format": "zstd",
+          "head": "42 5A 68 39",
+          "other": "bzip2"
+        }
+      }
+    },
+    {
+      "name": "a reserved block type",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd0050070000"
+        }
+      },
+      "error": "compress.zstd.decompress.errors.damaged"
+    }
+  ]
+}

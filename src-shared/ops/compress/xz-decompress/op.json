@@ -1,0 +1,66 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.xz.decompress",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "xz",
+    "lzma",
+    "lzma2",
+    ".xz",
+    ".lzma",
+    "unxz",
+    "7-zip",
+    "forensics",
+    "malware",
+    "packed"
+  ],
+  "reads": [
+    { "id": "xz", "params": { "format": "xz" } },
+    { "id": "lzma", "params": { "format": "lzma" } }
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["xz", "lzma"],
+      "default": "xz",
+      "control": "segmented"
+    },
+    {
+      "id": "maxOutput",
+      "shared": "mostOutput"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "liblzma",
+    "version": "5.8.4",
+    "license": "0BSD"
+  }
+}

@@ -1,9 +1,9 @@
 import { useMemo, useCallback } from 'react';
 import { ColorRGBAByteIndexBE, ColorRGBAKey } from '@shared/domain/colors';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
-import { Edge, sourceOf } from '../../graph/edges';
+import { Edge, sourceOf } from '@features/node-canvas/graph/edges';
 import { isKind } from '../../node-types/models';
 import { COLOR32_MAPPER_CHANNEL_INPUTS } from '../../node-types/mapper-color32/model';
 import { MapperNodeValue } from './types';

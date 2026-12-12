@@ -1,0 +1,184 @@
+{
+  "source": "Made for task 131; every expected value is from Python's bytes operations (scripts/bitsmixer/list-oracle.py: splitlines, split, join, len, indexing, slicing)",
+  "made": true,
+  "cases": [
+    {
+      "name": "even",
+      "params": {
+        "size": 4
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "abcd"
+              },
+              {
+                "text": "efgh"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the last one shorter",
+      "params": {
+        "size": 4
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghij"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "abcd"
+              },
+              {
+                "text": "efgh"
+              },
+              {
+                "text": "ij"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "one byte each",
+      "params": {
+        "size": 1
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              },
+              {
+                "text": "c"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the size past the input",
+      "params": {
+        "size": 16
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "abc"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "empty input, no chunk",
+      "params": {
+        "size": 3
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "exactly one",
+      "params": {
+        "size": 4
+      },
+      "in": {
+        "in": {
+          "text": "abcd"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "abcd"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "binary",
+      "params": {
+        "size": 7
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f10111213"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00010203040506"
+              },
+              {
+                "hex": "0708090a0b0c0d"
+              },
+              {
+                "hex": "0e0f10111213"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

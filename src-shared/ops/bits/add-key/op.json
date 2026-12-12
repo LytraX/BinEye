@@ -1,0 +1,95 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bits.arithmetic.add-key",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bits",
+  "aliases": [
+    "add key",
+    "subtract key",
+    "add with key",
+    "subtract with key",
+    "bytewise add",
+    "modular addition"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["add", "subtract"],
+      "default": "add",
+      "control": "segmented"
+    },
+    {
+      "id": "width",
+      "type": "enum",
+      "values": ["w8", "w16", "w32", "w64"],
+      "default": "w8",
+      "control": "segmented"
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["big", "little"],
+      "default": "big",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "width",
+        "in": ["w16", "w32", "w64"]
+      }
+    },
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": {
+          "min": 1
+        }
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": {
+            "min": 1
+          }
+        }
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "same": true,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

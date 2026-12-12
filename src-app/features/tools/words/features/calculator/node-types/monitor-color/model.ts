@@ -1,8 +1,8 @@
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { RGBAColor } from '@shared/domain/colors';
 import { CalculatorNode, CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
 import { rgbToHexa } from '@utils/color/convert';
-import { compactNumberText } from '@/words/ui/compact-number/shared/utils';
+import { compactNumberText } from '@ui/controls/compact-number/shared/utils';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { NodeKindModel } from '../types';
 import { createMonitor, monitorEmptyState, monitorPorts } from '../monitor-number/model';

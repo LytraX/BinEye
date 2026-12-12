@@ -1,0 +1,7387 @@
+{
+  "source": "Made for task 133: every expected text is from Python's repr() (Shortest), format(x, '.Nf') (fixed decimals, the exact value rounded half to even), str() and format(n, 'X'/'b'/'o') on the value's pattern (scripts/bitsmixer/number-text-oracle.py); the marks and separators by hand",
+  "made": true,
+  "cases": [
+    {
+      "name": "shortest 0.0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.0 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "0"
+        }
+      }
+    },
+    {
+      "name": "shortest -0.0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: -0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: -0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: -0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: -0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: -0.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float -0.0 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "-0"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.1"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.1",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.1",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.1"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.1",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.10"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.1",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.100"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.1",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.1000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.1",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.10000000000000000555"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.1 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140009a9999999999b93f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "0.1"
+        }
+      }
+    },
+    {
+      "name": "shortest 1.0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1.0 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1"
+        }
+      }
+    },
+    {
+      "name": "shortest -1.0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: -1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: -1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: -1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: -1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: -1.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float -1.0 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0bf"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "-1"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.50"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.500"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.5000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.50000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.5 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "0.5"
+        }
+      }
+    },
+    {
+      "name": "shortest 1.5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.50"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.500"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.5000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.50000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1.5 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1.5"
+        }
+      }
+    },
+    {
+      "name": "shortest 2.5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 2.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 2.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 2.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.50"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 2.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.500"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 2.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 2.5",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.50000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 2.5 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "2.5"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.125",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.125"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.125",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.125",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.1"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.125",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.12"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.125",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.125"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.125",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.1250000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.125",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.12500000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.125 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000c03f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "0.125"
+        }
+      }
+    },
+    {
+      "name": "shortest 2.675",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.675"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.7"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.67"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.675"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.6750000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.67499999999999982236"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 2.675 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140006666666666660540"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "2.675"
+        }
+      }
+    },
+    {
+      "name": "shortest -2.675",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-2.675"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: -2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-3"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: -2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-2.7"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-2.67"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: -2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-2.675"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: -2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-2.6750000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: -2.675",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-2.67499999999999982236"
+        }
+      }
+    },
+    {
+      "name": "hex: the float -2.675 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400066666666666605c0"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "-2.675"
+        }
+      }
+    },
+    {
+      "name": "shortest 1.005",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.005"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1.005",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1.005",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1.005",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1.005",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.005"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1.005",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.0050000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1.005",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.00499999999999989342"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1.005 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400014ae47e17a14f03f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1.005"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1e+16 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "shortest 1.5e+16",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.5e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1.5e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "15000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1.5e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "15000000000000000.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1.5e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "15000000000000000.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1.5e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "15000000000000000.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1.5e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "15000000000000000.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1.5e+16",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "15000000000000000.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1.5e+16 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000c0d0d335a54a43"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1.5e+16"
+        }
+      }
+    },
+    {
+      "name": "shortest 9999999999999998.0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 9999999999999998.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 9999999999999998.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 9999999999999998.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 9999999999999998.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 9999999999999998.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 9999999999999998.0",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9999999999999998.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 9999999999999998.0 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ff7fe03779c34143"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "9999999999999998"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.0001",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0001"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.0001",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.0001",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.0001",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.0001",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.0001",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0001000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.0001",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00010000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.0001 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140002d431cebe2361a3f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1e-04"
+        }
+      }
+    },
+    {
+      "name": "shortest 9.99e-05",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9.99e-05"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 9.99e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 9.99e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 9.99e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 9.99e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 9.99e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0000999000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 9.99e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00009990000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 9.99e-05 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000019475ee2c301a3f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "9.99e-05"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e-05",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e-05"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0000100000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1e-05",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00001000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1e-05 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000f168e388b5f8e43e"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1e-05"
+        }
+      }
+    },
+    {
+      "name": "shortest 123456.789",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123456.789"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 123456.789",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123457"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 123456.789",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123456.8"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 123456.789",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123456.79"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 123456.789",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123456.789"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 123456.789",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123456.7890000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 123456.789",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "123456.78900000000430736691"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 123456.789 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "123456.789"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234568"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567.9"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567.89"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567.8910000001"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567.89100000006146728992"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1234567.891 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1234567.891"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.891",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: -1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234568"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: -1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567.9"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567.89"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: -1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: -1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567.8910000001"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: -1234567.891",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567.89100000006146728992"
+        }
+      }
+    },
+    {
+      "name": "hex: the float -1234567.891 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d632c1"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "-1234567.891"
+        }
+      }
+    },
+    {
+      "name": "shortest 19.99",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "19.99"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 19.99",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "20"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 19.99",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "20.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 19.99",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "19.99"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 19.99",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "19.990"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 19.99",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "19.9900000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 19.99",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "19.98999999999999843681"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 19.99 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "19.99"
+        }
+      }
+    },
+    {
+      "name": "shortest 59.97",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "59.97"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 59.97",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "60"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 59.97",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "60.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 59.97",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "59.97"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 59.97",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "59.970"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 59.97",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "59.9700000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 59.97",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "59.96999999999999886313"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 59.97 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "59.97"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+300",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+300"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1e+300",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1e+300",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+300",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1e+300",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1e+300",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1e+300",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1e+300 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1e+300"
+        }
+      }
+    },
+    {
+      "name": "shortest 5e-324",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5e-324"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 5e-324",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 5e-324",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 5e-324",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 5e-324",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 5e-324",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 5e-324",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 5e-324 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000100000000000000"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "5e-324"
+        }
+      }
+    },
+    {
+      "name": "shortest 1.7976931348623157e+308",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.7976931348623157e+308"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1.7976931348623157e+308",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1.7976931348623157e+308",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1.7976931348623157e+308",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1.7976931348623157e+308",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1.7976931348623157e+308",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1.7976931348623157e+308",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1.7976931348623157e+308 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1.7976931348623157e+308"
+        }
+      }
+    },
+    {
+      "name": "shortest 3.141592653589793",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3.141592653589793"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 3.141592653589793",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 3.141592653589793",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3.1"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 3.141592653589793",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3.14"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 3.141592653589793",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3.142"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 3.141592653589793",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3.1415926536"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 3.141592653589793",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3.14159265358979311600"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 3.141592653589793 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000182d4454fb210940"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "3.141592653589793"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.3333333333333333",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.3333333333333333"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.3333333333333333",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.3333333333333333",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.3"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.3333333333333333",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.33"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.3333333333333333",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.333"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.3333333333333333",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.3333333333"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.3333333333333333",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.33333333333333331483"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.3333333333333333 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000555555555555d53f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "0.3333333333333333"
+        }
+      }
+    },
+    {
+      "name": "shortest nan",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: nan",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: nan",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: nan",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: nan",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: nan",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: nan",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "nan"
+        }
+      }
+    },
+    {
+      "name": "hex: the float nan is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "nan"
+        }
+      }
+    },
+    {
+      "name": "shortest inf",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "inf"
+        }
+      }
+    },
+    {
+      "name": "hex: the float inf is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "inf"
+        }
+      }
+    },
+    {
+      "name": "shortest -inf",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: -inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: -inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: -inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: -inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: -inf",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-inf"
+        }
+      }
+    },
+    {
+      "name": "hex: the float -inf is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "-inf"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+21",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+21"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 1e+21",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 1e+21",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000000000.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+21",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000000000.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 1e+21",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000000000.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 1e+21",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000000000.0000000000"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 1e+21",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000000000000000000000.00000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 1e+21 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400050efe2d6e41a4b44"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "1e+21"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.000123456",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000123456"
+        }
+      }
+    },
+    {
+      "name": "fixed 0: 0.000123456",
+      "params": {
+        "decimals": "fixed",
+        "places": 0
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "fixed 1: 0.000123456",
+      "params": {
+        "decimals": "fixed",
+        "places": 1
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.000123456",
+      "params": {
+        "decimals": "fixed",
+        "places": 2
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "name": "fixed 3: 0.000123456",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.000"
+        }
+      }
+    },
+    {
+      "name": "fixed 10: 0.000123456",
+      "params": {
+        "decimals": "fixed",
+        "places": 10
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0001234560"
+        }
+      }
+    },
+    {
+      "name": "fixed 20: 0.000123456",
+      "params": {
+        "decimals": "fixed",
+        "places": 20
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.00012345600000000001"
+        }
+      }
+    },
+    {
+      "name": "hex: the float 0.000123456 is refused",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000dd9409f77e2e203f"
+        }
+      },
+      "error": {
+        "key": "bridge.number.to-text.errors.floatBase",
+        "values": {
+          "value": "0.000123456"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891, dot and comma",
+      "params": {
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1,234,567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891, dot and comma",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1,234,567.89"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891, comma and dot",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.234.567,891"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891, comma and dot",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.234.567,89"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891, comma and space",
+      "params": {
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1 234 567,891"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891, comma and space",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1 234 567,89"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891, dot and apostrophe",
+      "params": {
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1'234'567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891, dot and apostrophe",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1'234'567.89"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891, dot and underscore",
+      "params": {
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1_234_567.891"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891, dot and underscore",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1_234_567.89"
+        }
+      }
+    },
+    {
+      "name": "shortest 1234567.891, comma and none",
+      "params": {
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567,891"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1234567.891, comma and none",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000759318e487d63241"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567,89"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.5, dot and comma",
+      "params": {
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1,234,567.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.5, dot and comma",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1,234,567.50"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.5, comma and dot",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.234.567,5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.5, comma and dot",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1.234.567,50"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.5, comma and space",
+      "params": {
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1 234 567,5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.5, comma and space",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1 234 567,50"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.5, dot and apostrophe",
+      "params": {
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1'234'567.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.5, dot and apostrophe",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1'234'567.50"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.5, dot and underscore",
+      "params": {
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1_234_567.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.5, dot and underscore",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1_234_567.50"
+        }
+      }
+    },
+    {
+      "name": "shortest -1234567.5, comma and none",
+      "params": {
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567,5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: -1234567.5, comma and none",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000008087d632c1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1234567,50"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.25, dot and comma",
+      "params": {
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.25"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.25, dot and comma",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.25"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.25, comma and dot",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,25"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.25, comma and dot",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,25"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.25, comma and space",
+      "params": {
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,25"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.25, comma and space",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,25"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.25, dot and apostrophe",
+      "params": {
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.25"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.25, dot and apostrophe",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.25"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.25, dot and underscore",
+      "params": {
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.25"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.25, dot and underscore",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.25"
+        }
+      }
+    },
+    {
+      "name": "shortest 0.25, comma and none",
+      "params": {
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,25"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 0.25, comma and none",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000d03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,25"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16, dot and comma",
+      "params": {
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16, dot and comma",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10,000,000,000,000,000.00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16, comma and dot",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16, comma and dot",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10.000.000.000.000.000,00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16, comma and space",
+      "params": {
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16, comma and space",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10 000 000 000 000 000,00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16, dot and apostrophe",
+      "params": {
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16, dot and apostrophe",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10'000'000'000'000'000.00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16, dot and underscore",
+      "params": {
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16, dot and underscore",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10_000_000_000_000_000.00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1e+16, comma and none",
+      "params": {
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1e+16"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1e+16, comma and none",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000080e03779c34143"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000,00"
+        }
+      }
+    },
+    {
+      "name": "shortest 999.5, dot and comma",
+      "params": {
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 999.5, dot and comma",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999.50"
+        }
+      }
+    },
+    {
+      "name": "shortest 999.5, comma and dot",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999,5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 999.5, comma and dot",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999,50"
+        }
+      }
+    },
+    {
+      "name": "shortest 999.5, comma and space",
+      "params": {
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999,5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 999.5, comma and space",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999,50"
+        }
+      }
+    },
+    {
+      "name": "shortest 999.5, dot and apostrophe",
+      "params": {
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 999.5, dot and apostrophe",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999.50"
+        }
+      }
+    },
+    {
+      "name": "shortest 999.5, dot and underscore",
+      "params": {
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999.5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 999.5, dot and underscore",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999.50"
+        }
+      }
+    },
+    {
+      "name": "shortest 999.5, comma and none",
+      "params": {
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999,5"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 999.5, comma and none",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0101400000000000003c8f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "999,50"
+        }
+      }
+    },
+    {
+      "name": "shortest 1000.0, dot and comma",
+      "params": {
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1,000.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1000.0, dot and comma",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1,000.00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1000.0, comma and dot",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.000,0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1000.0, comma and dot",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.000,00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1000.0, comma and space",
+      "params": {
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1 000,0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1000.0, comma and space",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1 000,00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1000.0, dot and apostrophe",
+      "params": {
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1'000.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1000.0, dot and apostrophe",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1'000.00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1000.0, dot and underscore",
+      "params": {
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1_000.0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1000.0, dot and underscore",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "dot",
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1_000.00"
+        }
+      }
+    },
+    {
+      "name": "shortest 1000.0, comma and none",
+      "params": {
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000,0"
+        }
+      }
+    },
+    {
+      "name": "fixed 2: 1000.0, comma and none",
+      "params": {
+        "decimals": "fixed",
+        "places": 2,
+        "mark": "comma",
+        "group": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "010140000000000000408f40"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1000,00"
+        }
+      }
+    },
+    {
+      "name": "integer 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 0",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 0",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "hex 0",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x0"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 0",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "bin 0",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b0"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 0",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "oct 0",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o0"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 0",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "integer 5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 5",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 5",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "hex 5",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x5"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 5",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "bin 5",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b101"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 5",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "101"
+        }
+      }
+    },
+    {
+      "name": "oct 5",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o5"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 5",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "integer -5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-5"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: -5",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-5"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: -5",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-5"
+        }
+      }
+    },
+    {
+      "name": "hex -5",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFB"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: -5",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "FB"
+        }
+      }
+    },
+    {
+      "name": "bin -5",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b11111011"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: -5",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "11111011"
+        }
+      }
+    },
+    {
+      "name": "oct -5",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o373"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: -5",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "373"
+        }
+      }
+    },
+    {
+      "name": "integer 255",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "255"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 255",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "255"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 255",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "255"
+        }
+      }
+    },
+    {
+      "name": "hex 255",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFF"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 255",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "FF"
+        }
+      }
+    },
+    {
+      "name": "bin 255",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b11111111"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 255",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "11111111"
+        }
+      }
+    },
+    {
+      "name": "oct 255",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o377"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 255",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "377"
+        }
+      }
+    },
+    {
+      "name": "integer -1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: -1",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: -1",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1"
+        }
+      }
+    },
+    {
+      "name": "hex -1",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFF"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: -1",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "FF"
+        }
+      }
+    },
+    {
+      "name": "bin -1",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b11111111"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: -1",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "11111111"
+        }
+      }
+    },
+    {
+      "name": "oct -1",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o377"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: -1",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "377"
+        }
+      }
+    },
+    {
+      "name": "integer 1234567",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 1234567",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 1234567",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1,234,567"
+        }
+      }
+    },
+    {
+      "name": "hex 1234567",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x12D687"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 1234567",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12D687"
+        }
+      }
+    },
+    {
+      "name": "bin 1234567",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b100101101011010000111"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 1234567",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "100101101011010000111"
+        }
+      }
+    },
+    {
+      "name": "oct 1234567",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o4553207"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 1234567",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000200087d61200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4553207"
+        }
+      }
+    },
+    {
+      "name": "integer 18446744073709551616",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "18446744073709551616"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 18446744073709551616",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "18446744073709551616"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 18446744073709551616",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "18,446,744,073,709,551,616"
+        }
+      }
+    },
+    {
+      "name": "hex 18446744073709551616",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x10000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 18446744073709551616",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bin 18446744073709551616",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b10000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 18446744073709551616",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "oct 18446744073709551616",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o2000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 18446744073709551616",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "integer -1267650600228229401496703205376",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1267650600228229401496703205376"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: -1267650600228229401496703205376",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1267650600228229401496703205376"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: -1267650600228229401496703205376",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-1,267,650,600,228,229,401,496,703,205,376"
+        }
+      }
+    },
+    {
+      "name": "hex -1267650600228229401496703205376",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFFFFFFF0000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: -1267650600228229401496703205376",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "FFFFFFF0000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bin -1267650600228229401496703205376",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b11111111111111111111111111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: -1267650600228229401496703205376",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "11111111111111111111111111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "oct -1267650600228229401496703205376",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o3777777776000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: -1267650600228229401496703205376",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00018000000000000000000000000000f0ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3777777776000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "integer 5 (16 bits, read signed)",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 5 (16 bits, read signed)",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 5 (16 bits, read signed)",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "hex 5 (16 bits, read signed)",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x5"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 5 (16 bits, read signed)",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "bin 5 (16 bits, read signed)",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b101"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 5 (16 bits, read signed)",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "101"
+        }
+      }
+    },
+    {
+      "name": "oct 5 (16 bits, read signed)",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o5"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 5 (16 bits, read signed)",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "000310000500"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "integer -128",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-128"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: -128",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-128"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: -128",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-128"
+        }
+      }
+    },
+    {
+      "name": "hex -128",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x80"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: -128",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "80"
+        }
+      }
+    },
+    {
+      "name": "bin -128",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b10000000"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: -128",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "10000000"
+        }
+      }
+    },
+    {
+      "name": "oct -128",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o200"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: -128",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "200"
+        }
+      }
+    },
+    {
+      "name": "integer 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215"
+        }
+      }
+    },
+    {
+      "name": "integer, fixed decimals don't apply: 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "decimals": "fixed",
+        "places": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215"
+        }
+      }
+    },
+    {
+      "name": "integer with commas: 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "179,769,313,486,231,590,772,930,519,078,902,473,361,797,697,894,230,657,273,430,081,157,732,675,805,500,963,132,708,477,322,407,536,021,120,113,879,871,393,357,658,789,768,814,416,622,492,847,430,639,474,124,377,767,893,424,865,485,276,302,219,601,246,094,119,453,082,952,085,005,768,838,150,682,342,462,881,473,913,110,540,827,237,163,350,510,684,586,298,239,947,245,938,479,716,304,835,356,329,624,224,137,215"
+        }
+      }
+    },
+    {
+      "name": "hex 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+        }
+      }
+    },
+    {
+      "name": "hex, no prefix: 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "base": "hex",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+        }
+      }
+    },
+    {
+      "name": "bin 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "base": "bin"
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0b1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "bin, no prefix: 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "base": "bin",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "oct 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "base": "oct"
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0o177777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+        }
+      }
+    },
+    {
+      "name": "oct, no prefix: 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "base": "oct",
+        "prefix": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "177777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+        }
+      }
+    },
+    {
+      "name": "the same mark and separator (dot)",
+      "params": {
+        "mark": "dot",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": "bridge.number.to-text.errors.sameMarks"
+    },
+    {
+      "name": "the same mark and separator (comma)",
+      "params": {
+        "mark": "comma",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": "bridge.number.to-text.errors.sameMarks"
+    },
+    {
+      "name": "a separator in base 16 doesn't apply",
+      "params": {
+        "base": "hex",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFF"
+        }
+      }
+    },
+    {
+      "name": "an adapted negative uses its narrowest width",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00011000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFF"
+        }
+      }
+    },
+    {
+      "name": "a chosen negative keeps its width",
+      "params": {
+        "base": "hex"
+      },
+      "in": {
+        "in": {
+          "hex": "00031000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xFFFF"
+        }
+      }
+    },
+    {
+      "name": "a decimal kind is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "020040000000000000000000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.numberKind",
+        "values": {
+          "kind": "2"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Line ends",
+  "description": "Writes every line end of a text as LF, CRLF or CR, and says which line ends the text had. A line end is CRLF (the two bytes 0D 0A, one line end, never a CR and an LF), a lone LF (0A) or a lone CR (0D); a CR at the very end of the text is a lone CR. Nothing else changes: the other bytes are kept as they are, so it works on any ASCII-based encoding (UTF-8, Latin-1, Windows-1252), not on UTF-16 or UTF-32. Keep leaves the text as it is and only counts. Found counts the line ends of the text that came in, before the conversion: crlf, lf and cr, and kind (none, lf, crlf, cr, or mixed when there's more than one kind). Never refuses.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text whose line ends to write or count, as bytes in an ASCII-based encoding"
+    },
+    "text": {
+      "label": "Text",
+      "tooltip": "The text with every line end written as the chosen one (Keep: the text as it came)"
+    },
+    "found": {
+      "label": "Found",
+      "tooltip": "The line ends the text had: the counts crlf, lf and cr, and kind (none, lf, crlf, cr or mixed)"
+    }
+  },
+  "params": {
+    "to": {
+      "label": "To",
+      "tooltip": "LF (0A): Linux, macOS and the web. CRLF (0D 0A): Windows, HTTP, email and PEM files made on Windows. CR (0D): classic Mac OS. Keep: no change, Found only",
+      "values": { "keep": "Keep", "lf": "LF", "crlf": "CRLF", "cr": "CR" }
+    }
+  },
+  "errors": {},
+  "examples": {
+    "dos2unix": "A Windows text's CRLF written as LF, and Found's count of what it had",
+    "mixed": "A text with all three kinds of line end, made all CRLF; Found says mixed"
+  }
+}

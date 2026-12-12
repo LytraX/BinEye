@@ -1,0 +1,54 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "size wired: 10, as made.json's \"the default pattern, 10 bytes\" types it",
+      "params": {},
+      "in": {
+        "size": {
+          "hex": "000008000a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "deadbeefdeadbeefdead"
+        }
+      }
+    },
+    {
+      "name": "size wired: 1073741825 is out of its range",
+      "params": {},
+      "in": {
+        "size": {
+          "hex": "0000200001000040"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "size",
+          "value": "1073741825",
+          "min": "0",
+          "max": "1073741824"
+        }
+      }
+    },
+    {
+      "name": "size wired: the float 10.5 is refused",
+      "params": {},
+      "in": {
+        "size": {
+          "hex": "010140000000000000002540"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "size",
+          "value": "10.5"
+        }
+      }
+    }
+  ]
+}

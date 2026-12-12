@@ -1,0 +1,83 @@
+{
+  "source": "made (task 122): Query bypassed, its declared pair (passThrough in → out, bitsmixer-nodes.md 2.10): the whole record goes on, its count gives no value; Format JSON after it formats the source. Expected values worked out by hand: `[1,2]` parses to 3 items, so its record is 5 + 32 x 3 + 64 = 165 bytes (ENGINE.md, \"Records\"); Format JSON's minified text of it is the source's own bytes",
+  "graph": {
+    "nodes": {
+      "in": { "type": "input", "value": { "text": "[1,2]" } },
+      "parse": { "type": "op", "op": "parse.json.parse", "opVersion": 1 },
+      "query": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "bypass": true,
+        "params": { "expression": "$[0]" }
+      },
+      "format": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      }
+    },
+    "wires": [
+      { "from": "in.out", "to": "parse.in" },
+      { "from": "parse.out", "to": "query.in" },
+      { "from": "query.out", "to": "format.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "bypassed: the record passes through, Query doesn't run",
+      "request": { "node": "query", "offset": 0, "length": 5 },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "[1,2]" },
+        "size": 165,
+        "status": { "query": "bypassed" },
+        "runs": { "parse": 1, "query": 0 }
+      }
+    },
+    {
+      "name": "the bypassed node's output is Parse JSON's own value: a hit",
+      "request": { "node": "parse", "offset": 0, "length": 5 },
+      "expect": { "outcome": "value", "out": { "text": "[1,2]" }, "size": 165, "totalRuns": 0 }
+    },
+    {
+      "name": "Format JSON reads the whole record",
+      "request": { "node": "format" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "[1,2]" },
+        "runs": { "query": 0, "format": 1 }
+      }
+    },
+    {
+      "name": "the count gives no value while it's bypassed",
+      "request": { "node": "query", "port": "count" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.bypassNoValue",
+        "errorNode": "query",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "turned on: Query runs, Parse JSON is a hit",
+      "edit": { "setBypass": { "node": "query", "bypass": false } },
+      "expect": { "status": { "query": "stale", "format": "stale" } }
+    },
+    {
+      "name": "the matches now: one, the first item",
+      "request": { "node": "format" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "[1]" },
+        "runs": { "parse": 0, "query": 1, "format": 1 }
+      }
+    },
+    {
+      "name": "and its count",
+      "request": { "node": "query", "port": "count" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080001" }, "totalRuns": 0 }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { CalculatorSheetV2, NodeV2, OperationFlag } from '@shared/format/document';
+import { CalculatorSheetV2, NodeV2, OperationFlag } from '@shared/format/words';
 import { createCalculatorSheet } from './sheets';
 import {
   addBitRange,
@@ -409,7 +409,7 @@ describe('calculator sheet: node data', () => {
     const formatted = setNumberNodeFormats(sheet, 'n', ['A16', 'FLOAT']);
     expect(formatted.nodes[0]).toMatchObject({ converters: ['A16', 'FLOAT'] });
     expect(setNumberNodeFormats(formatted, 'n', []).nodes[0]).toMatchObject({ converters: [] });
-    // A Link's own formats (fix 1)
+    // A Link's own formats
     expect(setNumberNodeFormats(sheet, 'link', ['A16']).nodes[1]).toEqual({
       ...sheet.nodes[1],
       converters: ['A16'],
@@ -464,7 +464,7 @@ describe('calculator sheet: node data', () => {
 });
 
 describe('calculator sheet: operation flags', () => {
-  // Flags are Wrap mode (fix round 2, F8): the fixture nodes start wrapped
+  // Flags are Wrap mode: the fixture nodes start wrapped
   const sum: NodeV2 = { id: 'sum', type: 'operation', x: 0, y: 0, operation: 'add', wrap: true };
   const flagged: NodeV2 = {
     id: 'flg',
@@ -655,7 +655,7 @@ describe('calculator sheet: the Wrap switch (fix round 2, F8)', () => {
   });
 });
 
-describe('calculator sheet: the amount control (task T3)', () => {
+describe('calculator sheet: the amount control', () => {
   const shift: NodeV2 = { id: 'shl', type: 'operation', x: 0, y: 0, operation: 'shift-left' };
   const rotate: NodeV2 = {
     id: 'rol',
@@ -709,7 +709,7 @@ describe('calculator sheet: the amount control (task T3)', () => {
   });
 });
 
-describe('calculator sheet: the target-width control (task T4)', () => {
+describe('calculator sheet: the target-width control', () => {
   const sext: NodeV2 = { id: 'sext', type: 'operation', x: 0, y: 0, operation: 'sign-extend' };
   const trunc: NodeV2 = {
     id: 'trunc',
@@ -894,7 +894,7 @@ describe('calculator sheet: the float conversions’ controls (FLOAT_OPERATION.m
   });
 });
 
-describe('calculator sheet: the Switch and the LED colour (task T5)', () => {
+describe('calculator sheet: the Switch and the LED colour', () => {
   const toggle: NodeV2 = { id: 'sw', type: 'switch', x: 0, y: 0, on: false };
   const led: NodeV2 = { id: 'led', type: 'monitor', x: 300, y: 0, monitorType: 'led' };
   const red: NodeV2 = { ...led, id: 'red', ledColor: 'red' };

@@ -1,0 +1,69 @@
+{
+  "title": "Check a path",
+  "description": "Checks a pin's path with the engine's own parser (internal: a pin's path field): a JSONPath, or an XPath on an XML tree. Gives nothing, or the path's error with its position.",
+  "ports": {
+    "out": {
+      "label": "Nothing",
+      "tooltip": "Empty when the path is right"
+    }
+  },
+  "params": {
+    "path": {
+      "label": "Path",
+      "tooltip": "The path to check"
+    },
+    "language": {
+      "label": "Language",
+      "tooltip": "JSONPath (RFC 9535); XPath 1.0 for an XML or HTML tree; CSS selectors for an HTML tree",
+      "values": {
+        "jsonpath": "JSONPath",
+        "xpath": "XPath",
+        "css": "CSS"
+      }
+    }
+  },
+  "errors": {
+    "pathEmpty": "The path is empty: a JSONPath starts with `$`",
+    "pathRoot": "A JSONPath starts with `$`, at {{position}}; found {{found}}",
+    "pathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "pathBadIndex": "`{{text}}` at {{position}} isn't an index: a whole number with no leading zero, between -9007199254740991 and 9007199254740991",
+    "pathBadEscape": "`{{escape}}` at {{position}} isn't an escape of a JSONPath string",
+    "pathBadString": "A string in the path can't hold {{char}} as it is, at {{position}}: write it as an escape",
+    "pathBadUtf8": "The path isn't UTF-8 at {{position}}",
+    "pathBadNumber": "`{{text}}` at {{position}} isn't a number: only 0 itself may start with 0",
+    "pathNotTest": "The filter at {{position}} needs a test: a query, a comparison, or a function that gives true or false",
+    "pathNotSingular": "A comparison needs a query that finds at most one value, at {{position}}: names and indexes only (`@.id`, `$.a[0]`)",
+    "pathNotComparable": "A comparison can't use what's at {{position}}: a value, a query of one value, or length(), count() or value()",
+    "pathUnknownFunction": "There is no function `{{name}}` at {{position}}: JSONPath has length, count, value, match and search",
+    "pathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "pathArgumentType": "Argument {{index}} of `{{name}}` at {{position}} must be {{want}}",
+    "pathFunctionLater": "`{{name}}` at {{position}} needs I-Regexp (RFC 9485): it comes with the regex engine, not yet",
+    "pathTooDeep": "The path nests more than {{limit}} parentheses, filters and calls, at {{position}}",
+    "xpathEmpty": "The XPath is empty: write a location path such as /catalog/book, or an expression such as count(//book)",
+    "xpathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "xpathUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "xpathUnknownFunction": "There is no function `{{name}}` at {{position}}: XPath 1.0's are last, position, count, id, local-name, namespace-uri, name, string, concat, starts-with, contains, substring-before, substring-after, substring, string-length, normalize-space, translate, boolean, not, true, false, lang, number, sum, floor, ceiling and round",
+    "xpathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "xpathUnknownAxis": "There is no axis `{{name}}` at {{position}}: XPath's are ancestor, ancestor-or-self, attribute, child, descendant, descendant-or-self, following, following-sibling, namespace, parent, preceding, preceding-sibling and self",
+    "xpathVariable": "`${{name}}` at {{position}} is a variable, and none is bound here: write its value in its place",
+    "xpathTooDeep": "The XPath nests more than {{limit}} parentheses, predicates and calls, at {{position}}",
+    "xpathBadChar": "{{char}} at {{position}} can't start anything in an XPath",
+    "xpathBadUtf8": "The XPath isn't UTF-8 at {{position}}",
+    "xpathNotNodeSet": "{{what}} at {{position}} needs a node-set (a path), not a string, a number or a bool",
+    "xpathUnboundPrefix": "The prefix `{{prefix}}` at {{position}} isn't declared in the document: a prefix is the namespace the document declares for it, and an unprefixed name is in the root element's default namespace",
+    "xpathTooMany": "The XPath looks at too many nodes",
+    "pathXPathRoot": "`/` at {{position}} is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)",
+    "xpathJsonPathRoot": "`$` at {{position}} is JSONPath’s root; XPath’s is `/` (this tree is XML or HTML)",
+    "cssExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "cssUnknownPseudo": "There is no pseudo-class `{{name}}` at {{position}}: BitsMixer's are :root, :empty, :first-child, :last-child, :only-child, :nth-child(), :nth-last-child(), :first-of-type, :last-of-type, :only-of-type, :nth-of-type(), :nth-last-of-type(), :not(), :is(), :where(), :has(), :scope and :lang()",
+    "cssStatePseudo": "`{{name}}` at {{position}} depends on a browser's state (what's hovered, focused, checked, filled in or visited), and a parsed page has none",
+    "cssPseudoElement": "`{{name}}` at {{position}} is a pseudo-element: it selects no node in the tree",
+    "cssNamespace": "A namespace prefix at {{position}} (`svg|rect`) isn't bound here: write the name alone, or use XPath (//svg:rect)",
+    "cssUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "cssUnclosedComment": "The comment that starts at {{position}} has no `*/`",
+    "cssBadEscape": "The escape at {{position}} ends at a line break",
+    "cssBadNth": "`:nth-…()` takes An+B at {{position}}: odd, even, 3, 2n+1, -n+3",
+    "cssTooDeep": "The selector nests more than {{limit}} :not(), :is(), :where(), :has() and :nth-child(… of) at {{position}}",
+    "cssTooMany": "The selector looks at too many elements"
+  }
+}

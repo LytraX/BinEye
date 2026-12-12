@@ -1,0 +1,3639 @@
+{
+  "source": "scripts/bitsmixer/web-oracle.py: cookies read by RFC 6265 5.2 and 5.4 and URIs by RFC 3986, by the script's own code, checked with http.cookies, email.utils, urllib.parse and ipaddress",
+  "made": "python -I -B scripts/bitsmixer/web-oracle.py --write",
+  "cases": [
+    {
+      "name": "RFC 3986: http://a/b/c/d;p?q",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://a/b/c/d;p?q"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "a"],
+              ["path", "/b/c/d;p"],
+              ["query", "q"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "a"],
+                    ["path", "/b/c/d;p"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: ftp://ftp.is.co.za/rfc/rfc1808.txt",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ftp://ftp.is.co.za/rfc/rfc1808.txt"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "ftp"],
+              ["host", "ftp.is.co.za"],
+              ["path", "/rfc/rfc1808.txt"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "ftp.is.co.za"],
+                    ["path", "/rfc/rfc1808.txt"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: http://www.ietf.org/rfc/rfc2396.txt",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://www.ietf.org/rfc/rfc2396.txt"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "www.ietf.org"],
+              ["path", "/rfc/rfc2396.txt"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "www.ietf.org"],
+                    ["path", "/rfc/rfc2396.txt"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: ldap://[2001:db8::7]/c=GB?objectClass?one",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ldap://[2001:db8::7]/c=GB?objectClass?one"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "ldap"],
+              ["host", "2001:db8::7"],
+              ["ipv6", true],
+              ["path", "/c=GB"],
+              ["query", "objectClass?one"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "2001:db8::7"],
+                    ["path", "/c=GB"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "objectClass?one"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: mailto:John.Doe@example.com",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "mailto:John.Doe@example.com"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "mailto"],
+              ["path", "John.Doe@example.com"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "John.Doe@example.com"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: news:comp.infosystems.www.servers.unix",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "news:comp.infosystems.www.servers.unix"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "news"],
+              ["path", "comp.infosystems.www.servers.unix"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "comp.infosystems.www.servers.unix"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: tel:+1-816-555-1212",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "tel:+1-816-555-1212"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "tel"],
+              ["path", "+1-816-555-1212"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "+1-816-555-1212"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: telnet://192.0.2.16:80/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "telnet://192.0.2.16:80/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "telnet"],
+              ["host", "192.0.2.16"],
+              [
+                "port",
+                {
+                  "number": "80"
+                }
+              ],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "192.0.2.16"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: urn:oasis:names:specification:docbook:dtd:xml:4.1.2",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "urn:oasis:names:specification:docbook:dtd:xml:4.1.2"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "urn"],
+              ["path", "oasis:names:specification:docbook:dtd:xml:4.1.2"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "oasis:names:specification:docbook:dtd:xml:4.1.2"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986: foo://example.com:8042/over/there?name=ferret#nose",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "foo://example.com:8042/over/there?name=ferret#nose"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "foo"],
+              ["host", "example.com"],
+              [
+                "port",
+                {
+                  "number": "8042"
+                }
+              ],
+              ["path", "/over/there"],
+              ["query", "name=ferret"],
+              ["fragment", "nose"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/over/there"],
+                    ["fragment", "nose"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "name"],
+                ["value", "ferret"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g:h",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g:h"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "g"],
+              ["path", "h"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "h"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ./g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "./g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "./g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "./g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g/"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g/"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: /g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "/g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "/g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "/g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: //g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "//g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["host", "g"],
+              ["path", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "g"],
+                    ["path", ""]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ?y",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "?y"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ""],
+              ["query", "y"],
+              [
+                "decoded",
+                {
+                  "object": [["path", ""]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "y"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g?y",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g?y"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["query", "y"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "y"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: #s",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "#s"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ""],
+              ["fragment", "s"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["path", ""],
+                    ["fragment", "s"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g#s",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g#s"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["fragment", "s"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["path", "g"],
+                    ["fragment", "s"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g?y#s",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g?y#s"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["query", "y"],
+              ["fragment", "s"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["path", "g"],
+                    ["fragment", "s"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "y"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ;x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ";x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ";x"],
+              [
+                "decoded",
+                {
+                  "object": [["path", ";x"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g;x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g;x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g;x"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g;x"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g;x?y#s",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g;x?y#s"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g;x"],
+              ["query", "y"],
+              ["fragment", "s"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["path", "g;x"],
+                    ["fragment", "s"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "y"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: (empty)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ""],
+              [
+                "decoded",
+                {
+                  "object": [["path", ""]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: .",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "."
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "."],
+              [
+                "decoded",
+                {
+                  "object": [["path", "."]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ./",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "./"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "./"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "./"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ..",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ".."
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ".."],
+              [
+                "decoded",
+                {
+                  "object": [["path", ".."]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../..",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../.."
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../.."],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../.."]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../../",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../../"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../../"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../../"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../../g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../../g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../../g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../../g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../../../g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../../../g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../../../g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../../../g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ../../../../g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "../../../../g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "../../../../g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "../../../../g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: /./g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "/./g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "/./g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "/./g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: /../g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "/../g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "/../g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "/../g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g.",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g."
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g."],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g."]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: .g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ".g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ".g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", ".g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g..",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g.."
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g.."],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g.."]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ..g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "..g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "..g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "..g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ./../g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "./../g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "./../g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "./../g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: ./g/.",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "./g/."
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "./g/."],
+              [
+                "decoded",
+                {
+                  "object": [["path", "./g/."]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g/./h",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g/./h"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g/./h"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g/./h"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g/../h",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g/../h"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g/../h"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g/../h"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g;x=1/./y",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g;x=1/./y"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g;x=1/./y"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g;x=1/./y"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g;x=1/../y",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g;x=1/../y"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g;x=1/../y"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g;x=1/../y"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g?y/./x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g?y/./x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["query", "y/./x"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "y/./x"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g?y/../x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g?y/../x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["query", "y/../x"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "y/../x"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g#s/./x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g#s/./x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["fragment", "s/./x"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["path", "g"],
+                    ["fragment", "s/./x"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: g#s/../x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "g#s/../x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "g"],
+              ["fragment", "s/../x"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["path", "g"],
+                    ["fragment", "s/../x"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "RFC 3986 5.4: http:g",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http:g"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["path", "g"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "g"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "user and password",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "https://alice:s3cret@example.com:8443/a/b?x=1#top"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "https"],
+              ["user", "alice"],
+              ["password", "s3cret"],
+              ["host", "example.com"],
+              [
+                "port",
+                {
+                  "number": "8443"
+                }
+              ],
+              ["path", "/a/b"],
+              ["query", "x=1"],
+              ["fragment", "top"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["user", "alice"],
+                    ["password", "s3cret"],
+                    ["host", "example.com"],
+                    ["path", "/a/b"],
+                    ["fragment", "top"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty authority",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "file:///C:/Windows/win.ini"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "file"],
+              ["host", ""],
+              ["path", "/C:/Windows/win.ini"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", ""],
+                    ["path", "/C:/Windows/win.ini"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "an empty query",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "no query",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "an empty fragment",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/#"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["fragment", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"],
+                    ["fragment", ""]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "no path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", ""]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "the scheme lowercased, the host kept",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "HTTP://Example.COM/A"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "Example.COM"],
+              ["path", "/A"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "Example.COM"],
+                    ["path", "/A"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[2001:db8::1]:8080/x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "2001:db8::1"],
+              ["ipv6", true],
+              [
+                "port",
+                {
+                  "number": "8080"
+                }
+              ],
+              ["path", "/x"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "2001:db8::1"],
+                    ["path", "/x"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 with a zone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%25eth0]:8080/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%25eth0"],
+              ["ipv6", true],
+              [
+                "port",
+                {
+                  "number": "8080"
+                }
+              ],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%eth0"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 with a zone not written %25",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%eth0]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%eth0"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%eth0"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone",
+                  "the host has a \"%\" at byte 15 without two hex digits after it"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %12",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%12]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%12"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%12"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %ab",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%ab]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%ab"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%ab"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%eth0]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%eth0"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%eth0"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone",
+                  "the host has a \"%\" at byte 15 without two hex digits after it"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %25eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%25eth0"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%eth0"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a byte order mark before the URI",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "efbbbf687474703a2f2f6578616d706c652e636f6d2f"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "example.com"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", ["a byte order mark before the URI is left out"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a byte order mark and white space",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "efbbbf2020687474703a2f2f6578616d706c652e636f6d2f20"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "example.com"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "a byte order mark before the URI is left out",
+                  "white space around the URI is left out"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a query value that isn't UTF-8 (Latin-1)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?q=caf%E9"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "q=caf%E9"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "caf�"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a query name that isn't UTF-8",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?caf%E9=1&b=2"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "caf%E9=1&b=2"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "caf�"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "IPv6 with IPv4 at its end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[::ffff:192.0.2.1]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "::ffff:192.0.2.1"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "::ffff:192.0.2.1"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "not an IPv6 address",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[1:2:3]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "1:2:3"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "1:2:3"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", ["the host \"1:2:3\" isn't an IPv6 address"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPvFuture",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[v1.fe80::a+en1]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "v1.fe80::a+en1"],
+              ["ipvFuture", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "v1.fe80::a+en1"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a port of 0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:0/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              [
+                "port",
+                {
+                  "number": "0"
+                }
+              ],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a port of 65535",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:65535/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              [
+                "port",
+                {
+                  "number": "65535"
+                }
+              ],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a port with leading zeros",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:080/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              [
+                "port",
+                {
+                  "number": "80"
+                }
+              ],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", ["the port \"080\" has leading zeros"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "an empty port",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", ["the port is empty (a \":\" with no digits): it's left out"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "@ in the user information",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://a@b@c.example/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["user", "a@b"],
+              ["host", "c.example"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["user", "a@b"],
+                    ["host", "c.example"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the user information holds \"@\", which RFC 3986 doesn't allow there: the last \"@\" ends it",
+                  "the user holds \"@\" (U+0040), which RFC 3986 doesn't allow there unencoded"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a user without a password",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ftp://anonymous@ftp.example/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "ftp"],
+              ["user", "anonymous"],
+              ["host", "ftp.example"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["user", "anonymous"],
+                    ["host", "ftp.example"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "an empty password",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ftp://user:@ftp.example/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "ftp"],
+              ["user", "user"],
+              ["password", ""],
+              ["host", "ftp.example"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["user", "user"],
+                    ["password", ""],
+                    ["host", "ftp.example"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "Unicode in a query (UTF-8 escapes)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "https://example.com/search?q=caf%C3%A9&cur=%E2%82%AC"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "https"],
+              ["host", "example.com"],
+              ["path", "/search"],
+              ["query", "q=caf%C3%A9&cur=%E2%82%AC"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/search"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "café"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "cur"],
+                ["value", "€"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Unicode written as it is",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "https://example.com/καφές?q=ναι"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "https"],
+              ["host", "example.com"],
+              ["path", "/καφές"],
+              ["query", "q=ναι"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/καφές"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the path holds \"κ\" (U+03BA) and 4 more, which RFC 3986 doesn't allow there unencoded",
+                  "the query holds \"ν\" (U+03BD) and 2 more, which RFC 3986 doesn't allow there unencoded"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "ναι"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "+ as a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?q=a+b&r=c%2Bd"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "q=a+b&r=c%2Bd"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "a b"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "c+d"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "+ kept",
+      "params": {
+        "plus": false
+      },
+      "in": {
+        "in": {
+          "text": "http://h/?q=a+b&r=c%2Bd"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "q=a+b&r=c%2Bd"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "a+b"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "c+d"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "pairs: no =, empty, repeated, = in a value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?a&b=&=c&&d=1=2&a=3"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "a&b=&=c&&d=1=2&a=3"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", null]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", ""]
+              ]
+            },
+            {
+              "object": [
+                ["name", ""],
+                ["value", "c"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "d"],
+                ["value", "1=2"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "3"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a space in the path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/a b/c"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/a b/c"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/a b/c"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the path holds a space (U+0020), which RFC 3986 doesn't allow there unencoded"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a % without hex digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/100%/x?p=%zz#f%2"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/100%/x"],
+              ["query", "p=%zz"],
+              ["fragment", "f%2"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/100%/x"],
+                    ["fragment", "f%2"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the path has a \"%\" at byte 12 without two hex digits after it",
+                  "the query has a \"%\" at byte 18 without two hex digits after it",
+                  "the fragment has a \"%\" at byte 23 without two hex digits after it"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "p"],
+                ["value", "%zz"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a backslash is a character",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h\\a\\b"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h\\a\\b"],
+              ["path", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h\\a\\b"],
+                    ["path", ""]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the host holds \"\\\" (U+005C) and 1 more, which RFC 3986 doesn't allow there unencoded"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "white space around it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "  http://h/x \n"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/x"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/x"]
+                  ]
+                }
+              ],
+              ["problems", ["white space around the URI is left out"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a data URI",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "data:text/plain;charset=utf-8,Hello%2C%20World"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "data"],
+              ["path", "text/plain;charset=utf-8,Hello%2C%20World"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "text/plain;charset=utf-8,Hello, World"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "mailto with a query",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "mailto:a@example.com?subject=Hi%20there&body=x"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "mailto"],
+              ["path", "a@example.com"],
+              ["query", "subject=Hi%20there&body=x"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "a@example.com"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "subject"],
+                ["value", "Hi there"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "body"],
+                ["value", "x"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a relative reference with a host",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "//cdn.example.com/lib.js?v=3"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["host", "cdn.example.com"],
+              ["path", "/lib.js"],
+              ["query", "v=3"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "cdn.example.com"],
+                    ["path", "/lib.js"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "v"],
+                ["value", "3"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a query alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "?q=1&r=2"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", ""],
+              ["query", "q=1&r=2"],
+              [
+                "decoded",
+                {
+                  "object": [["path", ""]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "r"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a path and query",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "/a?b"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["path", "/a"],
+              ["query", "b"],
+              [
+                "decoded",
+                {
+                  "object": [["path", "/a"]]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "b"],
+                ["value", null]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "decoded parts",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://us%20er:p%40ss@h/a%2Fb/c%20d#frag%20ment"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["user", "us%20er"],
+              ["password", "p%40ss"],
+              ["host", "h"],
+              ["path", "/a%2Fb/c%20d"],
+              ["fragment", "frag%20ment"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["user", "us er"],
+                    ["password", "p@ss"],
+                    ["host", "h"],
+                    ["path", "/a/b/c d"],
+                    ["fragment", "frag ment"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a decoded path that isn't UTF-8",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/%FF%FE"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/%FF%FE"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/��"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the path decoded isn't UTF-8: U+FFFD stands for the bytes that aren't"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a query that decodes to non-UTF-8",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?a=%FF"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "a=%FF"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "�"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bytes that aren't UTF-8",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "687474703a2f2f682fff3f783d31"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/�"],
+              ["query", "x=1"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/�"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the text isn't all UTF-8: U+FFFD stands for the bytes that aren't",
+                  "the path holds \"�\" (U+FFFD), which RFC 3986 doesn't allow there unencoded"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "x"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "[ in a path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/a[1]"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/a[1]"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/a[1]"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the path holds \"[\" (U+005B) and 1 more, which RFC 3986 doesn't allow there unencoded"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a scheme starting with a digit",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1http://x"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.badScheme",
+        "values": {
+          "scheme": "1http",
+          "char": "\"1\" (U+0031)"
+        }
+      }
+    },
+    {
+      "name": "a scheme with a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "my scheme:x"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.badScheme",
+        "values": {
+          "scheme": "my scheme",
+          "char": "a space (U+0020)"
+        }
+      }
+    },
+    {
+      "name": "an empty scheme",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ":foo"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.emptyScheme"
+      }
+    },
+    {
+      "name": "a port that isn't digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:abc/"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.portDigits",
+        "values": {
+          "port": "abc",
+          "char": "\"a\" (U+0061)"
+        }
+      }
+    },
+    {
+      "name": "a port past 65535",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:65536/"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.portRange",
+        "values": {
+          "port": "65536"
+        }
+      }
+    },
+    {
+      "name": "a long port",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h:000000080/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              [
+                "port",
+                {
+                  "number": "80"
+                }
+              ],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", ["the port \"000000080\" has leading zeros"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 without brackets",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://fe80::1/"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.portIpv6",
+        "values": {
+          "port": ":1",
+          "char": "\":\" (U+003A)"
+        }
+      }
+    },
+    {
+      "name": "an unclosed [",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[::1/x"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.unclosedBracket",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "text after ]",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[::1]x/"
+        }
+      },
+      "error": {
+        "key": "web.uri.parse.errors.afterBracket",
+        "values": {
+          "text": "x",
+          "offset": "12"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "title": "PEM decode",
+  "description": "The bytes of a PEM block (RFC 7468): the Base64 between a -----BEGIN <label>----- marker and its -----END <label>----- marker, and the label. A file can hold several blocks, as a bundle of certificates does: Block picks one for Bytes and Label; Blocks and Labels give them all, as lists. A byte order mark, any text before and between the blocks (openssl's Bag Attributes and subject lines), white space, CR LF line ends and a whole PEM on one line are allowed. An encrypted private key is refused: BinEye doesn't take passphrases yet",
+  "ports": {
+    "in": {
+      "label": "PEM",
+      "tooltip": "Text holding one or more PEM blocks"
+    },
+    "out": {
+      "label": "Bytes",
+      "tooltip": "The block's bytes: the DER of a certificate, a key, a CRL or a CSR"
+    },
+    "label": {
+      "label": "Label",
+      "tooltip": "The block's label, the words between BEGIN and the dashes: CERTIFICATE, PRIVATE KEY, X509 CRL…"
+    },
+    "blocks": {
+      "label": "Blocks",
+      "tooltip": "Every block's bytes, in the text's order. A block that can't be read fails this output alone"
+    },
+    "labels": {
+      "label": "Labels",
+      "tooltip": "Every block's label, in the text's order"
+    }
+  },
+  "params": {
+    "block": {
+      "label": "Block",
+      "tooltip": "Which block Bytes and Label give, counting from 1 in the text's order: the field shows how many the text holds"
+    }
+  },
+  "errors": {
+    "noBegin": "No PEM block: the text has no -----BEGIN <label>----- marker",
+    "badLabel": "Line {{line}} has a -----BEGIN marker, but its label isn't valid: a PEM label is printable characters with no two hyphens together (RFC 7468)",
+    "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- marker",
+    "endMismatch": "Line {{line}} ends the {{label}} block with -----END {{end}}-----: the labels differ",
+    "noBlock": "There is no block {{block}}: the text holds {{count}} in all",
+    "escapedLineEnd": "Line {{line}} holds \\n or \\r as two characters, a backslash and a letter, not a line break (text copied out of JSON or YAML): unescape it first (Unescape string)",
+    "badBase64": "Line {{line}} isn't Base64: {{char}} is outside its alphabet (A–Z, a–z, 0–9, + and /)",
+    "badPadding": "Line {{line}} has Base64 padding (=) before the block's end, or more than two",
+    "badLength": "The Base64 ending on line {{line}} isn't whole: its characters aren't a multiple of four",
+    "encrypted": "This private key is encrypted: it needs its passphrase, and BinEye doesn't take passphrases yet"
+  },
+  "examples": {
+    "certificate-der": "A certificate's PEM: its DER bytes and its label"
+  }
+}

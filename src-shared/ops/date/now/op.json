@@ -1,0 +1,44 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.clock.now",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": ["now", "current time", "current date", "clock", "timestamp"],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "time",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "",
+      "action": "now"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

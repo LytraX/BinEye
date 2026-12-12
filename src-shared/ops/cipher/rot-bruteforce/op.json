@@ -1,0 +1,38 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.rot.bruteforce",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": [
+    "rot brute force",
+    "rot crack",
+    "brute force rot",
+    "find rot shift",
+    "caesar crack",
+    "cryptanalysis"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "results", "type": "record", "ownBytes": true },
+    { "id": "shift", "type": "number" },
+    { "id": "text", "type": "bytes" }
+  ],
+  "params": [
+    {
+      "id": "alphabet",
+      "type": "enum",
+      "values": ["rot13", "rot47"],
+      "default": "rot13",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

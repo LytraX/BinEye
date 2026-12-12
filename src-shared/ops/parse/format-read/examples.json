@@ -1,0 +1,72 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "zip-entry-name",
+      "source": "a ZIP of one deflated entry made by Python's zipfile (ZipInfo 'hello.txt', 2024-12-10 09:30:00, 'Hello, format view! ' 8 times); the name is the central directory entry's, APPNOTE 4.3.12",
+      "graph": {
+        "nodes": {
+          "zip": {
+            "type": "input",
+            "value": {
+              "hex": "504b0304140000000800c04b8a59a1e334f419000000a00000000900000068656c6c6f2e747874f348cdc9c9d75148cb2fca4d2c5128cb4c2d5754f018446200504b01021400140000000800c04b8a59a1e334f419000000a000000009000000000000000000000080010000000068656c6c6f2e747874504b0506000000000100010037000000400000000000"
+            }
+          },
+          "read": {
+            "type": "op",
+            "op": "parse.format.read",
+            "opVersion": 1,
+            "params": {
+              "format": "detected"
+            }
+          },
+          "name": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.central_directory[0].name"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "zip.out",
+            "to": "read.in"
+          },
+          {
+            "from": "read.fields",
+            "to": "name.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Detected reads it as a ZIP",
+          "request": {
+            "node": "read",
+            "port": "formatName"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "zip"
+            }
+          }
+        },
+        {
+          "name": "The first entry's name, pinned as text",
+          "request": {
+            "node": "name"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "hello.txt"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,8 @@
-import { useRef, useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Button,
   Box,
-  Chip,
   ButtonGroup,
-  ToggleButtonGroup,
   Dropdown,
   MenuButton,
   Menu,
@@ -28,9 +26,10 @@ import {
 } from '@/words/stores/words-settings';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
-import { reducedPngScale } from '@/words/features/calculator/export/rasterize';
+import { reducedPngScale } from '@features/node-canvas/export/rasterize';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteButton, paletteButtonBars } from '@/words/features/calculator/node-types/palette';
 import type { NodeColorToken } from '@/words/features/calculator/node-types/types';
@@ -102,7 +101,7 @@ function DraggableButton({
 
 export function CalculatorSheetToolbar() {
   const { t } = useTranslation();
-  const engine = useCalculatorEngine();
+  const engine = useNodeCanvasEngine();
   // Persisted zoom (updates once a pan/zoom gesture settles)
   const sheetId = useCalculatorStore(state => state.sheetId);
   const zoom = useDocumentStore(state => selectCalculatorSheet(state, sheetId)?.zoom ?? 1);
@@ -114,15 +113,6 @@ export function CalculatorSheetToolbar() {
   const wordsSettings = useWordsSettings();
   const pngScale = useExportPngScale();
   const [exporting, setExporting] = useState(false);
-  const options = useMemo(() => {
-    const opts: string[] = [];
-
-    if (wordsSettings.sheets.calculator.dragLock) {
-      opts.push('drag-lock');
-    }
-
-    return opts;
-  }, [wordsSettings.sheets.calculator.dragLock]);
 
   // A button creates its node, or opens its menu (a group's entries, or the number sheets)
   const handlePaletteButton =
@@ -142,20 +132,6 @@ export function CalculatorSheetToolbar() {
       if (!position) return;
       addNode(entry.create(position, null));
     };
-
-  const handleViewControlsAction = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {
-    if (value.includes('action:center-fit')) {
-      engine.fitToContent();
-      return;
-    }
-
-    if (value.includes('action:reset-zoom')) {
-      engine.resetViewport();
-      return;
-    }
-
-    setCalculatorSetting('dragLock', value.includes('drag-lock'));
-  };
 
   const handleExport = (format: 'svg' | 'png') => async () => {
     setExporting(true);
@@ -209,18 +185,11 @@ export function CalculatorSheetToolbar() {
         </ButtonGroup>
       ))}
 
-      {/* View Controls Group */}
-      <ToggleButtonGroup
-        size="sm"
-        variant="outlined"
-        color="primary"
-        value={options}
-        onChange={handleViewControlsAction}
-      >
-        <Button value="action:reset-zoom">{t('tools.words.calculator.resetZoom')}</Button>
-        <Button value="action:center-fit">{t('tools.words.calculator.centerFit')}</Button>
-        <Button value="drag-lock">{t('tools.words.calculator.dragLock')}</Button>
-      </ToggleButtonGroup>
+      {/* The sheet's view controls (node-canvas/ui), Drag Lock kept in Words' settings */}
+      <ViewControls
+        dragLock={wordsSettings.sheets.calculator.dragLock}
+        onDragLockChange={on => setCalculatorSetting('dragLock', on)}
+      />
 
       {/* Export: SVG, PNG, PNG scale (choosing the scale keeps the menu open) */}
       <Dropdown>
@@ -263,10 +232,7 @@ export function CalculatorSheetToolbar() {
         </Menu>
       </Dropdown>
 
-      {/* Zoom indicator */}
-      <Chip size="sm" variant="outlined" color="neutral">
-        {Math.round(zoom * 100)}%
-      </Chip>
+      <ZoomChip zoom={zoom} />
     </Box>
   );
 }

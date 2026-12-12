@@ -1,0 +1,16 @@
+{
+  "title": "ROT47",
+  "description": "Rotates each printable ASCII character from ! to ~ 47 places among those 94; spaces and everything else stay. ROT47 again gives the text back.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The bytes to rotate: printable ASCII changes, everything else stays"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The bytes with their printable characters rotated"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

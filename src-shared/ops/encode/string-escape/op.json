@@ -1,0 +1,74 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.string.escape",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "escape string",
+    "string literal",
+    "backslash escape",
+    "JSON.stringify",
+    "repr",
+    "addslashes"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "style",
+      "type": "enum",
+      "values": ["json", "javascript", "c", "python"],
+      "default": "json",
+      "control": "segmented"
+    },
+    {
+      "id": "what",
+      "type": "enum",
+      "values": ["needed", "nonAscii"],
+      "default": "needed",
+      "control": "segmented"
+    },
+    {
+      "id": "quote",
+      "type": "enum",
+      "values": ["double", "single"],
+      "default": "double",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "style",
+        "in": ["javascript", "c", "python"]
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [6, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 6
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

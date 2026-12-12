@@ -1,0 +1,186 @@
+{
+  "source": "The formats' own test files, read as data (src-shared/ops/SOURCES.md): xz 5.8.4's tests/files, bzip2 1.0.8's sample1-3.bz2 and .ref, zstd 1.5.7's tests/golden-decompression, golden-decompression-errors and golden-compression. Every good file's expected output is Python's lzma or bz2 reading of it (Zstandard's this script's reader's); every bad file must fail with one of the op's errors, and Python refuses it too",
+  "made": true,
+  "cases": [
+    {
+      "name": "zstd golden-compression: PR-3517-block-splitter-corruption-test, level 1",
+      "params": {
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "file": "golden-PR-3517-block-splitter-corruption-test.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: PR-3517-block-splitter-corruption-test, level 3",
+      "params": {
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "file": "golden-PR-3517-block-splitter-corruption-test.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: PR-3517-block-splitter-corruption-test, level 19",
+      "params": {
+        "level": 19
+      },
+      "in": {
+        "in": {
+          "file": "golden-PR-3517-block-splitter-corruption-test.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: http, level 1",
+      "params": {
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "file": "golden-http.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: http, level 3",
+      "params": {
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "file": "golden-http.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: http, level 19",
+      "params": {
+        "level": 19
+      },
+      "in": {
+        "in": {
+          "file": "golden-http.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: huffman-compressed-larger, level 1",
+      "params": {
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "file": "golden-huffman-compressed-larger.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: huffman-compressed-larger, level 3",
+      "params": {
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "file": "golden-huffman-compressed-larger.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: huffman-compressed-larger, level 19",
+      "params": {
+        "level": 19
+      },
+      "in": {
+        "in": {
+          "file": "golden-huffman-compressed-larger.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: large-literal-and-match-lengths, level 1",
+      "params": {
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "file": "golden-large-literal-and-match-lengths.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: large-literal-and-match-lengths, level 3",
+      "params": {
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "file": "golden-large-literal-and-match-lengths.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    },
+    {
+      "name": "zstd golden-compression: large-literal-and-match-lengths, level 19",
+      "params": {
+        "level": 19
+      },
+      "in": {
+        "in": {
+          "file": "golden-large-literal-and-match-lengths.bin"
+        }
+      },
+      "back": {
+        "op": "compress.zstd.decompress",
+        "params": {}
+      }
+    }
+  ]
+}

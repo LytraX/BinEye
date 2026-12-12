@@ -1,0 +1,37 @@
+{
+  "title": "OID decode",
+  "description": "An object identifier's DER bytes as dotted text, such as 1.2.840.113549.1.1.11 (X.690 8.19). Auto reads a whole DER element (the 06 tag, then a length covering exactly the rest) as one, and any other bytes as the content alone, as most tools write an OID's hex; Content only and Element only force either reading. Arcs of any size",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The OID's content bytes, or the whole element"
+    },
+    "out": {
+      "label": "OID",
+      "tooltip": "The dotted text"
+    }
+  },
+  "params": {
+    "form": {
+      "label": "Form",
+      "tooltip": "Auto: an element when the bytes are one, else the content. Bytes that read as both (06 01 2A) read as the element; Content only reads them as content",
+      "values": {
+        "auto": "Auto",
+        "content": "Content only",
+        "element": "Element only"
+      }
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: an OID has at least one byte",
+    "notOidTag": "As an element, the input starts with the OBJECT IDENTIFIER tag 06; this starts with {{byte}}",
+    "headerCut": "As an element, the input ends inside the element's header",
+    "lengthUnread": "As an element, its length can't be read: its first byte is FF, which X.690 reserves, or the length is past 2^64",
+    "elementLength": "As an element, its length is at least 1 and covers exactly the bytes after its header: its length is {{length}}, and {{rest}} bytes follow the header",
+    "nonMinimal": "The arc at byte {{offset}} starts with 0x80: DER writes each arc in the fewest bytes",
+    "truncated": "The last arc, from byte {{offset}}, is cut: its last byte has the high bit set"
+  },
+  "examples": {
+    "ec-public-key": "A whole OID element, read as one by Auto: id-ecPublicKey"
+  }
+}

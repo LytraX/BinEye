@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  The sidebar's own window (docs/en/architecture/bitsmixer/UI.md, "The sidebar's window"): a page of
+  its own address, so a reload loads it again, with nothing of its own to show. The page that opened
+  it draws into it. Each load says it's ready to the opener, which then draws; with no opener, or no
+  answer, the window closes. Opened by hand, where a page can't close itself, it goes to the app.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="initial-scale=1, width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Sidebar</title>
+    <script>
+      (function () {
+        var ANSWER_MS = 10000;
+        var OPENER_CHECK_MS = 1000;
+        function leave() {
+          window.close();
+          setTimeout(function () {
+            location.replace('/');
+          }, 500);
+        }
+        function openerGone() {
+          return !window.opener || window.opener.closed;
+        }
+        if (openerGone()) {
+          leave();
+          return;
+        }
+        addEventListener('DOMContentLoaded', function () {
+          window.opener.postMessage('bineye-sidebar-window-ready', location.origin);
+        });
+        setTimeout(function () {
+          if (!document.querySelector('[data-window-portal-root]')) leave();
+        }, ANSWER_MS);
+        setInterval(function () {
+          if (openerGone()) leave();
+        }, OPENER_CHECK_MS);
+      })();
+    </script>
+  </head>
+  <body bgcolor="#0f1214"></body>
+</html>

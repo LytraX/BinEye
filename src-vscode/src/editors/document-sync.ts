@@ -23,7 +23,7 @@ import {
   ReadyMessage,
   readyProtocol,
   VSCODE_PROTOCOL_VERSION,
-} from '@shared/host/vscode-protocol';
+} from '@shared/tools/words/vscode/protocol';
 
 export type PostMessage = (message: ExtensionToWebviewMessage) => void;
 

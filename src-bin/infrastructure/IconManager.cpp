@@ -10,17 +10,21 @@
 CMRC_DECLARE(icons);
 
 void IconManager::setIcon(webview::webview& w) {
+    if (auto window = w.window(); window.ok()) setIcon(window.value());
+}
+
+void IconManager::setIcon(void* nativeWindow) {
 #ifdef _WIN32
-    setWindowsIcon(w);
+    setWindowsIcon(nativeWindow);
 #elif defined(__APPLE__)
-    setMacOSIcon(w);
+    setMacOSIcon(nativeWindow);
 #elif defined(__linux__)
-    setLinuxIcon(w);
+    setLinuxIcon(nativeWindow);
 #endif
 }
 
 #ifdef _WIN32
-void IconManager::setWindowsIcon(webview::webview&) {
+void IconManager::setWindowsIcon(void*) {
     // Webview uses the icon from the .rc resource file
     // No programmatic setting needed - the icon is already embedded
     // and Windows will use it for the window, taskbar, etc.
@@ -28,7 +32,7 @@ void IconManager::setWindowsIcon(webview::webview&) {
 #endif
 
 #ifdef __APPLE__
-void IconManager::setMacOSIcon(webview::webview&) {
+void IconManager::setMacOSIcon(void*) {
     // macOS uses the app bundle icon automatically
     // The icon.icns file is handled by the bundle system
     // No programmatic setting needed for basic app icon
@@ -36,11 +40,8 @@ void IconManager::setMacOSIcon(webview::webview&) {
 #endif
 
 #ifdef __linux__
-void IconManager::setLinuxIcon(webview::webview& w) {
-    auto window_result = w.window();
-    if (window_result.has_error()) return; // Handle error case
-
-    GtkWidget* window = static_cast<GtkWidget*>(window_result.value());
+void IconManager::setLinuxIcon(void* nativeWindow) {
+    GtkWidget* window = static_cast<GtkWidget*>(nativeWindow);
     auto fs = cmrc::icons::get_filesystem();
 
     GList* icon_list = NULL;

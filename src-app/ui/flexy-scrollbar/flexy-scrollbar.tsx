@@ -1,5 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
+import { ownerWindowOf } from '@ui/owner-window';
+import cc from 'classcat';
 import styles from './flexy-scrollbar.module.scss';
+
+/** How long the bar stays after the content's last scroll, when it shows while scrolling */
+const SCROLLING_SHOWN_MS = 900;
 
 export interface FlexyScrollbarHandle {
   ensureVisible: (
@@ -7,14 +12,28 @@ export interface FlexyScrollbarHandle {
     options?: { align?: 'start' | 'end' | 'center' | 'nearest'; behavior?: ScrollBehavior }
   ) => void;
   scrollToEnd: (behavior?: ScrollBehavior) => void;
+  /**
+   * Measures the content again: its scroll size changed with nothing the bar observes resizing
+   * (a textarea's text)
+   */
+  refresh: () => void;
 }
 
 interface FlexyScrollbarProps {
   ref?: React.Ref<FlexyScrollbarHandle>;
-  contentRef: React.RefObject<HTMLDivElement | null>;
+  contentRef: React.RefObject<HTMLElement | null>;
   orientation?: 'horizontal' | 'vertical';
   size?: number;
   visibleOnHover?: boolean;
+  /** Shown while the content scrolls too (a wheel, a drag, a tab scrolled into view) */
+  visibleWhileScrolling?: boolean;
+  /**
+   * Drawn over the content's edge: the track never takes the pointer (a press there reaches the
+   * content under it), and the thumb takes it only while the bar is shown
+   */
+  overlay?: boolean;
+  /** Map vertical wheel turns to horizontal scrolling in a horizontal-only view. */
+  wheelToHorizontal?: boolean;
   backgroundColor?: string;
 }
 
@@ -24,6 +43,9 @@ export function FlexyScrollbar({
   orientation = 'horizontal',
   size = 12,
   visibleOnHover = true,
+  visibleWhileScrolling = false,
+  overlay = false,
+  wheelToHorizontal = true,
   backgroundColor = '#202020',
 }: FlexyScrollbarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -31,7 +53,11 @@ export function FlexyScrollbar({
 
   const [isDragging, setIsDragging] = useState(false);
   const [isThumbHovered, setIsThumbHovered] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
+  // Read by the wheel handler, so the listeners don't come and go with it
+  const hasOverflowRef = useRef(false);
   const [thumbStyle, setThumbStyle] = useState({
     width: '0%',
     height: '0%',
@@ -141,15 +167,6 @@ export function FlexyScrollbar({
     [contentRef, isHorizontal]
   );
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      ensureVisible,
-      scrollToEnd,
-    }),
-    [ensureVisible, scrollToEnd]
-  );
-
   const updateScrollbar = useCallback(() => {
     if (!contentRef.current) return;
 
@@ -157,6 +174,7 @@ export function FlexyScrollbar({
       ? contentRef.current.scrollWidth > contentRef.current.clientWidth
       : contentRef.current.scrollHeight > contentRef.current.clientHeight;
 
+    hasOverflowRef.current = overflow;
     setHasOverflow(overflow);
 
     if (overflow) {
@@ -188,32 +206,48 @@ export function FlexyScrollbar({
     }
   }, [contentRef, isHorizontal]);
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      ensureVisible,
+      scrollToEnd,
+      refresh: updateScrollbar,
+    }),
+    [ensureVisible, scrollToEnd, updateScrollbar]
+  );
+
   useEffect(() => {
     const content = contentRef.current;
     const track = trackRef.current;
     if (!content) return;
 
-    if (trackRef?.current) {
-      trackRef.current.parentElement?.classList.add(styles.scrollContainer);
-    }
+    trackRef.current?.parentElement?.setAttribute('data-flexy-scroll-container', '');
 
     updateScrollbar();
 
-    const handleScroll = () => updateScrollbar();
+    const handleScroll = () => {
+      updateScrollbar();
+      if (!visibleWhileScrolling) return;
+      setIsScrolling(true);
+      if (scrollingTimer.current !== null) clearTimeout(scrollingTimer.current);
+      scrollingTimer.current = setTimeout(() => setIsScrolling(false), SCROLLING_SHOWN_MS);
+    };
     const handleResize = () => updateScrollbar();
 
-    // Mouse wheel support for horizontal scrolling on content
+    // Mouse wheel support for horizontal scrolling on content: the wheel's turn, or a trackpad's
+    // sideways swipe (whichever axis moves more)
     const handleContentWheel = (e: WheelEvent) => {
-      if (isHorizontal && hasOverflow) {
+      if (isHorizontal && wheelToHorizontal && hasOverflowRef.current) {
         e.preventDefault();
         e.stopPropagation();
-        content.scrollLeft += e.deltaY;
+        content.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       }
     };
 
-    // Mouse wheel support for horizontal scrolling on track
+    // Mouse wheel support for horizontal scrolling on track. Ctrl+wheel (a trackpad's pinch comes
+    // as one) isn't a scroll: it goes on to whatever zooms (a canvas around the content)
     const handleTrackWheel = (e: WheelEvent) => {
-      if (!content) return;
+      if (!content || e.ctrlKey) return;
       e.preventDefault();
       e.stopPropagation();
       if (isHorizontal) {
@@ -223,30 +257,52 @@ export function FlexyScrollbar({
       }
     };
 
+    // The content's own window: drawn in another window, it resizes there
+    const win = ownerWindowOf(content);
     content.addEventListener('scroll', handleScroll);
     content.addEventListener('wheel', handleContentWheel, { passive: false });
-    window.addEventListener('resize', handleResize);
+    win.addEventListener('resize', handleResize);
 
     if (track) {
       track.addEventListener('wheel', handleTrackWheel, { passive: false });
     }
 
-    // Watch for content size changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
+    // The overflow changes with the box's size, and with its children's sizes and count (an item
+    // added, a longer title) while the box keeps its own: each child is observed, and the list
+    const resizeObserver =
+      typeof win.ResizeObserver === 'undefined'
+        ? null
+        : new win.ResizeObserver(() => {
+            updateScrollbar();
+          });
+    const observeAll = () => {
+      if (!resizeObserver) return;
+      resizeObserver.disconnect();
+      resizeObserver.observe(content);
+      for (const child of Array.from(content.children)) resizeObserver.observe(child);
+    };
+    observeAll();
+    const mutationObserver = new win.MutationObserver(() => {
+      observeAll();
       updateScrollbar();
     });
-    resizeObserver.observe(content);
+    mutationObserver.observe(content, { childList: true });
 
     return () => {
       content.removeEventListener('scroll', handleScroll);
       content.removeEventListener('wheel', handleContentWheel);
-      window.removeEventListener('resize', handleResize);
+      win.removeEventListener('resize', handleResize);
       if (track) {
         track.removeEventListener('wheel', handleTrackWheel);
       }
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
+      mutationObserver.disconnect();
+      // The timer that would end the scrolling state goes: the state goes with it
+      if (scrollingTimer.current !== null) clearTimeout(scrollingTimer.current);
+      scrollingTimer.current = null;
+      setIsScrolling(false);
     };
-  }, [updateScrollbar, isHorizontal, hasOverflow, contentRef]);
+  }, [updateScrollbar, isHorizontal, contentRef, visibleWhileScrolling, wheelToHorizontal]);
 
   const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!contentRef.current || !trackRef.current) return;
@@ -274,6 +330,8 @@ export function FlexyScrollbar({
 
     const thumbRect = thumbRef.current.getBoundingClientRect();
     const trackRect = trackRef.current.getBoundingClientRect();
+    // The drag goes on in the bar's own document
+    const doc = trackRef.current.ownerDocument;
 
     if (isHorizontal) {
       const offsetX = e.clientX - thumbRect.left;
@@ -296,12 +354,12 @@ export function FlexyScrollbar({
       const handleMouseUp = () => {
         setIsDragging(false);
         setIsThumbHovered(false);
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        doc.removeEventListener('mousemove', handleMouseMove);
+        doc.removeEventListener('mouseup', handleMouseUp);
       };
 
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      doc.addEventListener('mousemove', handleMouseMove);
+      doc.addEventListener('mouseup', handleMouseUp);
     } else {
       const offsetY = e.clientY - thumbRect.top;
 
@@ -323,23 +381,40 @@ export function FlexyScrollbar({
       const handleMouseUp = () => {
         setIsDragging(false);
         setIsThumbHovered(false);
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        doc.removeEventListener('mousemove', handleMouseMove);
+        doc.removeEventListener('mouseup', handleMouseUp);
       };
 
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      doc.addEventListener('mousemove', handleMouseMove);
+      doc.addEventListener('mouseup', handleMouseUp);
     }
   };
 
-  const trackClasses = `${styles.scrollbarTrack} ${hasOverflow ? styles.hasOverflow : ''} ${visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible} ${isDragging ? styles.dragging : ''}`;
+  const trackClasses = cc([
+    styles.scrollbarTrack,
+    hasOverflow && styles.hasOverflow,
+    visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible,
+    isDragging && styles.dragging,
+    isScrolling && styles.scrolling,
+    overlay && styles.overlay,
+  ]);
 
   const trackStyle: React.CSSProperties = isHorizontal
     ? { bottom: 0, left: 0, right: 0, height: `${size}px`, backgroundColor }
     : { top: 0, right: 0, bottom: 0, width: `${size}px`, backgroundColor };
 
   return (
-    <div ref={trackRef} onClick={handleTrackClick} className={trackClasses} style={trackStyle}>
+    <div
+      ref={trackRef}
+      // A press on the bar never takes the focus from where it is (a search box, a text area)
+      onMouseDown={e => e.preventDefault()}
+      onClick={handleTrackClick}
+      className={trackClasses}
+      style={trackStyle}
+      data-flexy-scrollbar={orientation}
+      data-overflow={hasOverflow || undefined}
+      data-scrolling={isScrolling || undefined}
+    >
       <div
         ref={thumbRef}
         onMouseDown={handleThumbMouseDown}

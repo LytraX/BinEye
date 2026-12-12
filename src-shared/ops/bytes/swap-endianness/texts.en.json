@@ -1,0 +1,22 @@
+{
+  "title": "Swap endianness",
+  "description": "Reverses the bytes inside each word of 2, 4 or 8 bytes, turning little-endian numbers into big-endian ones and back. The bytes must be a whole number of words.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "A whole number of words" },
+    "out": { "label": "Swapped", "tooltip": "Each word with its bytes reversed" }
+  },
+  "params": {
+    "width": {
+      "label": "Word",
+      "tooltip": "The size of each word",
+      "values": {
+        "w2": "2 bytes (16-bit)",
+        "w4": "4 bytes (32-bit)",
+        "w8": "8 bytes (64-bit)"
+      }
+    }
+  },
+  "errors": {
+    "notWholeWords": "The bytes are {{size}} long, not a whole number of {{width}}-byte words"
+  }
+}

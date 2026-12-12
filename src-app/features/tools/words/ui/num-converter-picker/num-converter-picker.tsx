@@ -2,14 +2,14 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { FocusTrap } from '@mui/base/FocusTrap';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { Box, Chip, SvgIcon } from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
 import { ConverterPicker } from './converter-picker';
 import { CHIP_GAP, chipsThatFit } from './chips-that-fit';
 import { NumConverterPickerProps } from './types';
 
-/** The trigger's widest box (as before); chips past it go into the `+N` chip */
+/** The trigger's widest box; chips past it go into the `+N` chip */
 const MAX_WIDTH = 240;
 
 interface NumConverterPickerTriggerProps extends NumConverterPickerProps {
@@ -251,7 +251,8 @@ export function NumConverterPicker({
           </Box>
         </Box>
       </Box>
-      <Popper
+      <Popover
+        onDismiss={() => close(false)}
         open={open}
         anchorEl={triggerRef.current}
         placement="bottom-end"
@@ -281,7 +282,7 @@ export function NumConverterPicker({
             </FocusTrap>
           </Box>
         </ClickAwayListener>
-      </Popper>
+      </Popover>
     </>
   );
 }

@@ -2,10 +2,10 @@
  * The Endianness Converter's model: the byte swap, the hex rows, the copy text and the values.
  * Spec: docs/en/architecture/sheets/calculator/nodes/CONVERTER.md, Endianness Converter.
  */
-import { maskInt } from '@shared/format/document';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { maskInt } from '@shared/format/common/int-value';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge } from '../graph/edges';
+import { Edge } from '@features/node-canvas/graph/edges';
 import { computeNodeValues } from '../hooks/use-node-values';
 import {
   endiannessConverterModel,

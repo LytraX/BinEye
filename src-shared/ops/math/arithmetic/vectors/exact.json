@@ -1,0 +1,467 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "add of adapted values",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800c8"
+        },
+        "b": {
+          "hex": "0000080064"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010002c01"
+        }
+      }
+    },
+    {
+      "name": "sub of adapted values",
+      "params": {
+        "operation": "sub"
+      },
+      "in": {
+        "a": {
+          "hex": "000008000a"
+        },
+        "b": {
+          "hex": "000008000b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "mul of adapted values",
+      "params": {
+        "operation": "mul"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080014"
+        },
+        "b": {
+          "hex": "0000080014"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010009001"
+        }
+      }
+    },
+    {
+      "name": "div of adapted values",
+      "params": {
+        "operation": "div"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800f5"
+        },
+        "b": {
+          "hex": "0000080003"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800fd"
+        }
+      }
+    },
+    {
+      "name": "mod of adapted values",
+      "params": {
+        "operation": "mod"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800f5"
+        },
+        "b": {
+          "hex": "0000080003"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800fe"
+        }
+      }
+    },
+    {
+      "name": "min of adapted values",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fb"
+        },
+        "b": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800fb"
+        }
+      }
+    },
+    {
+      "name": "max of adapted values",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        },
+        "b": {
+          "hex": "00010800fb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010002c01"
+        }
+      }
+    },
+    {
+      "name": "chosen u8 plus adapted ten",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fa"
+        },
+        "b": {
+          "hex": "000008000a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080004"
+        }
+      }
+    },
+    {
+      "name": "chosen u8 plus adapted ten stored signed at 64 bits",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fa"
+        },
+        "b": {
+          "hex": "000140000a00000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080004"
+        }
+      }
+    },
+    {
+      "name": "an adapted wider input participates in the chosen width",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fa"
+        },
+        "b": {
+          "hex": "00001000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000f900"
+        }
+      }
+    },
+    {
+      "name": "add of chosen u8 and adapted integer",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c7"
+        }
+      }
+    },
+    {
+      "name": "sub of chosen u8 and adapted integer",
+      "params": {
+        "operation": "sub"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080005"
+        },
+        "b": {
+          "hex": "000008000a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800fb"
+        }
+      }
+    },
+    {
+      "name": "div of chosen u8 and adapted integer",
+      "params": {
+        "operation": "div"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208009c"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted -1 over u8 200",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted -3 over u8 5",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080005"
+        },
+        "b": {
+          "hex": "00010800fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800fd"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted -1 over u8 zero",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "max keeps u8 200 over adapted -1",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c8"
+        }
+      }
+    },
+    {
+      "name": "max keeps adapted 200 over i8 -5",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800fb"
+        },
+        "b": {
+          "hex": "00000800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800c8"
+        }
+      }
+    },
+    {
+      "name": "min keeps i8 -1 over u16 300",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        },
+        "b": {
+          "hex": "000210002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00030800ff"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted A on a tie with chosen B",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "max keeps chosen A on a tie with wider chosen B",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0003080005"
+        }
+      }
+    },
+    {
+      "name": "addition past the maximum",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "b": {
+          "hex": "0000080001"
+        }
+      },
+      "error": "engine.errors.integerResultTooWide"
+    },
+    {
+      "name": "multiplication past even the working width",
+      "params": {
+        "operation": "mul"
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        },
+        "b": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "error": "engine.errors.integerResultTooWide"
+    },
+    {
+      "name": "multiplication at the maximum",
+      "params": {
+        "operation": "mul"
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "b": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "unknown integer flag",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "0004080001"
+        },
+        "b": {
+          "hex": "0000080001"
+        }
+      },
+      "error": "engine.errors.numberInvalid"
+    }
+  ]
+}

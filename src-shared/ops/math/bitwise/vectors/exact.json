@@ -1,0 +1,120 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "and with infinite sign extension",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        },
+        "b": {
+          "hex": "000010000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000001"
+        }
+      }
+    },
+    {
+      "name": "or with infinite sign extension",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        },
+        "b": {
+          "hex": "000010000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "xor with infinite sign extension",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        },
+        "b": {
+          "hex": "000010000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000fffe"
+        }
+      }
+    },
+    {
+      "name": "and of chosen u32 and adapted negative one",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200078563412"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200078563412"
+        }
+      }
+    },
+    {
+      "name": "or of chosen u32 and adapted negative one",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200078563412"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "xor of chosen u32 and adapted negative one",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200078563412"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200087a9cbed"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.encoding.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "decode",
+    "charset",
+    "code page",
+    "bytes to text",
+    "iconv",
+    "utf-8",
+    "utf-16",
+    "latin-1",
+    "windows-1252",
+    "shift_jis",
+    "gbk",
+    "big5",
+    "euc-kr",
+    "bom"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "encoding",
+      "type": "encoding",
+      "values": ["detect"],
+      "default": "utf-8",
+      "control": "encoding"
+    },
+    {
+      "id": "invalid",
+      "type": "enum",
+      "values": ["replace", "error", "escape"],
+      "default": "replace",
+      "control": "segmented"
+    },
+    {
+      "id": "bom",
+      "type": "enum",
+      "values": ["use", "keep", "ignore"],
+      "default": "use",
+      "control": "choice",
+      "advanced": true
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [4, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 4 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "failsWith": "invalid",
+  "purity": "pure",
+  "notes": []
+}

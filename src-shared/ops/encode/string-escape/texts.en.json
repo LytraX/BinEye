@@ -1,0 +1,50 @@
+{
+  "title": "Escape string",
+  "description": "Writes text as the inside of a string literal in JSON, JavaScript, C or Python, with that language's own escapes: the quote, the backslash and the control characters escaped (a line break as \\n), and with Non-ASCII too every character past ~ as well, so the result is ASCII. No quotes are added around it. The text is read as UTF-8; C works on bytes, so it takes any.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text, as UTF-8 bytes (any bytes in C)"
+    },
+    "out": {
+      "label": "Escaped",
+      "tooltip": "The string literal's body, without its quotes"
+    }
+  },
+  "params": {
+    "style": {
+      "label": "Style",
+      "tooltip": "Whose escapes. JSON: RFC 8259, \\uXXXX past ~ and a surrogate pair past U+FFFF. JavaScript: ECMA-262's \\xHH, \\uXXXX, and \\u with the code point in braces past U+FFFF. C: C11's, on bytes, so with Non-ASCII too a UTF-8 character is its bytes as \\xHH each; a hex digit right after a \\x escape is written as \\ooo, since \\x reads every hex digit, and a ? after a ? as \\?, since ?? begins a trigraph. Python: as repr() and ascii() write, \\xHH, \\uXXXX and \\UXXXXXXXX",
+      "values": {
+        "json": "JSON",
+        "javascript": "JavaScript",
+        "c": "C",
+        "python": "Python"
+      }
+    },
+    "what": {
+      "label": "Escape",
+      "tooltip": "Needed: only the quote, the backslash and the control characters (in JSON U+0000 to U+001F; in the others U+007F too). Non-ASCII too: also every character from U+007F, so the result is plain ASCII",
+      "values": {
+        "needed": "Needed",
+        "nonAscii": "Non-ASCII too"
+      }
+    },
+    "quote": {
+      "label": "Quote",
+      "tooltip": "The quote the string goes between: only that one is escaped. JSON has only the double quote",
+      "values": {
+        "double": "\"",
+        "single": "'"
+      }
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. Escape string reads UTF-8 (C takes any bytes): Decode text can read another encoding first"
+  },
+  "examples": {
+    "json-line-break-emoji": "Text as a JSON string's inside, with Non-ASCII too: the emoji as its surrogate pair",
+    "c-bytes": "C works on bytes: é is written as its two UTF-8 bytes",
+    "python-single-quote": "For a single-quoted Python string, only the single quote is escaped"
+  }
+}

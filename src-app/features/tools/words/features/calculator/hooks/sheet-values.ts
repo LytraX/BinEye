@@ -6,8 +6,8 @@
  * and re-renders, only when its own data or a value it shows changes.
  * Spec: docs/en/architecture/sheets/calculator/RENDERING_AND_PERFORMANCE.md.
  */
-import { CalculatorSheetV2, NumberSheetV2 } from '@shared/format/document';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { CalculatorSheetV2, NumberSheetV2 } from '@shared/format/words';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import {
@@ -16,7 +16,7 @@ import {
   selectNumberSheet,
   useDocumentStore,
 } from '@/words/stores/document-store';
-import { Edge, nodeEdges, portKey } from '../graph/edges';
+import { Edge, nodeEdges, portKey } from '@features/node-canvas/graph/edges';
 import { getInvalidPorts, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import type { NumberReferences } from '../node-types/types';

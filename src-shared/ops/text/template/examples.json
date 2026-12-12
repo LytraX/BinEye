@@ -1,0 +1,159 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "greeting",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "name": {
+            "type": "input",
+            "value": {
+              "text": "Ada",
+              "valueType": "text"
+            }
+          },
+          "template": {
+            "type": "op",
+            "op": "text.template.fill",
+            "opVersion": 1,
+            "params": {
+              "template": "Hello, ${name}!"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "name.out",
+            "to": "template.slot1"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The greeting",
+          "request": {
+            "node": "template"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Hello, Ada!"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "json-escape",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "name": {
+            "type": "input",
+            "value": {
+              "text": "Ada \"Countess\" Lovelace",
+              "valueType": "text"
+            }
+          },
+          "note": {
+            "type": "input",
+            "value": {
+              "text": "first line\nsecond line",
+              "valueType": "text"
+            }
+          },
+          "template": {
+            "type": "op",
+            "op": "text.template.fill",
+            "opVersion": 1,
+            "params": {
+              "template": "{\"name\": \"${name}\", \"note\": \"${note}\"}",
+              "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"escape\":\"json\",\"name\":\"note\"}]"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "name.out",
+            "to": "template.slot1"
+          },
+          {
+            "from": "note.out",
+            "to": "template.slot2"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The JSON body",
+          "request": {
+            "node": "template"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\"name\": \"Ada \\\"Countess\\\" Lovelace\", \"note\": \"first line\\nsecond line\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "brace-syntax",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "greeting": {
+            "type": "input",
+            "value": {
+              "text": "Hi",
+              "valueType": "text"
+            }
+          },
+          "name": {
+            "type": "input",
+            "value": {
+              "text": "Ada",
+              "valueType": "text"
+            }
+          },
+          "template": {
+            "type": "op",
+            "op": "text.template.fill",
+            "opVersion": 1,
+            "params": {
+              "template": "{greeting}, {name}!",
+              "syntax": "brace",
+              "slots": "[{\"name\":\"greeting\"},{\"name\":\"name\"}]"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "greeting.out",
+            "to": "template.slot1"
+          },
+          {
+            "from": "name.out",
+            "to": "template.slot2"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The filled text",
+          "request": {
+            "node": "template"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Hi, Ada!"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

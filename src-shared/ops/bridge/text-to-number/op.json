@@ -1,0 +1,71 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bridge.text.to-number",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bridge",
+  "aliases": ["parse number", "number", "parse int", "parse float", "atoi", "to number", "value"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "mark",
+      "type": "enum",
+      "values": ["dot", "comma"],
+      "default": "dot",
+      "control": "segmented"
+    },
+    {
+      "id": "group",
+      "type": "enum",
+      "values": ["none", "comma", "dot", "space", "apostrophe", "underscore"],
+      "default": "none",
+      "control": "choice"
+    },
+    {
+      "id": "as",
+      "type": "enum",
+      "values": ["automatic", "integer", "floating"],
+      "default": "automatic",
+      "control": "segmented"
+    },
+    {
+      "id": "misfit",
+      "type": "enum",
+      "values": ["stop", "skip"],
+      "default": "stop",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "failsWith": "as",
+  "skipItems": {
+    "param": "misfit",
+    "equals": "skip"
+  },
+  "notes": []
+}

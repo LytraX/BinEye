@@ -1,0 +1,23 @@
+{
+  "title": "URL encode",
+  "description": "Writes bytes as percent-encoded text (RFC 3986): each byte outside the chosen set of characters becomes % and two upper-case hex digits.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to encode, often UTF-8 text" },
+    "out": { "label": "Encoded", "tooltip": "The percent-encoded text, as bytes" }
+  },
+  "params": {
+    "set": {
+      "label": "Keep",
+      "tooltip": "Which characters stay as they are; every other byte is encoded. The WHATWG URL Standard's path, query and fragment sets leave % as it is, for text that may already be encoded",
+      "values": {
+        "unreserved": "Unreserved (RFC 3986: letters, digits, - . _ ~)",
+        "component": "URL component (WHATWG, as encodeURIComponent)",
+        "form": "Form data (WHATWG: application/x-www-form-urlencoded, space as +)",
+        "path": "Path (WHATWG)",
+        "query": "Query (WHATWG)",
+        "fragment": "Fragment (WHATWG)"
+      }
+    }
+  },
+  "errors": {}
+}

@@ -6,7 +6,7 @@
  * A row that scrolls has every block at its minimum width, so block `i` starts at `i × pitch`. A
  * row that fits grows its blocks to share the width (fractional px): it renders all of them.
  */
-import { BlockType } from '@shared/tools/words/domain/blocks';
+import { BlockType } from '@shared/domain/blocks';
 import { BYTE_MIN_WIDTH, blockMinWidth } from '../bitnum/block-widths';
 
 /** Blocks rendered beyond each edge of the visible part */

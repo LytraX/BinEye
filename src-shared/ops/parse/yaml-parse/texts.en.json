@@ -1,0 +1,51 @@
+{
+  "title": "Parse YAML",
+  "description": "Reads YAML text (YAML 1.2, the core schema) into a tree, for a Tree monitor, its pins and Query. Nothing is copied: every value in the tree is a range of the input's bytes. An alias points back at its anchor's value; tags other than the standard ones are kept and shown. Comments are kept beside the tree, never in it: the Comments output lists them.",
+  "ports": {
+    "in": {
+      "label": "YAML",
+      "tooltip": "YAML text, in UTF-8 (bytes or text)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The parsed tree, for a Tree monitor"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The file's # comments in order, as a tree of strings, each with its range"
+    }
+  },
+  "params": {
+    "document": {
+      "label": "Document",
+      "tooltip": "A YAML stream can hold several documents (each after ---): the first, or all of them as an array",
+      "values": {
+        "first": "First",
+        "all": "All"
+      }
+    },
+    "maxDepth": {
+      "label": "Deepest nesting",
+      "tooltip": "How many mappings and sequences may be open inside each other"
+    },
+    "maxItems": {
+      "label": "Most values",
+      "tooltip": "How many values (mappings, sequences, scalars, aliases) the tree may hold"
+    }
+  },
+  "errors": {
+    "empty": "The input holds no YAML document (it's empty, or only comments and directives)",
+    "notUtf8Bom": "The input starts with a {{encoding}} byte order mark, and Parse YAML reads UTF-8. Put Decode text ({{encoding}}) before Parse YAML",
+    "notUtf8Zeros": "The input looks like {{encoding}} (its first bytes have zeros), and Parse YAML reads UTF-8. Put Decode text ({{encoding}}) before Parse YAML",
+    "badUtf8": "The bytes at line {{line}}, column {{column}} (byte {{offset}}) aren't UTF-8. Decode text can read another encoding first",
+    "syntax": "The YAML isn't valid at line {{line}}, column {{column}} (byte {{offset}}): {{detail}}",
+    "invalid": "The YAML isn't valid at line {{line}}, column {{column}} (byte {{offset}})",
+    "unreadable": "Parse YAML can't read the YAML at line {{line}}, column {{column}} (byte {{offset}}): its parser (rapidyaml) stops there",
+    "aliasUnknown": "The alias {{alias}} at line {{line}}, column {{column}} (byte {{offset}}) names no anchor before it in its document",
+    "aliasCycle": "The alias {{alias}} at line {{line}}, column {{column}} (byte {{offset}}) is inside its own anchor, at {{path}}: a tree can't hold itself",
+    "tagMismatch": "The tag {{tag}} at line {{line}}, column {{column}} (byte {{offset}}) doesn't fit its value ({{text}})",
+    "limitDepth": "More than {{limit}} mappings and sequences are open inside each other (Deepest nesting), at line {{line}}, column {{column}} (byte {{offset}})",
+    "limitItems": "The YAML has more than {{limit}} values (Most values), at line {{line}}, column {{column}} (byte {{offset}})",
+    "limitComments": "The input has more than {{limit}} comments (Most values)"
+  }
+}

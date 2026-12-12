@@ -1,0 +1,50 @@
+{
+  "title": "PBKDF2",
+  "description": "PBKDF2 (RFC 8018 section 5.2) with HMAC: a key from a password and a salt, the iterations making each guess cost as much. OWASP's 2023 advice for PBKDF2-HMAC-SHA256 is 600,000 iterations. A long run shows its progress and can be cancelled.",
+  "ports": {
+    "in": {
+      "label": "Password",
+      "tooltip": "The password's bytes (a text as its UTF-8 bytes)"
+    },
+    "out": {
+      "label": "Key",
+      "tooltip": "Length bytes"
+    }
+  },
+  "params": {
+    "salt": {
+      "label": "Salt",
+      "tooltip": "Random bytes stored with the key, 16 or more; any length is taken. It can be wired from another node"
+    },
+    "iterations": {
+      "label": "Iterations",
+      "tooltip": "1 to 4,294,967,295 (RFC 8018's count is a positive integer; 2³² − 1 is the most this takes). It can be wired from another node"
+    },
+    "hash": {
+      "label": "Hash",
+      "tooltip": "The hash HMAC is built on",
+      "values": {
+        "md5": "MD5",
+        "sha1": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512",
+        "sha512t224": "SHA-512/224",
+        "sha512t256": "SHA-512/256",
+        "sha3v224": "SHA3-224",
+        "sha3v256": "SHA3-256",
+        "sha3v384": "SHA3-384",
+        "sha3v512": "SHA3-512",
+        "md4": "MD4",
+        "ripemd160": "RIPEMD-160",
+        "whirlpool": "Whirlpool"
+      }
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "The key's size in bytes, 1 to 1,048,576 (RFC 8018 allows up to (2³² − 1) × the hash's size). It can be wired from another node"
+    }
+  },
+  "errors": {}
+}

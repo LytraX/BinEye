@@ -1,0 +1,358 @@
+{
+  "source": "Made for JWT Decode: tokens read and refused (scripts/bitsmixer/jwt-oracle.py), the parts from Python's base64 and json. The expected words are the op's rules written out, never an engine's output.",
+  "made": "python -I -B scripts/bitsmixer/jwt-oracle.py --write",
+  "cases": [
+    {
+      "name": "an HS256 token",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22737562223a2231323334353637383930222c226e616d65223a22416461222c22696174223a313531363233393032327d"
+        },
+        "signature": {
+          "hex": "ff9fa856a548bac38c82d6209ff3068e3c3fd1d8a973e2c7255b6e0cc7d0908b"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0"
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "Bearer and white space around it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "  Bearer\teyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs\r\n"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22737562223a2231323334353637383930222c226e616d65223a22416461222c22696174223a313531363233393032327d"
+        },
+        "signature": {
+          "hex": "ff9fa856a548bac38c82d6209ff3068e3c3fd1d8a973e2c7255b6e0cc7d0908b"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0"
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "bearer in lower case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22737562223a2231323334353637383930222c226e616d65223a22416461222c22696174223a313531363233393032327d"
+        },
+        "signature": {
+          "hex": "ff9fa856a548bac38c82d6209ff3068e3c3fd1d8a973e2c7255b6e0cc7d0908b"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0"
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "alg none decodes like any other",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0."
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "none"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22737562223a2231323334353637383930222c226e616d65223a22416461222c22696174223a313531363233393032327d"
+        },
+        "signature": {
+          "hex": ""
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0"
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty payload part",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payloadBytes": {
+          "hex": ""
+        },
+        "signature": {
+          "hex": "ff9fa856a548bac38c82d6209ff3068e3c3fd1d8a973e2c7255b6e0cc7d0908b"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+        }
+      }
+    },
+    {
+      "name": "two parts: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.notThreeParts",
+        "values": {
+          "count": "2"
+        }
+      }
+    },
+    {
+      "name": "four parts: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs.x"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.notThreeParts",
+        "values": {
+          "count": "4"
+        }
+      }
+    },
+    {
+      "name": "one part: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.notThreeParts",
+        "values": {
+          "count": "1"
+        }
+      }
+    },
+    {
+      "name": "five parts (JWE): refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSU0EtT0FFUCJ9.a.b.c.d"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.encrypted"
+      }
+    },
+    {
+      "name": "a + in the payload (Base64, not base64url): refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ab+c._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.badPart",
+        "values": {
+          "part": "payload"
+        }
+      }
+    },
+    {
+      "name": "a / in the header: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab/c.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.badPart",
+        "values": {
+          "part": "header"
+        }
+      }
+    },
+    {
+      "name": "padding in the signature: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs="
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.badPart",
+        "values": {
+          "part": "signature"
+        }
+      }
+    },
+    {
+      "name": "a space inside: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9. eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.badPart",
+        "values": {
+          "part": "payload"
+        }
+      }
+    },
+    {
+      "name": "a part of 4n+1 characters: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.abcde"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.badPart",
+        "values": {
+          "part": "signature"
+        }
+      }
+    },
+    {
+      "name": "bits past the last byte not zero: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.AB"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.badPart",
+        "values": {
+          "part": "signature"
+        }
+      }
+    },
+    {
+      "name": "a header that isn't JSON: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "e2FsZ30.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.headerNotObject"
+      }
+    },
+    {
+      "name": "a header that is a string: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "IkhTMjU2Ig.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.headerNotObject"
+      }
+    },
+    {
+      "name": "an empty header: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ".eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.headerNotObject"
+      }
+    },
+    {
+      "name": "a header that isn't UTF-8: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiL_In0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      },
+      "error": {
+        "key": "token.jwt.decode.errors.headerNotObject"
+      }
+    }
+  ]
+}

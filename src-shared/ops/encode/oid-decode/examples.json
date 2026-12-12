@@ -1,0 +1,44 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "ec-public-key",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "der": {
+            "type": "input",
+            "value": {
+              "hex": "06072a8648ce3d0201"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.oid.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "der.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The dotted OID",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1.2.840.10045.2.1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

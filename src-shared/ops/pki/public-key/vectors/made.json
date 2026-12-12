@@ -1,0 +1,1260 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "made": "python -I -B scripts/bitsmixer/pki-oracle.py --write",
+  "cases": [
+    {
+      "name": "rsa: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "rsa-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "rsa: its public key PEM",
+      "in": {
+        "in": {
+          "file": "rsa.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p256: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "ec-p256-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p256.pub.pem"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p256: its public key PEM",
+      "in": {
+        "in": {
+          "file": "ec-p256.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p256.pub.pem"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p384: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "ec-p384-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p384.pub.pem"
+        },
+        "der": {
+          "hex": "3076301006072a8648ce3d020106052b810400220362000420c9a1975402f719561260715d8538d6c5eadd79921d757043b13438645f804867f722ed4393ba898bc04c5ece707306825f3b88d96869a8552f6fe7a497703c4d29c0b0d8a6afb98fde7e4c9f9247f32694638e740ebfd14d01f298f3d9a5fe"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "384"
+                }
+              ],
+              ["curve", "P-384"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p384: its public key PEM",
+      "in": {
+        "in": {
+          "file": "ec-p384.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p384.pub.pem"
+        },
+        "der": {
+          "hex": "3076301006072a8648ce3d020106052b810400220362000420c9a1975402f719561260715d8538d6c5eadd79921d757043b13438645f804867f722ed4393ba898bc04c5ece707306825f3b88d96869a8552f6fe7a497703c4d29c0b0d8a6afb98fde7e4c9f9247f32694638e740ebfd14d01f298f3d9a5fe"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "384"
+                }
+              ],
+              ["curve", "P-384"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p521: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "ec-p521-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p521.pub.pem"
+        },
+        "der": {
+          "hex": "30819b301006072a8648ce3d020106052b8104002303818600040188c8b6324bb8b8c5c89eeb30e3f21c80dfcf52e1082de3b8f74451210e75c5379f0793b6c74c6444e27d0825496d2bc8b9873afa2f21c25779206d1c9065d25767005132bb7be5a58cb956fb7f88b1b721569a2020e13934be2165f76defbd88c33c8b4ecd428730b0c5ba176910afe5191bad5b5070a5a3ddd23609a8cc9ae9361adb"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "521"
+                }
+              ],
+              ["curve", "P-521"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p521: its public key PEM",
+      "in": {
+        "in": {
+          "file": "ec-p521.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p521.pub.pem"
+        },
+        "der": {
+          "hex": "30819b301006072a8648ce3d020106052b8104002303818600040188c8b6324bb8b8c5c89eeb30e3f21c80dfcf52e1082de3b8f74451210e75c5379f0793b6c74c6444e27d0825496d2bc8b9873afa2f21c25779206d1c9065d25767005132bb7be5a58cb956fb7f88b1b721569a2020e13934be2165f76defbd88c33c8b4ecd428730b0c5ba176910afe5191bad5b5070a5a3ddd23609a8cc9ae9361adb"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "521"
+                }
+              ],
+              ["curve", "P-521"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-secp256k1: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "ec-secp256k1-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-secp256k1.pub.pem"
+        },
+        "der": {
+          "hex": "3056301006072a8648ce3d020106052b8104000a03420004d8634885cc7409ce719fdb3d64760ef13430959c6484caac33cc5fd56a92676d2c0e4b2ec07145eb805296dd02967291987d6b8062ddddbf649a1bb87669c0bc"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "secp256k1"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-secp256k1: its public key PEM",
+      "in": {
+        "in": {
+          "file": "ec-secp256k1.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-secp256k1.pub.pem"
+        },
+        "der": {
+          "hex": "3056301006072a8648ce3d020106052b8104000a03420004d8634885cc7409ce719fdb3d64760ef13430959c6484caac33cc5fd56a92676d2c0e4b2ec07145eb805296dd02967291987d6b8062ddddbf649a1bb87669c0bc"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "secp256k1"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ed25519: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "ed25519-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ed25519.pub.pem"
+        },
+        "der": {
+          "hex": "302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "ED25519"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ed25519: its public key PEM",
+      "in": {
+        "in": {
+          "file": "ed25519.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ed25519.pub.pem"
+        },
+        "der": {
+          "hex": "302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "ED25519"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ed448: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "ed448-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ed448.pub.pem"
+        },
+        "der": {
+          "hex": "3043300506032b6571033a00e680c3b87fa3d9e5b6347432a4e6d17a85e37a8a053fb0f8740e54c65d273fa9c856d5fcb853ebccd4ac28f6ea363f7fe7b6e13ff955942780"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "ED448"],
+              [
+                "bits",
+                {
+                  "number": "456"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ed448: its public key PEM",
+      "in": {
+        "in": {
+          "file": "ed448.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ed448.pub.pem"
+        },
+        "der": {
+          "hex": "3043300506032b6571033a00e680c3b87fa3d9e5b6347432a4e6d17a85e37a8a053fb0f8740e54c65d273fa9c856d5fcb853ebccd4ac28f6ea363f7fe7b6e13ff955942780"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "ED448"],
+              [
+                "bits",
+                {
+                  "number": "456"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "x25519: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "x25519-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "x25519.pub.pem"
+        },
+        "der": {
+          "hex": "302a300506032b656e0321009bb66903d8db70b932c57a08913433ff469313f55aa1cf621ca6fbabe2862f30"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "X25519"],
+              [
+                "bits",
+                {
+                  "number": "253"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "x25519: its public key PEM",
+      "in": {
+        "in": {
+          "file": "x25519.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "x25519.pub.pem"
+        },
+        "der": {
+          "hex": "302a300506032b656e0321009bb66903d8db70b932c57a08913433ff469313f55aa1cf621ca6fbabe2862f30"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "X25519"],
+              [
+                "bits",
+                {
+                  "number": "253"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "x448: PKCS #8 PEM",
+      "in": {
+        "in": {
+          "file": "x448-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "x448.pub.pem"
+        },
+        "der": {
+          "hex": "3042300506032b656f0339003dc56ada1fbdd80beb493416d5efbc8dfd13b5bfecf0460a322874d6e3d906b28db2564a8cadedaab918eb26d12c223464ac8982e3f42104"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "X448"],
+              [
+                "bits",
+                {
+                  "number": "448"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "x448: its public key PEM",
+      "in": {
+        "in": {
+          "file": "x448.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "x448.pub.pem"
+        },
+        "der": {
+          "hex": "3042300506032b656f0339003dc56ada1fbdd80beb493416d5efbc8dfd13b5bfecf0460a322874d6e3d906b28db2564a8cadedaab918eb26d12c223464ac8982e3f42104"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "X448"],
+              [
+                "bits",
+                {
+                  "number": "448"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "rsa: traditional PEM",
+      "in": {
+        "in": {
+          "file": "rsa-traditional.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "RSA private key"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p256: traditional PEM",
+      "in": {
+        "in": {
+          "file": "ec-p256-traditional.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p256.pub.pem"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "EC private key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "rsa: PKCS #8 DER",
+      "in": {
+        "in": {
+          "file": "rsa-pkcs8.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "private key"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "rsa: traditional DER",
+      "in": {
+        "in": {
+          "file": "rsa-traditional.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "RSA private key"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p256: traditional DER",
+      "in": {
+        "in": {
+          "file": "ec-p256-traditional.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p256.pub.pem"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "EC private key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ec-p256: public key DER",
+      "in": {
+        "in": {
+          "file": "ec-p256.pub.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "ec-p256.pub.pem"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "public key"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "rsa: PKCS #1 RSA PUBLIC KEY",
+      "in": {
+        "in": {
+          "file": "rsa-pkcs1.pub.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "RSA public key"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the EC leaf certificate, PEM",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/leaf-ec.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the EC leaf certificate, DER",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/leaf-ec.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a bundle: its first certificate",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/bundle.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the EC leaf and its key in one PEM: the certificate's",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/combined.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the EC leaf on one line",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----MIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRlc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866zrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAAMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTAAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBzOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0dHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5leGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5leGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQBg7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0GA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0mNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8EWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCoR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3lw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMcwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKgAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOkJQ==-----END CERTIFICATE-----"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty subject's certificate",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/empty-subject.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "256"
+                }
+              ],
+              ["curve", "P-256"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a TRUSTED CERTIFICATE: the CA's key",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/trusted.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "file": "rsa.pub.pem"
+        },
+        "der": {
+          "hex": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "certificate"],
+              ["algorithm", "RSA"],
+              [
+                "bits",
+                {
+                  "number": "2048"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CSR, PEM",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/csr-ec.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEIMmhl1QC9xlWEmBxXYU41sXq3XmSHXVw\nQ7E0OGRfgEhn9yLtQ5O6iYvATF7OcHMGgl87iNloaahVL2/npJdwPE0pwLDYpq+5\nj95+TJ+SR/MmlGOOdA6/0U0B8pjz2aX+\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3076301006072a8648ce3d020106052b810400220362000420c9a1975402f719561260715d8538d6c5eadd79921d757043b13438645f804867f722ed4393ba898bc04c5ece707306825f3b88d96869a8552f6fe7a497703c4d29c0b0d8a6afb98fde7e4c9f9247f32694638e740ebfd14d01f298f3d9a5fe"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "CSR"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "384"
+                }
+              ],
+              ["curve", "P-384"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a CSR, DER",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/csr-ec.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEIMmhl1QC9xlWEmBxXYU41sXq3XmSHXVw\nQ7E0OGRfgEhn9yLtQ5O6iYvATF7OcHMGgl87iNloaahVL2/npJdwPE0pwLDYpq+5\nj95+TJ+SR/MmlGOOdA6/0U0B8pjz2aX+\n-----END PUBLIC KEY-----\n"
+        },
+        "der": {
+          "hex": "3076301006072a8648ce3d020106052b810400220362000420c9a1975402f719561260715d8538d6c5eadd79921d757043b13438645f804867f722ed4393ba898bc04c5ece707306825f3b88d96869a8552f6fe7a497703c4d29c0b0d8a6afb98fde7e4c9f9247f32694638e740ebfd14d01f298f3d9a5fe"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["from", "CSR"],
+              ["algorithm", "EC"],
+              [
+                "bits",
+                {
+                  "number": "384"
+                }
+              ],
+              ["curve", "P-384"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an encrypted PKCS #8 key, PEM: refused",
+      "in": {
+        "in": {
+          "file": "rsa-encrypted-pkcs8.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.encrypted"
+      }
+    },
+    {
+      "name": "an encrypted PKCS #8 key, DER: refused",
+      "in": {
+        "in": {
+          "file": "rsa-encrypted-pkcs8.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.encrypted"
+      }
+    },
+    {
+      "name": "an encrypted traditional key: refused",
+      "in": {
+        "in": {
+          "file": "ec-p256-encrypted-traditional.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.encrypted"
+      }
+    },
+    {
+      "name": "a DSA key: refused by name",
+      "in": {
+        "in": {
+          "file": "dsa-pkcs8.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.unsupported",
+        "values": {
+          "algorithm": "dsaEncryption (1.2.840.10040.4.1)"
+        }
+      }
+    },
+    {
+      "name": "a CRL alone: refused",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/crl.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.noKey",
+        "values": {
+          "labels": "X509 CRL"
+        }
+      }
+    },
+    {
+      "name": "the empty input: refused",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.empty"
+      }
+    },
+    {
+      "name": "no PEM block and not DER: refused",
+      "in": {
+        "in": {
+          "text": "not a key"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notDer",
+        "values": {
+          "byte": "6E"
+        }
+      }
+    },
+    {
+      "name": "a CRL's DER: refused, Parse X.509 named",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/crl.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.isCrl"
+      }
+    },
+    {
+      "name": "a certificate's DER cut short: refused, the lengths said",
+      "in": {
+        "in": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c656166"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.derCut",
+        "values": {
+          "offset": "0",
+          "length": "1053",
+          "have": "396"
+        }
+      }
+    },
+    {
+      "name": "a PEM whose line breaks are \\n, two characters: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN PUBLIC KEY-----\\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\\n-----END PUBLIC KEY-----"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.escapedLineEnd",
+        "values": {
+          "line": "1"
+        }
+      }
+    },
+    {
+      "name": "a TRUSTED CERTIFICATE's bytes under a CERTIFICATE label: refused, the bytes left over named",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XCMCowCgYIKwYBBQUHAwGgCgYIKwYBBQUH\nAwIMEEJpbkV5ZSBUZXN0IFJvb3Q=\n-----END CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.badKey",
+        "values": {
+          "label": "CERTIFICATE block",
+          "reason": "it ends at byte 888 of the item's 932"
+        }
+      }
+    },
+    {
+      "name": "a PRIVATE KEY block that isn't one: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMAMCAQA=\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.badKey"
+      }
+    },
+    {
+      "name": "a PEM block with bad Base64: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMF*w\n-----END PUBLIC KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.badBase64",
+        "values": {
+          "line": "2",
+          "char": "\"*\""
+        }
+      }
+    },
+    {
+      "name": "DH parameters' DER: refused, not read as an RSA key",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/dh-params.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notKey"
+      }
+    },
+    {
+      "name": "an ECDSA signature value's DER: refused, not read as an RSA key",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/ecdsa-signature.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notKey"
+      }
+    },
+    {
+      "name": "a BasicOCSPResponse's DER: refused, not called a CRL",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/ocsp-basic.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notKey"
+      }
+    },
+    {
+      "name": "a BEGIN label with two hyphens together: refused, the label named",
+      "in": {
+        "in": {
+          "text": "key:\n-----BEGIN PUBLIC--KEY-----\nMAMCAQA=\n-----END PUBLIC--KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.badLabel",
+        "values": {
+          "line": "2"
+        }
+      }
+    }
+  ]
+}

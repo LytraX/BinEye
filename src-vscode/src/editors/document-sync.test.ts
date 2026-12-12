@@ -7,7 +7,7 @@ import {
   ExtensionToWebviewMessage,
   LoadDocumentMessage,
   VSCODE_PROTOCOL_VERSION,
-} from '@shared/host/vscode-protocol';
+} from '@shared/tools/words/vscode/protocol';
 import { DocumentSync, fileNameOfPath, normalizeEol } from './document-sync';
 
 const READY = { type: 'ready', protocol: VSCODE_PROTOCOL_VERSION, role: 'editor' } as const;

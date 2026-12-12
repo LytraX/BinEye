@@ -1,0 +1,42 @@
+{
+  "title": "scrypt",
+  "description": "scrypt (RFC 7914): a key from a password and a salt, each guess costing memory as well as time: 128 × N × r bytes, which must fit in the run's memory budget. A long run shows its progress and can be cancelled.",
+  "ports": {
+    "in": {
+      "label": "Password",
+      "tooltip": "The password's bytes (a text as its UTF-8 bytes)"
+    },
+    "out": {
+      "label": "Key",
+      "tooltip": "Length bytes"
+    }
+  },
+  "params": {
+    "salt": {
+      "label": "Salt",
+      "tooltip": "Random bytes stored with the key, 16 or more; any length is taken. It can be wired from another node"
+    },
+    "n": {
+      "label": "N",
+      "tooltip": "The cost: a power of two, 2 or more (16,384 by default). Memory is 128 × N × r bytes. It can be wired from another node"
+    },
+    "r": {
+      "label": "r",
+      "tooltip": "The block size (8 by default). It can be wired from another node"
+    },
+    "p": {
+      "label": "p",
+      "tooltip": "The parallelism, run one after another here (1 by default). It can be wired from another node"
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "The key's size in bytes, 1 to 1,048,576. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "notPowerOfTwo": "N is {{n}}: it must be a power of two (2, 4, 8, … 16,384, …)",
+    "rp": "r × p is {{rp}}: RFC 7914 takes less than 2³⁰",
+    "nr": "N is {{n}} with r {{r}}: RFC 7914 takes N less than 2^(128 × r ÷ 8)",
+    "memory": "scrypt needs {{needed}} of memory (128 × N × r), more than the run's memory budget of {{budget}}: lower N or r, or raise the budget"
+  }
+}

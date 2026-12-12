@@ -1,7 +1,8 @@
 import { decodeFloat } from '@utils/float/decode';
 import { FLOAT_FORMATS } from '@utils/float/formats';
 import { expandConverterOptions } from '@utils/integer/convert';
-import { floatBitsLabels, floatClassTag, floatLines } from './float-view';
+import { floatBitsLabels, floatLines } from './float-view';
+import { floatClassTag } from '@ui/controls/compact-number/shared/float-text';
 
 const { binary32, binary64, binary256, e4m3, e5m2, bfloat16 } = FLOAT_FORMATS;
 
@@ -96,7 +97,7 @@ describe('floatBitsLabels', () => {
       const [, e, m] = floatBitsLabels(binary64, 0x400921fb54442d18n);
       expect(e.texts?.[0]).toBe('Exponent 1');
       expect(m.texts).toEqual(rounded('1.5707963'));
-      // 0.1's significand reads back as 1.6: short, as before
+      // 0.1's significand reads back as 1.6: short
       expect(floatBitsLabels(binary64, 0x3fb999999999999an)[2].texts).toEqual(['Mantissa 1.6']);
     });
 

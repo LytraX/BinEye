@@ -1,0 +1,69 @@
+{
+  "title": "Line diff",
+  "description": "The Diff monitor's line diff (internal: not in the picker): the fewest lines to remove from A and add to make B, by Myers' O(ND) algorithm in linear space. A line ends after each LF in the value's encoding. Hunks lists each change, A's first line and count and B's first line and count, as four little-endian 64-bit numbers. Past the budget of changed lines it stops, with the hunks up to there.",
+  "ports": {
+    "a": { "label": "A", "tooltip": "Bytes, or a text" },
+    "b": { "label": "B", "tooltip": "Bytes, or a text" },
+    "textA": {
+      "label": "A is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on A. Wired and false (or B's), this diff reads nothing"
+    },
+    "textB": {
+      "label": "B is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on B. Wired and false (or A's), this diff reads nothing"
+    },
+    "out": {
+      "label": "Hunks",
+      "tooltip": "Each change in order: A's first line and line count, B's first line and line count, four little-endian 64-bit numbers (lines from 0)"
+    },
+    "summary": {
+      "label": "Summary",
+      "tooltip": "A's lines, B's lines, the hunks, the lines removed and added, whether the budget stopped it, and the lines of A and B the hunks cover: eight little-endian 64-bit numbers"
+    },
+    "same": { "label": "Same", "tooltip": "True when no line differs" },
+    "changes": {
+      "label": "Changes",
+      "tooltip": "The hunks: each run of removed and added lines counts one, however many lines it has; past the budget, the hunks up to where it stopped"
+    }
+  },
+  "params": {
+    "unit": {
+      "label": "Newline",
+      "tooltip": "What a newline is in the values' encoding",
+      "values": {
+        "byte": "The byte 0A (UTF-8 and single-byte encodings)",
+        "utf16le": "0A 00 (UTF-16 LE)",
+        "utf16be": "00 0A (UTF-16 BE)",
+        "utf32le": "0A 00 00 00 (UTF-32 LE)",
+        "utf32be": "00 00 00 0A (UTF-32 BE)"
+      }
+    },
+    "encodingA": {
+      "label": "A's encoding",
+      "tooltip": "A's encoding (Detect encoding's): a UTF is read in its unit after its BOM, any other through its decoder. Empty: as Newline says"
+    },
+    "encodingB": {
+      "label": "B's encoding",
+      "tooltip": "B's encoding (Detect encoding's): a UTF is read in its unit after its BOM, any other through its decoder. Empty: as Newline says"
+    },
+    "ignoreWhitespace": {
+      "label": "Ignore white space",
+      "tooltip": "On: lines are compared without their white space (Unicode's White_Space), anywhere in the line; the line's ending is Ignore line endings' alone"
+    },
+    "ignoreCase": {
+      "label": "Ignore case",
+      "tooltip": "On: lines are compared by Unicode's simple case folding"
+    },
+    "ignoreLineEndings": {
+      "label": "Ignore line endings",
+      "tooltip": "On: a line's ending (LF, or CR and LF) isn't compared, so CRLF matches LF and a last line without one matches. A CR is an ending only before an LF"
+    },
+    "budget": {
+      "label": "Budget",
+      "tooltip": "The most changed lines (removed and added) it finds before it stops"
+    }
+  },
+  "errors": {
+    "tooLarge": "Too large to compare as lines here: {{lines}} lines need about {{size}}"
+  }
+}

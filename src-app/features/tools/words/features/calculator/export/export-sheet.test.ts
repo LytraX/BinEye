@@ -7,9 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { exportCalculatorSheet } from './export-sheet';
-import { exportBounds } from './watermark';
-import type { ExportScene } from './scene';
-import type { CalculatorEngine } from '../engine/calculator-engine';
+import { exportBounds } from '@features/node-canvas/export/watermark';
+import type { ExportScene } from '@features/node-canvas/export/scene';
+import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 
 const SCENE: ExportScene = JSON.parse(
   fs.readFileSync(path.join(__dirname, '__fixtures__', 'bits-1024.scene.json'), 'utf8')
@@ -27,15 +27,17 @@ if (!Blob.prototype.text) {
   };
 }
 
-jest.mock('./measure-scene', () => ({
+jest.mock('@features/node-canvas/export/measure-scene', () => ({
   blurSheetFocus: jest.fn(),
   findFontFaces: jest.fn(() => []),
   measureScene: jest.fn(() => SCENE),
-  notMeasuredError: jest.fn(() => new Error('not measured')),
+  NotMeasuredError: class NotMeasuredError extends Error {},
   sheetAnimationsSettled: jest.fn(() => Promise.resolve()),
 }));
-jest.mock('./fonts', () => ({ embeddedFontCss: jest.fn(() => Promise.resolve('')) }));
-jest.mock('./rasterize', () => ({ rasterizeSvg: jest.fn() }));
+jest.mock('@features/node-canvas/export/fonts', () => ({
+  embeddedFontCss: jest.fn(() => Promise.resolve('')),
+}));
+jest.mock('@features/node-canvas/export/rasterize', () => ({ rasterizeSvg: jest.fn() }));
 jest.mock('@i18n', () => ({ i18n: { t: (key: string) => key } }));
 jest.mock('@/words/stores/document-store', () => ({
   selectCalculatorSheet: jest.fn(() => ({})),
@@ -54,7 +56,7 @@ jest.mock('@/words/stores/words-settings', () => ({ DEFAULT_PNG_SCALE: 2 }));
 jest.mock('../hooks/sheet-values', () => ({ sheetNodes: jest.fn(() => [{ id: 'n1' }]) }));
 
 /** An engine whose every node reads as measured */
-const engine = { getNodeLayout: () => ({}) } as unknown as CalculatorEngine;
+const engine = { getNodeLayout: () => ({}) } as unknown as NodeCanvasEngine;
 
 describe('exportCalculatorSheet: the watermark on every export path', () => {
   it('the SVG it builds carries the watermark', async () => {
@@ -67,7 +69,9 @@ describe('exportCalculatorSheet: the watermark on every export path', () => {
   });
 
   it('the PNG is rasterised from the same SVG, at the grown size', async () => {
-    const rasterizeSvg = jest.mocked(await import('./rasterize')).rasterizeSvg;
+    const rasterizeSvg = jest.mocked(
+      await import('@features/node-canvas/export/rasterize')
+    ).rasterizeSvg;
     rasterizeSvg.mockResolvedValue({ blob: new Blob(['png']), scale: 2 });
 
     const result = await exportCalculatorSheet(engine, { format: 'png' });
@@ -82,5 +86,17 @@ describe('exportCalculatorSheet: the watermark on every export path', () => {
     expect(width).toBe(grown.width);
     expect(height).toBe(grown.height);
     expect(height).toBeGreaterThan(SCENE.bounds.height);
+  });
+});
+
+describe('exportCalculatorSheet: a sheet not measured yet', () => {
+  it("fails with Words' message when the walker finds a node not measured", async () => {
+    const measureScene = await import('@features/node-canvas/export/measure-scene');
+    jest.mocked(measureScene.measureScene).mockImplementationOnce(() => {
+      throw new measureScene.NotMeasuredError();
+    });
+    await expect(exportCalculatorSheet(engine, { format: 'svg' })).rejects.toThrow(
+      'tools.words.calculator.exportNotMeasured'
+    );
   });
 });

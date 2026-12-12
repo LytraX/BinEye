@@ -1,0 +1,423 @@
+/** @jest-environment node */
+// changes.mjs is an ES module that Jest doesn't load: each case runs it under Node, in a small git
+// repository made for the test, and reads back what it returns
+import { spawnSync } from 'node:child_process';
+import { spawnNode } from '../../jest/child-node';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const CHANGES = pathToFileURL(path.resolve(__dirname, 'changes.mjs')).href;
+
+const OP_CPP = `// Doubles each byte
+#include "op.h"
+
+/* The output is as long as the input */
+int run(int n) {
+  return n + 1; // one more
+}
+const char *name = "double // not a comment";
+`;
+
+let repo: string;
+
+function put(file: string, text: string) {
+  const p = path.join(repo, file);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, text);
+}
+
+function git(...args: string[]) {
+  const r = spawnSync(
+    'git',
+    [
+      '-c',
+      'user.name=test',
+      '-c',
+      'user.email=test@example.com',
+      '-c',
+      'core.autocrlf=false',
+      ...args,
+    ],
+    { cwd: repo, encoding: 'utf8' }
+  );
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+}
+
+/** changedCode, changedOps and fuzzPlan against the first commit, run under Node */
+function selection(): {
+  code: string[];
+  ops: string[];
+  plan: { mode: string; ops: string[] };
+} {
+  const { code, ops, plan } = sizeSelection();
+  return { code, ops, plan };
+}
+
+/** The same, with sharedChanges: what the size step measures and the shared files it names */
+function sizeSelection(): {
+  code: string[];
+  ops: string[];
+  shared: { files: string[]; ops: number };
+  plan: { mode: string; ops: string[] };
+} {
+  const script = `
+    import path from 'node:path';
+    import { changedCode, changedOps, fuzzPlan, sharedChanges } from ${JSON.stringify(CHANGES)};
+    const repo = ${JSON.stringify(repo)};
+    const ops = [
+      { spec: { id: 'bytes.double.run' }, dir: path.join(repo, 'src-shared/ops/bytes/double') },
+      { spec: { id: 'bytes.halve.run' }, dir: path.join(repo, 'src-shared/ops/bytes/halve') },
+    ];
+    const base = 'base';
+    const plan = fuzzPlan(base, ops, repo);
+    console.log(JSON.stringify({
+      code: changedCode(base, [], repo).sort(),
+      ops: changedOps(base, ops, repo),
+      shared: sharedChanges(base, ops, repo),
+      plan: { mode: plan.mode, ops: plan.ops },
+    }));
+  `;
+  const r = spawnNode(['--input-type=module', '-e', script], {
+    cwd: repo,
+    encoding: 'utf8',
+  });
+  if (r.status !== 0) throw new Error(r.stderr);
+  return JSON.parse(r.stdout);
+}
+
+beforeEach(() => {
+  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-changes-'));
+  git('init', '-q');
+  for (const op of ['double', 'halve']) {
+    put(`src-shared/ops/bytes/${op}/${op}.cpp`, OP_CPP);
+    put(`src-shared/ops/bytes/${op}/op.json`, `{ "id": "bytes.${op}.run", "version": 1 }\n`);
+    put(`src-shared/ops/bytes/${op}/vectors/${op}.json`, '{ "cases": [] }\n');
+  }
+  put('scripts/bitsmixer/lib/helper.mjs', '// Reads the ops\nexport const a = 1;\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  git('tag', 'base');
+});
+
+afterEach(() => {
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+describe('what changed as code', () => {
+  it('a comment-only change in an op and in a core script selects nothing', () => {
+    put(
+      'src-shared/ops/bytes/double/double.cpp',
+      OP_CPP.replace('// Doubles each byte', '// Doubles every byte, in place')
+        .replace('/* The output is as long as the input */', '/* As long as the input */')
+        .replace(' // one more', '')
+    );
+    put('scripts/bitsmixer/lib/helper.mjs', '// Reads every op folder\nexport const a = 1;\n');
+    expect(selection()).toEqual({ code: [], ops: [], plan: { mode: 'none', ops: [] } });
+  });
+
+  it('a code change selects that op, for its size and for the fuzzer', () => {
+    put('src-shared/ops/bytes/double/double.cpp', OP_CPP.replace('n + 1', 'n + 2'));
+    expect(selection()).toEqual({
+      code: ['src-shared/ops/bytes/double/double.cpp'],
+      ops: ['bytes.double.run'],
+      plan: { mode: 'ops', ops: ['bytes.double.run'] },
+    });
+  });
+
+  it('a change inside a string is code', () => {
+    put('src-shared/ops/bytes/halve/halve.cpp', OP_CPP.replace('not a comment', 'still not one'));
+    const s = selection();
+    expect(s.code).toEqual(['src-shared/ops/bytes/halve/halve.cpp']);
+    expect(s.ops).toEqual(['bytes.halve.run']);
+  });
+
+  it("a JSON change counts as changed: op.json selects its op, the vectors aren't built in", () => {
+    put(
+      'src-shared/ops/bytes/double/op.json',
+      '{ "id": "bytes.double.run", "version": 2, "aliases": ["twice"] }\n'
+    );
+    put('src-shared/ops/bytes/halve/vectors/halve.json', '{ "cases": [{}] }\n');
+    expect(selection()).toEqual({
+      code: [
+        'src-shared/ops/bytes/double/op.json',
+        'src-shared/ops/bytes/halve/vectors/halve.json',
+      ],
+      ops: ['bytes.double.run'],
+      plan: { mode: 'ops', ops: ['bytes.double.run', 'bytes.halve.run'] },
+    });
+  });
+
+  it("an op.json whose version alone was raised is no size to measure; the fuzzer's plan keeps it", () => {
+    put('src-shared/ops/bytes/double/op.json', '{ "id": "bytes.double.run", "version": 2 }\n');
+    expect(selection()).toEqual({
+      code: ['src-shared/ops/bytes/double/op.json'],
+      ops: [],
+      plan: { mode: 'ops', ops: ['bytes.double.run'] },
+    });
+  });
+
+  it('a code change in a core script runs every target', () => {
+    put('scripts/bitsmixer/lib/helper.mjs', '// Reads the ops\nexport const a = 2;\n');
+    const s = selection();
+    expect(s.code).toEqual(['scripts/bitsmixer/lib/helper.mjs']);
+    expect(s.plan.mode).toBe('all');
+  });
+});
+
+describe('what the size step measures', () => {
+  const LIB = 'src-shared/cpp/bineye/record/';
+
+  beforeEach(() => {
+    // double includes the record library, halve doesn't
+    put('src-shared/ops/bytes/double/double.cpp', `#include "record/record.h"\n${OP_CPP}`);
+    put(`${LIB}record.h`, '#pragma once\nint record();\n');
+    put(`${LIB}record.cpp`, '#include "record.h"\nint record() { return 1; }\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'record');
+    git('tag', '-f', 'base');
+  });
+
+  it("record/ changed alone, its includers' versions raised: no op measured, the shared files named", () => {
+    put(`${LIB}record.cpp`, '#include "record.h"\nint record() { return 2; }\n');
+    put('src-shared/ops/bytes/double/op.json', '{ "id": "bytes.double.run", "version": 2 }\n');
+    const s = sizeSelection();
+    expect(s.ops).toEqual([]);
+    expect(s.shared).toEqual({ files: [`${LIB}record.cpp`], ops: 1 });
+  });
+
+  it("a change in one op's folder measures that op, with no shared line", () => {
+    put('src-shared/ops/bytes/halve/halve.cpp', OP_CPP.replace('n + 1', 'n + 3'));
+    const s = sizeSelection();
+    expect(s.ops).toEqual(['bytes.halve.run']);
+    expect(s.shared).toEqual({ files: [], ops: 0 });
+  });
+
+  it('a new op is measured', () => {
+    fs.rmSync(path.join(repo, 'src-shared/ops/bytes/halve'), { recursive: true });
+    git('add', '-A');
+    git('commit', '-q', '-m', 'no halve');
+    git('tag', '-f', 'base');
+    put('src-shared/ops/bytes/halve/halve.cpp', OP_CPP);
+    put('src-shared/ops/bytes/halve/op.json', '{ "id": "bytes.halve.run", "version": 1 }\n');
+    expect(sizeSelection().ops).toEqual(['bytes.halve.run']);
+  });
+});
+
+describe("an op's examples and its version", () => {
+  /** A function of changes.mjs called with these arguments, run under Node */
+  function call<T>(fn: string, ...args: unknown[]): T {
+    const script = `
+      import { ${fn} } from ${JSON.stringify(CHANGES)};
+      console.log(JSON.stringify(${fn}(...JSON.parse(process.argv[1]))));
+    `;
+    const r = spawnNode(['--input-type=module', '-e', script, JSON.stringify(args)], {
+      cwd: repo,
+      encoding: 'utf8',
+    });
+    if (r.status !== 0) throw new Error(r.stderr);
+    return JSON.parse(r.stdout) as T;
+  }
+  const changedResults = (before: unknown, now: unknown) =>
+    call<{ name: string; ops: string[] }[]>(
+      'changedExampleResults',
+      JSON.stringify(before),
+      JSON.stringify(now)
+    );
+  const graph = (text: string) => ({
+    nodes: {
+      src: { type: 'input', value: { text } },
+      up: { type: 'op', op: 'text.case.change' },
+      trim: { type: 'op', op: 'text.trim.trim' },
+    },
+    wires: [
+      { from: 'src.out', to: 'up.in' },
+      { from: 'up.out', to: 'trim.in' },
+    ],
+  });
+  const example = (id: string, text: string, out: string, step = 'out') => ({
+    id,
+    source: 'written by hand',
+    graph: graph(text),
+    steps: [
+      { name: step, request: { node: 'trim' }, expect: { outcome: 'value', out: { text: out } } },
+    ],
+  });
+  const file = (...examples: unknown[]) => ({ examples });
+  const ops = ['text.case.change', 'text.trim.trim'];
+
+  it('the same graph and request with another expected result is a change, with its ops', () => {
+    expect(
+      changedResults(file(example('upper', 'abc', 'ABC')), file(example('upper', 'abc', 'ABX')))
+    ).toEqual([{ name: 'upper / out', ops }]);
+  });
+
+  it('an example added, an example gone, or one that runs another graph changes nothing', () => {
+    const before = file(example('upper', 'abc', 'ABC'), example('gone', 'x', 'X'));
+    const now = file(example('upper', 'abd', 'ABD'), example('added', 'y', 'Y'));
+    expect(changedResults(before, now)).toEqual([]);
+  });
+
+  it('an unchanged file changes nothing', () => {
+    const same = file(example('upper', 'abc', 'ABC'));
+    expect(changedResults(same, same)).toEqual([]);
+  });
+
+  it('a rename with a changed result is a change, named as it is now', () => {
+    const before = file(example('upper', 'abc', 'ABC', 'out'));
+    const now = file(example('to-upper', 'abc', 'ABX', 'the upper-case text'));
+    expect(changedResults(before, now)).toEqual([{ name: 'to-upper / the upper-case text', ops }]);
+  });
+
+  it("a rename alone, or the graph's members in another order, changes nothing", () => {
+    const before = file(example('upper', 'abc', 'ABC', 'out'));
+    const renamed = example('to-upper', 'abc', 'ABC', 'the upper-case text');
+    const { nodes, wires } = renamed.graph;
+    const reordered = {
+      ...renamed,
+      graph: { wires, nodes: { trim: nodes.trim, up: nodes.up, src: nodes.src } },
+    };
+    expect(changedResults(before, file(renamed))).toEqual([]);
+    expect(changedResults(before, file(reordered))).toEqual([]);
+  });
+
+  /** The verdicts of the version check on these entries: which ops fail */
+  const failing = (entries: unknown[]) =>
+    call<{ id: string; ok: boolean; line: string }[]>('opVersionVerdicts', entries, 'base');
+  const changedExample = { name: 'upper / out', ops: ['text.case.change', 'text.trim.trim'] };
+  const entry = (
+    id: string,
+    base: number,
+    version: number,
+    reasons: string[] = [],
+    examples: unknown[] = []
+  ) => ({
+    id,
+    base,
+    version,
+    reasons,
+    examples,
+  });
+
+  it("a helper op changed and bumped: the example's own op passes, and its line names the helper", () => {
+    const v = failing([
+      entry('text.case.change', 1, 1, [], [changedExample]),
+      entry('text.trim.trim', 1, 2, ['trim.cpp changed']),
+    ]);
+    expect(v.map(x => x.ok)).toEqual([true, true]);
+    expect(v[0].line).toBe(
+      'text.case.change: unchanged code and outputs (version 1); the example "upper / out" changed with text.trim.trim, which changed'
+    );
+  });
+
+  it("the example's own op changed without a bump, no helper changed: it fails", () => {
+    const v = failing([
+      entry('text.case.change', 1, 1, [], [changedExample]),
+      entry('text.trim.trim', 1, 1),
+    ]);
+    expect(v.map(x => x.ok)).toEqual([false, true]);
+    expect(v[0].line).toBe(
+      `text.case.change: FAIL: version 1 wasn't raised, but the expected result of the example "upper / out" changed`
+    );
+  });
+
+  it('both changed: only the op that was not bumped fails', () => {
+    expect(
+      failing([
+        entry('text.case.change', 1, 2, ['case.cpp changed'], [changedExample]),
+        entry('text.trim.trim', 1, 1, ['trim.cpp changed']),
+      ]).map(x => x.ok)
+    ).toEqual([true, false]);
+    expect(
+      failing([
+        entry('text.case.change', 1, 1, ['case.cpp changed'], [changedExample]),
+        entry('text.trim.trim', 1, 2, ['trim.cpp changed']),
+      ]).map(x => x.ok)
+    ).toEqual([false, true]);
+  });
+});
+
+describe("the record library's files an op includes", () => {
+  /** includedRecordFiles for an op of the test repository, and changedCode over them */
+  function included(): { files: string[]; changed: string[] } {
+    const script = `
+      import path from 'node:path';
+      import { changedCode, includedRecordFiles } from ${JSON.stringify(CHANGES)};
+      const repo = ${JSON.stringify(repo)};
+      const op = { spec: { id: 'record.edit.set' }, dir: path.join(repo, 'src-shared/ops/record/set') };
+      const files = includedRecordFiles(op, repo);
+      console.log(JSON.stringify({ files, changed: changedCode('base', files, repo) }));
+    `;
+    const r = spawnNode(['--input-type=module', '-e', script], { cwd: repo, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    return JSON.parse(r.stdout);
+  }
+  const LIB = 'src-shared/cpp/bineye/record/';
+
+  beforeEach(() => {
+    put('src-shared/ops/record/set/set.cpp', '#include "engine/op.h"\n#include "record/edit.h"\n');
+    put(`${LIB}edit.h`, '#pragma once\n#include "record.h"\n#include "core/rope.h"\nint edit();\n');
+    put(`${LIB}edit.cpp`, '#include "edit.h"\n#include "convert.h"\nint edit() { return 1; }\n');
+    put(`${LIB}record.h`, '#pragma once\n#include "names.inc"\n');
+    put(`${LIB}record.cpp`, '#include "record.h"\nint r = 1;\n');
+    put(`${LIB}names.inc`, '"a", "b",\n');
+    put(`${LIB}convert.h`, '#pragma once\nint convert();\n');
+    put(`${LIB}convert.cpp`, '#include "convert.h"\n#include "convert_internal.h"\n');
+    put(`${LIB}convert_internal.h`, '#pragma once\n');
+    // No header of its own: the code of convert_internal.h, which has no .cpp
+    put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\nint toml = 1;\n');
+    // Neither included nor the code of an included header
+    put(`${LIB}json_index.h`, '#pragma once\n#include "record.h"\n');
+    put(`${LIB}json_index.cpp`, '#include "json_index.h"\nint j = 1;\n');
+    put(`${LIB}stray.cpp`, '#include "record.h"\nint s = 1;\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'record');
+    git('tag', '-f', 'base');
+  });
+
+  it('follows the includes through the library, each header with its .cpp, never past it', () => {
+    expect(included().files).toEqual(
+      [
+        'convert.cpp',
+        'convert.h',
+        'convert_internal.h',
+        'convert_toml.cpp',
+        'edit.cpp',
+        'edit.h',
+        'names.inc',
+        'record.cpp',
+        'record.h',
+      ].map(f => LIB + f)
+    );
+  });
+
+  it("a code change to an included file is the op's change; one elsewhere, or a comment, isn't", () => {
+    put(`${LIB}edit.cpp`, '#include "edit.h"\n#include "convert.h"\nint edit() { return 2; }\n');
+    put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\n// a note\nint toml = 1;\n');
+    put(`${LIB}json_index.cpp`, '#include "json_index.h"\nint j = 2;\n');
+    expect(included().changed).toEqual([`${LIB}edit.cpp`]);
+    put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\nint toml = 2;\n');
+    expect(included().changed.sort()).toEqual([`${LIB}convert_toml.cpp`, `${LIB}edit.cpp`]);
+  });
+});
+
+describe('an example run with an op that is gone', () => {
+  it('says the op was removed, and another that changed, changed', () => {
+    const script = `
+      import { opVersionVerdicts } from ${JSON.stringify(CHANGES)};
+      const ex = { name: 'upper / out', ops: ['text.case.change', 'text.gone.op', 'text.trim.trim'] };
+      console.log(JSON.stringify(opVersionVerdicts([
+        { id: 'text.case.change', base: 1, version: 1, reasons: [], examples: [ex] },
+        { id: 'text.trim.trim', base: 1, version: 2, reasons: ['trim.cpp changed'], examples: [] },
+      ], 'base')));
+    `;
+    const r = spawnNode(['--input-type=module', '-e', script], { cwd: repo, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const [own] = JSON.parse(r.stdout) as { ok: boolean; line: string }[];
+    expect(own.ok).toBe(true);
+    expect(own.line).toBe(
+      'text.case.change: unchanged code and outputs (version 1); the example "upper / out" changed with text.trim.trim, which changed, and with text.gone.op, which was removed'
+    );
+  });
+});

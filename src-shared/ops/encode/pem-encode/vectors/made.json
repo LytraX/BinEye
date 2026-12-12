@@ -1,0 +1,1167 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "made": "python -I -B scripts/bitsmixer/pki-oracle.py --write",
+  "cases": [
+    {
+      "name": "a certificate: openssl's own PEM",
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/leaf-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "file": "../../../pki/x509-parse/vectors/leaf-ec.pem"
+        }
+      }
+    },
+    {
+      "name": "a CRL as X509 CRL: openssl's own PEM",
+      "params": {
+        "label": "X509 CRL"
+      },
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/crl.der"
+        }
+      },
+      "out": {
+        "out": {
+          "file": "../../../pki/x509-parse/vectors/crl.pem"
+        }
+      }
+    },
+    {
+      "name": "0 bytes",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "1 bytes",
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "2 bytes",
+      "in": {
+        "in": {
+          "hex": "0001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAE=\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "3 bytes",
+      "in": {
+        "in": {
+          "hex": "000102"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAEC\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "47 bytes",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4=\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "48 bytes",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "49 bytes",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\nMA==\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "a lower-case label with digits",
+      "params": {
+        "label": "my data 2"
+      },
+      "in": {
+        "in": {
+          "hex": "0102"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN my data 2-----\nAQI=\n-----END my data 2-----\n"
+        }
+      }
+    },
+    {
+      "name": "the label \"\": refused",
+      "params": {
+        "label": ""
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": ""
+        }
+      }
+    },
+    {
+      "name": "the label \" LEADING\": refused",
+      "params": {
+        "label": " LEADING"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": " LEADING"
+        }
+      }
+    },
+    {
+      "name": "the label \"TRAILING \": refused",
+      "params": {
+        "label": "TRAILING "
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "TRAILING "
+        }
+      }
+    },
+    {
+      "name": "the label \"TWO  SPACES\": refused",
+      "params": {
+        "label": "TWO  SPACES"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "TWO  SPACES"
+        }
+      }
+    },
+    {
+      "name": "the label \"DASH-ED\": refused",
+      "params": {
+        "label": "DASH-ED"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "DASH-ED"
+        }
+      }
+    },
+    {
+      "name": "the label \"ÉLAN\": refused",
+      "params": {
+        "label": "ÉLAN"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "ÉLAN"
+        }
+      }
+    },
+    {
+      "name": "the label \"TAB\\tBED\": refused",
+      "params": {
+        "label": "TAB\tBED"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "TAB\tBED"
+        }
+      }
+    },
+    {
+      "name": "a wired label, nothing typed",
+      "in": {
+        "in": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+        },
+        "label": {
+          "text": "PRIVATE KEY"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\nJQ==\n-----END PRIVATE KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "a wired label wins over the typed one",
+      "params": {
+        "label": "TYPED"
+      },
+      "in": {
+        "in": {
+          "hex": "010203"
+        },
+        "label": {
+          "text": "PUBLIC KEY"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN PUBLIC KEY-----\nAQID\n-----END PUBLIC KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "a typed label, nothing wired",
+      "params": {
+        "label": "TYPED"
+      },
+      "in": {
+        "in": {
+          "hex": "010203"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN TYPED-----\nAQID\n-----END TYPED-----\n"
+        }
+      }
+    },
+    {
+      "name": "the wired label \"\": refused, the port named",
+      "params": {
+        "label": "GOOD"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        },
+        "label": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabelWired",
+        "values": {
+          "label": ""
+        }
+      }
+    },
+    {
+      "name": "the wired label \"DASH-ED\": refused, the port named",
+      "params": {
+        "label": "GOOD"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        },
+        "label": {
+          "text": "DASH-ED"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabelWired",
+        "values": {
+          "label": "DASH-ED"
+        }
+      }
+    },
+    {
+      "name": "the wired label \"TWO  SPACES\": refused, the port named",
+      "params": {
+        "label": "GOOD"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        },
+        "label": {
+          "text": "TWO  SPACES"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabelWired",
+        "values": {
+          "label": "TWO  SPACES"
+        }
+      }
+    },
+    {
+      "name": "the wired label \"ENCRYPTED\\nKEY\": refused, the port named",
+      "params": {
+        "label": "GOOD"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        },
+        "label": {
+          "text": "ENCRYPTED\nKEY"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabelWired",
+        "values": {
+          "label": "ENCRYPTED\nKEY"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\r\n-----END CERTIFICATE-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "1 bytes, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\r\nAA==\r\n-----END CERTIFICATE-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "47 bytes, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\r\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4=\r\n-----END CERTIFICATE-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "48 bytes, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\r\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\r\n-----END CERTIFICATE-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "49 bytes, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\r\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\r\nMA==\r\n-----END CERTIFICATE-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "96 bytes, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\r\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\r\nMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5f\r\n-----END CERTIFICATE-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "CR LF with a wired label",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "3000"
+        },
+        "label": {
+          "text": "PRIVATE KEY"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN PRIVATE KEY-----\r\nMAA=\r\n-----END PRIVATE KEY-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "a key's DER back to openssl's PEM, LF",
+      "params": {
+        "label": "PRIVATE KEY"
+      },
+      "in": {
+        "in": {
+          "hex": "308204bd020100300d06092a864886f70d0101010500048204a7308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\np06LAKL833pEnHmCLDQkmn8=\n-----END PRIVATE KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "a key's DER back to the same PEM written with CR LF",
+      "params": {
+        "label": "PRIVATE KEY",
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "hex": "308204bd020100300d06092a864886f70d0101010500048204a7308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\r\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\r\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\r\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\r\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\r\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\r\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\r\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\r\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\r\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\r\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\r\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\r\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\r\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\r\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\r\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\r\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\r\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\r\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\r\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\r\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\r\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\r\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\r\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\r\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\r\np06LAKL833pEnHmCLDQkmn8=\r\n-----END PRIVATE KEY-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "two blocks, two labels, paired in order",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+              },
+              {
+                "hex": "308204bd020100300d06092a864886f70d0101010500048204a7308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "CERTIFICATE"
+              },
+              {
+                "text": "PRIVATE KEY"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\nJQ==\n-----END CERTIFICATE-----\n-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\np06LAKL833pEnHmCLDQkmn8=\n-----END PRIVATE KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "three blocks of mixed labels, CR LF",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "A"
+              },
+              {
+                "text": "B C"
+              },
+              {
+                "text": "X509 CRL"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN A-----\r\nAQID\r\n-----END A-----\r\n-----BEGIN B C-----\r\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\r\n-----END B C-----\r\n-----BEGIN X509 CRL-----\r\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\r\nMA==\r\n-----END X509 CRL-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "three blocks, one typed label for all",
+      "params": {
+        "label": "DATA"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN DATA-----\nAQID\n-----END DATA-----\n-----BEGIN DATA-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\n-----END DATA-----\n-----BEGIN DATA-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\nMA==\n-----END DATA-----\n"
+        }
+      }
+    },
+    {
+      "name": "three blocks, one wired label for all",
+      "params": {
+        "label": "UNUSED"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+              }
+            ]
+          }
+        },
+        "label": {
+          "text": "PUBLIC KEY"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN PUBLIC KEY-----\nAQID\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\nMA==\n-----END PUBLIC KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "a list of labels wins over the typed one",
+      "params": {
+        "label": "TYPED"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ONE"
+              },
+              {
+                "text": "TWO"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN ONE-----\nAQID\n-----END ONE-----\n-----BEGIN TWO-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\n-----END TWO-----\n"
+        }
+      }
+    },
+    {
+      "name": "an empty list of blocks: an empty text",
+      "params": {
+        "label": "CERTIFICATE"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "an empty list of blocks and an empty list of labels: an empty text",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "two blocks, three labels: refused with both counts",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "A"
+              },
+              {
+                "text": "B"
+              },
+              {
+                "text": "C"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.countMismatch",
+        "values": {
+          "blocks": "2",
+          "labels": "3"
+        }
+      }
+    },
+    {
+      "name": "three blocks, one label in a list: refused with both counts",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "A"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.countMismatch",
+        "values": {
+          "blocks": "3",
+          "labels": "1"
+        }
+      }
+    },
+    {
+      "name": "one block and a list of labels: refused",
+      "in": {
+        "in": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "CERTIFICATE"
+              },
+              {
+                "text": "PRIVATE KEY"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.labelsForOne",
+        "values": {
+          "labels": "2"
+        }
+      }
+    },
+    {
+      "name": "a bad label in a list: refused, named by its place",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "GOOD"
+              },
+              {
+                "text": "BAD-ONE"
+              },
+              {
+                "text": "FINE"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabelItem",
+        "values": {
+          "position": "2",
+          "label": "BAD-ONE"
+        }
+      }
+    },
+    {
+      "name": "a typed label that isn't one, with a list of blocks: refused",
+      "params": {
+        "label": "NO--NO"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "NO--NO"
+        }
+      }
+    },
+    {
+      "name": "a list of texts into Bytes: refused, with the item",
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "MIIB"
+              },
+              {
+                "text": "MIIC"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.bytesItemType",
+        "values": {
+          "position": "1",
+          "type": "text"
+        }
+      }
+    },
+    {
+      "name": "a list of numbers into Label: refused, with the item",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "010203"
+              },
+              {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "int": "1"
+              },
+              {
+                "int": "2"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.labelItemType",
+        "values": {
+          "position": "1",
+          "type": "number"
+        }
+      }
+    },
+    {
+      "name": "key-and-cert.pem's blocks and labels: the file again, byte for byte",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "308204bd020100300d06092a864886f70d0101010500048204a7308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+              },
+              {
+                "hex": "308203743082025ca00302010202021001300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f7420434130820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001a3763074300f0603551d130101ff040530030101ff300e0603551d0f0101ff040403020106301d0603551d0e04160414b221cb313c11b498d2b63b288c2b5599b3b55331301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b5533130110603551d20040a300830060604551d2000300d06092a864886f70d01010b050003820101002fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "PRIVATE KEY"
+              },
+              {
+                "text": "CERTIFICATE"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "file": "key-and-cert.pem"
+        }
+      }
+    },
+    {
+      "name": "key-and-cert-crlf.pem's blocks and labels: the file again, byte for byte",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "308204bd020100300d06092a864886f70d0101010500048204a7308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+              },
+              {
+                "hex": "308203743082025ca00302010202021001300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f7420434130820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001a3763074300f0603551d130101ff040530030101ff300e0603551d0f0101ff040403020106301d0603551d0e04160414b221cb313c11b498d2b63b288c2b5599b3b55331301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b5533130110603551d20040a300830060604551d2000300d06092a864886f70d01010b050003820101002fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "PRIVATE KEY"
+              },
+              {
+                "text": "CERTIFICATE"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "file": "key-and-cert-crlf.pem"
+        }
+      }
+    },
+    {
+      "name": "chain.pem's blocks and labels: the file again, byte for byte",
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+              },
+              {
+                "hex": "308203743082025ca00302010202021001300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f7420434130820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001a3763074300f0603551d130101ff040530030101ff300e0603551d0f0101ff040403020106301d0603551d0e04160414b221cb313c11b498d2b63b288c2b5599b3b55331301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b5533130110603551d20040a300830060604551d2000300d06092a864886f70d01010b050003820101002fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              },
+              {
+                "hex": "3082012a3081dda00302010202022001300506032b6570301e311c301a06035504030c1342696e45796520546573742045643235353139301e170d3236303130313030303030305a170d3336303130313030303030305a301e311c301a06035504030c1342696e45796520546573742045643235353139302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917a33f303d300c0603551d130101ff04023000300e0603551d0f0101ff040403020780301d0603551d0e04160414ef097671af85ff851d1a3d32293c1df45d6042da300506032b6570034100ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b09"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "CERTIFICATE"
+              },
+              {
+                "text": "CERTIFICATE"
+              },
+              {
+                "text": "CERTIFICATE"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "file": "chain.pem"
+        }
+      }
+    },
+    {
+      "name": "chain-crlf.pem's blocks and labels: the file again, byte for byte",
+      "params": {
+        "lineEnds": "crlf"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+              },
+              {
+                "hex": "308203743082025ca00302010202021001300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f7420434130820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001a3763074300f0603551d130101ff040530030101ff300e0603551d0f0101ff040403020106301d0603551d0e04160414b221cb313c11b498d2b63b288c2b5599b3b55331301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b5533130110603551d20040a300830060604551d2000300d06092a864886f70d01010b050003820101002fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+              },
+              {
+                "hex": "3082012a3081dda00302010202022001300506032b6570301e311c301a06035504030c1342696e45796520546573742045643235353139301e170d3236303130313030303030305a170d3336303130313030303030305a301e311c301a06035504030c1342696e45796520546573742045643235353139302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917a33f303d300c0603551d130101ff04023000300e0603551d0f0101ff040403020780301d0603551d0e04160414ef097671af85ff851d1a3d32293c1df45d6042da300506032b6570034100ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b09"
+              }
+            ]
+          }
+        },
+        "label": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "CERTIFICATE"
+              },
+              {
+                "text": "CERTIFICATE"
+              },
+              {
+                "text": "CERTIFICATE"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "file": "chain-crlf.pem"
+        }
+      }
+    }
+  ]
+}

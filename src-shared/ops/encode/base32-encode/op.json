@@ -1,0 +1,69 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.base32.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["b32", "base32hex", "to base32"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "alphabet",
+      "type": "enum",
+      "values": ["standard", "hex", "crockford", "zbase32", "geohash", "custom"],
+      "default": "standard",
+      "control": "choice"
+    },
+    {
+      "id": "custom",
+      "type": "text",
+      "default": "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+      "control": "text",
+      "visibleWhen": {
+        "param": "alphabet",
+        "equals": "custom"
+      },
+      "alphabet": {
+        "size": 32,
+        "exclude": "="
+      }
+    },
+    {
+      "id": "padding",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": {
+    "ratio": [8, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 8
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

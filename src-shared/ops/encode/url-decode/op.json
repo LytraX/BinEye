@@ -1,0 +1,24 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.url.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["percent decode", "urldecode", "decodeURIComponent", "unescape"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    { "id": "plus", "type": "bool", "default": false, "control": "toggle" },
+    { "id": "strict", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [1, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "failsWith": "strict",
+  "purity": "pure",
+  "notes": []
+}

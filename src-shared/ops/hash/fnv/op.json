@@ -1,0 +1,55 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.fnv.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "fnv",
+    "fnv1",
+    "fnv1a",
+    "fnv-1a",
+    "fowler noll vo",
+    "fast hash",
+    "non-cryptographic",
+    "checksum",
+    "hash"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["fnv1v32", "fnv1av32", "fnv1v64", "fnv1av64"],
+      "default": "fnv1av32",
+      "control": "choice"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

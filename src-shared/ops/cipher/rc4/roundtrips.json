@@ -1,0 +1,15 @@
+{
+  "source": "Made: random bytes through RC4 twice with the same key and drop",
+  "trips": [
+    {
+      "name": "a 7-byte key, dropping 768",
+      "there": { "params": { "key": { "hex": "0102030405060708" }, "drop": 768 } },
+      "back": {
+        "op": "cipher.rc4.crypt",
+        "params": { "key": { "hex": "0102030405060708" }, "drop": 768 }
+      },
+      "sizes": [0, 1, 7, 13, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 24
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "source": "UTF-8 content hints for bytes wired into the Tree",
+  "cases": [
+    {
+      "name": "a complete JSON object",
+      "params": {},
+      "in": { "in": { "hex": "7b22617574686f72223a22416e6e61227d" } },
+      "out": { "content": { "text": "json" } }
+    },
+    {
+      "name": "valid UTF-8 with incomplete JSON",
+      "params": {},
+      "in": { "in": { "hex": "7b22617574686f72223a" } },
+      "out": { "content": { "text": "text" } }
+    },
+    {
+      "name": "plain UTF-8 text",
+      "params": {},
+      "in": { "in": { "hex": "6e61c3af7665" } },
+      "out": { "content": { "text": "text" } }
+    },
+    {
+      "name": "tab and line endings are text",
+      "params": {},
+      "in": { "in": { "hex": "6109620d0a63" } },
+      "out": { "content": { "text": "text" } }
+    },
+    {
+      "name": "UTF-8 with a control character is not classified as text",
+      "params": {},
+      "in": { "in": { "hex": "6e61c3af76650c" } },
+      "out": { "content": { "text": "" } }
+    },
+    {
+      "name": "a different text encoding",
+      "params": {},
+      "in": { "in": { "hex": "fffe41004200" } },
+      "out": { "content": { "text": "" } }
+    },
+    {
+      "name": "binary bytes",
+      "params": {},
+      "in": { "in": { "hex": "0001020304050607ff80" } },
+      "out": { "content": { "text": "" } }
+    },
+    {
+      "name": "a UTF-8 BOM followed by invalid UTF-8",
+      "params": {},
+      "in": { "in": { "hex": "efbbbfc328" } },
+      "out": { "content": { "text": "" } }
+    },
+    {
+      "name": "a sample before the end of a JSON number is only text",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "repeat", "text": "1", "size": 65537 } } },
+      "out": { "content": { "text": "text" } }
+    }
+  ]
+}

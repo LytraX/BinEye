@@ -8,11 +8,12 @@ import macosInstall from '@root/docs/en/setup/macos-install.md?raw';
 import linuxInstall from '@root/docs/en/setup/linux-install.md?raw';
 import pwaInstall from '@root/docs/en/setup/pwa-install.md?raw';
 import vscodeInstall from '@root/docs/en/setup/vscode-install.md?raw';
+import license from '@root/LICENSE.txt?raw';
 import styles from './help.module.scss';
 
 /**
- * The install notes (docs/en/setup/*-install.md), imported into the app and rendered here -
- * not static pages on the site (task 53). The route is `/help/:page` (app-routes.tsx); the page
+ * The install notes (docs/en/setup/*-install.md) and the license (LICENSE.txt), imported into the
+ * app and rendered here - not static pages on the site. The route is `/help/:page` (app-routes.tsx); the page
  * name is the platform (`macos`) or the full file name (`macos-install`) - the welcome screen
  * links the full names, which read like the files they are. `/help/` is not under `/docs/` or
  * `/downloads/`: the server's rewrite and the service worker leave those alone, while `/help/...`
@@ -24,6 +25,8 @@ const helpPages: Record<string, string> = {
   linux: linuxInstall,
   pwa: pwaInstall,
   vscode: vscodeInstall,
+  // The app's license (the repository's LICENSE.txt), linked from the settings' About
+  license,
 };
 
 export function Help() {

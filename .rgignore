@@ -1,0 +1,20 @@
+# Folders ripgrep never walks, even when a caller passes --no-ignore-vcs and .gitignore is
+# skipped: build outputs, installed dependencies and scratch. Each holds many large files, and
+# walking them puts heavy load on the disk and on file system filter drivers.
+build/
+build-*/
+dist/
+/src-vscode/out/
+node_modules/
+vcpkg_installed/
+src-tmp/
+experiments/
+snap/parts/
+snap/stage/
+snap/prime/
+*.tsbuildinfo
+*.wasm
+*.pdb
+*.obj
+*.ilk
+*.ipch

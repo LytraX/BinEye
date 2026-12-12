@@ -1,6 +1,6 @@
 /**
  * Pure functions on a calculator sheet (document v2 data): nodes, their data, the edges and the
- * viewport. Edge bookkeeping is the graph module's (features/calculator/graph/edges.ts); these
+ * viewport. Edge bookkeeping is the graph module's (features/node-canvas/graph/edges.ts); these
  * functions only call it. Each returns the sheet unchanged when nothing changes.
  * Spec: docs/en/architecture/sheets/calculator/GRAPH.md.
  */
@@ -9,7 +9,6 @@ import {
   isKnownNode,
   LED_COLORS,
   LedColor,
-  maskInt,
   NodeV2,
   OPERATION_FLAGS,
   OperationFlag,
@@ -18,11 +17,12 @@ import {
   Selection,
   StoredFloatFormat,
   StoredFloatRounding,
-} from '@shared/format/document';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+} from '@shared/format/words';
+import { maskInt } from '@shared/format/common/int-value';
+import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
-import * as graph from '../../features/calculator/graph/edges';
+import * as graph from '@features/node-canvas/graph/edges';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
 import {
   ComposerWords,

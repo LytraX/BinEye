@@ -1,0 +1,383 @@
+{
+  "source": "Made for task 133: every expected list is from Python (scripts/bitsmixer/choose-oracle.py): a comprehension for Filter, sorted() (stable; Fraction for numbers, NaN last) for Sort, the first of each by the same keys for Unique, Python's own from + i * step for Range, splitlines on LF, CRLF and CR for the List input",
+  "made": true,
+  "cases": [
+    {
+      "name": "text lines: 'one\\ntwo\\r\\nthree\\rfour\\n'",
+      "params": {
+        "itemType": "text"
+      },
+      "in": {
+        "in": {
+          "text": "one\ntwo\r\nthree\rfour\n"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              },
+              {
+                "text": "four"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "text lines: 'a\\n\\nb'",
+      "params": {
+        "itemType": "text"
+      },
+      "in": {
+        "in": {
+          "text": "a\n\nb"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "text lines: ''",
+      "params": {
+        "itemType": "text"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "text lines: '\\n'",
+      "params": {
+        "itemType": "text"
+      },
+      "in": {
+        "in": {
+          "text": "\n"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "text lines: '  spaced  \\nlast'",
+      "params": {
+        "itemType": "text"
+      },
+      "in": {
+        "in": {
+          "text": "  spaced  \nlast"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "  spaced  "
+              },
+              {
+                "text": "last"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "numbers",
+      "params": {
+        "itemType": "number"
+      },
+      "in": {
+        "in": {
+          "text": "1\n-2\n0x1F\n3.5e2\n 7 \n19.99\n"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "00010800fe"
+              },
+              {
+                "hex": "000008001f"
+              },
+              {
+                "hex": "010140000000000000e07540"
+              },
+              {
+                "hex": "0000080007"
+              },
+              {
+                "hex": "010140003d0ad7a370fd3340"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "numbers as floats",
+      "params": {
+        "itemType": "number",
+        "as": "floating"
+      },
+      "in": {
+        "in": {
+          "text": "1\n2\n"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "010140000000000000000040"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "numbers with a decimal comma and dot groups",
+      "params": {
+        "itemType": "number",
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "text": "1.234,5\n19,99"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0101400000000000004a9340"
+              },
+              {
+                "hex": "010140003d0ad7a370fd3340"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a line that isn't a number",
+      "params": {
+        "itemType": "number"
+      },
+      "in": {
+        "in": {
+          "text": "1\n2\nthree\n4"
+        }
+      },
+      "error": {
+        "key": "list.make.lines.errors.notNumber",
+        "values": {
+          "line": "3",
+          "text": "three",
+          "found": "t",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "an empty line among numbers",
+      "params": {
+        "itemType": "number"
+      },
+      "in": {
+        "in": {
+          "text": "1\n\n2"
+        }
+      },
+      "error": {
+        "key": "list.make.lines.errors.empty",
+        "values": {
+          "line": "2",
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "bools",
+      "params": {
+        "itemType": "bool"
+      },
+      "in": {
+        "in": {
+          "text": "true\nfalse\ntrue"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "bool": true
+              },
+              {
+                "bool": false
+              },
+              {
+                "bool": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a line that isn't a bool",
+      "params": {
+        "itemType": "bool"
+      },
+      "in": {
+        "in": {
+          "text": "true\nTrue"
+        }
+      },
+      "error": {
+        "key": "list.make.lines.errors.notBool",
+        "values": {
+          "line": "2",
+          "text": "True"
+        }
+      }
+    },
+    {
+      "name": "bytes as hex",
+      "params": {
+        "itemType": "bytes"
+      },
+      "in": {
+        "in": {
+          "text": "50 4B 03 04\ndeadbeef\n\n00"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "504b0304"
+              },
+              {
+                "hex": "deadbeef"
+              },
+              {
+                "hex": ""
+              },
+              {
+                "hex": "00"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a line that isn't hex",
+      "params": {
+        "itemType": "bytes"
+      },
+      "in": {
+        "in": {
+          "text": "00\n0g"
+        }
+      },
+      "error": {
+        "key": "list.make.lines.errors.notHex",
+        "values": {
+          "line": "2",
+          "text": "0g",
+          "found": "g",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "an odd count of hex digits",
+      "params": {
+        "itemType": "bytes"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "list.make.lines.errors.oddHex",
+        "values": {
+          "line": "1",
+          "text": "abc"
+        }
+      }
+    }
+  ]
+}

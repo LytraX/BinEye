@@ -1,0 +1,54 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.toml.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": ["toml", "parse toml", "read toml", "decode toml", "pyproject", "cargo", "tree"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "comments",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "maxDepth",
+      "type": "int",
+      "default": 512,
+      "min": 1,
+      "max": 4096,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

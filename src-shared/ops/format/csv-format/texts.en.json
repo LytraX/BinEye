@@ -1,0 +1,59 @@
+{
+  "title": "Format CSV",
+  "description": "Writes a tree as CSV text (RFC 4180): a list of records, its columns the first record's names then any name a later record adds, with a header row of the names; or a list of lists, row by row. Text is written as it is, numbers as JSON writes them, true and false, null as an empty field, and a record or a list inside a cell as compact JSON. Fields are quoted only where they need it: the delimiter, a quote, a line break, or a space at either end.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "A list of records, or a list of lists: Parse CSV's, Parse JSON's or any parser's tree"
+    },
+    "out": {
+      "label": "CSV",
+      "tooltip": "The CSV text, UTF-8 without a byte order mark"
+    }
+  },
+  "params": {
+    "delimiter": {
+      "label": "Delimiter",
+      "tooltip": "What separates the fields",
+      "values": {
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "tab": "Tab",
+        "pipe": "Pipe"
+      }
+    },
+    "header": {
+      "label": "Header row",
+      "tooltip": "A list of records: a first row of the columns' names. A list of lists has none"
+    },
+    "lineEnding": {
+      "label": "Line endings",
+      "tooltip": "CRLF (RFC 4180, what spreadsheets write) or LF",
+      "values": {
+        "crlf": "CRLF",
+        "lf": "LF"
+      }
+    },
+    "endLine": {
+      "label": "End with a line break",
+      "tooltip": "On: the last row ends with a line break too, as spreadsheets, Python's csv and pandas write. Off: nothing follows the last row. RFC 4180 allows either; Parse CSV reads both the same"
+    }
+  },
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse CSV's)",
+    "notTable": "Format CSV writes a list of records or a list of lists, and the tree is {{kind}}",
+    "firstRow": "The tree's first item ($[0]) is {{kind}}: Format CSV writes a list of records or a list of lists",
+    "rowNotRecord": "Item {{path}} is {{kind}}, and the list's first item is a record: every row must be one",
+    "rowNotList": "Item {{path}} is {{kind}}, and the list's first item is a list: every row must be one",
+    "nonFinite": "The number {{text}} at {{path}} is infinite or not a number, which Format CSV doesn't write",
+    "complexKey": "A name at {{path}} is a mapping or a list ({{text}}): a column's name is text",
+    "tooDeep": "A value in a cell nests more than {{limit}} levels",
+    "xmlTree": "XML isn't rows: its elements, attributes and mixed content have no single table. Query (XPath) or XML to JSON gives a list to write",
+    "htmlTree": "HTML isn't rows: its elements, attributes and mixed content have no single table. Query (CSS selectors or XPath) gives a list to write"
+  },
+  "examples": {
+    "records-as-csv": "Writes JSON records as CSV: a header row of their names, quotes only around a field with a comma, null as an empty field.",
+    "nested-cell": "A list and a record in a cell are written as compact JSON, quoted because they hold quotes and commas.",
+    "lists-back": "Writes Parse CSV's rows as lists back as CSV: a list of lists, row by row, the header row left out."
+  }
+}

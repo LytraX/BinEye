@@ -1,0 +1,16 @@
+{
+  "title": "RIPEMD-160",
+  "description": "The RIPEMD-160 digest (Dobbertin, Bosselaers and Preneel, 1996), 20 bytes. Bitcoin's addresses and BIP32's key fingerprints take it of a SHA-256 (HASH160); OpenPGP and old certificates use it too. No practical attack is known, but its 160 bits are short for new designs.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "20 bytes"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

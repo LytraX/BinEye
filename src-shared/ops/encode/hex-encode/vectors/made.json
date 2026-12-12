@@ -1,0 +1,89 @@
+{
+  "source": "Made from RFC 4648 section 8; every output is from Python's bytes.hex (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "lower case by default",
+      "params": {},
+      "in": { "in": { "text": "foobar" } },
+      "out": { "out": { "text": "666f6f626172" } }
+    },
+    {
+      "name": "a space between bytes",
+      "params": { "separator": "space" },
+      "in": { "in": { "hex": "deadbeef" } },
+      "out": { "out": { "text": "de ad be ef" } }
+    },
+    {
+      "name": "a colon between bytes, upper case",
+      "params": { "separator": "colon", "letterCase": "upper" },
+      "in": { "in": { "hex": "deadbeef" } },
+      "out": { "out": { "text": "DE:AD:BE:EF" } }
+    },
+    {
+      "name": "a dash between bytes",
+      "params": { "separator": "dash" },
+      "in": { "in": { "hex": "00ff10" } },
+      "out": { "out": { "text": "00-ff-10" } }
+    },
+    {
+      "name": "a comma between bytes",
+      "params": { "separator": "comma" },
+      "in": { "in": { "hex": "0102" } },
+      "out": { "out": { "text": "01,02" } }
+    },
+    {
+      "name": "one byte has no separator",
+      "params": { "separator": "colon" },
+      "in": { "in": { "hex": "7f" } },
+      "out": { "out": { "text": "7f" } }
+    },
+    {
+      "name": "nothing, with a separator",
+      "params": { "separator": "space" },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "every byte value, dashes",
+      "params": { "separator": "dash" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "8edf42ca300fc40846891863639909be6cf95130d66bf20b21c322ee448c575a" }
+      }
+    },
+    {
+      "name": "10,007 random bytes with colons, across 4 KiB pieces",
+      "params": { "separator": "colon" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 51 } } },
+      "out": {
+        "out": { "sha256": "bfa5018f69e2462ebe8b620572d8d74f7b8b4a333d4bdd69916349c01bdaf784" }
+      }
+    },
+    {
+      "name": "3 MiB and 1 byte, upper case with spaces, across chunks",
+      "params": { "separator": "space", "letterCase": "upper" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 52 } } },
+      "out": {
+        "out": { "sha256": "0b451d4b759848254ff5aea1444f5d46b3fc0ba9e6945d46a1c9cd26f9476bcf" }
+      }
+    },
+    {
+      "name": "2 MiB, no separator",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 2097152, "seed": 53 } } },
+      "out": {
+        "out": { "sha256": "493358438c84c05d4573a246b781d3eb9aecacc199abefdc4af41e57eebd63df" }
+      }
+    },
+    {
+      "name": "an unknown separator",
+      "params": { "separator": "tab" },
+      "in": { "in": { "hex": "00" } },
+      "error": {
+        "key": "engine.errors.paramValue",
+        "values": { "name": "separator", "value": "tab" }
+      }
+    }
+  ]
+}

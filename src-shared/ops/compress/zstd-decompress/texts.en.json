@@ -1,0 +1,32 @@
+{
+  "title": "Zstandard decompress",
+  "description": "Decompresses Zstandard (RFC 8878, .zst files), on zstd 1.5.7. Frames one after another are read whole and skippable frames skipped; a frame's checksum is verified. A window of at most 128 MiB (zstd's default without --long). Bytes after the last frame and a truncated or damaged frame are errors with their offset",
+  "ports": {
+    "in": {
+      "label": "Compressed",
+      "tooltip": "A .zst file: one or more Zstandard frames"
+    },
+    "out": {
+      "label": "Output",
+      "tooltip": "The decompressed bytes"
+    }
+  },
+  "params": {
+    "maxOutput": {
+      "label": "Most output",
+      "tooltip": "The most bytes it gives (4 GiB by default, up to 1 TiB); more is an error. Compressed data can expand by thousands of times, and a few KB made on purpose can stand for terabytes (a decompression bomb): this stops it before it fills the memory and the disk"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: {{format}} has at least one stream",
+    "notFormat": "This isn't {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't {{format}}: it starts with {{head}}, which is {{other}}'s header",
+    "truncated": "The {{format}} data ends early: the input stops at byte {{offset}}, inside a stream (truncated)",
+    "damaged": "The {{format}} data is damaged at byte {{offset}}",
+    "badCheck": "The {{format}} data's {{check}} doesn't match its contents (found at byte {{offset}}): it's damaged",
+    "trailing": "{{count}} bytes after the last {{format}} stream, from byte {{offset}}, aren't {{format}}. Slice them off if they belong there",
+    "mostOutput": "The decompressed {{format}} data passed Most output ({{limit}} bytes). Raise it if the data is meant to be this large: a few bytes that expand this far may be a decompression bomb",
+    "memory": "There isn't enough memory to decompress {{format}}",
+    "window": "This {{format}} frame needs a window of {{window}} bytes; at most {{max}} (128 MiB, zstd's default without --long) is read"
+  }
+}

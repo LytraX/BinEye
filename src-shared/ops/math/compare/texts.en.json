@@ -1,0 +1,33 @@
+{
+  "title": "Compare",
+  "description": "Compares two numbers by value: true or false, for Filter. Two integers by the integers they stand for (a signed FF is −1, below an unsigned 1); two floats as IEEE says (−0 equals 0, a NaN is equal to nothing, ≠ everything); an integer and a float exactly, not through a conversion (2^53 + 1 is above the float 2^53). Sort and Unique use the same equality. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "The left number"
+    },
+    "b": {
+      "label": "B",
+      "tooltip": "The right number"
+    },
+    "out": {
+      "label": "Holds",
+      "tooltip": "True when A and B compare so"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "A = B, A ≠ B, A < B, A ≤ B, A > B, A ≥ B. An integer and a float are compared exactly, never through a conversion",
+      "values": {
+        "eq": "=",
+        "ne": "≠",
+        "lt": "<",
+        "le": "≤",
+        "gt": ">",
+        "ge": "≥"
+      }
+    }
+  },
+  "errors": {}
+}

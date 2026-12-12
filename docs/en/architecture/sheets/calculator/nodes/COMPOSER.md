@@ -176,4 +176,4 @@ partBits)` in `node-types/composer-parts.ts`, with `composerInvalidInputs` (the 
 `COMPOSER_OUTPUT_PORT`. The Color RGBA Composer is `composeParts` over `input-r` … `input-a` with
 8-bit parts; its rows are the Color RGBA selector's widget (`ColorRGBASelector`, `dotsSide="left"`).
 The stored form's limits are in the format (`COMPOSER_WORD_BITS`, `COMPOSER_WORD_COUNTS`,
-`COMPOSER_MAX_BITS` in `format/document/v2.ts`).
+`COMPOSER_MAX_BITS` in `format/words/schema.ts`).

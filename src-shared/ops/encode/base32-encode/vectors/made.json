@@ -1,0 +1,56 @@
+{
+  "source": "Made from RFC 4648 sections 3.2 (padding left out), 6 and 7; every output is from Python's base64 module (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "no padding, one byte",
+      "params": { "padding": false },
+      "in": { "in": { "text": "f" } },
+      "out": { "out": { "text": "MY" } }
+    },
+    {
+      "name": "no padding, four bytes",
+      "params": { "padding": false },
+      "in": { "in": { "text": "foob" } },
+      "out": { "out": { "text": "MZXW6YQ" } }
+    },
+    {
+      "name": "extended hex, no padding, two groups and three bytes",
+      "params": { "alphabet": "hex", "padding": false },
+      "in": { "in": { "text": "foobarbaz!x" } },
+      "out": { "out": { "text": "CPNMUOJ1E9H62UH1F0" } }
+    },
+    {
+      "name": "every byte value, 256 bytes (51 groups and one byte)",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "ede2f8a34f1672dbb0cab185c66fccc425752bf14b360a21f77a6feef99d9088" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 81 } } },
+      "out": {
+        "out": { "sha256": "b8b14778d47dcc8670988bdf4d7966b05804c7b0984dc1f4c8bea5e06a4bab96" }
+      }
+    },
+    {
+      "name": "10,009 random bytes, extended hex, no padding",
+      "params": { "alphabet": "hex", "padding": false },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10009, "seed": 82 } } },
+      "out": {
+        "out": { "sha256": "029506ade03c2595ecf4c7ea4e4fda25604b44396d052550f6b87d250f34c121" }
+      }
+    },
+    {
+      "name": "3 MiB and 3 bytes, across chunks",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145731, "seed": 83 } } },
+      "out": {
+        "out": { "sha256": "c8887f83d00f540f34afd5bc3a763b206106beb3c323272ef52735228c946620" }
+      }
+    }
+  ]
+}

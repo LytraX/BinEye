@@ -1,0 +1,26 @@
+{
+  "title": "Negate, absolute, root",
+  "description": "−A, |A| or √A. Integers give an exact result up to 1,024 bits. A chosen width keeps A's width and sign and wraps there. Floats are 64-bit, rounded to nearest (ties to even); a NaN input gives that NaN, an invalid operation (0/0, ∞ − ∞) the positive NaN. The square root is a float's: an integer is converted to a 64-bit float first. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "The number"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The result"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "NEG: −A. ABS: |A|. √: the square root, a float (√−1 is NaN; √−0 is −0)",
+      "values": {
+        "negate": "NEG",
+        "absolute": "ABS",
+        "sqrt": "√"
+      }
+    }
+  },
+  "errors": {}
+}

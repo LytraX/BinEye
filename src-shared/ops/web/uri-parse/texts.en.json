@@ -1,0 +1,37 @@
+{
+  "title": "Parse URI",
+  "description": "Splits a URI or a relative reference (/a?b, ?q, //host/x) into its parts by RFC 3986: scheme, user, password, host, port (a number), path, query (as written) and fragment, with the user, password, host, path and fragment percent-decoded beside them, and the query's pairs percent-decoded on Query. A part that isn't there is absent and one that's there but empty is empty: http://h/? has an empty query, http://h/ none. Only the scheme is lowercased; a host stays as written (no IDNA). An IPv6 host loses its brackets and is flagged ipv6, its zone (%25) kept. A leading byte order mark is left out. Characters RFC 3986 doesn't allow in a part, query pairs that don't decode to UTF-8 (U+FFFD stands for their bytes; the query member keeps them), and a % without two hex digits, are listed in problems, as logs hold such URIs. RFC 3986 isn't the browsers' URL Standard: a backslash is a character like any other (not a slash), a special scheme's default port (80 for http) is kept as written, and nothing is resolved against a base. Nothing is fetched or looked up",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "A URI or a relative reference; white space around it is left out"
+    },
+    "uri": {
+      "label": "URI",
+      "tooltip": "A record of the parts there are, decoded, and problems"
+    },
+    "query": {
+      "label": "Query",
+      "tooltip": "The query's pairs, a list of records of a name and a value percent-decoded; a part with no = has a null value"
+    }
+  },
+  "params": {
+    "plus": {
+      "label": "+ is a space",
+      "tooltip": "Read + in the query's pairs as a space, as forms send them (application/x-www-form-urlencoded)"
+    }
+  },
+  "errors": {
+    "emptyScheme": "The text starts with \":\": a scheme is a letter and then letters, digits, +, - or ., and a relative path can't hold \":\" in its first segment",
+    "badScheme": "The scheme \"{{scheme}}\" holds {{char}}: a scheme is a letter and then letters, digits, +, - or .",
+    "unclosedBracket": "The host's \"[\" at byte {{offset}} is never closed with \"]\"",
+    "afterBracket": "After the host's \"]\" comes \"{{text}}\" at byte {{offset}}: only \":\" and a port may follow it",
+    "portDigits": "The port \"{{port}}\" holds {{char}}: a port is digits only",
+    "portIpv6": "The port \"{{port}}\" holds {{char}}: an IPv6 address goes in brackets, as in http://[::1]:8080/",
+    "portRange": "The port {{port}} is past 65535"
+  },
+  "examples": {
+    "parts": "A URL's host, port and path",
+    "query": "A query's pairs, decoded"
+  }
+}

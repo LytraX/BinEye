@@ -1,0 +1,48 @@
+{
+  "title": "Is number",
+  "description": "Whether a text is a number, as Text to number reads one, with the same parameters: true or false, never an error. On a list of texts, tests each one, so Filter can keep the items that are numbers, in their places.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text to test"
+    },
+    "out": {
+      "label": "Is number",
+      "tooltip": "True when Text to number would read it with these parameters, else false"
+    }
+  },
+  "params": {
+    "mark": {
+      "label": "Decimal mark",
+      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
+      "values": {
+        "dot": "Dot (1.5)",
+        "comma": "Comma (1,5)"
+      }
+    },
+    "group": {
+      "label": "Group separator",
+      "tooltip": "A character allowed between the digits of the whole part (1,000,000), dropped as it's read. It can't be the decimal mark",
+      "values": {
+        "none": "None",
+        "comma": "Comma (1,000)",
+        "dot": "Dot (1.000)",
+        "space": "Space (1 000)",
+        "apostrophe": "Apostrophe (1'000)",
+        "underscore": "Underscore (1_000)"
+      }
+    },
+    "as": {
+      "label": "As",
+      "tooltip": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
+      "values": {
+        "automatic": "Auto",
+        "integer": "Integer",
+        "floating": "Float"
+      }
+    }
+  },
+  "errors": {
+    "sameMarks": "The decimal mark and the group separator are both “{{mark}}”: choose another separator"
+  }
+}

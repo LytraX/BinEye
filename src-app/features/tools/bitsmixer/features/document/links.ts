@@ -1,0 +1,1192 @@
+/**
+ * Linked sources (bitsmixer-sources.md 2.2 to 3.3, 6, 7; DOCUMENT.md "Sources"): making a link,
+ * resolving it, its states, the checks on focus, and the user's actions on them.
+ *
+ * - The desktop resolves through its host (`__bmDocFile` resolve): the host checks section 7's
+ *   rules, asks nothing of the disk for a link the user hasn't approved, and opens the file for
+ *   the engine. The engine never sees a path.
+ * - The web keeps Chromium's file handles in IndexedDB, keyed by (document, source); a handle's
+ *   permission is `prompt` after a reload (needs-permission, Grant). Firefox and Safari have no
+ *   handles: a link there is "Pick again" after a reload, and Firefox copies a picked file into
+ *   the origin's private file system at once (its `File` reads changed bytes under stale
+ *   metadata, 2.4).
+ * - VS Code resolves through its extension (`resolve`, the same rules as the desktop's, ported:
+ *   `@shared/tools/bitsmixer/links/rules`), and the file it lets through is copied into the editor's
+ *   private file system for the engine (vscode-pick.ts). In Restricted Mode every link waits.
+ * - A link's reference changes only when the user accepts new data (Reload, Locate, Embed); a link
+ *   that breaks is written back as it was read (3.3).
+ */
+import { docFile } from '@shared/tools/bitsmixer/client/desktop';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import type { BmFileRef } from '@shared/tools/bitsmixer/client/types';
+import {
+  isKnownSourceDoc,
+  type EmbeddedFileDoc,
+  type LinkedFileDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer/schema';
+import type { DesktopBindings } from '@shared/host/bindings';
+import { focusedWindow } from '@ui/owner-window';
+import { pickSaveFile } from '@utils/dialog-folders';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import type { PickedFile } from '@/bitsmixer/engine/files';
+import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import type { Documents } from './document';
+import * as web from './web-storage';
+import * as vs from './vscode-host';
+import { copyOpened, pickVscodeFile } from './vscode-pick';
+import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES } from './embed-limits';
+
+/** Sources whose links the user chose not to read this session (Don't read) */
+const notRead = new Set<string>();
+
+/** VS Code: whether the workspace is trusted (Restricted Mode reads no link) */
+let trusted = true;
+export function setTrusted(t: boolean): void {
+  trusted = t;
+}
+
+export function isTrusted(): boolean {
+  return trusted;
+}
+
+/** VS Code: each link's copy in the editor's folder (its name), replaced at a Reload */
+const copies = new Map<string, string>();
+
+async function dropCopy(id: string): Promise<void> {
+  const name = copies.get(id);
+  copies.delete(id);
+  const s = useSourceStore.getState().sources[id];
+  if (s?.file && name) {
+    const client = await runtime.ensureClient();
+    await client.closeFile(s.file).catch(() => undefined);
+  }
+  if (name) await web.removeEditorEntry(name);
+}
+
+/** VS Code: a copy made elsewhere (an embedded source's origin, read again) is the link's now */
+export function noteLinkCopy(id: string, name: string): void {
+  copies.set(id, name);
+}
+
+/** VS Code: a link the extension opened, copied in and opened for the engine */
+async function vsLinkFile(id: string, o: { token: string; size: number }): Promise<string> {
+  await dropCopy(id);
+  const { handle, name } = await copyOpened(o, 'link');
+  copies.set(id, name);
+  const client = await runtime.ensureClient();
+  return (await client.openFile(handle)).file;
+}
+
+export function isLinked(ref: SourceDoc): ref is LinkedFileDoc {
+  return isKnownSourceDoc(ref) && ref.kind === 'file' && ref.mode === 'linked';
+}
+
+/** An Input's value with edits over its entry, not yet written into one */
+function hasPatch(id: string): boolean {
+  const v = useSourceStore.getState().sources[id]?.value as { patch?: unknown[] } | null;
+  return !!v?.patch?.length;
+}
+
+function docs(): Promise<Documents> {
+  return import('./document').then(m => m.documents);
+}
+
+export async function linkedFileValue(file: string) {
+  const client = await runtime.ensureClient();
+  return { file, value: { file }, fileStamp: await client.fileStamp(file) };
+}
+
+const platformName = (): 'windows' | 'posix' =>
+  /win/i.test(navigator.platform || navigator.userAgent) ? 'windows' : 'posix';
+
+/** A path relative to a folder, with '/' separators; null when they share no root */
+export function relativePath(dir: string, path: string, windows: boolean): string | null {
+  const split = (p: string) => p.split(windows ? /[\\/]+/ : /\/+/).filter(Boolean);
+  const a = split(dir);
+  const b = split(path);
+  const same = (x: string, y: string) => (windows ? x.toLowerCase() === y.toLowerCase() : x === y);
+  if (!a.length || !b.length || !same(a[0], b[0])) return null;
+  let i = 0;
+  while (i < a.length && i < b.length - 1 && same(a[i], b[i])) i++;
+  return [...Array<string>(a.length - i).fill('..'), ...b.slice(i)].join('/');
+}
+
+export function parentDir(p: string): string {
+  const i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+  return i > 0 ? p.slice(0, i) : p;
+}
+
+/** A link as read: resolved after the sheet shows, never before */
+export function linkedRuntime(ref: SourceDoc): SourceRuntime {
+  const size = (ref as LinkedFileDoc).fingerprint?.size ?? null;
+  return { ref, state: 'resolving', value: null, size };
+}
+
+/** Firefox's copy of a picked file into OPFS (2.4): a snapshot by construction */
+async function copyIntoOpfs(docId: string, id: string, file: File): Promise<FileSystemFileHandle> {
+  const h = await web.scratchHandle(`picked-${docId}-${id}`);
+  const w = await h.createWritable();
+  await file.stream().pipeTo(w);
+  return h;
+}
+
+/** Firefox: no handles, and a picked File isn't a snapshot (2.4) */
+function needsCopy(): boolean {
+  return !web.hasFilePickers() && /firefox/i.test(navigator.userAgent);
+}
+
+/** A link the user makes by picking a file above the automatic embedding setting */
+export async function linkPicked(
+  id: string,
+  file: BmFileRef,
+  picked: PickedFile
+): Promise<SourceRuntime> {
+  const client = await runtime.ensureClient();
+  const d = await docs();
+  const quick = await client.fileQuick(file.file);
+  let mtime: string | null = null;
+  let path: LinkedFileDoc['path'];
+  let opened = file.file;
+  if (d.host === 'vscode' && picked.path) {
+    const abs = picked.path;
+    const docPath = useDocStore.getState().path;
+    const relative = docPath
+      ? relativePath(parentDir(docPath), abs, platformName() === 'windows')
+      : null;
+    path = { ...(relative ? { relative } : {}), absolute: abs, platform: platformName() };
+    // The user's own link (the extension's dialog gave it) is approved as it's made (7.1)
+    await vs.request({ op: 'linkCreated', doc: d.docId, path: abs });
+    mtime = picked.mtime ?? null;
+  } else if (typeof picked.source === 'string') {
+    const abs = picked.source;
+    const docPath = useDocStore.getState().path;
+    const relative = docPath
+      ? relativePath(parentDir(docPath), abs, platformName() === 'windows')
+      : null;
+    path = { ...(relative ? { relative } : {}), absolute: abs, platform: platformName() };
+    // The user's own link is approved as it's made (7.1)
+    await docFile(globalThis, {
+      op: 'linkCreated',
+      doc: d.docId,
+      docPath: docPath ?? '',
+      path: abs,
+    });
+    const st = await docFile(globalThis, {
+      op: 'stat',
+      doc: d.docId,
+      docPath: docPath ?? '',
+      path: abs,
+    }).catch(() => null);
+    mtime = st && typeof st.mtime === 'string' ? st.mtime : null;
+  } else if (picked.source instanceof File) {
+    mtime = new Date(picked.source.lastModified).toISOString();
+    if (picked.handle) await web.putHandle(d.docId, id, picked.handle);
+    if (needsCopy()) {
+      const h = await copyIntoOpfs(d.docId, id, picked.source);
+      opened = (await client.openFile(h)).file;
+    }
+  }
+  const ref: LinkedFileDoc = {
+    id,
+    kind: 'file',
+    kindVersion: 1,
+    mode: 'linked',
+    name: picked.name,
+    ...(path ? { path } : {}),
+    fingerprint: { size: file.size, mtime, quick: quick.quick, content: null },
+    follow: 'snapshot',
+  };
+  return {
+    ref,
+    state: 'ready',
+    ...(await linkedFileValue(opened)),
+    size: file.size,
+    ...(typeof picked.source === 'string' ? { resolvedPath: picked.source } : {}),
+    ...(picked.path ? { resolvedPath: picked.path } : {}),
+    ...(picked.vscodeFile ? { vscodeFile: picked.vscodeFile } : {}),
+  };
+}
+
+/**
+ * At a Save As on the desktop: each link's path relative to the sheet's new folder (so the sheet
+ * moved with its data still finds it). Approving is the host's: the document's approvals follow it
+ * to the new file (`approvalsCopy`, after the save), and nothing is approved here.
+ */
+export function relink(docPath: string): void {
+  const windows = platformName() === 'windows';
+  for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
+    if (!isLinked(s.ref)) continue;
+    const abs = s.resolvedPath ?? s.ref.path?.absolute;
+    if (!abs) continue;
+    const relative = relativePath(parentDir(docPath), abs, windows);
+    if (!relative || relative === s.ref.path?.relative) continue;
+    useSourceStore.getState().patch(id, {
+      ref: { ...s.ref, path: { ...s.ref.path, relative, absolute: abs, platform: platformName() } },
+    });
+  }
+}
+
+/**
+ * Resolves every link of the document (in the background, after the sheet shows). `again`: the
+ * links Restricted Mode held back too, once the folder is trusted.
+ */
+export async function resolveAll(o: { again?: boolean } = {}): Promise<void> {
+  if (o.again) {
+    for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
+      if (isLinked(s.ref) && s.state === 'awaiting-approval' && s.detail === 'restricted') {
+        useSourceStore.getState().patch(id, { state: 'resolving', detail: undefined });
+      }
+    }
+  }
+  const sources = useSourceStore.getState().sources;
+  await Promise.all(
+    Object.entries(sources)
+      .filter(([, s]) => isLinked(s.ref) && s.state === 'resolving')
+      .map(([id]) => resolveOne(id).catch(error => fail(id, error)))
+  );
+}
+
+function fail(id: string, error: unknown): void {
+  useSourceStore.getState().patch(id, {
+    state: 'error',
+    value: null,
+    detail: error instanceof Error ? error.message : String(error),
+  });
+}
+
+/** Whether the fingerprint says the same file: size and time, else the quick hash */
+async function sameFile(
+  ref: LinkedFileDoc,
+  file: string,
+  size: number,
+  mtime: string | null
+): Promise<boolean> {
+  if (size !== ref.fingerprint.size) return false;
+  if (ref.fingerprint.mtime && mtime && ref.fingerprint.mtime === mtime) return true;
+  if (!ref.fingerprint.quick) return true;
+  const client = await runtime.ensureClient();
+  return (await client.fileQuick(file)).quick === ref.fingerprint.quick;
+}
+
+/** One link: its state now (nothing is read before the host's rules allow it) */
+export async function resolveOne(id: string): Promise<void> {
+  const store = useSourceStore.getState();
+  const s = store.sources[id];
+  if (!s || !isLinked(s.ref)) return;
+  const ref = s.ref;
+  const d = await docs();
+  if (notRead.has(id)) {
+    store.patch(id, { state: 'awaiting-approval', value: null });
+    return;
+  }
+  if (d.host === 'vscode') {
+    try {
+      await resolveVscode(id, ref, d);
+    } catch (error) {
+      if (!(error instanceof vs.VscodeHostError) || error.code !== 'timeout') throw error;
+      if (useSourceStore.getState().sources[id] === s) {
+        store.patch(id, { state: 'missing', value: null, detail: 'resolveTimeout' });
+      }
+    }
+    return;
+  }
+  if (d.host === 'desktop') {
+    const r = await docFile(globalThis, {
+      op: 'resolve',
+      doc: d.docId,
+      docPath: useDocStore.getState().path ?? '',
+      ref: { name: ref.name, path: ref.path ?? {} },
+    });
+    const state = String(r.state);
+    const path = typeof r.path === 'string' ? r.path : undefined;
+    if (state === 'ready') {
+      const file = String(r.file);
+      const size = Number(r.size);
+      const mtime = typeof r.mtime === 'string' ? r.mtime : null;
+      const same = await sameFile(ref, file, size, mtime);
+      const input = same ? await linkedFileValue(file) : { value: null, fileStamp: undefined };
+      useSourceStore.getState().patch(id, {
+        state: same ? 'ready' : 'changed',
+        ...input,
+        size: same ? size : ref.fingerprint.size,
+        file,
+        resolvedPath: typeof r.real === 'string' ? r.real : path,
+        network: r.network === true,
+        now: same ? undefined : { size, mtime },
+        detail: undefined,
+      });
+      return;
+    }
+    let detail: string | undefined;
+    if (state === 'awaiting-approval')
+      detail = typeof r.real === 'string' ? `real:${r.real}` : undefined;
+    else if (typeof r.why === 'string') detail = r.why;
+    else if (Array.isArray(r.tried)) detail = (r.tried as string[]).join('\n');
+    useSourceStore.getState().patch(id, {
+      state: state as SourceRuntime['state'],
+      value: null,
+      resolvedPath: path,
+      network: r.network === true,
+      detail,
+    });
+    return;
+  }
+  // The web: Chromium's handle, if this browser kept one
+  const handle = await web.getHandle(d.docId, id);
+  if (!handle) {
+    useSourceStore
+      .getState()
+      .patch(id, { state: 'unsupported-here', value: null, detail: 'pickAgain' });
+    return;
+  }
+  const perm = handle as FileSystemFileHandle & {
+    queryPermission?(o: { mode: string }): Promise<PermissionState>;
+  };
+  const p = perm.queryPermission ? await perm.queryPermission({ mode: 'read' }) : 'granted';
+  if (p !== 'granted') {
+    useSourceStore.getState().patch(id, { state: 'needs-permission', value: null });
+    return;
+  }
+  await openHandle(id, ref, handle);
+}
+
+/** The path fields the extension takes: strings only */
+function refPath(ref: LinkedFileDoc): { relative?: string; absolute?: string; platform?: string } {
+  const p = ref.path ?? {};
+  return {
+    ...(p.relative ? { relative: p.relative } : {}),
+    ...(p.absolute ? { absolute: p.absolute } : {}),
+    ...(p.platform ? { platform: p.platform } : {}),
+  };
+}
+
+/**
+ * VS Code: the extension resolves the link (nothing is read before the rules allow it); a ready
+ * one that has the fingerprint's size is copied in, then compared (its time, else its quick hash)
+ */
+async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Promise<void> {
+  const r = await vs.request({
+    op: 'resolve',
+    doc: d.docId,
+    ref: { name: ref.name, path: refPath(ref) },
+  });
+  const state = String(r.state);
+  const path = typeof r.path === 'string' ? r.path : undefined;
+  if (state === 'ready') {
+    const token = String(r.token);
+    const size = Number(r.size);
+    const mtime = typeof r.mtime === 'string' ? r.mtime : null;
+    const real = typeof r.real === 'string' ? r.real : path;
+    if (size !== ref.fingerprint.size) {
+      // Changed: nothing is copied until the user reloads it
+      void vs.request({ op: 'close', token }).catch(() => undefined);
+      useSourceStore.getState().patch(id, {
+        state: 'changed',
+        value: null,
+        resolvedPath: real,
+        network: r.network === true,
+        now: { size, mtime },
+        detail: undefined,
+      });
+      return;
+    }
+    const file = await vsLinkFile(id, { token, size });
+    const same = await sameFile(ref, file, size, mtime);
+    const input = same ? await linkedFileValue(file) : { value: null, fileStamp: undefined };
+    useSourceStore.getState().patch(id, {
+      state: same ? 'ready' : 'changed',
+      ...input,
+      size: same ? size : ref.fingerprint.size,
+      file,
+      vscodeFile: token,
+      resolvedPath: real,
+      network: r.network === true,
+      now: same ? undefined : { size, mtime },
+      detail: undefined,
+    });
+    return;
+  }
+  let detail: string | undefined;
+  if (state === 'awaiting-approval') {
+    detail =
+      r.restricted === true
+        ? 'restricted'
+        : typeof r.real === 'string'
+          ? `real:${r.real}`
+          : undefined;
+  } else if (typeof r.why === 'string') detail = r.why;
+  else if (Array.isArray(r.tried)) detail = (r.tried as string[]).join('\n');
+  useSourceStore.getState().patch(id, {
+    state: state as SourceRuntime['state'],
+    value: null,
+    resolvedPath: path,
+    network: r.network === true,
+    detail,
+  });
+}
+
+async function openHandle(
+  id: string,
+  ref: LinkedFileDoc,
+  handle: FileSystemFileHandle
+): Promise<void> {
+  let file: File;
+  try {
+    file = await handle.getFile();
+  } catch (error) {
+    const missing = (error as Error).name === 'NotFoundError';
+    useSourceStore.getState().patch(id, {
+      state: missing ? 'missing' : 'error',
+      value: null,
+      detail: missing ? undefined : String(error),
+    });
+    return;
+  }
+  const client = await runtime.ensureClient();
+  const opened = await client.openFile(file);
+  const mtime = new Date(file.lastModified).toISOString();
+  const same = await sameFile(ref, opened.file, file.size, mtime);
+  const input = same ? await linkedFileValue(opened.file) : { value: null, fileStamp: undefined };
+  useSourceStore.getState().patch(id, {
+    state: same ? 'ready' : 'changed',
+    ...input,
+    file: opened.file,
+    size: same ? file.size : ref.fingerprint.size,
+    now: same ? undefined : { size: file.size, mtime },
+    detail: undefined,
+  });
+}
+
+// ---- change detection on focus (3.1 (b)) ----------------------------------------------------------
+
+let checking: Promise<void> | null = null;
+let focusing: Promise<void> | null = null;
+
+/** On focus: join the ready-link check and look for links that were already missing. */
+export function focusCheck(): Promise<void> {
+  if (focusing) return focusing;
+  const missing = Object.entries(useSourceStore.getState().sources).filter(
+    ([, s]) => isLinked(s.ref) && s.state === 'missing'
+  );
+  focusing = checkLinksAfterRun()
+    .then(async () => {
+      for (const [id, source] of missing) {
+        if (useSourceStore.getState().sources[id] === source) {
+          await resolveOne(id).catch(() => undefined);
+        }
+      }
+    })
+    .finally(() => {
+      focusing = null;
+    });
+  return focusing;
+}
+
+/** VS Code serves a private copy. Strips finishing together share a stat of each ready link. */
+export function checkLinksAfterRun(): Promise<void> {
+  return (checking ??= checkLinks().finally(() => {
+    checking = null;
+  }));
+}
+
+async function checkLinks(): Promise<void> {
+  const d = await docs();
+  for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
+    if (!isLinked(s.ref) || s.state !== 'ready') continue;
+    const fp = s.ref.fingerprint;
+    if (d.host === 'desktop' || d.host === 'vscode') {
+      if (!s.resolvedPath) continue;
+      const st =
+        d.host === 'vscode'
+          ? await vs.request({ op: 'stat', doc: d.docId, path: s.resolvedPath }).catch(() => null)
+          : await docFile(globalThis, {
+              op: 'stat',
+              doc: d.docId,
+              docPath: useDocStore.getState().path ?? '',
+              path: s.resolvedPath,
+            }).catch(() => null);
+      if (!st || useSourceStore.getState().sources[id] !== s) continue;
+      const mtime = typeof st.mtime === 'string' ? st.mtime : null;
+      if (st.exists !== true) {
+        useSourceStore.getState().patch(id, { state: 'missing', value: null });
+      } else if (Number(st.size) !== fp.size || (fp.mtime && mtime !== fp.mtime)) {
+        useSourceStore
+          .getState()
+          .patch(id, { state: 'changed', value: null, now: { size: Number(st.size), mtime } });
+      }
+    } else {
+      const h = await web.getHandle(d.docId, id);
+      if (!h) continue;
+      try {
+        const f = await h.getFile();
+        if (useSourceStore.getState().sources[id] !== s) continue;
+        const mtime = new Date(f.lastModified).toISOString();
+        if (f.size !== fp.size || mtime !== fp.mtime) {
+          useSourceStore
+            .getState()
+            .patch(id, { state: 'changed', value: null, now: { size: f.size, mtime } });
+        }
+      } catch {
+        if (useSourceStore.getState().sources[id] === s) {
+          useSourceStore.getState().patch(id, { state: 'missing', value: null });
+        }
+      }
+    }
+  }
+}
+
+let installed = false;
+/** The focus checks, once per page */
+export function installFocusChecks(): void {
+  if (installed) return;
+  installed = true;
+  window.addEventListener('focus', () => void focusCheck());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void focusCheck();
+  });
+}
+
+// ---- the actions (3.2) --------------------------------------------------------------------------
+
+/** Reload: the file as it is now becomes the link's data (its fingerprint is accepted) */
+export async function reload(id: string): Promise<void> {
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isLinked(s.ref)) return;
+  const client = await runtime.ensureClient();
+  const d = await docs();
+  let file: string | undefined;
+  let vscodeFile: string | undefined;
+  let size = s.now?.size ?? s.size ?? 0;
+  let mtime = s.now?.mtime ?? null;
+  if (d.host === 'web') {
+    const h = await web.getHandle(d.docId, id);
+    if (!h) return pickAgain(id);
+    const f = await h.getFile();
+    file = (await client.openFile(f)).file;
+    size = f.size;
+    mtime = new Date(f.lastModified).toISOString();
+  } else if (d.host === 'vscode') {
+    // A fresh copy of the file as it is now
+    const r = await vs.request({
+      op: 'resolve',
+      doc: d.docId,
+      ref: { name: s.ref.name, path: refPath(s.ref) },
+    });
+    if (r.state !== 'ready') return retry(id);
+    size = Number(r.size);
+    mtime = typeof r.mtime === 'string' ? r.mtime : mtime;
+    vscodeFile = String(r.token);
+    file = await vsLinkFile(id, { token: vscodeFile, size });
+  } else {
+    // A fresh handle: the host opens the file again (its stamp is new, so is the engine's key)
+    const r = await docFile(globalThis, {
+      op: 'resolve',
+      doc: d.docId,
+      docPath: useDocStore.getState().path ?? '',
+      ref: { name: s.ref.name, path: s.ref.path ?? {} },
+    });
+    if (r.state !== 'ready') return retry(id);
+    file = String(r.file);
+    size = Number(r.size);
+    mtime = typeof r.mtime === 'string' ? r.mtime : mtime;
+  }
+  const quick = await client.fileQuick(file);
+  const input = await linkedFileValue(file);
+  useSourceStore.getState().patch(id, {
+    ref: { ...s.ref, fingerprint: { size, mtime, quick: quick.quick, content: null } },
+    state: 'ready',
+    ...input,
+    size,
+    ...(vscodeFile ? { vscodeFile } : {}),
+    now: undefined,
+    detail: undefined,
+  });
+}
+
+/** Locate…: another file for a missing link (a dialog; the new place is the link's now) */
+export async function locate(id: string): Promise<void> {
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isLinked(s.ref)) return;
+  const d = await docs();
+  if (d.host === 'vscode') {
+    const picked = await pickVscodeFile('Locate the linked file');
+    if (!picked) return;
+    const client = await runtime.ensureClient();
+    const opened = await client.openFile(picked.source as FileSystemFileHandle);
+    const next = await linkPicked(id, opened, { ...picked, name: s.ref.name });
+    // The link's earlier copy goes; the picked file's copy is the link's now
+    await dropCopy(id);
+    if (picked.copy) copies.set(id, picked.copy);
+    const different =
+      next.ref.mode === 'linked' &&
+      (next.ref as LinkedFileDoc).fingerprint.quick !== s.ref.fingerprint.quick;
+    useSourceStore.getState().put(id, { ...next, detail: different ? 'different' : undefined });
+    return;
+  }
+  if (d.host !== 'desktop') return pickAgain(id);
+  const w = globalThis as unknown as Partial<DesktopBindings>;
+  if (!w.showOpenDialog) return;
+  const r = await w.showOpenDialog('All Files', '*.*');
+  if (!r.success || !r.path) return;
+  const client = await runtime.ensureClient();
+  const opened = await client.openFile(r.path);
+  const next = await linkPicked(id, opened, { source: r.path, name: s.ref.name });
+  const different =
+    next.ref.mode === 'linked' &&
+    (next.ref as LinkedFileDoc).fingerprint.quick !== s.ref.fingerprint.quick;
+  useSourceStore.getState().put(id, { ...next, detail: different ? 'different' : undefined });
+}
+
+/** Grant (Chromium): the user's click is the gesture requestPermission needs */
+export async function grant(id: string): Promise<void> {
+  const d = await docs();
+  const h = await web.getHandle(d.docId, id);
+  const s = useSourceStore.getState().sources[id];
+  if (!h || !s || !isLinked(s.ref)) return;
+  const perm = h as FileSystemFileHandle & {
+    requestPermission?(o: { mode: string }): Promise<PermissionState>;
+  };
+  if ((await perm.requestPermission?.({ mode: 'read' })) === 'granted')
+    await openHandle(id, s.ref, h);
+}
+
+/** Every link of the sheet that needs permission, one prompt each (3.2) */
+export async function grantAll(): Promise<void> {
+  for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
+    if (s.state === 'needs-permission') await grant(id);
+  }
+}
+
+/** Allow: the link may be read (approved for this document, on this machine only) */
+export async function allow(id: string): Promise<void> {
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isLinked(s.ref) || !s.resolvedPath) return;
+  const d = await docs();
+  notRead.delete(id);
+  const real = s.detail?.startsWith('real:') ? s.detail.slice(5) : undefined;
+  if (d.host === 'vscode') {
+    // Restricted Mode: Allow is disabled, and the extension refuses it too
+    if (!trusted) return;
+    await vs.request({
+      op: 'allow',
+      doc: d.docId,
+      path: s.resolvedPath,
+      ...(real ? { real } : {}),
+    });
+  } else {
+    await docFile(globalThis, {
+      op: 'allow',
+      doc: d.docId,
+      docPath: useDocStore.getState().path ?? '',
+      path: s.resolvedPath,
+      ...(real ? { real } : {}),
+    });
+  }
+  useSourceStore.getState().patch(id, { state: 'resolving', detail: undefined });
+  await resolveOne(id).catch(error => fail(id, error));
+}
+
+export async function allowAll(): Promise<void> {
+  for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
+    if (s.state === 'awaiting-approval' && !notRead.has(id) && s.detail !== 'restricted') {
+      await allow(id);
+    }
+  }
+}
+
+/** Don't read: the link stays unread this session, and stays in the sheet */
+export function dontRead(id: string): void {
+  notRead.add(id);
+  useSourceStore.getState().patch(id, { detail: 'dontRead' });
+}
+
+export function isNotRead(id: string): boolean {
+  return notRead.has(id);
+}
+
+/** Pick again… (the web without a handle): the file again, matched by fingerprint */
+export async function pickAgain(id: string): Promise<void> {
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isLinked(s.ref)) return;
+  const d = await docs();
+  if (d.host === 'vscode') return locate(id);
+  let file: File | null = null;
+  let handle: FileSystemFileHandle | null = null;
+  const w = window as unknown as {
+    showOpenFilePicker?: (o?: unknown) => Promise<FileSystemFileHandle[]>;
+  };
+  if (w.showOpenFilePicker) {
+    try {
+      [handle] = await w.showOpenFilePicker({ multiple: false });
+      file = await handle.getFile();
+    } catch {
+      return;
+    }
+  } else {
+    file = await new Promise<File | null>(resolve => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.onchange = () => resolve(input.files?.[0] ?? null);
+      input.oncancel = () => resolve(null);
+      input.click();
+    });
+  }
+  if (!file) return;
+  await applyPicked(id, s.ref, file, handle, d);
+}
+
+/** A file given again for a link (Pick again, or the task's checks): matched by fingerprint */
+export async function applyPicked(
+  id: string,
+  ref: LinkedFileDoc,
+  file: File,
+  handle: FileSystemFileHandle | null,
+  d: Documents
+): Promise<void> {
+  if (handle) await web.putHandle(d.docId, id, handle);
+  const client = await runtime.ensureClient();
+  let opened = await client.openFile(file);
+  if (needsCopy()) opened = await client.openFile(await copyIntoOpfs(d.docId, id, file));
+  const mtime = new Date(file.lastModified).toISOString();
+  const same = await sameFile(ref, opened.file, file.size, mtime);
+  const quick = same ? ref.fingerprint.quick : (await client.fileQuick(opened.file)).quick;
+  const input = await linkedFileValue(opened.file);
+  useSourceStore.getState().patch(id, {
+    state: 'ready',
+    ...input,
+    size: file.size,
+    // A different file is used too, and says so in the popover
+    detail: same ? undefined : 'different',
+    ...(same
+      ? {}
+      : { ref: { ...ref, fingerprint: { size: file.size, mtime, quick, content: null } } }),
+  });
+}
+
+/** Embed in the sheet: the linked file's bytes copied in by the engine; the link kept as `origin` */
+export async function embed(
+  id: string,
+  confirm?: (size: number) => Promise<boolean>
+): Promise<void> {
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isLinked(s.ref) || !s.value || !('file' in s.value)) return;
+  const size = s.size ?? s.ref.fingerprint.size;
+  if (size > EMBED_HARD_MAX_BYTES) return;
+  if (size > EMBED_CONFIRM_BYTES && !(await confirm?.(size))) return;
+  const d = await docs();
+  if (useSourceStore.getState().sources[id] !== s) return;
+  const next = d.embedFile(id, s.value.file, s.ref.name, size, 'file');
+  const { name, path, fingerprint, follow } = s.ref;
+  useSourceStore.getState().put(id, {
+    ...next,
+    ref: { ...(next.ref as EmbeddedFileDoc), origin: { name, path, fingerprint, follow } },
+  });
+}
+
+/**
+ * Fills a writable file the engine has open: the bytes of a save (an entry exported, a monitor's
+ * value copied a window at a time)
+ */
+export type FillFile = (client: BmClient, file: string) => Promise<void>;
+
+/**
+ * What became of the file a save that didn't finish was writing: removed; kept (the host couldn't
+ * remove it, so it holds only part of the data); untouched (a chosen file that still holds what
+ * it held before); null when no file was made yet
+ */
+export type SavePartial = 'removed' | 'kept' | 'untouched' | null;
+
+/** A save that didn't finish: why, and what became of the file it was writing */
+export class SaveFailed extends Error {
+  readonly reason: unknown;
+  readonly partial: SavePartial;
+
+  constructor(reason: unknown, partial: SavePartial) {
+    super(reason instanceof Error ? reason.message : String(reason));
+    this.name = 'SaveFailed';
+    this.reason = reason;
+    this.partial = partial;
+  }
+}
+
+/**
+ * The web's picker refused to open because the click that asked for the save was too long ago
+ * (the browser lets a picker open only from a recent click). `resume`, called from a new click,
+ * opens the picker at once and goes on with the same save. No file was made.
+ */
+export class SaveNeedsClick extends Error {
+  readonly fileName: string;
+  readonly resume: () => Promise<string | null>;
+
+  constructor(fileName: string, resume: () => Promise<string | null>) {
+    super('the save needs a click to choose its file');
+    this.name = 'SaveNeedsClick';
+    this.fileName = fileName;
+    this.resume = resume;
+  }
+}
+
+/**
+ * Follows a save past its fill: on the web, the copy into the chosen file reports its bytes, and
+ * the signal stops it (nothing of it is committed)
+ */
+export interface SaveWatch {
+  /** The window the save was asked in: its own picker opens, and no other's would */
+  win?: Window;
+  signal?: AbortSignal;
+  copying?: (copied: number, total: number) => void;
+}
+
+/** The saves made in this page: with the time, each save's scratch file has its own name */
+let savesMade = 0;
+
+function saveKey(): string {
+  return `${Date.now().toString(36)}-${++savesMade}`;
+}
+
+/** Runs a removal; 'removed' when it says the file is gone, else 'kept' */
+async function removal(remove: () => Promise<boolean>): Promise<'removed' | 'kept'> {
+  try {
+    return (await remove()) ? 'removed' : 'kept';
+  } catch {
+    return 'kept';
+  }
+}
+
+/**
+ * The file the web's picker chose, when the save fails. Chromium empties a chosen file as the
+ * picker closes, and the copy writes a side file that replaces it only when the copy commits, so
+ * after a failure the chosen file is empty: it's removed. A file that still holds bytes (a
+ * browser that leaves it as it was) isn't touched.
+ */
+async function removePicked(out: FileSystemFileHandle): Promise<SavePartial> {
+  try {
+    if ((await out.getFile()).size > 0) return 'untouched';
+    const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
+    if (!h.remove) return 'kept';
+    await h.remove();
+    return 'removed';
+  } catch {
+    return 'kept';
+  }
+}
+
+/** A browser's error by its name. One from another window isn't of this window's `DOMException` */
+function isNamed(error: unknown, name: string): boolean {
+  return typeof error === 'object' && (error as { name?: unknown } | null)?.name === name;
+}
+
+/**
+ * The file chosen in a window's picker; null when the reader cancelled it. A window that closed
+ * since has no picker to open: the page's is used. The file of another window's picker is made the
+ * page's own, as a window's files stop working when it closes
+ */
+async function pickToSave(asked: Window, name: string): Promise<FileSystemFileHandle | null> {
+  const win = asked.closed ? window : asked;
+  try {
+    const file = await pickSaveFile(win, name);
+    return win === window ? file : structuredClone(file);
+  } catch (error) {
+    if (isNamed(error, 'AbortError')) return null;
+    throw error;
+  }
+}
+
+/**
+ * Copies the scratch file into the chosen one, reporting its bytes; a stop or a failure aborts
+ * the writable, so nothing of the copy is committed
+ */
+async function copyInto(file: File, out: FileSystemFileHandle, watch?: SaveWatch): Promise<void> {
+  const w = await out.createWritable();
+  try {
+    const reader = file.stream().getReader();
+    for (let copied = 0; ; ) {
+      if (watch?.signal?.aborted) throw watch.signal.reason;
+      const { done, value } = await reader.read();
+      if (done) break;
+      await w.write(value);
+      copied += value.byteLength;
+      watch?.copying?.(copied, file.size);
+    }
+    watch?.signal?.throwIfAborted();
+    await w.close();
+  } catch (error) {
+    await w.abort().catch(() => undefined);
+    throw error;
+  }
+}
+
+/**
+ * Saves bytes into a file the user chooses, in each host's way, the choice always first: the
+ * desktop's save dialog and a file its host opens to save into; VS Code's save dialog, written by
+ * the extension from the editor's folder; the web's picker (or a download), from a scratch file in
+ * the origin's private file system. `fill` writes the bytes into the file the engine has open,
+ * which accepts writes only as a save target. A save that doesn't finish removes the file it was
+ * writing and throws `SaveFailed`; a web picker that wants a new click throws `SaveNeedsClick`.
+ * The web's picker is that of the window the save was asked in, `watch.win` or the one focused at
+ * the call, and so is the new click's.
+ * The path on the desktop and in VS Code; null when the user cancels the choice, and on the web
+ */
+export async function saveBytesAs(
+  name: string,
+  fill: FillFile,
+  watch?: SaveWatch
+): Promise<string | null> {
+  const win = watch?.win ?? focusedWindow();
+  const d = await docs();
+  if (d.host === 'desktop') {
+    const w = globalThis as unknown as Partial<DesktopBindings>;
+    if (!w.showSaveDialog) return null;
+    const r = await w.showSaveDialog(name, 'All Files', '*.*', '');
+    if (!r.success || !r.path) return null;
+    const client = await runtime.ensureClient();
+    const opened = await docFile(globalThis, {
+      op: 'open',
+      path: r.path,
+      create: true,
+      target: 'save',
+    });
+    await fillDesktopSave(client, String(opened.file), fill);
+    return r.path;
+  }
+  if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
+  // The web: the picker first, as the other hosts' dialogs; only its own cancel is a cancel
+  if (!web.hasFilePickers()) return saveWeb(d.docId, name, fill, null, watch);
+  let out: FileSystemFileHandle | null;
+  try {
+    out = await pickToSave(win, name);
+  } catch (error) {
+    // The picker refused for want of a recent click
+    if (!isNamed(error, 'SecurityError')) throw error;
+    throw new SaveNeedsClick(name, async () => {
+      const again = await pickToSave(win, name);
+      return again ? saveWeb(d.docId, name, fill, again, watch) : null;
+    });
+  }
+  return out ? saveWeb(d.docId, name, fill, out, watch) : null;
+}
+
+export async function fillDesktopSave(client: BmClient, file: string, fill: FillFile) {
+  try {
+    await fill(client, file);
+  } catch (error) {
+    throw new SaveFailed(
+      error,
+      await removal(
+        async () => (await docFile(globalThis, { op: 'removeSaved', file })).removed === true
+      )
+    );
+  }
+  await docFile(globalThis, { op: 'close', file });
+}
+
+/**
+ * The web's save once the file is chosen (or, with no pickers, for a download): into a scratch
+ * file in the origin's private file system, then copied into the chosen file or downloaded
+ */
+export async function saveWeb(
+  docId: string,
+  name: string,
+  fill: FillFile,
+  out: FileSystemFileHandle | null,
+  watch?: SaveWatch,
+  bound = false
+): Promise<null> {
+  const scratch = `export-${docId}-${saveKey()}`;
+  // The chosen file's fate is the one said; a scratch file that stays counts as part kept
+  const drop = async (): Promise<SavePartial> => {
+    const gone = await removal(() => web.removeEntry(scratch));
+    if (bound) return 'untouched';
+    const chosen = out ? await removePicked(out) : 'removed';
+    return chosen === 'removed' && gone === 'kept' ? 'kept' : chosen;
+  };
+  let client: BmClient;
+  let h: FileSystemFileHandle;
+  let f: { file: string };
+  try {
+    client = await runtime.ensureClient();
+    h = await web.scratchHandle(scratch);
+    f = await client.openFile(h, { saveTarget: true });
+  } catch (error) {
+    throw new SaveFailed(error, await drop());
+  }
+  try {
+    await fill(client, f.file);
+    await client.closeFile(f.file);
+  } catch (error) {
+    await client.closeFile(f.file).catch(() => undefined);
+    throw new SaveFailed(error, await drop());
+  }
+  const file = await h.getFile();
+  if (out) {
+    try {
+      await copyInto(file, out, watch);
+    } catch (error) {
+      throw new SaveFailed(error, await drop());
+    }
+    await web.removeEntry(scratch);
+    return null;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  // The download reads the scratch file after this returns
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    void web.removeEntry(scratch);
+  }, 60_000);
+  return null;
+}
+
+/**
+ * Save the data as a file…: an embedded source's bytes, unmasked, into a file the user chooses
+ * (`saveBytesAs`). Its path on the desktop and in VS Code.
+ */
+export async function saveDataAs(id: string): Promise<string | null> {
+  const win = focusedWindow();
+  // An Input's edits over its entry are written into a new one first
+  if (hasPatch(id)) await (await docs()).foldPatches();
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isKnownSourceDoc(s.ref) || s.ref.mode !== 'embedded') return null;
+  if (!s.value || !('entry' in s.value)) return null;
+  const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
+  const { doc, name: entry, mask } = s.value.entry;
+  return saveBytesAs(
+    name,
+    async (client, file) => {
+      await client.docExport(doc, entry, mask ?? null, file);
+    },
+    { win }
+  );
+}
+
+/**
+ * VS Code: bytes into a file the user chooses in the extension's save dialog: written into the
+ * editor's folder, then pulled by the extension and written there at once, so the user's file is
+ * never partial. A fill that fails removes the editor folder's file
+ */
+async function saveVscode(
+  name: string,
+  fill: FillFile
+): Promise<{ path: string; size: number; mtime: string } | null> {
+  const pick = await vs.request({ op: 'pickSave', suggestedName: name });
+  if (pick.cancelled) return null;
+  return fillVscodeSave(fill, (src, size) =>
+    vs.request({ op: 'writeFile', token: String(pick.token), src, size })
+  );
+}
+
+export async function fillVscodeSave(
+  fill: FillFile,
+  write: (src: string, size: number) => Promise<Record<string, unknown>>,
+  watch?: SaveWatch
+): Promise<{ path: string; size: number; mtime: string }> {
+  const client = await runtime.ensureClient();
+  const src = `export-${saveKey()}`;
+  const h = (await web.editorHandle(`${src}.bin`, true)) as FileSystemFileHandle;
+  const f = await client.openFile(h, { saveTarget: true });
+  try {
+    await fill(client, f.file);
+    await client.closeFile(f.file);
+    const size = (await h.getFile()).size;
+    vs.serve(
+      src,
+      async () => {
+        watch?.signal?.throwIfAborted();
+        return h.getFile();
+      },
+      (offset, length) => {
+        watch?.signal?.throwIfAborted();
+        watch?.copying?.(offset + length, size);
+      }
+    );
+    const r = await write(src, size);
+    return {
+      path: typeof r.path === 'string' ? r.path : '',
+      size: Number(r.size),
+      mtime: typeof r.mtime === 'string' ? r.mtime : '',
+    };
+  } catch (error) {
+    await client.closeFile(f.file).catch(() => undefined);
+    throw new SaveFailed(
+      watch?.signal?.aborted ? watch.signal.reason : error,
+      await removal(() => web.removeEditorEntry(`${src}.bin`))
+    );
+  } finally {
+    vs.unserve(src);
+    await web.removeEditorEntry(`${src}.bin`).catch(() => undefined);
+  }
+}
+
+/** Link to a file instead: the data saved as a file, then linked to it (the desktop, VS Code) */
+export async function linkInstead(id: string): Promise<void> {
+  const d = await docs();
+  if (d.host === 'vscode') {
+    if (hasPatch(id)) await d.foldPatches();
+    const s = useSourceStore.getState().sources[id];
+    if (!s || !s.value || !('entry' in s.value)) return;
+    const { doc, name: entry, mask } = s.value.entry;
+    const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
+    const saved = await saveVscode(name, async (client, file) => {
+      await client.docExport(doc, entry, mask ?? null, file);
+    });
+    if (!saved) return;
+    // The file the user just saved is theirs: a link to it is approved as made, then resolved
+    await vs.request({ op: 'linkCreated', doc: d.docId, path: saved.path });
+    const docPath = useDocStore.getState().path;
+    const relative = docPath
+      ? relativePath(parentDir(docPath), saved.path, platformName() === 'windows')
+      : null;
+    const ref: LinkedFileDoc = {
+      id,
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'linked',
+      name: saved.path.split(/[\\/]/).pop() ?? name,
+      path: { ...(relative ? { relative } : {}), absolute: saved.path, platform: platformName() },
+      fingerprint: { size: saved.size, mtime: saved.mtime, quick: null, content: null },
+      follow: 'snapshot',
+    };
+    d.forget(id);
+    useSourceStore.getState().put(id, linkedRuntime(ref));
+    await resolveOne(id);
+    // Its quick fingerprint, now that the engine has the file
+    const after = useSourceStore.getState().sources[id];
+    if (after?.state === 'ready' && after.file && isLinked(after.ref)) {
+      const client = await runtime.ensureClient();
+      const quick = (await client.fileQuick(after.file)).quick;
+      useSourceStore.getState().patch(id, {
+        ref: { ...after.ref, fingerprint: { ...after.ref.fingerprint, quick } },
+      });
+    }
+    return;
+  }
+  const path = await saveDataAs(id);
+  if (!path) return;
+  const r = await docFile(globalThis, { op: 'open', path });
+  const opened = { file: String(r.file), size: Number(r.size) };
+  const s = useSourceStore.getState().sources[id];
+  const name =
+    (s?.ref as { name?: string | null } | undefined)?.name ?? path.split(/[\\/]/).pop() ?? path;
+  const next = await linkPicked(id, opened, { source: path, name });
+  (await docs()).forget(id);
+  useSourceStore.getState().put(id, next);
+}
+
+/**
+ * Remove the link: the node keeps its place, without a file. The link is the document's source, so
+ * every sheet's File nodes that read it lose it
+ */
+export function removeLink(id: string): void {
+  unsetSourceEverywhere(id);
+}
+
+export async function retry(id: string): Promise<void> {
+  useSourceStore.getState().patch(id, { state: 'resolving', detail: undefined });
+  await resolveOne(id).catch(error => fail(id, error));
+}

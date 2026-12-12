@@ -1,8 +1,8 @@
 /**
  * Test oracles for the float operations (FLOAT_OPERATION.md, "The test plan"), computed at test
  * time and never stored. The reference rounding takes another path than `roundScaled`: the
- * nearest float from the core's `roundToFormat` (tested against `Number()` in task 91), moved to
- * its neighbour with `nextUp` / `nextDown` when the exact value is on the other side, and the
+ * nearest float from the core's `roundToFormat` (its own tests check it against `Number()`), moved
+ * to its neighbour with `nextUp` / `nextDown` when the exact value is on the other side, and the
  * flags from their definitions, as comparisons of exact rationals.
  */
 import { DecodedFloat, decodeFloat, finiteValue } from './decode';

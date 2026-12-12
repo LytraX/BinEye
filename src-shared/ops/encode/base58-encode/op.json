@@ -1,0 +1,62 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.base58.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["b58", "bitcoin", "to base58"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "alphabet",
+      "type": "enum",
+      "values": ["bitcoin", "ripple", "flickr", "custom"],
+      "default": "bitcoin",
+      "control": "choice"
+    },
+    {
+      "id": "custom",
+      "type": "text",
+      "default": "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz",
+      "control": "text",
+      "visibleWhen": {
+        "param": "alphabet",
+        "equals": "custom"
+      },
+      "alphabet": {
+        "size": 58
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [2, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "ratio": 2
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

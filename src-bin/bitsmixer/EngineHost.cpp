@@ -1,0 +1,2108 @@
+#include "EngineHost.h"
+
+#include "Library.h"
+#include "Links.h"
+#include "WorkCopies.h"
+#include "../infrastructure/AtomicFile.h"
+
+#include "Channel.h"
+#include "Process.h"
+#include "Protocol.h"
+
+#include <json-c/json.h>
+
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <cstdio>
+#include <condition_variable>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <set>
+#include <thread>
+#include <vector>
+
+namespace bineye::bitsmixer::host {
+
+using Clock = std::chrono::steady_clock;
+using bineye::bitsmixer::proto::Kind;
+
+namespace {
+
+// ---- JSON (json-c, as the rest of the host) -----------------------------------------------------
+
+struct Json {
+    json_object* o = nullptr;
+    explicit Json(json_object* p = nullptr) : o(p) {}
+    Json(const Json&) = delete;
+    Json& operator=(const Json&) = delete;
+    ~Json() {
+        if (o) json_object_put(o);
+    }
+    static Json parse(const std::string& s) { return Json(json_tokener_parse(s.c_str())); }
+    static Json object() { return Json(json_object_new_object()); }
+    bool isObject() const { return o && json_object_get_type(o) == json_type_object; }
+    json_object* get(const char* k) const {
+        json_object* v = nullptr;
+        return isObject() && json_object_object_get_ex(o, k, &v) ? v : nullptr;
+    }
+    bool has(const char* k) const { return get(k) != nullptr; }
+    std::string str(const char* k, const std::string& def = {}) const {
+        json_object* v = get(k);
+        return v && json_object_get_type(v) == json_type_string ? json_object_get_string(v) : def;
+    }
+    // A non-negative integer; false if missing or of another type
+    bool u64(const char* k, uint64_t& out) const {
+        json_object* v = get(k);
+        if (!v || json_object_get_type(v) != json_type_int) return false;
+        int64_t n = json_object_get_int64(v);
+        if (n < 0) return false;
+        out = static_cast<uint64_t>(n);
+        return true;
+    }
+    Json& set(const char* k, json_object* v) {
+        json_object_object_add(o, k, v);
+        return *this;
+    }
+    Json& set(const char* k, const std::string& v) {
+        return set(k, json_object_new_string(v.c_str()));
+    }
+    Json& set(const char* k, const char* v) { return set(k, json_object_new_string(v)); }
+    Json& setU(const char* k, uint64_t v) {
+        return set(k, json_object_new_int64(static_cast<int64_t>(v)));
+    }
+    Json& setI(const char* k, int64_t v) { return set(k, json_object_new_int64(v)); }
+    Json& setB(const char* k, bool v) { return set(k, json_object_new_boolean(v)); }
+    // Copies member k of another object (a deep copy)
+    Json& copy(const Json& from, const char* k) {
+        json_object* v = from.get(k);
+        if (v) {
+            json_object* c = nullptr;
+            json_object_deep_copy(v, &c, nullptr);
+            set(k, c);
+        }
+        return *this;
+    }
+    std::string dump() const {
+        return o ? json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN) : "null";
+    }
+};
+
+std::string hostError(const std::string& code, const std::string& message,
+                      const std::string& reason = {}, int exitCode = 0) {
+    Json e = Json::object();
+    e.set("code", code).set("message", message);
+    if (!reason.empty()) e.set("reason", reason).setI("exitCode", exitCode);
+    Json r = Json::object();
+    r.setB("ok", false);
+    r.set("error", e.o);
+    e.o = nullptr;
+    return r.dump();
+}
+
+double msSince(Clock::time_point t) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
+}
+
+} // namespace
+
+// ---- the host ---------------------------------------------------------------------------------
+
+struct EngineHost::Impl {
+    struct Pending {
+        ReplyFn reply;
+        BytesFn bytes;
+        int slot = -1;
+        uint64_t pageRid = 0;
+    };
+
+    struct Instance {
+        EngineProcess proc;
+        std::thread reader, watchdog;
+        std::map<uint64_t, Pending> pending; // under Impl::mu
+        bool dead = false;
+        std::atomic<bool> killedByHost{false}, killedByWatchdog{false}, stopWatch{false};
+        std::atomic<bool> byeSent{false}; // the host ended it (at exit)
+        // It was given a file (a document's, an input's): a page that held them may have left
+        // them open in it ("A page's start")
+        std::atomic<bool> hadFiles{false};
+        // Its process is gone for good, reaped: set by died() after the wait. The
+        // channel closes first; a large process still holds its other handles (the files it was
+        // given) for a while after that
+        std::atomic<bool> exited{false};
+        Clock::time_point killedAt;
+        Clock::time_point spawned;
+        long pid = 0;
+        std::string limitNote;
+    };
+    using InstancePtr = std::shared_ptr<Instance>;
+
+    HostConfig cfg;
+    mutable std::mutex mu;
+    InstancePtr cur;
+    // The running engine's pid, for abandon(), which takes no lock; 0 once it's seen to end
+    std::atomic<long> livePid{0};
+    std::atomic<bool> abandoned{false};
+    std::vector<InstancePtr> graveyard; // dead engines whose threads are joined later
+    EventFn events;
+    std::atomic<uint64_t> nextId{1};
+    int starts = 0;
+    double lastStartMs = 0;
+
+    // The worker: starts engines and writes frames, in order
+    std::thread worker;
+    std::mutex qmu;
+    std::condition_variable qcv;
+    std::deque<std::function<void()>> queue;
+    bool stopping = false;
+    bool workerStarted = false;
+
+    // Regions
+    SharedRegion scheme;
+    std::vector<int> freeSlots;
+    std::deque<std::function<void()>> slotWaiters;
+    intptr_t sharedHandle = -1;
+    uint64_t sharedSize = 0;
+
+    // Files: the approved paths, and the ones opened for the engine
+    std::set<std::string> approved;
+    struct FileRec {
+        std::string id;
+        OpenedFile f;
+        bool writable = false;   // a document's file
+        bool saveTarget = false; // a file the user chose to save data into (fileWrite's)
+        std::string destination; // The bound path, when the open file is its staging file
+        unsigned destinationMode = 0;
+        bool finishing = false;
+    };
+    std::set<std::string> saveApproved; // paths from the save dialog
+    std::string workDir;
+    std::string libraryDir; // the chain library (Library.h)
+    // The chain library's operations in flight, each on a thread of its own: shutdown() cancels
+    // their lock waits (libraryStop) and waits for them, so none answers a page that's gone
+    std::mutex libraryMu;
+    std::condition_variable libraryCv;
+    int libraryOps = 0;
+    std::atomic<bool> libraryStop{false};
+    // shutdown() runs once: main calls it, and so does the exit handler after it
+    std::atomic<bool> shutDown{false};
+    bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
+    bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
+    bineye::bitsmixer::links::SaveDestinations destinations;
+    std::set<std::string> networkAllowed; // network links allowed this session (never kept)
+    std::map<std::string, FileRec> files; // by path
+    int nextFile = 1;
+    uint64_t pageEpoch = 0;
+    std::map<uint64_t, uint64_t> pageRids; // the page's request id -> the frame's
+
+    void post(std::function<void()> fn) {
+        std::lock_guard<std::mutex> l(qmu);
+        if (stopping) return;
+        if (!workerStarted) {
+            workerStarted = true;
+            worker = std::thread([this] { workLoop(); });
+        }
+        queue.push_back(std::move(fn));
+        qcv.notify_one();
+    }
+
+    void workLoop() {
+        for (;;) {
+            std::function<void()> fn;
+            {
+                std::unique_lock<std::mutex> l(qmu);
+                qcv.wait(l, [this] { return stopping || !queue.empty(); });
+                if (queue.empty()) return;
+                fn = std::move(queue.front());
+                queue.pop_front();
+            }
+            fn();
+        }
+    }
+
+    void emit(const std::string& json) {
+        EventFn fn;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            fn = events;
+        }
+        if (fn) fn(json);
+    }
+
+    uint64_t osLimit() const {
+        return watchdogIsTheLimit() ? 0 : cfg.budget + cfg.osLimitExtra + stackHeadroom();
+    }
+
+    // On the worker thread: the running engine, or a new one
+    InstancePtr ensureStarted() {
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (cur && !cur->dead) return cur;
+        }
+        joinGraveyard();
+        auto inst = std::make_shared<Instance>();
+        SpawnOptions o;
+        o.exe = selfExePath();
+        o.memoryLimit = osLimit();
+        o.args = {"--engine"};
+        std::string error;
+        inst->spawned = Clock::now();
+        if (!spawnEngine(o, inst->proc, error, inst->limitNote)) {
+            std::fprintf(stderr, "bitsmixer: the engine didn't start: %s\n", error.c_str());
+            Json ev = Json::object();
+            ev.set("event", "engine").set("state", "failed").set("message", error);
+            emit(ev.dump());
+            return nullptr;
+        }
+        inst->pid = inst->proc.pid;
+        livePid = inst->pid;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            cur = inst;
+            ++starts;
+        }
+        inst->reader = std::thread([this, inst] { readLoop(inst); });
+        if (watchdogIsTheLimit()) {
+            inst->watchdog = std::thread([this, inst] { watchLoop(inst); });
+        }
+        // Hello first; the engine answers it before any other frame
+        Json hello = Json::object();
+        hello.setU("protocol", bineye::bitsmixer::proto::kVersion)
+            .setU("budget", cfg.budget)
+            .setU("spillLimit", cfg.spillLimit)
+            .setB("test", cfg.test);
+        if (!cfg.spillRoot.empty()) hello.set("spillRoot", cfg.spillRoot);
+        uint64_t helloId = nextId++;
+        auto spawned = inst->spawned;
+        long pid = inst->pid;
+        std::string note = inst->limitNote;
+        register_(
+            inst, helloId, Pending{[this, spawned, pid, note](const std::string& reply) {
+                Json r = Json::parse(reply);
+                json_object* ok = r.get("ok");
+                bool good = ok && json_object_get_boolean(ok);
+                double ms = msSince(spawned);
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    if (good) lastStartMs = ms;
+                }
+                Json ev = Json::object();
+                ev.set("event", "engine").set("state", good ? "started" : "refused");
+                ev.setI("pid", pid).set("startMs", json_object_new_double(ms)).set("limit", note);
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    ev.setI("starts", starts);
+                }
+                if (!good) ev.set("reply", reply);
+                emit(ev.dump());
+            }});
+        send(inst, Kind::Hello, helloId, hello.dump());
+        // The regions and the files, before any command
+        sendRegions(inst);
+        std::vector<std::pair<std::string, intptr_t>> fileList;
+        std::vector<std::string> stamps;
+        std::vector<uint64_t> sizes;
+        std::vector<bool> writables;
+        std::vector<bool> saveTargets;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            for (auto& [path, rec] : files) {
+                fileList.emplace_back(rec.id, rec.f.handle);
+                stamps.push_back(rec.f.stamp);
+                sizes.push_back(rec.f.size);
+                writables.push_back(rec.writable);
+                saveTargets.push_back(rec.saveTarget);
+            }
+        }
+        for (size_t k = 0; k < fileList.size(); ++k) {
+            sendFile(inst, fileList[k].first, fileList[k].second, stamps[k], sizes[k], writables[k],
+                     saveTargets[k]);
+        }
+        return inst;
+    }
+
+    void sendRegions(const InstancePtr& inst) {
+        std::string error;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (!scheme.ptr) {
+                if (createRegion(cfg.schemeRegionSize, scheme, error)) {
+                    size_t slots = static_cast<size_t>(cfg.schemeRegionSize / cfg.schemeSlotSize);
+                    for (size_t k = 0; k < slots; ++k) freeSlots.push_back(static_cast<int>(k));
+                }
+            }
+        }
+        if (scheme.ptr)
+            sendRegion(inst, bineye::bitsmixer::proto::kRegionScheme, scheme.handle, scheme.size);
+        intptr_t sh;
+        uint64_t ss;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            sh = sharedHandle;
+            ss = sharedSize;
+        }
+        if (sh != -1) sendRegion(inst, bineye::bitsmixer::proto::kRegionShared, sh, ss);
+    }
+
+    void sendRegion(const InstancePtr& inst, uint32_t id, intptr_t handle, uint64_t size) {
+        std::string error;
+        intptr_t h = handleForEngine(inst->proc, handle, error);
+        Json j = Json::object();
+        j.setU("region", id).setU("size", size);
+#ifdef _WIN32
+        j.setU("handle", static_cast<uint64_t>(h));
+        h = -1;
+#endif
+        uint64_t fid = nextId++;
+        register_(inst, fid, Pending{[](const std::string&) {}});
+        send(inst, Kind::Region, fid, j.dump(), h);
+    }
+
+    void sendFile(const InstancePtr& inst, const std::string& id, intptr_t handle,
+                  const std::string& stamp, uint64_t size, bool writable = false,
+                  bool saveTarget = false) {
+        std::string error;
+        inst->hadFiles = true;
+        intptr_t h = handleForEngine(inst->proc, handle, error);
+        Json j = Json::object();
+        j.set("file", id).set("stamp", stamp).setU("size", size);
+        if (writable) j.setB("writable", true);
+        if (saveTarget) j.setB("saveTarget", true);
+#ifdef _WIN32
+        j.setU("handle", static_cast<uint64_t>(h));
+        h = -1;
+#endif
+        uint64_t fid = nextId++;
+        register_(inst, fid, Pending{[](const std::string&) {}});
+        send(inst, Kind::File, fid, j.dump(), h);
+    }
+
+    // Registers a pending reply on `inst`; if it's dead already, answers at once
+    void register_(const InstancePtr& inst, uint64_t id, Pending p) {
+        std::unique_lock<std::mutex> l(mu);
+        if (!inst || inst->dead) {
+            l.unlock();
+            fail(p, "engine-gone", "the engine stopped", "crash", 0);
+            return;
+        }
+        if (p.pageRid) pageRids[p.pageRid] = id;
+        inst->pending[id] = std::move(p);
+    }
+
+    void send(const InstancePtr& inst, Kind kind, uint64_t id, const std::string& payload,
+              intptr_t handle = -1) {
+        // A failed write means the engine is gone: its reader sees the channel close, and fails
+        // what's pending
+        inst->proc.channel.write(kind, id, payload, handle);
+    }
+
+    void fail(Pending& p, const std::string& code, const std::string& message,
+              const std::string& reason, int exitCode) {
+        std::string j = hostError(code, message, reason, exitCode);
+        if (p.bytes) {
+            p.bytes(j, nullptr, 0);
+            freeSlot(p.slot);
+        } else if (p.reply) {
+            p.reply(j);
+        }
+    }
+
+    void freeSlot(int slot) {
+        if (slot < 0) return;
+        std::function<void()> next;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            freeSlots.push_back(slot);
+            if (!slotWaiters.empty()) {
+                next = std::move(slotWaiters.front());
+                slotWaiters.pop_front();
+            }
+        }
+        if (next) post(std::move(next));
+    }
+
+    void readLoop(InstancePtr inst) {
+        bineye::bitsmixer::proto::Frame f;
+        bool tooLarge = false;
+        while (inst->proc.channel.read(f, tooLarge)) {
+            if (tooLarge) continue;
+            if (f.header.kind == static_cast<uint16_t>(Kind::Event)) {
+                emit(f.payload);
+                continue;
+            }
+            if (f.header.kind != static_cast<uint16_t>(Kind::Reply)) continue;
+            Pending p;
+            bool found = false;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                auto it = inst->pending.find(f.header.id);
+                if (it != inst->pending.end()) {
+                    p = std::move(it->second);
+                    inst->pending.erase(it);
+                    found = true;
+                    if (p.pageRid) pageRids.erase(p.pageRid);
+                }
+            }
+            if (!found) continue;
+            if (p.bytes) {
+                Json r = Json::parse(f.payload);
+                uint64_t n = 0;
+                const uint8_t* bytes = nullptr;
+                if (r.str("outcome") == "value" && r.u64("length", n) && p.slot >= 0 &&
+                    n <= cfg.schemeSlotSize) {
+                    bytes = scheme.ptr + static_cast<uint64_t>(p.slot) * cfg.schemeSlotSize;
+                }
+                p.bytes(f.payload, bytes, bytes ? static_cast<size_t>(n) : 0);
+                freeSlot(p.slot);
+            } else if (p.reply) {
+                p.reply(f.payload);
+            }
+        }
+        died(inst);
+    }
+
+    void watchLoop(InstancePtr inst) {
+        // macOS: no rlimit works, so the footprint is watched every 20 ms
+        const uint64_t limit = cfg.budget + cfg.osLimitExtra;
+        while (!inst->stopWatch.load()) {
+            uint64_t fp = footprint(inst->pid);
+            if (fp > limit) {
+                inst->killedByWatchdog = true;
+                killEngine(inst->proc);
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+
+    // On the reader thread, when the channel closed: why it ended, and the pending ones fail
+    void died(const InstancePtr& inst) {
+        // A kill by the host or its watchdog says why at once: the pending requests end as soon as
+        // the channel closes. Windows takes hundreds of ms more to tear a large process down, and
+        // nothing has to wait for that. Otherwise the exit code says why (a crash, the OS limit).
+        const bool known = inst->killedByHost || inst->killedByWatchdog;
+        const double eofMs = inst->killedByHost ? msSince(inst->killedAt) : 0;
+        // Before it's reaped, so abandon() never kills a pid the OS gave to another process
+        long expected = inst->pid;
+        livePid.compare_exchange_strong(expected, 0);
+        int code = -1;
+        if (!known && !waitEngine(inst->proc, 3000, code)) {
+            killEngine(inst->proc);
+            waitEngine(inst->proc, 3000, code);
+        }
+        inst->stopWatch = true;
+        std::string reason = "crash";
+        if (inst->byeSent) {
+            reason = "exit";
+        } else if (inst->killedByHost || abandoned) {
+            reason = "killed";
+        } else if (inst->killedByWatchdog || memoryLimitHit(inst->proc) ||
+                   code == bineye::bitsmixer::proto::kExitMemory) {
+            reason = "limit";
+        } else if (code == bineye::bitsmixer::proto::kExitCrash) {
+            reason = "crash"; // the engine's own handler (a fatal signal)
+        } else if (code == bineye::bitsmixer::proto::kExitProtocol) {
+            reason = "protocol";
+        } else if (code == bineye::bitsmixer::proto::kExitOk ||
+                   code == bineye::bitsmixer::proto::kExitHostGone) {
+            reason = "exit";
+        }
+        std::map<uint64_t, Pending> pending;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            inst->dead = true;
+            pending.swap(inst->pending);
+            for (auto& [id, p] : pending) {
+                if (p.pageRid) pageRids.erase(p.pageRid);
+            }
+            if (cur == inst) cur.reset();
+            graveyard.push_back(inst);
+        }
+        std::string message = reason == "limit"    ? "the engine went over its memory limit"
+                              : reason == "killed" ? "the engine was stopped"
+                              : reason == "exit"   ? "the engine ended"
+                                                   : "the engine crashed";
+        // The event first: the page hears that the engine is gone before any reply says so, so
+        // its next request already knows a new engine needs the graph
+        Json ev = Json::object();
+        ev.set("event", "engine").set("state", "gone").set("reason", reason);
+        ev.setI("exitCode", code).setI("pid", inst->pid);
+        if (inst->killedByHost) ev.set("channelClosedMs", json_object_new_double(eofMs));
+        emit(ev.dump());
+        for (auto& [id, p] : pending) fail(p, "engine-gone", message, reason, code);
+        if (known) {
+            // Reaped here (POSIX), so no zombie is left; its exit only goes to the log
+            if (!waitEngine(inst->proc, 10000, code)) killEngine(inst->proc);
+        }
+        inst->exited = true;
+        std::fprintf(stderr, "bitsmixer: engine %ld ended: %s (exit code %d%s)\n", inst->pid,
+                     reason.c_str(), code,
+                     inst->killedByHost
+                         ? (", gone " + std::to_string(static_cast<int>(msSince(inst->killedAt))) +
+                            " ms after the kill")
+                               .c_str()
+                         : "");
+    }
+
+    void joinGraveyard() {
+        std::vector<InstancePtr> dead;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            dead.swap(graveyard);
+        }
+        for (auto& d : dead) {
+            if (d->reader.joinable() && d->reader.get_id() != std::this_thread::get_id())
+                d->reader.join();
+            d->stopWatch = true;
+            if (d->watchdog.joinable()) d->watchdog.join();
+            closeEngine(d->proc);
+        }
+    }
+
+    // Builds the engine's request from the page's fields (only these: the page can't name a
+    // region or a destination)
+    bool buildRequest(const std::string& json, uint32_t region, uint64_t dst, uint64_t cap,
+                      std::string& out, uint64_t& pageRid, std::string& error) {
+        Json in = Json::parse(json);
+        if (!in.isObject()) {
+            error = "a request is a JSON object";
+            return false;
+        }
+        uint64_t offset = 0, length = 0;
+        if (!in.u64("rid", pageRid) || pageRid == 0) {
+            error = "a request needs its rid";
+            return false;
+        }
+        if (!in.has("node") || in.str("node").empty() || !in.u64("offset", offset) ||
+            !in.u64("length", length) || length == 0 || length > cap) {
+            error = "a request needs node, offset and length (1.." + std::to_string(cap) + ")";
+            return false;
+        }
+        Json r = Json::object();
+        r.set("cmd", "request")
+            .copy(in, "node")
+            .copy(in, "port")
+            .copy(in, "priority")
+            .copy(in, "pin")
+            .copy(in, "format")
+            .copy(in, "item")
+            .copy(in, "pass");
+        r.setU("offset", offset)
+            .setU("length", length)
+            .setU("region", region)
+            .setU("dst", dst)
+            .setU("cap", cap);
+        out = r.dump();
+        return true;
+    }
+};
+
+// ---- the public side ----------------------------------------------------------------------------
+
+EngineHost& EngineHost::instance() {
+    static EngineHost* host = [] {
+        auto* h = new EngineHost();
+        std::atexit([] { EngineHost::instance().shutdown(); });
+        return h;
+    }();
+    return *host;
+}
+
+EngineHost::EngineHost() : impl_(new Impl()) {}
+EngineHost::~EngineHost() = default;
+
+void EngineHost::configure(const HostConfig& config) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->cfg = config;
+}
+
+const HostConfig& EngineHost::config() const {
+    return impl_->cfg;
+}
+
+void EngineHost::setEventListener(EventFn fn) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->events = std::move(fn);
+}
+
+void EngineHost::command(const std::string& json, ReplyFn done) {
+    Json in = Json::parse(json);
+    std::string cmd = in.str("cmd");
+    static const std::set<std::string> allowed{"load",      "edit",      "status",     "stats",
+                                               "closeFile", "docOpen",   "docCreate",  "docSave",
+                                               "docInfo",   "docClose",  "docCompact", "fileQuick",
+                                               "docExport", "fileWrite", "fileStamp"};
+    if (!in.isObject() || !allowed.count(cmd)) {
+        done(hostError("bad-command", "not a command the page may send: " + cmd));
+        return;
+    }
+    auto* d = impl_.get();
+    d->post([d, json, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0));
+            return;
+        }
+        uint64_t id = d->nextId++;
+        d->register_(inst, id, Impl::Pending{std::move(done)});
+        d->send(inst, Kind::Command, id, json);
+    });
+}
+
+void EngineHost::requestShared(const std::string& json, uint64_t dst, uint64_t cap, ReplyFn done) {
+    auto* d = impl_.get();
+    uint64_t size;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        size = d->sharedSize;
+    }
+    if (!size || dst > size || cap > size - dst || cap == 0) {
+        done(hostError("bad-request", "the slot is outside the shared buffer"));
+        return;
+    }
+    std::string req, error;
+    uint64_t pageRid = 0;
+    if (!d->buildRequest(json, bineye::bitsmixer::proto::kRegionShared, dst, cap, req, pageRid,
+                         error)) {
+        done(hostError("bad-request", error));
+        return;
+    }
+    d->post([d, req, pageRid, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0));
+            return;
+        }
+        uint64_t id = d->nextId++;
+        Impl::Pending p{std::move(done)};
+        p.pageRid = pageRid;
+        d->register_(inst, id, std::move(p));
+        d->send(inst, Kind::Command, id, req);
+    });
+}
+
+void EngineHost::requestScheme(const std::string& json, BytesFn done) {
+    auto* d = impl_.get();
+    // Validated before it waits for a slot
+    {
+        std::string req, error;
+        uint64_t rid = 0;
+        if (!d->buildRequest(json, bineye::bitsmixer::proto::kRegionScheme, 0,
+                             d->cfg.schemeSlotSize, req, rid, error)) {
+            done(hostError("bad-request", error), nullptr, 0);
+            return;
+        }
+    }
+    d->post([d, json, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0), nullptr, 0);
+            return;
+        }
+        int slot = -1;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->freeSlots.empty()) {
+                slot = d->freeSlots.back();
+                d->freeSlots.pop_back();
+            } else {
+                // Every slot is in use: this request goes when one is free
+                d->slotWaiters.push_back([json, done]() mutable {
+                    EngineHost::instance().requestScheme(json, std::move(done));
+                });
+                return;
+            }
+        }
+        std::string req, error;
+        uint64_t pageRid = 0;
+        uint64_t dst = static_cast<uint64_t>(slot) * d->cfg.schemeSlotSize;
+        d->buildRequest(json, bineye::bitsmixer::proto::kRegionScheme, dst, d->cfg.schemeSlotSize,
+                        req, pageRid, error);
+        uint64_t id = d->nextId++;
+        Impl::Pending p;
+        p.bytes = std::move(done);
+        p.slot = slot;
+        p.pageRid = pageRid;
+        d->register_(inst, id, std::move(p));
+        d->send(inst, Kind::Command, id, req);
+    });
+}
+
+void EngineHost::cancel(uint64_t pageRid) {
+    auto* d = impl_.get();
+    d->post([d, pageRid] {
+        Impl::InstancePtr inst;
+        uint64_t frame = 0;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->pageRids.find(pageRid);
+            if (it == d->pageRids.end() || !d->cur || d->cur->dead) return;
+            frame = it->second;
+            inst = d->cur;
+        }
+        Json j = Json::object();
+        j.set("cmd", "cancel").setU("rid", frame);
+        uint64_t id = d->nextId++;
+        d->register_(inst, id, Impl::Pending{[](const std::string&) {}});
+        d->send(inst, Kind::Command, id, j.dump());
+    });
+}
+
+void EngineHost::setSharedRegion(intptr_t mappingHandle, uint64_t size) {
+    auto* d = impl_.get();
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        d->sharedHandle = mappingHandle;
+        d->sharedSize = size;
+    }
+    d->post([d, mappingHandle, size] {
+        Impl::InstancePtr inst;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
+            inst = d->cur;
+        }
+        d->sendRegion(inst, bineye::bitsmixer::proto::kRegionShared, mappingHandle, size);
+    });
+}
+
+void EngineHost::approvePath(const std::string& utf8Path) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->approved.insert(utf8Path);
+}
+
+void EngineHost::approveSavePath(const std::string& utf8Path) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->saveApproved.insert(utf8Path);
+}
+
+void EngineHost::setWorkDir(const std::string& utf8Dir) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->workDir = utf8Dir;
+    // The approvals beside the working copies: <app data>/bitsmixer/approvals.json
+    impl_->approvals.setFile(
+        (std::filesystem::u8path(utf8Dir).parent_path() / "approvals.json").u8string());
+    impl_->destinations.setFile(
+        (std::filesystem::u8path(utf8Dir).parent_path() / "save-destinations.json").u8string());
+}
+
+void EngineHost::setLibraryDir(const std::string& utf8Dir) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->libraryDir = utf8Dir;
+}
+
+namespace {
+
+namespace fs = std::filesystem;
+
+// The app's sources are C++17: paths from and to UTF-8 the C++17 way
+fs::path u8path(const std::string& s) {
+    return fs::u8path(s);
+}
+
+std::string u8string(const fs::path& p) {
+    return p.u8string();
+}
+
+// A document id names its working copy: the manifest's rule, so it is a plain file name
+bool docIdOk(const std::string& id) {
+    static const std::regex re("^[A-Za-z0-9._-]{1,64}$");
+    return std::regex_match(id, re) && id != "." && id != "..";
+}
+
+const char* kOk = "{\"ok\":true}";
+
+} // namespace
+
+std::string EngineHost::documentOwner(const std::string& doc, const std::string& docPath) {
+    if (!docIdOk(doc)) return {};
+    {
+        std::lock_guard<std::mutex> l(impl_->mu);
+        if (docPath.empty()) {
+            if (impl_->workDir.empty()) return {};
+            return links::ownerKey(
+                doc, u8string(u8path(impl_->workDir) / u8path(doc + ".bitsmixer.bineye")));
+        }
+        if (!impl_->approved.count(docPath) && !impl_->saveApproved.count(docPath)) return {};
+    }
+    std::string real;
+    return links::ownerKey(doc, links::realPath(docPath, real) ? real : docPath);
+}
+
+bool EngineHost::rememberSaveDestination(const std::string& doc, const std::string& docPath,
+                                         const std::string& node, const std::string& dialogPath) {
+    if (!docIdOk(node) ||
+        !impl_->destinations.choose(documentOwner(doc, docPath), node, dialogPath))
+        return false;
+    std::error_code error;
+    const auto target = AtomicFile::destination(u8path(dialogPath), error);
+    if (!target.empty()) AtomicFile::sweepAbandoned(target);
+    return true;
+}
+
+void EngineHost::docFile(const std::string& json, ReplyFn done) {
+    auto* d = impl_.get();
+    Json in = Json::parse(json);
+    if (!in.isObject()) {
+        done(hostError("bad-command", "a document file operation is { op, ... }"));
+        return;
+    }
+    const std::string op = in.str("op");
+    auto flag = [&](const char* k) {
+        json_object* v = in.get(k);
+        return v && json_object_get_type(v) == json_type_boolean && json_object_get_boolean(v);
+    };
+    std::string workDir;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        workDir = d->workDir;
+    }
+    // A document with no file yet: its working copy has the id alone for a name (WorkCopies.h),
+    // and owns the document's link approvals until it has a file
+    auto workPath = [&](const std::string& doc) {
+        return u8path(workDir) / u8path(doc + ".bitsmixer.bineye");
+    };
+    // The working copies of older builds ("<doc id>.*" for every document), moved once
+    // to their files' names at the first working-copy op of a run (WorkCopies.h, adoptOld)
+    auto adoptOldWork = [&](const std::string& dir) {
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (d->workAdopted) return;
+            d->workAdopted = true;
+        }
+        for (const auto& a : bineye::bitsmixer::work::adoptOld(dir))
+            std::fprintf(stderr, "bitsmixer: working copy %s is now %s (%s)\n", a.from.c_str(),
+                         a.to.c_str(), a.work ? "with its note" : "a note");
+    };
+    // Opens a document's file for the engine and registers it: the reply's JSON
+    auto open = [&](const std::string& path, bool create, bool saveTarget,
+                    const std::string& destination = std::string{}, unsigned mode = 0) {
+        if (!create && destination.empty()) {
+            // Open already (the page asked again after a reload): the same id, one handle. Checked
+            // before opening: a second open of a file this host holds for writing is a sharing
+            // violation on Windows (the handle shares reading and deleting only)
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->files.find(path);
+            if (it != d->files.end()) {
+                Json r = Json::object();
+                r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
+                r.setB("writable", it->second.writable).set("path", path);
+                return r.dump();
+            }
+        }
+        OpenedFile f;
+        bool writable = false;
+        std::string error;
+        if (!openDocForEngine(path, create, f, writable, error))
+            return hostError("open-failed", error);
+        if (saveTarget && !writable) {
+            closeOpened(f);
+            return hostError("open-failed", "the save target is not writable");
+        }
+        std::string id;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->files.find(path);
+            if (it != d->files.end()) {
+                closeOpened(it->second.f);
+                d->files.erase(it);
+            }
+            id = "d" + std::to_string(d->nextFile++);
+            d->files[path] =
+                Impl::FileRec{id, f, writable, saveTarget && writable, destination, mode};
+        }
+        intptr_t handle = f.handle;
+        std::string stamp = f.stamp;
+        uint64_t size = f.size;
+        const bool target = saveTarget && writable;
+        d->post([d, id, handle, stamp, size, writable, target] {
+            Impl::InstancePtr inst;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
+                inst = d->cur;
+            }
+            d->sendFile(inst, id, handle, stamp, size, writable, target);
+        });
+        Json r = Json::object();
+        r.setB("ok", true).set("file", id).setU("size", size).setB("writable", writable);
+        r.set("path", path);
+        return r.dump();
+    };
+    // Saving into any open file could invalidate a reader or replace a writer's handle.
+    // Compare its identity first, then its real path for file systems without ids.
+    auto saveConflict = [d](const std::string& path,
+                            const std::string& ignore = {}) -> const char* {
+        FileId want;
+        const bool wantId = fileIdOfPath(path, want);
+        std::string real;
+        const bool wantReal = bineye::bitsmixer::links::realPath(path, real);
+        const std::string wantName = bineye::bitsmixer::links::normcase(real);
+        const auto lexical = links::normcase(path);
+        for (const auto& [p, rec] : d->files) {
+            if (rec.id == ignore) continue;
+            const char* code = rec.saveTarget ? "being-written" : "being-read";
+            if (!rec.destination.empty()) {
+                if (links::normcase(rec.destination) == lexical) return code;
+                FileId dest;
+                if (wantId && fileIdOfPath(rec.destination, dest) && dest == want) return code;
+                std::string resolved;
+                if (wantReal && links::realPath(rec.destination, resolved) &&
+                    links::normcase(resolved) == wantName)
+                    return code;
+            }
+            FileId held;
+            if (wantId && fileIdOfHandle(rec.f.handle, held)) {
+                if (held == want) return code;
+                continue;
+            }
+            std::string r;
+            if (wantReal && bineye::bitsmixer::links::realPath(p, r) &&
+                bineye::bitsmixer::links::normcase(r) == wantName)
+                return code;
+        }
+        return nullptr;
+    };
+    auto openSave = [&](const std::string& chosen, bool staged = false) {
+        std::error_code error;
+        const auto stageError = [&] {
+            return hostError(AtomicFile::stagingDenied(error) ? "save-folder" : "open-failed",
+                             error.message());
+        };
+        const auto path =
+            staged ? u8string(AtomicFile::destination(u8path(chosen), error)) : chosen;
+        if (path.empty()) return stageError();
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (const char* conflict = saveConflict(path))
+                return hostError(conflict, std::strcmp(conflict, "being-written") == 0
+                                               ? "this file is already being written"
+                                               : "this file is being read by the sheet");
+        }
+        if (!staged) return open(path, true, true);
+        AtomicFile::sweepAbandoned(u8path(path));
+        const auto temp = AtomicFile::reserve(u8path(path), error);
+        if (temp.path.empty()) return stageError();
+        const auto reply = open(u8string(temp.path), false, true, path, temp.mode);
+        if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
+            std::error_code ec;
+            fs::remove(temp.path, ec);
+        }
+        return reply;
+    };
+
+    if (op == "library") {
+        // The chain library: a thread of its own, as a write may wait for another window's lock.
+        // Counted, so shutdown() can end its wait and wait for its answer
+        std::string dir;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            dir = d->libraryDir;
+        }
+        {
+            std::lock_guard<std::mutex> l(d->libraryMu);
+            if (d->libraryStop) {
+                done(hostError("cancelled", "the app is closing"));
+                return;
+            }
+            ++d->libraryOps;
+        }
+        std::thread([d, dir, json, done] {
+            done(bineye::bitsmixer::library::run(dir, json, &d->libraryStop));
+            std::lock_guard<std::mutex> l(d->libraryMu);
+            --d->libraryOps;
+            d->libraryCv.notify_all();
+        }).detach();
+        return;
+    }
+
+    if (op == "page") {
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            ++d->pageEpoch;
+        }
+        // A page starts (HOST.md, "A page's start"): what the page before it held goes.
+        // A reload leaves that page's containers open in the engine, each with its own handle of
+        // its file (a duplicate of the host's), and the host's records of them: a later close by
+        // the new page drops the host's record while the engine still holds the file for writing,
+        // and the next open of it is a sharing violation (Windows' CreateFile, error 32). So the
+        // engine the page before used ends (only when it was given a file: the first page of a
+        // run, or one that opened nothing, keeps its engine), and every handle the host opened
+        // for it closes. The answer comes once the engine has ended: its "gone" event reaches the
+        // page before the answer does, never in the middle of what the page does next. Ended means
+        // its process has exited, not only its channel closed: Windows closes the
+        // channel of a large engine (hundreds of MB) a second or so before the engine's own handles
+        // of the files, and the page's restore that follows was refused its working copy then
+        // ("open in another BinEye window"). POSIX's exit closes the descriptors one by one too.
+        d->post([d, done] {
+            Impl::InstancePtr inst;
+            std::vector<Impl::InstancePtr> leaving;
+            std::map<std::string, Impl::FileRec> gone;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (d->cur && !d->cur->dead && d->cur->hadFiles) inst = d->cur;
+                // An engine that ended by itself just before (a crash, its limit) may still be
+                // going too, its handles with it
+                for (auto& g : d->graveyard)
+                    if (!g->exited) leaving.push_back(g);
+            }
+            if (inst) {
+                inst->killedByHost = true;
+                inst->killedAt = Clock::now();
+                killEngine(inst->proc);
+                leaving.push_back(inst);
+            }
+            // Up to 15 s: died() waits up to 10 s for a process before it kills it again
+            const auto since = Clock::now();
+            for (auto& g : leaving) {
+                while (!g->exited && Clock::now() - since < std::chrono::seconds(15))
+                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                if (!g->exited)
+                    std::fprintf(stderr, "bitsmixer: a page's start: engine %ld hasn't exited\n",
+                                 g->pid);
+            }
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                gone.swap(d->files);
+            }
+            for (auto& [path, rec] : gone) {
+                closeOpened(rec.f);
+                if (!rec.destination.empty()) {
+                    std::error_code ec;
+                    fs::remove(u8path(path), ec);
+                }
+            }
+            Json r = Json::object();
+            r.setB("ok", true).setB("engineEnded", inst != nullptr);
+            r.setU("filesClosed", gone.size());
+            if (inst) r.set("endedMs", json_object_new_double(msSince(inst->killedAt)));
+            done(r.dump());
+        });
+        return;
+    }
+    // A sheet's sidebar pins: the second kind of entry in the save destinations' map
+    if (op == "savePins" || op == "saveSetPins") {
+        const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
+        const auto sheet = in.str("sheet");
+        if (owner.empty() || !docIdOk(sheet)) {
+            done(hostError("not-approved", "pins need their document and sheet"));
+            return;
+        }
+        // The sidebar's own window has pins of its own
+        const auto place =
+            in.str("place") == "window" ? links::PinsPlace::Window : links::PinsPlace::Panel;
+        try {
+            if (op == "savePins") {
+                auto* list = json_object_new_array();
+                for (const auto& id : d->destinations.pins(owner, sheet, place))
+                    json_object_array_add(list, json_object_new_string(id.c_str()));
+                Json r = Json::object();
+                r.setB("ok", true).set("pins", list);
+                done(r.dump());
+                return;
+            }
+            auto* ids = in.get("pins");
+            if (!ids || json_object_get_type(ids) != json_type_array) {
+                done(hostError("bad-command", "expected the pinned monitors' ids"));
+                return;
+            }
+            std::vector<std::string> pins;
+            for (size_t i = 0; i < json_object_array_length(ids); ++i) {
+                auto* id = json_object_array_get_idx(ids, i);
+                if (json_object_get_type(id) == json_type_string &&
+                    docIdOk(json_object_get_string(id)))
+                    pins.push_back(json_object_get_string(id));
+            }
+            d->destinations.setPins(owner, sheet, pins, place);
+            done(kOk);
+        } catch (const links::SaveDestinationsReadError& e) {
+            done(hostError("save-destinations-unreadable", e.what()));
+        } catch (const std::exception& e) {
+            done(hostError("save-destination", e.what()));
+        }
+        return;
+    }
+    if (op == "saveStatus" || op == "saveAdopt" || op == "saveForget" || op == "saveOpen" ||
+        op == "savePrune") {
+        const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
+        const auto node = in.str("node");
+        if (owner.empty() || (op != "savePrune" && !docIdOk(node))) {
+            done(hostError("not-approved", "a save destination needs its document and node"));
+            return;
+        }
+        auto& store = d->destinations;
+        try {
+            if (op == "savePrune") {
+                auto* ids = in.get("nodes");
+                if (!ids || json_object_get_type(ids) != json_type_array) {
+                    done(hostError("bad-command", "expected the saved document's node ids"));
+                    return;
+                }
+                std::set<std::string> keep;
+                for (size_t i = 0; i < json_object_array_length(ids); ++i) {
+                    auto* id = json_object_array_get_idx(ids, i);
+                    if (json_object_get_type(id) == json_type_string)
+                        keep.insert(json_object_get_string(id));
+                }
+                // Each sheet's monitors, for the sidebar pins; absent, the pins stay
+                std::map<std::string, std::set<std::string>> sheets;
+                auto* pins = in.get("pins");
+                const bool hasPins = pins && json_object_get_type(pins) == json_type_object;
+                if (hasPins) {
+                    json_object_object_foreach(pins, sheet, list) {
+                        auto& monitors = sheets[sheet];
+                        if (json_object_get_type(list) != json_type_array) continue;
+                        for (size_t i = 0; i < json_object_array_length(list); ++i) {
+                            auto* id = json_object_array_get_idx(list, i);
+                            if (json_object_get_type(id) == json_type_string)
+                                monitors.insert(json_object_get_string(id));
+                        }
+                    }
+                }
+                store.prune(owner, keep, hasPins ? &sheets : nullptr);
+            } else if (op == "saveAdopt") {
+                store.adopt(owner, node);
+            } else if (op == "saveForget") {
+                store.forget(owner, node);
+            } else if (op == "saveOpen") {
+                const auto path = store.get(owner, node);
+                if (path.empty())
+                    done(hostError("not-approved", "choose a file to write first"));
+                else
+                    done(openSave(path, true));
+                return;
+            } else {
+                const auto path = store.get(owner, node);
+                const auto offer = path.empty() ? store.offer(owner, node) : std::string{};
+                Json r = Json::object();
+                r.setB("ok", true).setB("corrupt", store.recoveredCorruptMap());
+                if (!path.empty())
+                    r.set("name", u8string(u8path(path).filename())).set("path", path);
+                if (!offer.empty()) r.set("offer", u8string(u8path(offer).filename()));
+                done(r.dump());
+                return;
+            }
+            done(kOk);
+        } catch (const links::SaveDestinationsReadError& e) {
+            done(hostError("save-destinations-unreadable", e.what()));
+        } catch (const std::exception& e) {
+            done(hostError("save-destination", e.what()));
+        }
+        return;
+    }
+    if (op == "saveCommit" || op == "saveAbort") {
+        const auto id = in.str("file");
+        const bool commit = op == "saveCommit";
+        std::string temp;
+        uint64_t epoch;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            epoch = d->pageEpoch;
+            for (auto& [path, rec] : d->files) {
+                if (rec.id == id && !rec.destination.empty() && !rec.finishing) {
+                    rec.finishing = true;
+                    temp = path;
+                    break;
+                }
+            }
+        }
+        if (temp.empty()) {
+            done(hostError("not-approved", "only a bound save target can be finished"));
+            return;
+        }
+        auto finish = [d, done, temp, id, epoch, commit, saveConflict](const std::string&) {
+            std::string reply = kOk;
+            // Hold the registry for each replacement, but let other operations run between tries.
+            for (int attempt = 0;; ++attempt) {
+                std::unique_lock<std::mutex> l(d->mu);
+                auto it = d->files.find(temp);
+                if (it == d->files.end() || it->second.id != id || epoch != d->pageEpoch) {
+                    reply = hostError("cancelled", "the page was reloaded");
+                    break;
+                }
+                auto& rec = it->second;
+                closeOpened(rec.f);
+                bool removeStaging = true;
+                if (commit) {
+                    std::string error;
+                    if (const char* conflict = saveConflict(rec.destination, id)) {
+                        reply = hostError(conflict, "the destination is open in BinEye");
+                    } else {
+                        const auto result = AtomicFile::replaceStaged(
+                            {u8path(temp), rec.destinationMode}, u8path(rec.destination), &error);
+                        const bool locked = result == AtomicFile::ReplaceResult::locked;
+                        if ((locked || result == AtomicFile::ReplaceResult::accessDenied) &&
+                            attempt < 9) {
+                            l.unlock();
+                            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                            continue;
+                        }
+                        if (result == AtomicFile::ReplaceResult::kept) {
+                            Json values = Json::object();
+                            values.set("path", temp);
+                            Json detail = Json::object();
+                            detail.set("code", "save-stage-kept")
+                                .set("message", error)
+                                .set("values", json_object_get(values.o));
+                            Json failed = Json::object();
+                            reply = failed.setB("ok", false)
+                                        .set("error", json_object_get(detail.o))
+                                        .dump();
+                            removeStaging = false;
+                        } else if (result == AtomicFile::ReplaceResult::replaced) {
+                            removeStaging = false;
+                        } else {
+                            reply =
+                                hostError(locked ? "save-file-open" : "save-destination", error);
+                        }
+                    }
+                }
+                d->files.erase(it);
+                if (removeStaging) {
+                    std::error_code ec;
+                    fs::remove(u8path(temp), ec);
+                    if (ec && !commit) reply = hostError("save-destination", ec.message());
+                }
+                break;
+            }
+            done(reply);
+        };
+        d->post([this, d, id, finish] {
+            bool engineHasFile;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                engineHasFile = d->cur && !d->cur->dead && d->cur->hadFiles;
+            }
+            if (engineHasFile) {
+                Json close = Json::object();
+                close.set("cmd", "closeFile").set("file", id);
+                command(close.dump(), finish);
+            } else
+                finish({});
+        });
+        return;
+    }
+    if (op == "open") {
+        std::string path = in.str("path");
+        bool create = flag("create");
+        // A save target (target "save"): data saved into a file the save dialog gave, created
+        // here; the engine's fileWrite writes nothing else
+        const bool saveTarget = in.str("target") == "save";
+        bool approved;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            // Written where the user chose to save, read (and written) where they picked a file
+            approved =
+                d->saveApproved.count(path) || (!create && !saveTarget && d->approved.count(path));
+        }
+        if (path.empty() || !approved || (saveTarget && !create)) {
+            done(hostError("not-approved", "only a path the user chose can hold a document"));
+            return;
+        }
+        // A save into a file the engine reads (a value's source, a document): its create would
+        // empty it under the reads (POSIX locks nothing), and a failed save would delete it. The
+        // same words on Windows, where the share mode would refuse it less clearly
+        done(saveTarget ? openSave(path) : open(path, create, false));
+        return;
+    }
+    if (op == "removeSaved") {
+        // A save that didn't finish: the file it was writing goes, so no partial file stays at
+        // the user's path. Only a save target: never a document, its working copy or an input
+        std::string id = in.str("file");
+        std::string path;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            for (auto it = d->files.begin(); it != d->files.end(); ++it) {
+                if (it->second.id == id && it->second.saveTarget &&
+                    it->second.destination.empty()) {
+                    path = it->first;
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                    break;
+                }
+            }
+        }
+        if (path.empty()) {
+            done(hostError("not-approved", "only a file opened to save into can be removed"));
+            return;
+        }
+        // The engine's handle (a duplicate) closes first; the file is shared for deleting, so
+        // the removal holds either way once the last handle is gone
+        Json c = Json::object();
+        c.set("cmd", "closeFile").set("file", id);
+        command(c.dump(), [done, path](const std::string&) {
+            std::error_code ec;
+            fs::remove(u8path(path), ec);
+            Json r = Json::object();
+            r.setB("ok", true).setB("removed", !ec && !fs::exists(u8path(path), ec));
+            done(r.dump());
+        });
+        return;
+    }
+    if (op == "head") {
+        // The first bytes of a file the user picked: the app's Open tells the tool from them
+        // (bitsmixer-sources.md 5.3) without reading the whole file as text
+        std::string path = in.str("path");
+        bool approved;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            approved = d->approved.count(path) > 0;
+        }
+        if (!approved) {
+            done(hostError("not-approved", "only a file the user picked"));
+            return;
+        }
+        std::ifstream f(u8path(path), std::ios::binary);
+        char buf[512];
+        f.read(buf, sizeof buf);
+        auto n = static_cast<size_t>(f.gcount());
+        static const char* hx = "0123456789abcdef";
+        std::string hex;
+        for (size_t k = 0; k < n; ++k) {
+            hex.push_back(hx[static_cast<uint8_t>(buf[k]) >> 4]);
+            hex.push_back(hx[static_cast<uint8_t>(buf[k]) & 15]);
+        }
+        Json r = Json::object();
+        r.setB("ok", true).set("hex", hex);
+        done(r.dump());
+        return;
+    }
+    if (op == "work" || op == "workMeta" || op == "workRemove" || op == "base" ||
+        op == "workMove") {
+        // A working copy belongs to the document's id and its file (WorkCopies.h): the
+        // page names the file it has (docPath; "" for a document with no file yet), and the host
+        // finds the name from the file's real path, as the approvals' owner (below)
+        std::string doc = in.str("doc");
+        if (workDir.empty() || !docIdOk(doc)) {
+            done(hostError("bad-command", "a working copy needs a document id"));
+            return;
+        }
+        std::error_code ec;
+        fs::create_directories(u8path(workDir), ec);
+        adoptOldWork(workDir);
+        if (op == "workMove") {
+            // Locate… (the session's file found elsewhere) and the unsaved edits opened without
+            // their file: the working copy and its note go to the other file's name, never over one
+            std::string from = in.str("docPath"), to = in.str("to");
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                std::string open = u8string(
+                    u8path(workDir) / u8path(bineye::bitsmixer::work::find(workDir, doc, from) +
+                                             bineye::bitsmixer::work::kWorkExt));
+                if (d->files.count(open)) {
+                    done(hostError("failed", "the working copy is open"));
+                    return;
+                }
+            }
+            std::string error;
+            done(bineye::bitsmixer::work::move(workDir, doc, from, to, error)
+                     ? std::string(kOk)
+                     : hostError("failed", error));
+            return;
+        }
+        // The file a note is for: workMeta's own path, else the page's docPath
+        std::string docPath = in.str("docPath");
+        json_object* m = in.get("meta");
+        if (op == "workMeta") {
+            if (!m || json_object_get_type(m) != json_type_object) {
+                done(hostError("bad-command", "workMeta needs { meta: {...} }"));
+                return;
+            }
+            json_object* mp = nullptr;
+            docPath.clear();
+            if (json_object_object_get_ex(m, "path", &mp) &&
+                json_object_get_type(mp) == json_type_string) {
+                docPath = json_object_get_string(mp);
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->approved.count(docPath) && !d->saveApproved.count(docPath)) {
+                    done(hostError("not-approved", "a note names only a file the user chose"));
+                    return;
+                }
+            }
+        }
+        const std::string name = bineye::bitsmixer::work::find(workDir, doc, docPath);
+        fs::path p = u8path(workDir) / u8path(name + bineye::bitsmixer::work::kWorkExt);
+        fs::path meta = u8path(workDir) / u8path(name + bineye::bitsmixer::work::kNoteExt);
+        if (op == "work") {
+            bool create = flag("create");
+            if (!create && !fs::exists(p, ec)) {
+                done(hostError("not-found", "no working copy of this document"));
+                return;
+            }
+            done(open(u8string(p), create, false));
+            return;
+        }
+        if (op == "base") {
+            // The user's file of a document, as its note names it: approved when it was written
+            // (workMeta takes only an approved path), so it opens again after a restart
+            bineye::bitsmixer::work::Note n;
+            if (docPath.empty() || !bineye::bitsmixer::work::readNote(u8string(meta), n) ||
+                n.path.empty() || (n.hasDoc && n.doc != doc)) {
+                done(hostError("not-found", "this document has no file"));
+                return;
+            }
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                d->approved.insert(n.path);
+            }
+            done(open(n.path, false, false));
+            return;
+        }
+        if (op == "workMeta") {
+            // The note names the document's id and its file, atomically written
+            bineye::bitsmixer::work::Note n;
+            n.doc = doc;
+            json_object* v = nullptr;
+            if (json_object_object_get_ex(m, "name", &v) &&
+                json_object_get_type(v) == json_type_string)
+                n.name = json_object_get_string(v);
+            n.path = docPath;
+            done(bineye::bitsmixer::work::writeNote(u8string(meta), n)
+                     ? std::string(kOk)
+                     : hostError("failed", "the note wasn't written"));
+            return;
+        }
+        // workRemove: the host's handle closes; the engine closed its own before (closeFile), and
+        // the files are shared for deleting. Only this file's working copy: a copy of the file
+        // (the same id) has its own
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->files.find(u8string(p));
+            if (it != d->files.end()) {
+                closeOpened(it->second.f);
+                d->files.erase(it);
+            }
+        }
+        fs::remove(p, ec);
+        if (!flag("keepMeta")) fs::remove(meta, ec);
+        done(kOk);
+        return;
+    }
+    if (op == "workList") {
+        Json r = Json::object();
+        json_object* list = json_object_new_array();
+        std::error_code ec;
+        const std::string ext = ".bitsmixer.bineye";
+        for (fs::directory_iterator it(u8path(workDir), ec), end; !ec && it != end;
+             it.increment(ec)) {
+            std::string name = u8string(it->path().filename());
+            if (name.size() <= ext.size() ||
+                name.compare(name.size() - ext.size(), ext.size(), ext) != 0)
+                continue;
+            // The name: the id, and the file's hash for a document with a file; the
+            // note names the id
+            std::string stem = name.substr(0, name.size() - ext.size());
+            if (!docIdOk(stem)) continue;
+            bineye::bitsmixer::work::Note note;
+            std::string doc = bineye::bitsmixer::work::readNote(
+                                  u8string(u8path(workDir) / u8path(stem + ".json")), note) &&
+                                      note.hasDoc
+                                  ? note.doc
+                                  : stem;
+            std::error_code se;
+            auto size = it->file_size(se);
+            json_object* e = json_object_new_object();
+            json_object_object_add(e, "doc", json_object_new_string(doc.c_str()));
+            json_object_object_add(e, "name", json_object_new_string(stem.c_str()));
+            json_object_object_add(e, "size", json_object_new_int64(static_cast<int64_t>(size)));
+            std::ifstream mf(u8path(workDir) / u8path(stem + ".json"), std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(mf)),
+                             std::istreambuf_iterator<char>());
+            json_object* meta = text.empty() ? nullptr : json_tokener_parse(text.c_str());
+            if (meta && json_object_get_type(meta) == json_type_object) {
+                json_object_object_add(e, "meta", meta);
+            } else if (meta) {
+                json_object_put(meta);
+            }
+            json_object_array_add(list, e);
+        }
+        r.setB("ok", true).set("work", list);
+        done(r.dump());
+        return;
+    }
+    if (op == "known") {
+        // Whether the host knows a path (Show in folder): a file the user picked,
+        // handed over or saved to in this session, or a link the document's approvals hold (an
+        // allowed network link, this session). Anything else: not-approved.
+        //   { op: "known", path, doc?, docPath? }
+        std::string path = in.str("path");
+        if (path.empty()) {
+            done(hostError("bad-command", "known needs a path"));
+            return;
+        }
+        bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
+        if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
+            done(hostError("refused", "this path is never read: " + c.reason));
+            return;
+        }
+        auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (d->approved.count(path) || d->saveApproved.count(path) ||
+                d->networkAllowed.count(key(c.path))) {
+                done(kOk);
+                return;
+            }
+        }
+        std::string doc = in.str("doc");
+        std::string docPath = in.str("docPath");
+        if (c.kind == bineye::bitsmixer::links::PathKind::Local && docIdOk(doc)) {
+            // The approvals' owner, as for a link (below): the working copy's, or the document
+            // file's when it's one the user chose
+            std::string owner;
+            bool chosen = docPath.empty();
+            if (!chosen) {
+                std::lock_guard<std::mutex> l(d->mu);
+                chosen = d->approved.count(docPath) || d->saveApproved.count(docPath);
+            }
+            if (chosen) {
+                std::string real;
+                owner = docPath.empty()
+                            ? bineye::bitsmixer::links::ownerKey(doc, u8string(workPath(doc)))
+                            : bineye::bitsmixer::links::ownerKey(
+                                  doc, bineye::bitsmixer::links::realPath(docPath, real) ? real
+                                                                                         : docPath);
+                if (d->approvals.has(owner, key(c.path))) {
+                    done(kOk);
+                    return;
+                }
+            }
+        }
+        done(hostError("not-approved",
+                       "only a file picked in this session or an approved link is shown"));
+        return;
+    }
+    if (op == "resolve" || op == "allow" || op == "linkCreated" || op == "stat" ||
+        op == "approvalsCopy") {
+        // Linked sources (Links.h; bitsmixer-sources.md 2.2, 7)
+        std::string doc = in.str("doc");
+        if (!docIdOk(doc)) {
+            done(hostError("bad-command", "a link needs its document's id"));
+            return;
+        }
+        auto& approvals = d->approvals;
+        auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
+        const auto owner = documentOwner(doc, in.str("docPath"));
+        if (owner.empty()) {
+            done(hostError("not-approved", "a document's file is one the user chose"));
+            return;
+        }
+        if (op == "approvalsCopy") {
+            // The user's own Save As (or first Save): the approvals go with the document to the
+            // file they chose in the save dialog. Never an Open: `to` must be a save target.
+            std::string to = in.str("to");
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (to.empty() || !d->saveApproved.count(to)) {
+                    done(hostError("not-approved",
+                                   "approvals follow a document only to a file "
+                                   "the user saved it to"));
+                    return;
+                }
+            }
+            const auto target = documentOwner(doc, to);
+            try {
+                d->destinations.copy(owner, target, [&] { approvals.copy(owner, target); });
+                done(kOk);
+            } catch (const std::exception& e) {
+                done(hostError(
+                    "save-destination",
+                    std::string("The link approvals and save destinations were not copied. ") +
+                        e.what()));
+            }
+            return;
+        }
+        if (op == "allow" || op == "linkCreated") {
+            std::string path = in.str("path");
+            bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
+            if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
+                done(hostError("refused", "this path is never read: " + c.reason));
+                return;
+            }
+            if (op == "linkCreated") {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->approved.count(path) && !d->saveApproved.count(path)) {
+                    done(hostError("not-approved", "a link is made from a file the user chose"));
+                    return;
+                }
+            }
+            if (c.kind == bineye::bitsmixer::links::PathKind::Network) {
+                // A network path always asks: allowed for this session only, never kept (7.2)
+                std::lock_guard<std::mutex> l(d->mu);
+                d->networkAllowed.insert(key(c.path));
+            } else {
+                std::vector<std::string> keys{key(c.path)};
+                std::string real;
+                // The user's own link: its real path too (they picked it). An allowed link's real
+                // path is checked at its resolve, and asked about when it differs.
+                if (op == "linkCreated" && bineye::bitsmixer::links::realPath(c.path, real))
+                    keys.push_back(key(real));
+                if (in.has("real")) keys.push_back(key(in.str("real")));
+                approvals.add(owner, keys);
+            }
+            done(kOk);
+            return;
+        }
+        if (op == "stat") {
+            // A focus check (3.1 (b)): only an approved path, never a network one not allowed
+            std::string path = in.str("path");
+            bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
+            bool allowed;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                allowed = c.kind == bineye::bitsmixer::links::PathKind::Network
+                              ? d->networkAllowed.count(key(c.path)) > 0
+                              : c.kind == bineye::bitsmixer::links::PathKind::Local;
+            }
+            if (!allowed || (c.kind == bineye::bitsmixer::links::PathKind::Local &&
+                             !approvals.has(owner, key(c.path)))) {
+                done(hostError("not-approved", "not an approved link"));
+                return;
+            }
+            OpenedFile f;
+            std::string error;
+            Json r = Json::object();
+            r.setB("ok", true);
+            if (openForEngine(c.path, f, error)) {
+                r.setB("exists", true)
+                    .setU("size", f.size)
+                    .set("mtime", bineye::bitsmixer::links::stampTime(f.stamp));
+                closeOpened(f);
+            } else {
+                r.setB("exists", false).set("error", error);
+            }
+            done(r.dump());
+            return;
+        }
+        // resolve: { doc, docPath?, ref: { name, path?: { relative?, absolute?, platform? } } }
+        std::string docPath = in.str("docPath");
+        json_object* ref = in.get("ref");
+        auto refStr = [&](json_object* o, const char* k) {
+            json_object* v = nullptr;
+            return o && json_object_object_get_ex(o, k, &v) &&
+                           json_object_get_type(v) == json_type_string
+                       ? std::string(json_object_get_string(v))
+                       : std::string();
+        };
+        json_object* pathObj = nullptr;
+        if (ref) json_object_object_get_ex(ref, "path", &pathObj);
+        std::string name = refStr(ref, "name"), relative = refStr(pathObj, "relative"),
+                    absolute = refStr(pathObj, "absolute"), platform = refStr(pathObj, "platform");
+#ifdef _WIN32
+        const bool samePlatform = platform.empty() || platform == "windows";
+#else
+        const bool samePlatform = platform.empty() || platform == "posix";
+#endif
+        std::string dir =
+            docPath.empty() ? std::string() : bineye::bitsmixer::links::parentOf(docPath);
+        struct Cand {
+            std::string path, tag;
+        };
+        std::vector<Cand> cands;
+        // The order of 2.2: relative (the sheet moved with its folder), absolute, then a file of
+        // the same name in the sheet's folder
+        if (!relative.empty() && !dir.empty())
+            cands.push_back({bineye::bitsmixer::links::join(dir, relative), "relative"});
+        if (!absolute.empty() && samePlatform) cands.push_back({absolute, "absolute"});
+        if (!name.empty() && !dir.empty() && name.find_first_of("/\\") == std::string::npos)
+            cands.push_back({bineye::bitsmixer::links::join(dir, name), "name"});
+        std::string firstAsk, askReal, refusedReason;
+        bool askNetwork = false;
+        Json tried = Json(json_object_new_array());
+        for (auto& cand : cands) {
+            bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(cand.path);
+            if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
+                if (cand.tag != "name") {
+                    // The link itself names a path that's never read (a device, a stream): it's
+                    // refused, not offered for approval through the same-name fallback
+                    Json r = Json::object();
+                    r.setB("ok", true).set("state", "unsupported-here").set("why", c.reason);
+                    r.set("path", cand.path);
+                    done(r.dump());
+                    return;
+                }
+                if (refusedReason.empty()) refusedReason = c.reason;
+                continue;
+            }
+            bool approvedHere;
+            if (c.kind == bineye::bitsmixer::links::PathKind::Network) {
+                std::lock_guard<std::mutex> l(d->mu);
+                approvedHere = d->networkAllowed.count(key(c.path)) > 0;
+            } else {
+                approvedHere = approvals.has(owner, key(c.path));
+            }
+            if (!approvedHere) {
+                // The same-name fallback is a convenience: it's tried only when approved, and never
+                // asked about on its own
+                if (cand.tag == "name") continue;
+                // Not read, not even stat'ed (7.1): only named, for the user to allow
+                if (firstAsk.empty()) {
+                    firstAsk = c.path;
+                    askNetwork = c.kind == bineye::bitsmixer::links::PathKind::Network;
+                }
+                continue;
+            }
+            json_object_array_add(tried.o, json_object_new_string(c.path.c_str()));
+            std::string real;
+            if (!bineye::bitsmixer::links::realPath(c.path, real))
+                continue; // not there: the next candidate
+            bool realOk = bineye::bitsmixer::links::normcase(real) ==
+                              bineye::bitsmixer::links::normcase(c.path) ||
+                          approvals.has(owner, key(real));
+            if (!realOk) {
+                // A link that points elsewhere (a symlink, a junction): asked again, naming it
+                if (firstAsk.empty()) {
+                    firstAsk = c.path;
+                    askReal = real;
+                }
+                continue;
+            }
+            OpenedFile f;
+            std::string error;
+            if (!openForEngine(real, f, error)) {
+                Json r = Json::object();
+                r.setB("ok", true).set("state", "blocked").set("path", c.path).set("reason", error);
+                if (error.find("(225)") != std::string::npos)
+                    r.set("why", "virus");
+                else if (error.find("(32)") != std::string::npos ||
+                         error.find("(33)") != std::string::npos)
+                    r.set("why", "locked");
+                else if (error == "not a regular file")
+                    r.set("state", "unsupported-here").set("why", "notRegular");
+                else
+                    r.set("why", "denied");
+                done(r.dump());
+                return;
+            }
+            std::string id;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                auto it = d->files.find(real);
+                if (it != d->files.end()) {
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                }
+                id = "f" + std::to_string(d->nextFile++);
+                d->files[real] = Impl::FileRec{id, f, false};
+            }
+            intptr_t handle = f.handle;
+            std::string stamp = f.stamp;
+            uint64_t size = f.size;
+            d->post([d, id, handle, stamp, size] {
+                Impl::InstancePtr inst;
+                {
+                    std::lock_guard<std::mutex> l(d->mu);
+                    if (!d->cur || d->cur->dead) return;
+                    inst = d->cur;
+                }
+                d->sendFile(inst, id, handle, stamp, size);
+            });
+            Json r = Json::object();
+            r.setB("ok", true).set("state", "ready").set("file", id).setU("size", size);
+            r.set("mtime", bineye::bitsmixer::links::stampTime(stamp))
+                .set("path", c.path)
+                .set("real", real);
+            r.set("via", cand.tag);
+            if (c.kind == bineye::bitsmixer::links::PathKind::Network) r.setB("network", true);
+            done(r.dump());
+            return;
+        }
+        Json r = Json::object();
+        r.setB("ok", true);
+        if (!firstAsk.empty()) {
+            r.set("state", "awaiting-approval").set("path", firstAsk).setB("network", askNetwork);
+            if (!askReal.empty()) r.set("real", askReal);
+        } else if (!refusedReason.empty() && json_object_array_length(tried.o) == 0) {
+            r.set("state", "unsupported-here").set("why", refusedReason);
+        } else if (cands.empty()) {
+            r.set("state", "unsupported-here")
+                .set("why", samePlatform ? "noPath" : "otherPlatform");
+        } else {
+            r.set("state", "missing");
+        }
+        r.set("tried", tried.o);
+        tried.o = nullptr;
+        done(r.dump());
+        return;
+    }
+    if (op == "close") {
+        std::string id = in.str("file");
+        bool found = false;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            for (auto it = d->files.begin(); it != d->files.end(); ++it) {
+                if (it->second.id == id && it->second.destination.empty()) {
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                    found = true;
+                    break;
+                }
+            }
+        }
+        if (!found) {
+            done("{\"ok\":true,\"found\":false}");
+            return;
+        }
+        // The engine's handle (a duplicate) goes with its closeFile
+        Json c = Json::object();
+        c.set("cmd", "closeFile").set("file", id);
+        command(c.dump(), [done](const std::string&) { done("{\"ok\":true,\"found\":true}"); });
+        return;
+    }
+    done(hostError("bad-command", "unknown document file operation: " + op));
+}
+
+std::string EngineHost::openFile(const std::string& utf8Path) {
+    auto* d = impl_.get();
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        if (!d->approved.count(utf8Path)) {
+            return hostError("not-approved", "only a file the user picked can go to the engine");
+        }
+    }
+    OpenedFile f;
+    std::string error;
+    if (!openForEngine(utf8Path, f, error)) return hostError("open-failed", error);
+    std::string id;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        auto it = d->files.find(utf8Path);
+        if (it != d->files.end() && it->second.f.stamp == f.stamp) {
+            // The same file, unchanged: its id stays, and its open handle
+            closeOpened(f);
+            Json r = Json::object();
+            r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
+            return r.dump();
+        }
+        if (it != d->files.end()) {
+            // Changed since: a new id (a new key), and the old handle goes when the engine has
+            // the new one (the old id keeps working until then)
+            id = it->second.id;
+            closeOpened(it->second.f);
+            d->files.erase(it);
+        }
+        id = "f" + std::to_string(d->nextFile++);
+        d->files[utf8Path] = Impl::FileRec{id, f};
+    }
+    intptr_t handle = f.handle;
+    std::string stamp = f.stamp;
+    uint64_t size = f.size;
+    d->post([d, id, handle, stamp, size] {
+        Impl::InstancePtr inst;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
+            inst = d->cur;
+        }
+        d->sendFile(inst, id, handle, stamp, size);
+    });
+    Json r = Json::object();
+    r.setB("ok", true).set("file", id).setU("size", size);
+    return r.dump();
+}
+
+std::string EngineHost::info() {
+    auto* d = impl_.get();
+    std::lock_guard<std::mutex> l(d->mu);
+    Json r = Json::object();
+    bool running = d->cur && !d->cur->dead;
+    r.setB("running", running).setI("pid", running ? d->cur->pid : 0).setI("starts", d->starts);
+    r.setU("protocol", bineye::bitsmixer::proto::kVersion).setU("budget", d->cfg.budget);
+    r.setU("osLimit", d->osLimit()).setU("slotSize", d->cfg.schemeSlotSize);
+    r.set("lastStartMs", json_object_new_double(d->lastStartMs));
+    if (running) r.set("limit", d->cur->limitNote);
+    return r.dump();
+}
+
+void EngineHost::abandon() {
+    impl_->abandoned = true;
+    long pid = impl_->livePid.exchange(0);
+    if (pid > 0) killPid(pid);
+}
+
+bool EngineHost::kill() {
+    auto* d = impl_.get();
+    if (!d->cfg.test) return false;
+    std::lock_guard<std::mutex> l(d->mu);
+    if (!d->cur || d->cur->dead) return false;
+    d->cur->killedByHost = true;
+    d->cur->killedAt = Clock::now();
+    killEngine(d->cur->proc);
+    return true;
+}
+
+void EngineHost::sendTest(const std::string& json, ReplyFn done) {
+    auto* d = impl_.get();
+    if (!d->cfg.test) {
+        done(hostError("refused", "test frames need --bm-selftest"));
+        return;
+    }
+    d->post([d, json, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0));
+            return;
+        }
+        uint64_t id = d->nextId++;
+        d->register_(inst, id, Impl::Pending{std::move(done)});
+        d->send(inst, Kind::Test, id, json);
+    });
+}
+
+void EngineHost::sendRaw(const std::string& framesJson, ReplyFn done) {
+    auto* d = impl_.get();
+    if (!d->cfg.test) {
+        done(hostError("refused", "raw frames need --bm-selftest"));
+        return;
+    }
+    d->post([d, framesJson, done]() mutable {
+        auto inst = d->ensureStarted();
+        Json frames = Json::parse(framesJson);
+        if (!inst || !frames.o || json_object_get_type(frames.o) != json_type_array) {
+            done(hostError("bad-request", "frames: an array, and a running engine"));
+            return;
+        }
+        size_t n = json_object_array_length(frames.o);
+        struct Collect {
+            std::mutex m;
+            std::vector<std::string> replies;
+            size_t left;
+            ReplyFn done;
+        };
+        auto c = std::make_shared<Collect>();
+        c->replies.resize(n);
+        c->left = n;
+        c->done = std::move(done);
+        auto finish = [c] {
+            json_object* arr = json_object_new_array();
+            for (auto& r : c->replies) {
+                json_object* p = json_tokener_parse(r.c_str());
+                json_object_array_add(arr, p ? p : json_object_new_string(r.c_str()));
+            }
+            Json out(arr);
+            c->done(out.dump());
+        };
+        for (size_t k = 0; k < n; ++k) {
+            Json spec(json_object_get(json_object_array_get_idx(frames.o, k)));
+            uint64_t kind = 2, magic = bineye::bitsmixer::proto::kMagic, size = 0;
+            spec.u64("kind", kind);
+            spec.u64("magic", magic);
+            std::string payload = spec.str("payload");
+            if (spec.u64("size", size)) payload.assign(static_cast<size_t>(size), ' ');
+            uint64_t id = d->nextId++;
+            d->register_(inst, id, Impl::Pending{[c, k, finish](const std::string& r) {
+                             bool last;
+                             {
+                                 std::lock_guard<std::mutex> l(c->m);
+                                 c->replies[k] = r;
+                                 last = --c->left == 0;
+                             }
+                             if (last) finish();
+                         }});
+            std::lock_guard<std::mutex> l(inst->proc.channel.writeMutex);
+            inst->proc.channel.writeRaw(static_cast<Kind>(kind), id, payload, -1,
+                                        static_cast<uint32_t>(magic));
+        }
+        if (n == 0) finish();
+    });
+}
+
+void EngineHost::protocolMismatchProbe(ReplyFn done) {
+    auto* d = impl_.get();
+    std::thread([d, done] {
+        EngineProcess p;
+        SpawnOptions o;
+        o.exe = selfExePath();
+        o.args = {"--engine"};
+        std::string error, note;
+        auto t0 = Clock::now();
+        if (!spawnEngine(o, p, error, note)) {
+            done(hostError("start", error));
+            return;
+        }
+        Json hello = Json::object();
+        hello.setU("protocol", bineye::bitsmixer::proto::kVersion + 1000)
+            .setU("budget", d->cfg.budget);
+        p.channel.write(Kind::Hello, 1, hello.dump());
+        bineye::bitsmixer::proto::Frame f;
+        bool tooLarge = false;
+        std::string reply = p.channel.read(f, tooLarge) ? f.payload : std::string("null");
+        int code = -1;
+        if (!waitEngine(p, 5000, code)) {
+            killEngine(p);
+            waitEngine(p, 3000, code);
+        }
+        double ms = msSince(t0);
+        closeEngine(p);
+        Json r = Json::object();
+        json_object* parsed = json_tokener_parse(reply.c_str());
+        r.set("reply", parsed ? parsed : json_object_new_string(reply.c_str()));
+        r.setI("exitCode", code).set("ms", json_object_new_double(ms));
+        done(r.dump());
+    }).detach();
+}
+
+void EngineHost::shutdown() {
+    auto* d = impl_.get();
+    // A second call (the exit handler after main's) returns at once, before any wait
+    if (d->shutDown.exchange(true)) return;
+    {
+        // The chain library's operations: their lock waits end now (cancelled), and each answers
+        // before the app goes on closing
+        std::unique_lock<std::mutex> l(d->libraryMu);
+        d->libraryStop = true;
+        if (!d->libraryCv.wait_for(l, std::chrono::seconds(10), [d] { return d->libraryOps == 0; }))
+            std::fprintf(stderr, "bitsmixer: %d library operations still running at exit\n",
+                         d->libraryOps);
+    }
+    Impl::InstancePtr inst;
+    {
+        std::lock_guard<std::mutex> l(d->qmu);
+        if (d->stopping) return;
+        d->stopping = true;
+        d->qcv.notify_all();
+    }
+    if (d->worker.joinable()) d->worker.join();
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        inst = d->cur;
+    }
+    if (inst) {
+        // The reader sees the channel close and reaps the engine (died()); a second wait here would
+        // find it reaped already on POSIX
+        inst->byeSent = true;
+        inst->proc.channel.write(Kind::Bye, 0, "{}");
+        for (int k = 0; k < 100; ++k) {
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (inst->dead) break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        bool dead;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            dead = inst->dead;
+        }
+        if (!dead) killEngine(inst->proc);
+        if (inst->reader.joinable()) inst->reader.join();
+    }
+    d->joinGraveyard();
+    std::lock_guard<std::mutex> l(d->mu);
+    for (auto& [path, rec] : d->files) {
+        closeOpened(rec.f);
+        if (!rec.destination.empty()) {
+            std::error_code ec;
+            std::filesystem::remove(std::filesystem::u8path(path), ec);
+        }
+    }
+    d->files.clear();
+    destroyRegion(d->scheme);
+}
+
+} // namespace bineye::bitsmixer::host

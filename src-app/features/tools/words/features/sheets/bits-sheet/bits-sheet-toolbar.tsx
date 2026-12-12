@@ -1,4 +1,4 @@
-import { forwardRef, SyntheticEvent, useMemo } from 'react';
+import { SyntheticEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SxProps } from '@mui/joy/styles/types';
 import {
@@ -17,8 +17,8 @@ import {
   FlagOption,
   FlagOptions,
   NumberDefinition,
-} from '@shared/tools/words/domain/blocks';
-import { Resolution } from '@shared/format/document';
+} from '@shared/domain/blocks';
+import { Resolution } from '@shared/format/words';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { selectNumberSheet, useDocumentStore } from '@/words/stores/document-store';
@@ -47,15 +47,14 @@ interface SheetToolbarProps {
   sx?: SxProps;
 }
 
-const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>(function ToolLabel(props, ref) {
+function ToolLabel(props: TypographyProps) {
   return (
     <Typography
-      ref={ref}
       sx={{ fontSize: '0.775rem', gap: 0.5, mr: 0.5, opacity: 0.7, userSelect: 'none' }}
       {...props}
     />
   );
-});
+}
 
 export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
   const { t } = useTranslation();

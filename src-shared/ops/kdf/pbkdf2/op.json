@@ -1,0 +1,114 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "kdf.pbkdf2.derive",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "kdf",
+  "aliases": [
+    "pbkdf2",
+    "password",
+    "key derivation",
+    "pkcs #5",
+    "rfc 8018",
+    "kdf",
+    "pbkdf2-hmac-sha256"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "salt",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "port": {
+        "type": "bytes"
+      }
+    },
+    {
+      "id": "iterations",
+      "type": "int",
+      "default": 600000,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "hash",
+      "type": "enum",
+      "values": [
+        "md5",
+        "sha1",
+        "sha224",
+        "sha256",
+        "sha384",
+        "sha512",
+        "sha512t224",
+        "sha512t256",
+        "sha3v224",
+        "sha3v256",
+        "sha3v384",
+        "sha3v512",
+        "md4",
+        "ripemd160",
+        "whirlpool"
+      ],
+      "default": "sha256",
+      "control": "choice"
+    },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 32,
+      "min": 1,
+      "max": 1048576,
+      "control": "number",
+      "unit": "bytes",
+      "port": {
+        "type": "number"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [
+    {
+      "engine": "wasm",
+      "kind": "slower",
+      "factor": 0.3
+    }
+  ],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

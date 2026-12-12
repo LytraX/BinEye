@@ -4,9 +4,9 @@
  * fed a 1-bit `ComputedValue`, prints it, refuses it, or widens it to 8 - and nothing throws.
  * Values only: a file still cannot store 1 bit (`ResolutionSchema` keeps it out).
  */
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNodeSelectorTypes, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { pickResolution } from '@/words/ui/compact-number/shared/utils';
+import { pickResolution } from '@ui/controls/compact-number/shared/utils';
 import { printToBase, integerSignAdjust } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import type { ComputedValue, PortValues } from './use-node-values';
@@ -30,7 +30,7 @@ import {
   ColorRGBAComposerNode,
 } from '../node-types/composer-color-rgba/model';
 import { COMPOSER_OUTPUT_PORT, composeParts } from '../node-types/composer-parts';
-import { compactNumberLabels, compactNumberText } from '@/words/ui/compact-number/shared/utils';
+import { compactNumberLabels, compactNumberText } from '@ui/controls/compact-number/shared/utils';
 
 /** A 1-bit value: what T2-T4's flags, compares and bit results will carry */
 const bit = (value: 0 | 1, signed = false): NonNullable<ComputedValue> => ({

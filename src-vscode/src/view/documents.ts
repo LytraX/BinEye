@@ -7,9 +7,24 @@
  * search, not a crawl. `findFiles` applies the user's `files.exclude` but **not** their
  * `search.exclude` (vscode.workspace.findFiles, read 2026-10-31), so the caller passes both to it.
  */
+import type { Tool } from '@shared/domain/tools';
 
 /** The view type of the BinEye editor (`package.json` `customEditors`) */
 export const EDITOR_VIEW_TYPE = 'bineye.words.editor';
+
+/** BitsMixer's editor (src/bitsmixer/bm-editor-provider.ts; `package.json` `customEditors`) */
+export const BITSMIXER_VIEW_TYPE = 'bineye.bitsmixer.editor';
+
+/**
+ * The editor and the icon a BinEye file opens with: a BitsMixer sheet (`*.bitsmixer.bineye`, a
+ * container) in BitsMixer's, anything else Words' (`*.words.bineye`, and a plain `*.bineye`). By
+ * the name only: the view doesn't read the files it lists.
+ */
+export function editorFor(path: string): { viewType: string; tool: Tool } {
+  return /\.bitsmixer\.bineye$/i.test(path)
+    ? { viewType: BITSMIXER_VIEW_TYPE, tool: 'bitsmixer' }
+    : { viewType: EDITOR_VIEW_TYPE, tool: 'words' };
+}
 
 /** Upper bound of the `findFiles` call: a hint in the view says the list was cut at it */
 export const MAX_DOCUMENTS = 1000;

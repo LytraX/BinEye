@@ -1,0 +1,30 @@
+{
+  "source": "made: expected values from Node's Buffer and crypto (XOR with the key repeated from the start, reverse, upper-case hex), the generated input from scripts/bitsmixer/lib/generate.mjs, computed and checked by scripts/bitsmixer/chain-fixture-oracle.mjs",
+  "cases": [
+    {
+      "name": "two bytes, the key the inner XOR's own (5a)",
+      "in": { "i1": { "text": "AB" } },
+      "out": { "o1": { "text": "181B" }, "o2": { "hex": "1b18" } }
+    },
+    {
+      "name": "two bytes, the promoted key ff",
+      "params": { "p1": { "hex": "ff" } },
+      "in": { "i1": { "text": "AB" } },
+      "out": { "o1": { "text": "BDBE" }, "o2": { "hex": "bebd" } }
+    },
+    {
+      "name": "nothing",
+      "in": { "i1": { "hex": "" } },
+      "out": { "o1": { "text": "" }, "o2": { "hex": "" } }
+    },
+    {
+      "name": "70,000 random bytes under a 2-byte key, past a 64 KiB chunk",
+      "params": { "p1": { "hex": "a5c3" } },
+      "in": { "i1": { "generate": { "pattern": "random", "size": 70000, "seed": 7 } } },
+      "out": {
+        "o1": { "sha256": "44d40446be75933f46c5bb155fd03ec321e5cc3aefbf18b961e04887d9db5d17" },
+        "o2": { "sha256": "c7f154297e52d6202435dfba90277f76cf00c756e5a838d5637233227ca03a69" }
+      }
+    }
+  ]
+}

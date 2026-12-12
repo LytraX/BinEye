@@ -1,0 +1,75 @@
+{
+  "title": "Split",
+  "description": "Splits a text or bytes into a list: at each line break (LF, CRLF or CR), at a separator, or (a text) at each match of a regular expression (RE2). The items are slices of the input, nothing is copied. A text gives a list of texts, bytes a list of bytes.",
+  "ports": {
+    "in": {
+      "label": "Value",
+      "tooltip": "The text or the bytes to split"
+    },
+    "out": {
+      "label": "Items",
+      "tooltip": "The items in order: a list of texts from a text, a list of bytes from bytes"
+    }
+  },
+  "params": {
+    "by": {
+      "label": "Split at",
+      "tooltip": "Where one item ends and the next begins: a line break, a separator, or each match of a pattern (a text only)",
+      "values": {
+        "lines": "Line breaks",
+        "separator": "A separator",
+        "pattern": "A pattern"
+      }
+    },
+    "separator": {
+      "label": "Separator",
+      "tooltip": "The bytes between two items, not part of either. A text is split at its UTF-8 bytes"
+    },
+    "keepEmpty": {
+      "label": "Keep empty items",
+      "tooltip": "Keep the empty items between two separators, two line breaks, or a separator at either end. Off: they're left out"
+    },
+    "limit": {
+      "label": "Most items",
+      "tooltip": "At most this many items: the last one holds the rest of the input, as it is, so nothing is lost. 0: no limit"
+    },
+    "pattern": {
+      "label": "Pattern",
+      "tooltip": "A regular expression in RE2's syntax: the text is split at each match, which is part of no item. A pattern that can match nothing splits between characters. The menu has templates. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
+    },
+    "ignoreCase": {
+      "label": "Ignore case",
+      "tooltip": "On: upper and lower case match each other, by Unicode's case folding (no locale)"
+    },
+    "multiLine": {
+      "label": "Multi-line",
+      "tooltip": "On: ^ and $ match at the start and end of every line, not only the text's"
+    },
+    "dotAll": {
+      "label": "Dot matches newline",
+      "tooltip": "On: . matches a line break too. Off: . matches any character but a line feed (\\n)"
+    }
+  },
+  "errors": {
+    "separatorNotText": "The separator isn't valid UTF-8, so it can't split a text: split it as bytes, or decode it after",
+    "patternEmpty": "The pattern is empty: type one, or pick a template from the pattern's menu",
+    "backreference": "RE2 doesn't support backreferences ({{fragment}} at character {{at}}): it keeps matching linear in time, so no pattern can run forever. Match the text again instead of referring back to a group",
+    "lookaround": "RE2 doesn't support lookahead or lookbehind ({{fragment}} at character {{at}}): it keeps matching linear in time, so no pattern can run forever. Match the context too, and take what you need with a group",
+    "badEscape": "{{fragment}} at character {{at}} isn't an escape RE2 knows",
+    "badCharClass": "The character class {{fragment}} at character {{at}} isn't one RE2 knows",
+    "badCharRange": "The range {{fragment}} at character {{at}} isn't valid: its ends are reversed, or one isn't a single character",
+    "missingBracket": "The class {{fragment}} at character {{at}} has no closing ]",
+    "missingParen": "The {{fragment}} at character {{at}} has no closing )",
+    "unexpectedParen": "The {{fragment}} at character {{at}} closes no group",
+    "trailingBackslash": "The pattern ends with a backslash (character {{at}}) that escapes nothing",
+    "repeatArgument": "{{fragment}} at character {{at}} has nothing before it to repeat",
+    "repeatSize": "The repeat {{fragment}} at character {{at}} is too large (RE2 takes up to 1000) or its numbers are reversed",
+    "repeatOp": "{{fragment}} at character {{at}} repeats a repeat: RE2 doesn't take a repeat of a repeat (a group around the first one does)",
+    "badPerlOp": "{{fragment}} at character {{at}} is syntax RE2 doesn't support",
+    "badUtf8": "The pattern isn't valid UTF-8",
+    "badNamedCapture": "The group name in {{fragment}} at character {{at}} isn't valid, or another group has it",
+    "patternTooLarge": "The pattern is too large for RE2's memory limit (8 MiB a pattern): a large repeat count on a group makes a large program. Make it smaller",
+    "byteChar": "{{fragment}} at character {{at}} isn't a byte: on bytes, a pattern's characters are bytes (U+0000 to U+00FF). Write a byte as \\xNN, or decode the bytes first and match the text",
+    "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})"
+  }
+}

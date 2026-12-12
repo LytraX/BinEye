@@ -1,0 +1,130 @@
+{
+  "source": "Made for task 215 by scripts/bitsmixer/analysis-oracle.py: the statistic written plainly in Python — the same sums, against the published English frequencies the score uses or uniform bytes, each checked against exact rational arithmetic",
+  "made": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+  "cases": [
+    {
+      "name": "The paragraph's letters: small",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+        }
+      },
+      "out": {
+        "chiSquare": {
+          "hex": "0101400084216fb0ef633640"
+        }
+      }
+    },
+    {
+      "name": "The paragraph over uniform bytes: the letters crowd into 26 of 256 values",
+      "params": {
+        "against": "bytes"
+      },
+      "in": {
+        "in": {
+          "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+        }
+      },
+      "out": {
+        "chiSquare": {
+          "hex": "01014000ea7133f6871faf40"
+        }
+      }
+    },
+    {
+      "name": "4 KiB of random's letters",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "chiSquare": {
+          "hex": "0101400038d5ed60905ab740"
+        }
+      }
+    },
+    {
+      "name": "4 KiB of random over uniform bytes: near 255",
+      "params": {
+        "against": "bytes"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "chiSquare": {
+          "hex": "0101400000000000008c6f40"
+        }
+      }
+    },
+    {
+      "name": "One letter: the statistic of a single 'a'",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "chiSquare": {
+          "hex": "010140005582d472207d2640"
+        }
+      }
+    },
+    {
+      "name": "One byte over uniform bytes: 255",
+      "params": {
+        "against": "bytes"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "chiSquare": {
+          "hex": "010140000000000000e06f40"
+        }
+      }
+    },
+    {
+      "name": "No letters is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "12345"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.chi-square.errors.noLetters"
+      }
+    },
+    {
+      "name": "An empty input is refused over bytes",
+      "params": {
+        "against": "bytes"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.chi-square.errors.noBytes"
+      }
+    }
+  ]
+}

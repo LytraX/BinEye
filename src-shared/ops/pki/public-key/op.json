@@ -1,0 +1,38 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pki.key.public",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pki",
+  "aliases": [
+    "public key",
+    "public key from certificate",
+    "public key from private key",
+    "spki",
+    "subjectpublickeyinfo",
+    "pubkey",
+    "pem",
+    "der",
+    "rsa",
+    "ec",
+    "ecdsa",
+    "ed25519",
+    "x25519"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "pem", "type": "text" },
+    { "id": "der", "type": "bytes" },
+    { "id": "info", "type": "record", "ownBytes": true }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": 1048576 },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

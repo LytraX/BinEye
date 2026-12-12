@@ -1,0 +1,483 @@
+{
+  "source": "made (task 125): Parse XML's record through the ops that read records, on a pom.xml-like file with a default namespace. Pins by XPath: the version (the default element namespace rule: /project/version with no prefix), a number, a bool, a sub-record and a Query of it, the bytes of an element; Query of the test dependencies' artifactIds and its count, an XPath number as a one-item tree; Format JSON refused on XML; billion laughs refused at its reference; a path checked as an XPath. Expected texts by hand; scripts/bitsmixer/xpath-oracle.py --graphs checks each against its own evaluator on the same file Fix 1: an absent expression is the format's root on XML and on JSON; `$` on XML and `/` on JSON say which language's root they are.",
+  "graph": {
+    "nodes": {
+      "pom": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <modelVersion>4.0.0</modelVersion>\n  <artifactId>demo</artifactId>\n  <version>1.4.2</version>\n  <properties><threads>8</threads><fast>true</fast></properties>\n  <dependencies>\n    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><scope>test</scope></dependency>\n    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>\n    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><scope>test</scope></dependency>\n  </dependencies>\n</project>\n"
+        }
+      },
+      "parse": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 1
+      },
+      "version": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "/project/version"
+        }
+      },
+      "threads": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "/project/properties/threads"
+        }
+      },
+      "fast": {
+        "type": "op",
+        "op": "record.path.bool",
+        "opVersion": 1,
+        "params": {
+          "path": "//fast"
+        }
+      },
+      "deps": {
+        "type": "op",
+        "op": "record.path.record",
+        "opVersion": 1,
+        "params": {
+          "path": "/project/dependencies"
+        }
+      },
+      "depQuery": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "count(/dependencies/dependency[scope])"
+        }
+      },
+      "depCount": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "."
+        }
+      },
+      "xsi": {
+        "type": "op",
+        "op": "record.path.bytes",
+        "opVersion": 1,
+        "params": {
+          "path": "/project/artifactId"
+        }
+      },
+      "tests": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "//dependency[scope='test']/artifactId"
+        }
+      },
+      "testNames": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "/*[1]"
+        }
+      },
+      "count": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "count(//dependency)"
+        }
+      },
+      "countText": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "."
+        }
+      },
+      "json": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1
+      },
+      "lolz": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<!DOCTYPE lolz [\n <!ENTITY lol \"lol\">\n <!ELEMENT lolz (#PCDATA)>\n <!ENTITY lol1 \"&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;\">\n <!ENTITY lol2 \"&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;\">\n <!ENTITY lol3 \"&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;\">\n <!ENTITY lol4 \"&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;\">\n <!ENTITY lol5 \"&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;\">\n <!ENTITY lol6 \"&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;\">\n <!ENTITY lol7 \"&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;\">\n <!ENTITY lol8 \"&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;\">\n <!ENTITY lol9 \"&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;\">\n]>\n<lolz>&lol9;</lolz>\n"
+        }
+      },
+      "parseLolz": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 1
+      },
+      "check": {
+        "type": "op",
+        "op": "record.path.check",
+        "opVersion": 1,
+        "params": {
+          "path": "//book[",
+          "language": "xpath"
+        }
+      },
+      "checkOk": {
+        "type": "op",
+        "op": "record.path.check",
+        "opVersion": 1,
+        "params": {
+          "path": "//book[@id]",
+          "language": "xpath"
+        }
+      },
+      "many": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "//artifactId"
+        }
+      },
+      "rootXml": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1
+      },
+      "dollarXml": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.project"
+        }
+      },
+      "parseJson": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1
+      },
+      "rootJson": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1
+      },
+      "slashJson": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "/a"
+        }
+      },
+      "jsonIn": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": [1, 2]}"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "pom.out",
+        "to": "parse.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "version.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "threads.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "fast.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "deps.in"
+      },
+      {
+        "from": "deps.out",
+        "to": "depQuery.in"
+      },
+      {
+        "from": "depQuery.out",
+        "to": "depCount.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "xsi.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "tests.in"
+      },
+      {
+        "from": "tests.out",
+        "to": "testNames.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "count.in"
+      },
+      {
+        "from": "count.out",
+        "to": "countText.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "json.in"
+      },
+      {
+        "from": "lolz.out",
+        "to": "parseLolz.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "many.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "rootXml.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "dollarXml.in"
+      },
+      {
+        "from": "jsonIn.out",
+        "to": "parseJson.in"
+      },
+      {
+        "from": "parseJson.out",
+        "to": "rootJson.in"
+      },
+      {
+        "from": "parseJson.out",
+        "to": "slashJson.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "A text pin with no prefix: /project/version in the root's default namespace",
+      "request": {
+        "node": "version"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "1.4.2"
+        }
+      }
+    },
+    {
+      "name": "A number pin: number() of the element, 8",
+      "request": {
+        "node": "threads"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080008"
+        }
+      }
+    },
+    {
+      "name": "A bool pin: the text true",
+      "request": {
+        "node": "fast"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "A record pin of the dependencies, queried: the sub-tree's root is its element",
+      "request": {
+        "node": "depCount"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2"
+        }
+      }
+    },
+    {
+      "name": "A bytes pin: an element's bytes as written",
+      "request": {
+        "node": "xsi"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<artifactId>demo</artifactId>"
+        }
+      }
+    },
+    {
+      "name": "Query: the test dependencies' artifactIds; the matches' tree, its first",
+      "request": {
+        "node": "testNames"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "junit"
+        }
+      }
+    },
+    {
+      "name": "Its count",
+      "request": {
+        "node": "tests",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "An XPath number: a tree of one item, its text",
+      "request": {
+        "node": "countText"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3"
+        }
+      }
+    },
+    {
+      "name": "Its count is 1",
+      "request": {
+        "node": "count",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "Format JSON refuses an XML tree",
+      "request": {
+        "node": "json"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.json.format.errors.xmlTree",
+        "errorNode": "json"
+      }
+    },
+    {
+      "name": "Billion laughs: refused at its reference, nothing expanded",
+      "request": {
+        "node": "parseLolz"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.xml.parse.errors.entityNotExpanded",
+        "errorNode": "parseLolz"
+      }
+    },
+    {
+      "name": "A pin's path checked as an XPath: the error where it is",
+      "request": {
+        "node": "check"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "record.path.check.errors.xpathExpected",
+        "errorNode": "check"
+      }
+    },
+    {
+      "name": "A good XPath checks clean",
+      "request": {
+        "node": "checkOk"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "A pin's XPath that finds three nodes",
+      "request": {
+        "node": "many"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "record.path.text.errors.severalMatches",
+        "errorNode": "many"
+      }
+    },
+    {
+      "name": "No expression on XML (the default, fix 1): the root, /, one match",
+      "request": {
+        "node": "rootXml",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "No expression on JSON: the root, $, one match",
+      "request": {
+        "node": "rootJson",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "$ on XML: JSONPath's root, said so",
+      "request": {
+        "node": "dollarXml"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "record.path.query.errors.xpathJsonPathRoot",
+        "errorNode": "dollarXml"
+      }
+    },
+    {
+      "name": "/ on JSON: XPath's root, said so",
+      "request": {
+        "node": "slashJson"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "record.path.query.errors.pathXPathRoot",
+        "errorNode": "slashJson"
+      }
+    }
+  ]
+}

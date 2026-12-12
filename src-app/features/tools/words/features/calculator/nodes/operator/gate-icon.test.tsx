@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { GATE_ICON_STROKE_OPACITY, GateIcon, gateIconGeometry, gateIconKind } from './gate-icon';
 
 const GATES = [

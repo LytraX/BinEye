@@ -1,0 +1,81 @@
+{
+  "source": "made: bypass on AES-CBC between Base64 and Reverse (bitsmixer-nodes.md 2.10), over two blocks of NIST SP 800-38A F.2.2; expected values from scripts/bitsmixer/graph-oracle.mjs (bypass)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": { "text": "dkmrrIEZskbO6Y6bEukZfVCGy5tQchnuldsROpF2eLI=" }
+      },
+      "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
+      "aes": {
+        "type": "op",
+        "op": "cipher.aes.decrypt",
+        "opVersion": 1,
+        "bypass": true,
+        "params": {
+          "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+          "iv": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "padding": "none"
+        }
+      },
+      "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "in.out", "to": "b64.in" },
+      { "from": "b64.out", "to": "aes.in" },
+      { "from": "aes.out", "to": "rev.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "bypassed: AES passes Base64's output through, nothing runs for it",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "b27876913a11db95ee1972509bcb86507d19e9129b8ee9ce46b21981acab4976" },
+        "status": { "aes": "bypassed", "rev": "done" },
+        "runs": { "b64": 1, "aes": 0, "rev": 1 }
+      }
+    },
+    {
+      "name": "the bypassed node's output is its input's value",
+      "request": { "node": "aes" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b2" },
+        "hits": { "b64": 1 },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "bypass off: AES showed its input's value, so it's stale until it runs",
+      "edit": { "setBypass": { "node": "aes", "bypass": false } },
+      "expect": { "status": { "aes": "stale", "rev": "stale" } }
+    },
+    {
+      "name": "AES and Reverse run; Base64 is a hit",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "518eaf45ac6fb79e9cac031e578a2dae2a179373117e3de9969f402ee2bec16b" },
+        "runs": { "b64": 0, "aes": 1, "rev": 1 },
+        "hits": { "b64": 1 }
+      }
+    },
+    {
+      "name": "bypass on again",
+      "edit": { "setBypass": { "node": "aes", "bypass": true } },
+      "expect": { "status": { "aes": "bypassed", "rev": "done" } }
+    },
+    {
+      "name": "Reverse's key is the bypassed run's again: a hit",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "b27876913a11db95ee1972509bcb86507d19e9129b8ee9ce46b21981acab4976" },
+        "totalRuns": 0,
+        "hits": { "rev": 1 }
+      }
+    }
+  ]
+}

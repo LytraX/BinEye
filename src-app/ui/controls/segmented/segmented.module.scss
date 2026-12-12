@@ -1,0 +1,65 @@
+// The segmented control: one outline around 2 to 4 options, as the amount stepper's ButtonGroup
+// (amount-stepper.tsx: a 1 px divider-coloured border, Joy's small radius, 20 px controls); the
+// chosen option is filled with the soft neutral of Joy's selected list items
+.root {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--joy-palette-divider);
+  border-radius: var(--joy-radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.segment {
+  position: relative;
+  appearance: none;
+  border: none;
+  margin: 0;
+  background: transparent;
+  color: var(--joy-palette-text-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1;
+  height: 20px;
+  padding: 0 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  & + & {
+    border-left: 1px solid var(--joy-palette-divider);
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}
+
+.selected,
+.selected:hover:not(:disabled) {
+  background-color: var(--joy-palette-neutral-softBg);
+  color: var(--joy-palette-text-primary);
+  cursor: default;
+}
+
+.disabled .segment {
+  cursor: default;
+  opacity: 0.6;
+}
+
+// An option not offered: faded, no hover fill; its hint says why
+.off {
+  cursor: default;
+  opacity: 0.4;
+  &:hover:not(:disabled) {
+    background-color: transparent;
+  }
+}

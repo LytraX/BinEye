@@ -1,0 +1,63 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "demo",
+      "source": "The two unsigned words are read low byte first and written in hexadecimal.",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "3412cdab"
+            }
+          },
+          "digits": {
+            "type": "op",
+            "op": "encode.radix.encode",
+            "opVersion": 1,
+            "params": {
+              "base": "b16",
+              "group": "g2",
+              "order": "little"
+            }
+          },
+          "back": {
+            "type": "op",
+            "op": "encode.radix.decode",
+            "opVersion": 1,
+            "params": {
+              "base": "b16",
+              "group": "g2",
+              "order": "little"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "digits.in"
+          },
+          {
+            "from": "digits.out",
+            "to": "back.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Little-endian words in hexadecimal",
+          "request": {
+            "node": "digits"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1234 abcd"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

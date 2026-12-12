@@ -1,0 +1,1019 @@
+{
+  "source": "Made (task 127) from JSON5 1.0 (json5.org/spec) and JSONC (JSON with // and /* */ comments and trailing commas, as tsconfig.json and VS Code's settings.json have them): every accepted case's records (the tree and the Comments output) from scripts/bitsmixer/json5-oracle.py, a reader of its own from the specs; every error at the offset the case names, its line and column worked out from it by json5-oracle.py, which refuses each one too",
+  "made": true,
+  "cases": [
+    {
+      "name": "a tsconfig.json: comments in every place, trailing commas",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "// tsconfig.json, as tsc writes it\n{\n  /* Visit https://aka.ms/tsconfig to read more about this file */\n  \"compilerOptions\": {\n    \"target\": \"es2022\", // the output's language\n    \"module\": /* inline */ \"esnext\",\n    \"strict\": true,\n    // \"noEmit\": true,\n    \"paths\": { \"@/*\": [\"./src/*\"], },\n    \"lib\": [\"dom\", \"es2022\",],\n  },\n  \"include\": [\"src/**/*.ts\"] /* after a value */ ,\n  \"exclude\": [\n    // none yet\n  ],\n}\n// the end, with no line break"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2049460f933251ee50d4c56ba09a896be03c17fc1492f0c7dfe931e9621a94f1"
+        },
+        "comments": {
+          "sha256": "66e89c2de657ec5c770a0a32b7966387418cf14b8eb8905879611ec71eec55c1"
+        }
+      }
+    },
+    {
+      "name": "a VS Code settings.json: line comments and trailing commas",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{\n    // Place your settings in this file to overwrite the default settings\n    \"editor.fontSize\": 14,\n    \"files.exclude\": {\n        \"**/.git\": true, // hidden\n        \"**/node_modules\": true,\n    },\n    \"[markdown]\": { \"editor.wordWrap\": \"on\" },\n    \"terminal.integrated.env.windows\": {},\n}\n"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "3e18812d5f0f6ed7af594ed99f1182f3bec786caae4abac466362f05c03fb425"
+        },
+        "comments": {
+          "sha256": "9a05d348aa1cf821d3eff932506b921b010096f87602cbd78d354fa49d730c84"
+        }
+      }
+    },
+    {
+      "name": "CRLF line ends: a line comment ends before its CR",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{\r\n  \"a\": 1, // one\r\n  \"b\": 2 // two\r\n}\r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ac6091320905afaf97d75956c649f5fe86fbab48da859ca97b79560f3f69258e"
+        },
+        "comments": {
+          "sha256": "7c86a1c5ab7caa74db8ab29895a890521f78df30952412e50b22ff9454a81aff"
+        }
+      }
+    },
+    {
+      "name": "a comment alone in an empty object and array",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{ /* none */ \"a\": [ // nothing\n ] }"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e4819a0167d448653619694bfcd43db3ec4d744295b7e2cbc13f5758351707f2"
+        },
+        "comments": {
+          "sha256": "d8bd3e8c4be31f54da1ef9d1c25afcef43d012167f53f285931a60585840f04e"
+        }
+      }
+    },
+    {
+      "name": "// and /* in strings aren't comments",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{\"url\": \"http://example.com//a\", \"glob\": \"src/*.ts\", \"end\": \"*/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "af46efb3b7ee8057de1aae926c53e147d4b4a7e38ca48b73111762711840f02e"
+        },
+        "comments": {
+          "sha256": "dbd17ce12c6ff0276963832f04e3a864ac3228d84225fad8766631a9cd16095d"
+        }
+      }
+    },
+    {
+      "name": "comments before and after the root, block comments over lines",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "/* a\n * licence\n */\n[1, 2] // done\n/* and */"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "dde3b57aa86a68da357033d1a9bbcf48784ee97cd679d7e448ac83db8643e8ce"
+        },
+        "comments": {
+          "sha256": "47f34a364450fa06fcf0ddd0d17201231cf2973345d1260b4b08a0aab1d01c17"
+        }
+      }
+    },
+    {
+      "name": "a block comment with stars",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "/** doc **/ {\"a\": /***/ 1}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cd1982820add55cdd26cc4f228168f782c01a02b95f7f8aa2e87d6533bd07990"
+        },
+        "comments": {
+          "sha256": "d5320cf82d56da2fb7631d6896b0c76d5039d6a8cd53bc5ef3824f88b61006b1"
+        }
+      }
+    },
+    {
+      "name": "JSONC without a comment is JSON's record (its trailer says JSONC)",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{\"a\": [1, 2]}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "45ac485631aa254333e55ab0f140151f9364ae114946ede0396d9f6b21bdeae8"
+        },
+        "comments": {
+          "sha256": "5a9a8536bc4141c62bfd9c1edcd94e2d957b81595be66e3be735dcaab5de89fc"
+        }
+      }
+    },
+    {
+      "name": "a comment with UTF-8 in it",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "// Αθήνα ✓ 😀\n{}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "93aebe50a13c7dcac2ca930df09e349c7c25b3abd1c472530ed718de62cd5a3a"
+        },
+        "comments": {
+          "sha256": "e50768abdca2aad14b3c89507dd37570431134b354bb36fe92af846e3a5d2146"
+        }
+      }
+    },
+    {
+      "name": "strict JSON's Comments output is empty",
+      "params": {
+        "dialect": "json"
+      },
+      "in": {
+        "in": {
+          "text": "{\"a\": 1}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bf76e54da3ec2984b08c27d96027d22b6241119b3d2102e2fca73c0722babbac"
+        },
+        "comments": {
+          "sha256": "30b896b8b5ffde802b221e6d71c5ee9c1aaae1e7d90e641a3c30d3d520022807"
+        }
+      }
+    },
+    {
+      "name": "JSONC: an unclosed block comment",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{\"a\": 1 /* open"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.unclosedComment",
+        "values": {
+          "offset": "8",
+          "line": "1",
+          "column": "9"
+        }
+      }
+    },
+    {
+      "name": "JSONC: a lone slash",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "[1, / 2]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.commentStart",
+        "values": {
+          "offset": "4",
+          "found": "0x20",
+          "line": "1",
+          "column": "5"
+        }
+      }
+    },
+    {
+      "name": "JSONC: a slash at the end",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "[1] /"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.commentStart",
+        "values": {
+          "offset": "4",
+          "found": "the end of the input",
+          "line": "1",
+          "column": "5"
+        }
+      }
+    },
+    {
+      "name": "JSONC: two commas",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "[1,,]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.expectedValue",
+        "values": {
+          "offset": "3",
+          "found": "`,`",
+          "line": "1",
+          "column": "4"
+        }
+      }
+    },
+    {
+      "name": "JSONC: a comma alone",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "[,]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.expectedValue",
+        "values": {
+          "offset": "1",
+          "found": "`,`",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSONC: single quotes name JSON5",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{\"a\": 'b'}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.singleQuoteNotJson",
+        "values": {
+          "offset": "6",
+          "dialect": "JSONC",
+          "line": "1",
+          "column": "7"
+        }
+      }
+    },
+    {
+      "name": "JSONC: a name without quotes names JSON5",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "text": "{a: 1}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.unquotedNameNotJson",
+        "values": {
+          "offset": "1",
+          "dialect": "JSONC",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSONC: invalid UTF-8 in a comment",
+      "params": {
+        "dialect": "jsonc"
+      },
+      "in": {
+        "in": {
+          "hex": "5b5d2f2fff0a"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badUtf8",
+        "values": {
+          "offset": "4",
+          "line": "1",
+          "column": "5"
+        }
+      }
+    },
+    {
+      "name": "JSON: a line comment names the dialects",
+      "params": {
+        "dialect": "json"
+      },
+      "in": {
+        "in": {
+          "text": "{\n  // the name\n  \"a\": 1\n}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.commentNotJson",
+        "values": {
+          "offset": "4",
+          "line": "2",
+          "column": "3"
+        }
+      }
+    },
+    {
+      "name": "JSON: a block comment names the dialects",
+      "params": {
+        "dialect": "json"
+      },
+      "in": {
+        "in": {
+          "text": "[1 /* one */]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.commentNotJson",
+        "values": {
+          "offset": "3",
+          "line": "1",
+          "column": "4"
+        }
+      }
+    },
+    {
+      "name": "JSON: a comment after the root",
+      "params": {
+        "dialect": "json"
+      },
+      "in": {
+        "in": {
+          "text": "{} // done"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.commentNotJson",
+        "values": {
+          "offset": "3",
+          "line": "1",
+          "column": "4"
+        }
+      }
+    },
+    {
+      "name": "JSON: a name without quotes names JSON5",
+      "params": {
+        "dialect": "json"
+      },
+      "in": {
+        "in": {
+          "text": "{a: 1}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.unquotedNameNotJson",
+        "values": {
+          "offset": "1",
+          "dialect": "JSON",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSON: a single-quoted name names JSON5",
+      "params": {
+        "dialect": "json"
+      },
+      "in": {
+        "in": {
+          "text": "{'a': 1}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.singleQuoteNotJson",
+        "values": {
+          "offset": "1",
+          "dialect": "JSON",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSON5: json5.org's example",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "// This file is written in JSON5 syntax, naturally, but npm needs a regular\n// JSON file, so compile via `npm run build`. Be sure to keep both in sync!\n{\n  // comments\n  unquoted: 'and you can quote me on that',\n  singleQuotes: 'I can use \"double quotes\" here',\n  lineBreaks: \"Look, Mom! \\\nNo \\\\n's!\",\n  hexadecimal: 0xdecaf,\n  leadingDecimalPoint: .8675309, andTrailing: 8675309.,\n  positiveSign: +1,\n  trailingComma: 'in objects', andIn: ['arrays',],\n  \"backwardsCompatible\": \"with JSON\",\n}\n"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "9997b04fd545625f99b5a9455444a654f3a937ec8760a28886f9ee00928fd0db"
+        },
+        "comments": {
+          "sha256": "17c798a5260256275344c4ec12a74e7852b2d765338529a1ae08efe937e3c8dd"
+        }
+      }
+    },
+    {
+      "name": "JSON5: identifiers ($, _, digits, Unicode, an escape, reserved words)",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{$: 1, _a1: 2, ünïcödé: 3, \\u0061b: 4, true: 5, NaN: 6, á: 7, πΔ: 8}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1fc8742e6ec44495f00c57483a6a27690c9c34a5c91c1c6f8d0252d0dcc1ca48"
+        },
+        "comments": {
+          "sha256": "3d0ceaddc6df65748cd601b0131dd10390d6f6fd1d674a840cdf8d59866df9d8"
+        }
+      }
+    },
+    {
+      "name": "JSON5: string escapes",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "['\\x41\\0\\v', \"\\'\", '\\\"', '\\é', '\\a\\c\\/', 'a\\\r\nb', 'c\\\rd', 'e\\ f', 'g h']"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "52b9792175345beace5f0de24263ccfa790fdedd4c198981cb8d422d7becb7db"
+        },
+        "comments": {
+          "sha256": "89ac799ed20f38e937a8d92334df46b7a67efb76bee1f8eb28af5ccecd89f69a"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a control character as it is in a string",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "'a\tb\u0001c'"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bfd6df904d10923da385a852eb9709e0110b95c624a4df9bf2cbda74c80edb5b"
+        },
+        "comments": {
+          "sha256": "99f5936cbd33a323069c87d66aca876ebf9ecd49046ca1a5cc99f13a1bebe6a5"
+        }
+      }
+    },
+    {
+      "name": "JSON5: numbers",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[0x1F, -0x1f, +0X1f, +1, -1, .5, 5., 5.e3, -.5e-2, +.5, 0, -0, 0.0, 1e10, Infinity, -Infinity, NaN, +NaN, 0xFFFFFFFFFFFFFFFFFFFF, 0x20000000000001]"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8ef12781c49f9d75ed89fe8f7699dad17dc608a9a7812c5c8272afab1c3a8b06"
+        },
+        "comments": {
+          "sha256": "5a98a0e17a762221d4242b128301ee4e3df14a36a8b06d8f61fee72b4d439fce"
+        }
+      }
+    },
+    {
+      "name": "JSON5: its white space (VT, FF, NBSP, a BOM, LS, PS, Zs)",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "\u000b[\f1, 2﻿, 3 ,　4 ] "
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1a940309929513c67330930233d3668286eeb3abd03f4b7122235b49c75552ac"
+        },
+        "comments": {
+          "sha256": "d84301fec38c6c7a9969a372050b2ad096df654687e5ce64ec1d616382653655"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a name three times, written three ways",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{a: 1, 'a': 2, \"\\u0061\": 3, b: 4}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "09c783c4d787552def01756932432fe535f501439e45fdafef271e7e608ef6b6"
+        },
+        "comments": {
+          "sha256": "06d8fe2860b48c8078e857dab3370f2717cb197a8aadda4f2bc10496ac6202ff"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a line comment ends at U+2028",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[1, // one 2]"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "3527fec01624029111f4406a85659b494ac12dd03a25a2c6aa27fa00ca8ccc5a"
+        },
+        "comments": {
+          "sha256": "8b297d86fbae59165805aa0827c3fe574a580fc05a974bfe3302f9252d2060ba"
+        }
+      }
+    },
+    {
+      "name": "JSON5: comments everywhere, trailing commas",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "/* head */ {// a\n a /* b */ : /* c */ [1, /* d */ 2, ] /* e */ , // f\n} // g"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4a2dd10e558688b2dd90bcf89d7b2a340a480ef3634edb67b1b982a0688cf5a5"
+        },
+        "comments": {
+          "sha256": "551f934a41af4f628d404bb302fc211373320dedaaad27839b12bcb64d05470a"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a BOM and a scalar root",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "﻿'top'"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d3b0b93cf5faccd7964ed06130dc17b626e1587397c774778aa59b228936dd76"
+        },
+        "comments": {
+          "sha256": "a9b2acca267629e8dccfdf1bf1c506ae424591e9f0d21243c655a109f5f1cad5"
+        }
+      }
+    },
+    {
+      "name": "JSON5: single quotes around double ones",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{'say': '\"hi\"', \"it's\": \"it's\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "da049826ea2e4e058a5852745b21b55bb28b8b2b0409e5f2c05d1a9bd50dbb60"
+        },
+        "comments": {
+          "sha256": "30dc957b032594aec5752c9020bf959af36c7d439458cf63777ed728e3d895ce"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a lone surrogate escape",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "['\\ud800', '\\ud83d\\ude00', '\\ud800\\\n\\udc00']"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "710b41850d7d2306cff963e602b2536f674f14b6fd28031532ad9b01a104b34d"
+        },
+        "comments": {
+          "sha256": "c727072f9af4bc591bcd6fa1030ceebb882a6ad9c09db02c87ca980480a19473"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a pair past continuations, broken by an escaped character",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "['\\ud83d\\ \\ude00', '\\ud83d\\\r\\ude00', '\\ud83d\\é\\ude00']"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "94b7acfc4473f770f67705c8b75b62e7b5694087827dcf043ce52adccc4567db"
+        },
+        "comments": {
+          "sha256": "fbd25093b654b2a705ba2f25a0f9e465ba1a193d00a3cc6711d695fa929ef525"
+        }
+      }
+    },
+    {
+      "name": "JSON5: \\1 isn't an escape",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "'a\\1'"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badEscapeJson5",
+        "values": {
+          "offset": "2",
+          "escape": "\\1",
+          "line": "1",
+          "column": "3"
+        }
+      }
+    },
+    {
+      "name": "JSON5: \\0 and a digit",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "'\\01'"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badEscapeJson5",
+        "values": {
+          "offset": "1",
+          "escape": "\\01",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSON5: \\x needs two hex digits",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "'\\x4g'"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badHexEscape",
+        "values": {
+          "offset": "4",
+          "found": "`g`",
+          "line": "1",
+          "column": "5"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a leading zero",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[01]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.numberLeadingZero",
+        "values": {
+          "offset": "1",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSON5: 0x with no digit",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "0x"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.numberEnd",
+        "values": {
+          "offset": "0",
+          "line": "1",
+          "column": "1"
+        }
+      }
+    },
+    {
+      "name": "JSON5: 0x and no hex digit",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[0xg]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.numberDigit",
+        "values": {
+          "offset": "3",
+          "after": "0x",
+          "found": "`g`",
+          "line": "1",
+          "column": "4"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a sign alone",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[+]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.numberDigit",
+        "values": {
+          "offset": "2",
+          "after": "+",
+          "found": "`]`",
+          "line": "1",
+          "column": "3"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a name with a hyphen",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{a-b: 1}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.expectedColon",
+        "values": {
+          "offset": "2",
+          "name": "a",
+          "found": "`-`",
+          "line": "1",
+          "column": "3"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a name starting with a digit",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{1a: 2}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.expectedNameOrEnd",
+        "values": {
+          "offset": "1",
+          "found": "`1`",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSON5: an escaped digit can't start a name",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{\\u0031a: 2}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badIdentifier",
+        "values": {
+          "offset": "1",
+          "found": "\\u0031",
+          "line": "1",
+          "column": "2"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a backslash in a name needs u",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{a\\x: 2}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badIdentifier",
+        "values": {
+          "offset": "2",
+          "found": "`x`",
+          "line": "1",
+          "column": "3"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a line break in a string",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "'a\nb'"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.controlChar",
+        "values": {
+          "offset": "2",
+          "char": "U+000A",
+          "line": "1",
+          "column": "3"
+        }
+      }
+    },
+    {
+      "name": "JSON5: an unclosed block comment",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[1] /* x"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.unclosedComment",
+        "values": {
+          "offset": "4",
+          "line": "1",
+          "column": "5"
+        }
+      }
+    },
+    {
+      "name": "JSON5: a character that isn't white space",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[1,§2]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.expectedValue",
+        "values": {
+          "offset": "3",
+          "found": "U+00A7",
+          "line": "1",
+          "column": "4"
+        }
+      }
+    },
+    {
+      "name": "JSON5: Infinity misspelt",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "[Infinit]"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.badLiteral",
+        "values": {
+          "offset": "8",
+          "expected": "Infinity",
+          "found": "`]`",
+          "line": "1",
+          "column": "9"
+        }
+      }
+    },
+    {
+      "name": "JSON5: two commas",
+      "params": {
+        "dialect": "json5"
+      },
+      "in": {
+        "in": {
+          "text": "{a: 1,,}"
+        }
+      },
+      "error": {
+        "key": "parse.json.parse.errors.expectedName",
+        "values": {
+          "offset": "6",
+          "found": "`,`",
+          "line": "1",
+          "column": "7"
+        }
+      }
+    }
+  ]
+}

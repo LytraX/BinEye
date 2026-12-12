@@ -1,0 +1,39 @@
+{
+  "title": "ML-KEM encapsulate",
+  "description": "ML-KEM's encapsulation (FIPS 203, ML-KEM.Encaps_internal): from an encapsulation key and 32 bytes of randomness m, a ciphertext and a 32-byte shared secret. The same m gives the same ciphertext. Press Generate to store new randomness.",
+  "ports": {
+    "ek": {
+      "label": "Encapsulation key",
+      "tooltip": "The public key, as ML-KEM key generation gives it"
+    },
+    "ciphertext": {
+      "label": "Ciphertext",
+      "tooltip": "For the holder of the decapsulation key: 768, 1,088 or 1,568 bytes"
+    },
+    "secret": {
+      "label": "Shared secret",
+      "short": "Secret",
+      "tooltip": "32 bytes: the same as Decapsulate finds from the ciphertext"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 203's: ML-KEM-512, -768 (the default) or -1024. The keys and the ciphertext are each set's own",
+      "values": {
+        "mlkem512": "ML-KEM-512",
+        "mlkem768": "ML-KEM-768",
+        "mlkem1024": "ML-KEM-1024"
+      }
+    },
+    "randomness": {
+      "label": "Randomness",
+      "tooltip": "32 bytes: FIPS 203's m. Generate, enter or wire the randomness.",
+      "empty": "Press Generate or supply bytes"
+    }
+  },
+  "errors": {
+    "ekLength": "An {{set}} encapsulation key is {{want}} bytes; this is {{got}}",
+    "badKey": "Not an {{set}} key: FIPS 203's check of it failed (a value out of range, or the decapsulation key's hash of its encapsulation key differs)"
+  }
+}

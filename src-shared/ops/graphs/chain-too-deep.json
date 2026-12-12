@@ -1,0 +1,532 @@
+{
+  "source": "made by scripts/bitsmixer/gen-chain-scenarios.mjs: chains nested 17 deep, past the limit of 16 (bitsmixer-chains.md 3.3), beside ones nested 16 deep; the value is one Reverse of the input",
+  "graph": {
+    "chains": {
+      "sha256:d1": {
+        "id": "ch-d1",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d2"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d2": {
+        "id": "ch-d2",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d3"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d3": {
+        "id": "ch-d3",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d4"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d4": {
+        "id": "ch-d4",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d5"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d5": {
+        "id": "ch-d5",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d6"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d6": {
+        "id": "ch-d6",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d7"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d7": {
+        "id": "ch-d7",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d8"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d8": {
+        "id": "ch-d8",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d9"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d9": {
+        "id": "ch-d9",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d10"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d10": {
+        "id": "ch-d10",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d11"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d11": {
+        "id": "ch-d11",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d12"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d12": {
+        "id": "ch-d12",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d13"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d13": {
+        "id": "ch-d13",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d14"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d14": {
+        "id": "ch-d14",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d15"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d15": {
+        "id": "ch-d15",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d16"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d16": {
+        "id": "ch-d16",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:d17"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "c.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.o1",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:d17": {
+        "id": "ch-d17",
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "rev": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "rev.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "rev.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "src": {
+        "type": "input",
+        "value": {
+          "text": "hello"
+        }
+      },
+      "deep": {
+        "type": "chain",
+        "chain": "sha256:d1"
+      },
+      "ok": {
+        "type": "chain",
+        "chain": "sha256:d2"
+      }
+    },
+    "wires": [
+      {
+        "from": "src.out",
+        "to": "deep.i1"
+      },
+      {
+        "from": "src.out",
+        "to": "ok.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "nested 17 deep: the instance gives no value",
+      "request": {
+        "node": "deep"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainTooDeep",
+        "errorNode": "deep",
+        "errorValues": {
+          "chain": "sha256:d1",
+          "depth": "16"
+        },
+        "status": {
+          "deep": "error"
+        }
+      }
+    },
+    {
+      "name": "nested 16 deep: it runs, its innermost node 16 levels down",
+      "request": {
+        "node": "ok"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "olleh"
+        },
+        "runs": {
+          "ok/c/c/c/c/c/c/c/c/c/c/c/c/c/c/c/rev": 1
+        },
+        "status": {
+          "ok": "done",
+          "ok/c/c/c/c/c/c/c/c/c/c/c/c/c/c/c/rev": "done"
+        }
+      }
+    }
+  ]
+}

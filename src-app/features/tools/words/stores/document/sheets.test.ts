@@ -1,4 +1,4 @@
-import { DocumentV2 } from '@shared/format/document';
+import { DocumentV2 } from '@shared/format/words';
 import {
   addSheet,
   createCalculatorSheet,

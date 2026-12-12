@@ -1,0 +1,1753 @@
+{
+  "source": "Made for task 131; every expected value is from Python's bytes operations (scripts/bitsmixer/list-oracle.py: splitlines, split, join, len, indexing, slicing)",
+  "made": true,
+  "cases": [
+    {
+      "name": "[0:] (text)",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:] (text)",
+      "params": {
+        "start": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[-2:] (text)",
+      "params": {
+        "start": -2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:2] (text)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:-1] (text)",
+      "params": {
+        "start": 1,
+        "toEnd": false,
+        "end": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[5:] (text)",
+      "params": {
+        "start": 5
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-9:2] (text)",
+      "params": {
+        "start": -9,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[2:1] (text)",
+      "params": {
+        "start": 2,
+        "toEnd": false,
+        "end": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:0] (text)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-1:] (text)",
+      "params": {
+        "start": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:99] (text)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 99
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:] (bytes)",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:] (bytes)",
+      "params": {
+        "start": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[-2:] (bytes)",
+      "params": {
+        "start": -2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:2] (bytes)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:-1] (bytes)",
+      "params": {
+        "start": 1,
+        "toEnd": false,
+        "end": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "0102"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[5:] (bytes)",
+      "params": {
+        "start": 5
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-9:2] (bytes)",
+      "params": {
+        "start": -9,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[2:1] (bytes)",
+      "params": {
+        "start": 2,
+        "toEnd": false,
+        "end": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:0] (bytes)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-1:] (bytes)",
+      "params": {
+        "start": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:99] (bytes)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 99
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:] (number)",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:] (number)",
+      "params": {
+        "start": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[-2:] (number)",
+      "params": {
+        "start": -2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:2] (number)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:-1] (number)",
+      "params": {
+        "start": 1,
+        "toEnd": false,
+        "end": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00011000d4fe"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[5:] (number)",
+      "params": {
+        "start": 5
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-9:2] (number)",
+      "params": {
+        "start": -9,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[2:1] (number)",
+      "params": {
+        "start": 2,
+        "toEnd": false,
+        "end": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:0] (number)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-1:] (number)",
+      "params": {
+        "start": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:99] (number)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 99
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:] (bool)",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:] (bool)",
+      "params": {
+        "start": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[-2:] (bool)",
+      "params": {
+        "start": -2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:2] (bool)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[1:-1] (bool)",
+      "params": {
+        "start": 1,
+        "toEnd": false,
+        "end": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "00"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[5:] (bool)",
+      "params": {
+        "start": 5
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-9:2] (bool)",
+      "params": {
+        "start": -9,
+        "toEnd": false,
+        "end": 2
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[2:1] (bool)",
+      "params": {
+        "start": 2,
+        "toEnd": false,
+        "end": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:0] (bool)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "[-1:] (bool)",
+      "params": {
+        "start": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "[0:99] (bool)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "end": 99
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty list",
+      "params": {
+        "start": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    }
+  ]
+}

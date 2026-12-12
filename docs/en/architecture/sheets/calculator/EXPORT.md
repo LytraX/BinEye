@@ -8,8 +8,12 @@ file I/O fixes, pick-first saving). Task 30 (VS Code) was built as task 41 (E2).
 How a calculator sheet becomes an SVG or PNG file: where node content comes from, what each kind
 exports, the export menu, file output per host, and how export is tested. It replaces the per-kind
 export (`exportContent`, removed in task 25). Read
-[Rendering and Performance](RENDERING_AND_PERFORMANCE.md) first: export relies on its coordinate
-spaces and measurement.
+[Rendering and Performance](RENDERING_AND_PERFORMANCE.md) and the
+[node canvas library](../../node-canvas/README.md) first: export relies on its coordinate spaces and
+measurement. Since task 110 the pipeline (steps 0 and 2 to 5) is the library's
+(`src-app/features/node-canvas/export/`, [Export](../../node-canvas/README.md#export)), for any tool
+on a node canvas; the calculator sheet's part is the prepare step, the Export menu and its file
+names (`export-sheet.ts`), and its kinds' bodies.
 
 ## Summary of decisions
 
@@ -130,7 +134,8 @@ toolbar Export menu
        5. write       to the picked file, per host                          save-export.ts
 ```
 
-Files (all in `features/calculator/export/` unless noted):
+Files (all in the node canvas library's `src-app/features/node-canvas/export/`, except
+`export-sheet.ts`, which is Words' `src-app/features/tools/words/features/calculator/export/`):
 
 | File | Role |
 | --- | --- |
@@ -141,7 +146,7 @@ Files (all in `features/calculator/export/` unless noted):
 | `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
 | `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits (`fitPngScale`); `reducedPngScale` decides the reduced-scale message |
 | `save-export.ts` | `saveExportFile(build, fileName, filter)`: the save dialog per host, then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
-| `export-sheet.ts` | `saveCalculatorSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG); `export-node-frame.ts` and `export-content.ts` are deleted |
+| `export-sheet.ts` (Words) | `exportCalculatorSheet` (prepare, measure, render, rasterise; a node not measured yet, the walker's `NotMeasuredError`, becomes "Nodes are not measured yet") and `saveCalculatorSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG); `export-node-frame.ts` and `export-content.ts` are deleted |
 
 ### 1. Prepare
 
@@ -158,7 +163,7 @@ Files (all in `features/calculator/export/` unless noted):
 
 ### 2. Measure (the walker)
 
-For each node root (`[data-calculator-node]`), with `scale = rootRect.width / root.offsetWidth` and
+For each node root (`[data-node-canvas-node]`), with `scale = rootRect.width / root.offsetWidth` and
 the node's world position from `engine.getNodeRect`:
 
 | DOM | Scene primitive |
@@ -195,7 +200,7 @@ sheet's top at 128.59 px in a 1700 px window) they round down. Rounding them up 
 header/body boundary and the bottom border one row off on most nodes (task 26: mean 3.4 % instead of
 2.1 %, worst node 6.3 % instead of 4.7 %). Text, icons and canvases are not snapped.
 
-Lines come from the edges layer (`[data-calculator-edges] path`; CSS module class names aren't
+Lines come from the edges layer (`[data-node-canvas-edges] path`; CSS module class names aren't
 stable in a build): the engine's own `d` (world coordinates) and the computed `stroke`, so red
 lines are red and widths match the screen (1 px today; the old export drew 2 px). The connection
 preview path is marked `data-export="skip"` and is not exported.
@@ -536,7 +541,7 @@ spinner runs from the click, through the dialog, to the write.
 
 Built in task 41 (E2; planned as task 30). The custom editor's webview can't write files; the
 extension does, through two [requests](../../HOST.md#requests) of the typed protocol
-(`src-shared/typescript/host/vscode-protocol.ts`), the same two steps as on the other hosts:
+(`src-shared/typescript/tools/words/vscode/protocol.ts`), the same two steps as on the other hosts:
 
 1. `FileSystemAdapter.pickSaveFile` posts `pickSaveFile { requestId, suggestedName, filter }`
    (the filter's extensions without the dot). The extension shows `window.showSaveDialog`:
@@ -601,7 +606,7 @@ against the screen.
   an export id (`g<n>`, or `c<n>-<n>` from a canvas drawer) and that there is no `foreignObject`.
 - A scene fixture changes only when the screen changes. The capture script regenerates them, and
   the diff of the scene JSON shows what moved (review it like a snapshot).
-- Unit tests next to it: text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
+- Unit tests next to the pipeline (the library's `features/node-canvas/export/`): text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
   splitting input (scene-level), rasterise limits (scale reduction maths). Task 25 added
   `render-svg.test.ts` (a hand-made scene with every primitive against a golden string, anchoring,
   opacity, rounding, corner radii) and `scene.test.ts` (`toPaint`, anchoring, bounds,
@@ -663,7 +668,7 @@ README), normalised by the codec and part of the v2 round-trip test:
 | 27 | **Export menu and web saving** (built) | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
 | 28 | **e2e and goldens** (built) | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
 | 29 | **Desktop binary write, file I/O, pick-first** (built) | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` (pick first on the web and the desktop), `FileSystemAdapter.pickSaveFile`/`writeSaveFile`; desktop save result checked | Also fixes `readFile`/`writeFile`: binary mode (no `\n` → `\r\n` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG from it; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
-| 30 | **VS Code saving** (built as task 41, E2) | `vscode-protocol.ts` (`pickSaveFile`/`writeSaveFile` requests), `src-app/services/vscode/requests.ts`, `FileSystemAdapter` VS Code branches, `src-vscode/src/editors/save-file.ts` and `save-file-host.ts`; `save-export.ts` VS Code branch removed | Extension Development Host: SVG and PNG saved from the custom editor; cancel; default folders; non-ASCII names; overwrite; a failed write | M | after merge, Phase E (Q3) |
+| 30 | **VS Code saving** (built as task 41, E2) | `tools/words/vscode/protocol.ts` (`pickSaveFile`/`writeSaveFile` requests), `src-app/features/tools/words/vscode/requests.ts`, `FileSystemAdapter` VS Code branches, `src-vscode/src/editors/save-file.ts` and `save-file-host.ts`; `save-export.ts` VS Code branch removed | Extension Development Host: SVG and PNG saved from the custom editor; cancel; default folders; non-ASCII names; overwrite; a failed write | M | after merge, Phase E (Q3) |
 
 25 → 26 → 27 → 28 → 29, then the merge; 30 with the extension work. 27 and 29 don't depend on 26
 and can swap with it if useful.

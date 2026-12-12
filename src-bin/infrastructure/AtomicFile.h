@@ -1,0 +1,58 @@
+#pragma once
+// A file written whole or not at all: every file the desktop host writes whole goes through it
+// (the app's storage file, BitsMixer's chain library, its link approvals and its working copies'
+// notes). C++17.
+//
+// The bytes go to a temp file in the target's folder (`<target>.<pid>-<random>.tmp`, made only if
+// no file has that name), are flushed to the disk, and the temp file is renamed over the target,
+// so the published file holds complete bytes. If a staged replacement loses the destination,
+// keep the complete temporary file available for recovery. The random part prevents a leftover
+// file from blocking a new write. The folder's owner can sweep abandoned staging files.
+#include <chrono>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <system_error>
+
+namespace AtomicFile {
+
+struct StagingFile {
+    std::filesystem::path path;
+    unsigned mode = 0;
+};
+
+// Resolve a chosen link before staging beside the actual file.
+std::filesystem::path destination(const std::filesystem::path& chosen, std::error_code& error);
+StagingFile reserve(const std::filesystem::path& target, std::error_code& error);
+bool stagingDenied(const std::error_code& error);
+enum class ReplaceResult { replaced, locked, accessDenied, kept, failed };
+ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
+                            std::string* error);
+void sweepAbandoned(const std::filesystem::path& target);
+
+#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+using ReplaceFileHook = unsigned long (*)(const std::filesystem::path&,
+                                          const std::filesystem::path&);
+void setReplaceFileHook(ReplaceFileHook hook);
+#endif
+
+// The bytes written to `target` whole. `beforeReplace` runs once the temp file is whole and
+// flushed, just before the rename (a test build's pause; nothing otherwise). False, with the
+// reason in `error` when it's given, when nothing was replaced.
+bool write(const std::filesystem::path& target, std::string_view bytes,
+           std::string* error = nullptr, const std::function<void()>& beforeReplace = {});
+
+// A name a write's temp file has
+bool isTemp(std::string_view name);
+
+// A temp file older than this was left by a killed writer: a write takes milliseconds
+constexpr std::chrono::hours kLeftoverAge{1};
+
+// The temp files in `dir` whose names start with `prefix` (a target's file name and a dot; empty:
+// any) and that are older than `minAge`, removed: those killed writers left. A younger one may be
+// another process's write in progress, and stays. The number removed.
+size_t sweep(const std::filesystem::path& dir, std::string_view prefix,
+             std::chrono::seconds minAge = kLeftoverAge);
+
+} // namespace AtomicFile

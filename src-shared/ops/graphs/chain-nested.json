@@ -1,0 +1,92 @@
+{
+  "source": "made: chains nested two and three levels (bitsmixer-chains.md 3.1): Reverse inside Hex inside Base64, path ids through every level, and the same inner recipe shared across levels; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.nested)",
+  "graph": {
+    "chains": {
+      "sha256:inner": {
+        "id": "ch-inner",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      },
+      "sha256:mid": {
+        "id": "ch-mid",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "n3": { "type": "chain", "chain": "sha256:inner" },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "n3.i1" },
+          { "from": "n3.o1", "to": "hex.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "hex.out", "valueType": "bytes" }]
+      },
+      "sha256:outer": {
+        "id": "ch-outer",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "n7": { "type": "chain", "chain": "sha256:mid" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "n7.i1" },
+          { "from": "n7.o1", "to": "b64.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "b64.out", "valueType": "bytes" },
+          { "port": "o2", "from": "n7.o1", "valueType": "bytes" }
+        ]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "abc" } },
+      "a": { "type": "chain", "chain": "sha256:mid" },
+      "b": { "type": "chain", "chain": "sha256:outer" }
+    },
+    "wires": [
+      { "from": "src.out", "to": "a.i1" },
+      { "from": "src.out", "to": "b.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "two levels: Reverse inside the inner chain, then Hex",
+      "request": { "node": "a" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "636261" },
+        "runs": { "a/n3/rev": 1, "a/hex": 1 },
+        "status": { "a": "done", "a/n3": "done", "a/n3/rev": "done", "a/hex": "done" }
+      }
+    },
+    {
+      "name": "three levels: the same inner recipes are found, only Base64 runs",
+      "request": { "node": "b" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "NjM2MjYx" },
+        "runs": { "b/n7/n3/rev": 0, "b/n7/hex": 0, "b/b64": 1 },
+        "totalRuns": 1,
+        "status": { "b": "done", "b/n7": "done", "b/n7/n3": "done", "b/n7/n3/rev": "done" }
+      }
+    },
+    {
+      "name": "an output that is a nested instance's output",
+      "request": { "node": "b", "port": "o2" },
+      "expect": { "outcome": "value", "out": { "text": "636261" }, "totalRuns": 0 }
+    },
+    {
+      "name": "a nested instance's output, by its path id",
+      "request": { "node": "b/n7" },
+      "expect": { "outcome": "value", "out": { "text": "636261" }, "totalRuns": 0 }
+    },
+    {
+      "name": "the innermost node, three levels down",
+      "request": { "node": "b/n7/n3/rev" },
+      "expect": { "outcome": "value", "out": { "text": "cba" }, "totalRuns": 0 }
+    }
+  ]
+}

@@ -1,0 +1,290 @@
+{
+  "source": "Civil arithmetic and standard-library cross-checks in scripts/bitsmixer/date-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/date-oracle.py --write",
+  "cases": [
+    {
+      "name": "Keep trailing zeros as input fraction text",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.1200+02:00"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              [
+                "year",
+                {
+                  "number": "2026"
+                }
+              ],
+              [
+                "month",
+                {
+                  "number": "12"
+                }
+              ],
+              [
+                "day",
+                {
+                  "number": "4"
+                }
+              ],
+              [
+                "hour",
+                {
+                  "number": "21"
+                }
+              ],
+              [
+                "minute",
+                {
+                  "number": "29"
+                }
+              ],
+              [
+                "second",
+                {
+                  "number": "7"
+                }
+              ],
+              [
+                "nanosecond",
+                {
+                  "number": "120000000"
+                }
+              ],
+              ["fraction", "1200"],
+              ["offset", "+02:00"],
+              [
+                "offsetSeconds",
+                {
+                  "number": "7200"
+                }
+              ],
+              [
+                "weekday",
+                {
+                  "number": "5"
+                }
+              ],
+              ["weekdayName", "Friday"],
+              [
+                "isoWeek",
+                {
+                  "number": "49"
+                }
+              ],
+              [
+                "isoWeekYear",
+                {
+                  "number": "2026"
+                }
+              ],
+              [
+                "dayOfYear",
+                {
+                  "number": "338"
+                }
+              ],
+              ["leapYear", false],
+              [
+                "unixSeconds",
+                {
+                  "number": "1796412547.12"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Civil date has null UNIX seconds",
+      "in": {
+        "in": {
+          "text": "2018-12-31T12:00:00"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              [
+                "year",
+                {
+                  "number": "2018"
+                }
+              ],
+              [
+                "month",
+                {
+                  "number": "12"
+                }
+              ],
+              [
+                "day",
+                {
+                  "number": "31"
+                }
+              ],
+              [
+                "hour",
+                {
+                  "number": "12"
+                }
+              ],
+              [
+                "minute",
+                {
+                  "number": "0"
+                }
+              ],
+              [
+                "second",
+                {
+                  "number": "0"
+                }
+              ],
+              [
+                "nanosecond",
+                {
+                  "number": "0"
+                }
+              ],
+              ["fraction", ""],
+              ["offset", null],
+              ["offsetSeconds", null],
+              [
+                "weekday",
+                {
+                  "number": "1"
+                }
+              ],
+              ["weekdayName", "Monday"],
+              [
+                "isoWeek",
+                {
+                  "number": "1"
+                }
+              ],
+              [
+                "isoWeekYear",
+                {
+                  "number": "2019"
+                }
+              ],
+              [
+                "dayOfYear",
+                {
+                  "number": "365"
+                }
+              ],
+              ["leapYear", false],
+              ["unixSeconds", null]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nanosecond UNIX seconds remain exact",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              [
+                "year",
+                {
+                  "number": "2026"
+                }
+              ],
+              [
+                "month",
+                {
+                  "number": "12"
+                }
+              ],
+              [
+                "day",
+                {
+                  "number": "4"
+                }
+              ],
+              [
+                "hour",
+                {
+                  "number": "21"
+                }
+              ],
+              [
+                "minute",
+                {
+                  "number": "29"
+                }
+              ],
+              [
+                "second",
+                {
+                  "number": "7"
+                }
+              ],
+              [
+                "nanosecond",
+                {
+                  "number": "123456789"
+                }
+              ],
+              ["fraction", "123456789"],
+              ["offset", "+02:00"],
+              [
+                "offsetSeconds",
+                {
+                  "number": "7200"
+                }
+              ],
+              [
+                "weekday",
+                {
+                  "number": "5"
+                }
+              ],
+              ["weekdayName", "Friday"],
+              [
+                "isoWeek",
+                {
+                  "number": "49"
+                }
+              ],
+              [
+                "isoWeekYear",
+                {
+                  "number": "2026"
+                }
+              ],
+              [
+                "dayOfYear",
+                {
+                  "number": "338"
+                }
+              ],
+              ["leapYear", false],
+              [
+                "unixSeconds",
+                {
+                  "number": "1796412547.123456789"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

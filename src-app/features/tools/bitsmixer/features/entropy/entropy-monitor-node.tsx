@@ -1,0 +1,440 @@
+/**
+ * The Entropy view ( bitsmixer-nodes.md 2.5; UI.md, "The Entropy view"): a monitor on
+ * bytes, a graph of the entropy of each block of the value wired into it, or of its byte
+ * frequency. Its numbers are the engine's Entropy and Byte frequency ops, run behind it as the
+ * Check monitor runs its hidden ops (`<id>~entropy`, `<id>~freq`, projection/hidden-ids.ts), read as
+ * they stream (use-entropy-data.ts).
+ *
+ * The bar: the mode (a segmented control), Block size (a chip that opens the edit popper, as the
+ * Hex view keeps fields out of its bar), the whole value's entropy or the blocks read, and what
+ * the pointer is over ("0x1000–0x1FFF: 7.98 bits per byte"; "0x41 'A': 1,234 (5.2 %)"). A click on
+ * a block marks its bytes in the sheet's highlight, as a Check failure or a Find match does: a Hex
+ * view of the same value scrolls there and marks it.
+ *
+ * A list is measured one item at a time: the stepper in the bar, as the Hex view's, and a hidden
+ * Item at on the list (`<id>~item`) at the stepper's index, which the ops measure. The node and its
+ * sidebar tab show the same item; Save writes it.
+ */
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { useEditPopper } from '@ui/edit-popper';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
+import { Segmented } from '@ui/controls/segmented/segmented';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { TranslationKey } from '@i18n';
+import { errorText } from '@/bitsmixer/engine/ops';
+import {
+  entropyId,
+  entropyItemId,
+  frequencyId,
+} from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { isList } from '@shared/tools/bitsmixer/list-types';
+import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { ENTROPY_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import {
+  MONITOR_IN,
+  type EntropyMode,
+  type EntropyMonitorNode as EntropyMonitorModel,
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { formatSize, hexOffset } from '@/bitsmixer/utils/format';
+import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
+import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
+import {
+  CornerHandle,
+  useMonitorInput,
+  type MonitorViewProps,
+} from '@/bitsmixer/features/nodes/monitor-view';
+import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import { EntropyChart, PLOT } from './entropy-chart';
+import {
+  bitsText,
+  blockRange,
+  blocksAt,
+  blocksOfSize,
+  byteName,
+  parseBlockSize,
+} from './entropy-model';
+import { useByteCounts, useEntropyBlocks } from './use-entropy-data';
+
+/** The bar over the graph, in CSS px */
+const BAR_HEIGHT = 30;
+
+/** The Entropy view's bar and chart: its node's, and the sidebar's (monitor-view.tsx) */
+function EntropyMonitorViewImpl({
+  node,
+  input,
+  visible,
+  settings,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+}: MonitorViewProps<EntropyMonitorModel, Pick<EntropyMonitorModel, 'mode' | 'blockSize'>>) {
+  const { t, i18n } = useTranslation();
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const blockRef = useRef<HTMLButtonElement>(null);
+  const { openEditPopper, closeEditPopper } = useEditPopper();
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    sourcePort,
+    type: wiredType,
+  } = useMonitorInput(node.id, input, visible);
+  const source = edge?.from.node ?? null;
+  const sourceTitle = useSheetStore(s =>
+    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
+  );
+  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const sourceCancelled = useEngineStore(s =>
+    engineSource ? s.cancelled[engineSource] === true : false
+  );
+  const { mode, blockSize } = settings?.value ?? node;
+  const entropyMode = mode === 'entropy';
+  const hidden = entropyMode ? entropyId(node.id) : frequencyId(node.id);
+  // The hidden op's value key: a new value reads again
+  const epoch = useEngineStore(s => s.keys[hidden]);
+  // A list: one item, the stepper's; the engine measures it through the hidden Item at, whose
+  // index follows the stepper
+  const isListValue = wiredType !== undefined && isList(wiredType);
+  const listView = useListView(
+    engineSource,
+    sourcePort,
+    isListValue && !!source && !noInput && !sourceCancelled && !sourceResult?.error,
+    sharedListKey(node.id, input)
+  );
+  const stateKey = pageStateKey(node.id);
+  const listIndex = listView.index;
+  useEffect(() => {
+    if (isListValue) usePinDrafts.getState().setStep(stateKey, listIndex);
+  }, [isListValue, stateKey, listIndex]);
+  const itemSize = useEngineStore(s =>
+    isListValue ? (s.results[entropyItemId(node.id)]?.size ?? null) : null
+  );
+  const listEmpty = isListValue && listView.info?.count === 0;
+  const active = !!source && !noInput && !sourceCancelled && epoch !== undefined && !listEmpty;
+  const blocks = useEntropyBlocks(node.id, active && entropyMode, epoch);
+  const freq = useByteCounts(node.id, active && !entropyMode, epoch);
+
+  // The value's size, once its node has it: the blocks across, the last one's end
+  const size = isListValue ? itemSize : (sourceResult?.size ?? null);
+  const total = entropyMode ? (size !== null ? blocksOfSize(size, blockSize) : blocks.count) : 256;
+  const [hover, setHover] = useState<{ x: number; index: number } | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  // A new value or another block size: nothing selected
+  useEffect(() => setSelected(null), [epoch, blockSize]);
+
+  const number = useCallback((n: number) => n.toLocaleString(i18n.language), [i18n.language]);
+  const digits = useMemo(() => {
+    const end = size ?? total * blockSize;
+    let d = 4;
+    while (d < 16 && end > 16 ** d) d++;
+    return d;
+  }, [size, total, blockSize]);
+  const offsetText = useCallback(
+    (o: number) => `0x${hexOffset(o, digits).toUpperCase()}`,
+    [digits]
+  );
+
+  // A click on a block: its bytes in the sheet's highlight (a Hex view of the value marks them)
+  const onPick = useCallback(
+    (index: number) => {
+      if (!entropyMode || !engineSource || index >= blocks.count) return;
+      setSelected(index);
+      const r = blockRange(index, blockSize, size);
+      // A list's item: in the list value's offsets, as a Hex view of the list reads them
+      const base = isListValue ? listView.slice?.offset : 0;
+      if (r.length > 0 && !input && base !== undefined) {
+        useHighlight
+          .getState()
+          .setRange({ values: [engineSource], ...r, offset: base + r.offset, tree: node.id });
+      }
+    },
+    [
+      entropyMode,
+      engineSource,
+      blocks.count,
+      blockSize,
+      size,
+      node.id,
+      input,
+      isListValue,
+      listView.slice?.offset,
+    ]
+  );
+  // Gone, or another mode: its mark goes with it
+  useEffect(
+    () => () => {
+      const h = useHighlight.getState();
+      if (h.range?.tree === node.id) h.setRange(null);
+    },
+    [node.id, mode]
+  );
+
+  const hoverText = (() => {
+    if (!hover) return null;
+    if (entropyMode) {
+      const plotW = corner.width - 2 - PLOT.left - PLOT.right;
+      const [a, b] = blocksAt(hover.x, plotW, total);
+      if (a >= blocks.count) return null;
+      const last = Math.min(b, blocks.count - 1);
+      const from = blockRange(a, blockSize, size).offset;
+      const end = blockRange(last, blockSize, size);
+      const to = offsetText(end.offset + Math.max(0, end.length - 1));
+      if (last === a) {
+        return t('tools.bitsmixer.nodes.entropy.blockAt', {
+          from: offsetText(from),
+          to,
+          entropy: bitsText(blocks.values[a]),
+        });
+      }
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let k = a; k <= last; k++) {
+        lo = Math.min(lo, blocks.values[k]);
+        hi = Math.max(hi, blocks.values[k]);
+      }
+      if (lo === hi) {
+        return t('tools.bitsmixer.nodes.entropy.blocksSame', {
+          from: offsetText(from),
+          to,
+          entropy: bitsText(lo),
+          blocks: number(last - a + 1),
+        });
+      }
+      return t('tools.bitsmixer.nodes.entropy.blocksAt', {
+        from: offsetText(from),
+        to,
+        min: bitsText(lo),
+        max: bitsText(hi),
+        blocks: number(last - a + 1),
+      });
+    }
+    if (!freq.counts) return null;
+    const all = freq.counts.reduce((x, y) => x + y, 0);
+    const c = freq.counts[hover.index] ?? 0;
+    const name = byteName(hover.index);
+    return t('tools.bitsmixer.nodes.entropy.byteAt', {
+      byte: name.hex,
+      char: name.char,
+      times: number(c),
+      share: all ? `${((100 * c) / all).toFixed(c && (100 * c) / all < 0.1 ? 3 : 1)} %` : '0 %',
+    });
+  })();
+
+  // The bar's quiet fact: the whole value's entropy, the blocks read, the values seen
+  let fact = '';
+  if (active && entropyMode) {
+    if (blocks.complete && blocks.whole !== null)
+      fact = t('tools.bitsmixer.nodes.entropy.whole', { entropy: bitsText(blocks.whole) });
+    else if (blocks.count > 0)
+      fact = t('tools.bitsmixer.nodes.entropy.counting', {
+        done: t('tools.bitsmixer.nodes.entropy.blocks', { count: blocks.count }),
+      });
+  } else if (active && freq.counts) {
+    fact = t('tools.bitsmixer.nodes.entropy.distinct', {
+      count: freq.counts.filter(c => c > 0).length,
+    });
+  }
+
+  let empty: string | null = null;
+  const error = entropyMode ? blocks.error : freq.error;
+  if (!source) empty = t('tools.bitsmixer.nodes.entropy.noInput');
+  else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
+  else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
+  else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
+  else if (listEmpty) empty = t('tools.bitsmixer.list.noItems');
+  else if (error) empty = errorText(error);
+  else if (entropyMode && blocks.complete && blocks.count === 0)
+    empty = t('tools.bitsmixer.nodes.entropy.empty');
+  else if (entropyMode ? blocks.count === 0 : !freq.counts)
+    empty = t('tools.bitsmixer.nodes.entropy.loading');
+
+  const openBlockSize = () => {
+    if (!blockRef.current) return;
+    openEditPopper({
+      anchorEl: blockRef.current,
+      defaultValue: String(blockSize),
+      onConfirm: value => {
+        const n = parseBlockSize(value);
+        if (n === null) return { valid: false, error: t('tools.bitsmixer.nodes.entropy.blockBad') };
+        if (settings) settings.set({ blockSize: n });
+        else useSheetStore.getState().setEntropyView(node.id, { blockSize: n });
+        closeEditPopper();
+        return { valid: true };
+      },
+      onClose: () => undefined,
+    });
+  };
+
+  const viewHeight = corner.height - BAR_HEIGHT;
+  const axisEnd = offsetText(size ?? total * blockSize);
+
+  return (
+    <div
+      ref={bodyRef}
+      className={styles.monitorBody}
+      style={{ height: corner.height }}
+      data-bm-entropy-view={node.id}
+    >
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {fact && (
+          <span
+            className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
+            data-bm-entropy-fact
+          >
+            {fact}
+            <HoverHint hint={() => fact} />
+          </span>
+        )}
+        {hoverText !== null && (
+          <span className={styles.monitorAt} data-bm-entropy-hover>
+            {hoverText}
+            <CutHint />
+          </span>
+        )}
+        {isListValue && <ListStepper view={listView} />}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
+            <Segmented<EntropyMode>
+              options={(['entropy', 'frequency'] as const).map(m => ({
+                value: m,
+                label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
+                hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
+              }))}
+              value={mode}
+              disabled={settings?.readOnly}
+              label={t('tools.bitsmixer.nodes.entropy.title')}
+              onChange={mode =>
+                settings
+                  ? settings.set({ mode })
+                  : useSheetStore.getState().setEntropyView(node.id, { mode })
+              }
+            />
+          </span>
+          {entropyMode && (
+            <button
+              ref={blockRef}
+              type="button"
+              className={styles.entropyBlock}
+              data-bm-entropy-block
+              disabled={settings?.readOnly}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={openBlockSize}
+            >
+              {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(blockSize)}
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
+            </button>
+          )}
+          <MonitorSaveButton
+            node={node.id}
+            input={input}
+            item={
+              isListValue
+                ? listView.slice && { offset: listView.slice.offset, length: listView.slice.length }
+                : undefined
+            }
+          />
+        </span>
+      </div>
+      {empty !== null ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
+          {empty}
+        </div>
+      ) : (
+        <div title={entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined}>
+          <EntropyChart
+            width={corner.width - 2}
+            height={viewHeight}
+            mode={mode}
+            values={blocks.values}
+            count={blocks.count}
+            total={total}
+            counts={freq.counts}
+            selected={selected}
+            version={blocks.version}
+            onHover={setHover}
+            onPick={onPick}
+            axisEnd={axisEnd}
+          />
+        </div>
+      )}
+      {cornerHandle}
+    </div>
+  );
+}
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const EntropyMonitorView = memo(EntropyMonitorViewImpl);
+
+function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  // The corner handle: the chart is drawn again at the drag's size, once a frame
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    ENTROPY_MONITOR_MIN_SIZE
+  );
+  const barRef = useRef<HTMLDivElement>(null);
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'bytes',
+        glyph: 'square',
+        description: { key: 'tools.bitsmixer.nodes.entropy.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+  return (
+    <BmNodeFrame
+      {...props}
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.entropy.viewOnly'))}
+      width={corner.width}
+      connectionDefinitions={connectionDefinitions}
+      anchorRefs={anchorRefs}
+      menu
+    >
+      <EntropyMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.entropy.resize')}
+            onMouseDown={corner.onResizeDown}
+          />
+        }
+      />
+    </BmNodeFrame>
+  );
+}
+
+export const EntropyMonitorNode = memo(EntropyMonitorComponent);

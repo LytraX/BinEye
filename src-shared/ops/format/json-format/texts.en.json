@@ -1,0 +1,50 @@
+{
+  "title": "Format JSON",
+  "description": "Writes a tree as JSON text, pretty (one value a line, indented) or minified (no whitespace). A JSON tree's values keep their own text byte for byte: strings with their escapes as written, numbers as written (1.0, 1e2); only the whitespace between them changes. A JSONC tree is a JSON tree. A JSON5, YAML or TOML tree is written as JSON writes its values (0x1F as 31, 'single' as \"single\", a name without quotes in quotes, a date-time as a string, an alias as its anchor's value). Format writes data: comments are dropped. A Query's matches come out as an array. A list (task 131) comes out as a JSON array of its items: texts as strings, numbers, bools; bytes only as Base64 strings, when Bytes items says so.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to write (a record: a parser's output, such as Parse JSON's, or a Query's), or a list"
+    },
+    "out": {
+      "label": "JSON",
+      "tooltip": "The JSON text, in UTF-8"
+    }
+  },
+  "params": {
+    "style": {
+      "label": "Style",
+      "tooltip": "Pretty: one member or item a line, indented. Minified: no whitespace at all",
+      "values": {
+        "pretty": "Pretty",
+        "minified": "Minified"
+      }
+    },
+    "indent": {
+      "label": "Indent",
+      "tooltip": "Each level's indent in pretty JSON",
+      "values": {
+        "two": "2 spaces",
+        "four": "4 spaces",
+        "tab": "Tab"
+      }
+    },
+    "bytesItems": {
+      "label": "Bytes items",
+      "tooltip": "A list of bytes: JSON has no bytes, so they're refused, or written as Base64 strings (RFC 4648, with padding)",
+      "values": {
+        "refuse": "Refuse",
+        "base64": "Base64"
+      }
+    }
+  },
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
+    "nonFinite": "The number {{text}} at {{path}} is infinite or not a number, and JSON has neither",
+    "complexKey": "The name at {{path}} is a mapping or a list ({{text}}), and JSON's names are strings",
+    "tooDeep": "The tree nests more than {{limit}} levels",
+    "xmlTree": "XML has no single JSON form (its elements, attributes and mixed content map onto JSON in several ways), so Format JSON doesn't write one. XML to JSON writes it by a convention you choose; Query (XPath) or the pins give its values",
+    "htmlTree": "HTML has no single JSON form (its elements, attributes and mixed content map onto JSON in several ways), so Format JSON doesn't write one. XML to JSON writes it by a convention you choose; Query (CSS selectors or XPath) or the pins give its values",
+    "bytesItem": "Item {{path}} is bytes, and JSON has no bytes: set Bytes items to Base64"
+  }
+}

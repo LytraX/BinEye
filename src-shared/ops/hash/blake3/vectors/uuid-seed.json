@@ -1,0 +1,15 @@
+{
+  "source": "Independent single-block BLAKE3 XOF in scripts/bitsmixer/uuid-oracle.py, unkeyed input bytes 00 through 0f, 128 output bytes",
+  "cases": [
+    {
+      "name": "128-bit UUID seed, 128 out",
+      "params": { "length": 128 },
+      "in": { "in": { "hex": "000102030405060708090a0b0c0d0e0f" } },
+      "out": {
+        "out": {
+          "hex": "a6a492965517a830cb75fdb713465aa465f2f098233896fea44c1d98268bf9e331c1143f0fa4131653a092cb67ac12ff47b404f2e33f083154dcc2280eb7b0c328100679c9410bd340772b9d4f24868cc22e564684cabc6ad34f1ed8025f0c0256494c6aac440a6ff60c0dfadfea95196646fb6dfd8b07bf4cf0b51f9dc85332"
+        }
+      }
+    }
+  ]
+}

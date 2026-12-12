@@ -1,0 +1,436 @@
+/**
+ * The sheet and its sources as a manifest, and back (DOCUMENT.md, "The manifest"). Pure.
+ *
+ * - Every sheet is read and written, in the manifest's order, and the active one (`activeSheet`,
+ *   ); the manifest's unknown fields and every node and source this build doesn't know
+ *   are kept as they were read, and written back.
+ * - A node's unknown fields ride along in its `extra`; an opaque node is its raw object.
+ * - Sources are written in the order they were read, new ones after.
+ */
+import type {
+  ConvertedEdgeDoc,
+  EdgeDoc,
+  ManifestDoc,
+  NodeDoc,
+  OpNodeDoc,
+  SheetDoc,
+  SourceDoc,
+  SourceNodeDoc,
+  TwinSocketsDoc,
+} from '@shared/format/bitsmixer/schema';
+import type { BmChain } from '@shared/tools/bitsmixer/client/types';
+import { projectDefinition } from '@shared/tools/bitsmixer/projection';
+import { documentSheetReader } from '@shared/tools/bitsmixer/projection/document-sheet';
+import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
+import { ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
+import { chainsOf, type ChainRead } from '@shared/format/bitsmixer/chains';
+import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { converterOf } from '@/bitsmixer/stores/ports';
+import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { specOf } from '@/bitsmixer/engine/ops';
+import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
+import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
+import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';
+
+export const sheetFromDoc = documentSheetReader(specOf);
+
+/** The sheet's node as the manifest's */
+export function nodeToDoc(n: BmUiNode): NodeDoc {
+  switch (n.kind) {
+    case 'chain': {
+      // Its repeat is the sheet's (setRepeat), as an op's is; bypass is on its document node
+      const { repeat: _was, ...raw } = n.raw;
+      void _was;
+      return {
+        ...raw,
+        x: n.x,
+        y: n.y,
+        chain: n.definition.id,
+        hash: n.definition.hash,
+        params: n.params,
+        ...(n.forms ? { forms: n.forms } : {}),
+        ...(n.repeat ? { repeat: manifestRepeat(n.repeat) } : {}),
+      };
+    }
+    case 'chainInput':
+    case 'chainOutput':
+      return { ...n.raw, x: n.x, y: n.y };
+    case 'opaque':
+      return { ...n.raw, x: n.x, y: n.y };
+    case 'op': {
+      const spec = specOf(n.op);
+      const opVersion =
+        spec?.version ?? (typeof n.extra?.opVersion === 'number' ? n.extra.opVersion : undefined);
+      return {
+        id: n.id,
+        type: 'op',
+        x: n.x,
+        y: n.y,
+        op: n.op,
+        ...(opVersion !== undefined ? { opVersion } : {}),
+        params: n.params,
+        ...(n.forms ? { forms: n.forms } : {}),
+        ...(n.advanced !== undefined ? { advanced: n.advanced } : {}),
+        ...(n.bypass ? { bypass: true } : {}),
+        ...(n.repeat ? { repeat: manifestRepeat(n.repeat) } : {}),
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      } as OpNodeDoc;
+    }
+    case 'file':
+      // A File node without a file has no source yet: it's kept with none, as an empty node
+      return {
+        id: n.id,
+        type: 'source',
+        x: n.x,
+        y: n.y,
+        ...(n.source ? { source: n.source } : {}),
+        ...n.extra,
+      } as SourceNodeDoc;
+    case 'input':
+      return {
+        id: n.id,
+        type: 'input',
+        x: n.x,
+        y: n.y,
+        source: n.source,
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      };
+    case 'input.number':
+      return {
+        id: n.id,
+        type: 'numberInput',
+        x: n.x,
+        y: n.y,
+        text: n.text,
+        bits: n.bits,
+        signed: n.signed,
+        ...(n.widthChosen && { widthChosen: true }),
+        ...n.extra,
+      };
+    case 'input.list':
+      // The reader's parameters are written only when they aren't the defaults
+      return {
+        id: n.id,
+        type: 'listInput',
+        x: n.x,
+        y: n.y,
+        source: n.source,
+        itemType: n.itemType,
+        ...(n.mark !== 'dot' ? { mark: n.mark } : {}),
+        ...(n.group !== 'none' ? { group: n.group } : {}),
+        ...(n.as !== 'automatic' ? { as: n.as } : {}),
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      };
+    case 'reroute':
+      // Write only angles that differ from their defaults.
+      return {
+        id: n.id,
+        type: 'reroute',
+        x: n.x,
+        y: n.y,
+        ...(n.angleIn !== DEFAULT_JUNCTION_DIRECTIONS.angleIn ? { angleIn: n.angleIn } : {}),
+        ...(n.angleOut !== DEFAULT_JUNCTION_DIRECTIONS.angleOut ? { angleOut: n.angleOut } : {}),
+        ...n.extra,
+      };
+    case 'monitor.text':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'text',
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.encoding !== 'utf-8' ? { encoding: n.encoding } : {}),
+        ...n.extra,
+      };
+    case 'monitor.tree':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'tree',
+        // A list pin is version 2: a build before lists keeps the node whole, opaque
+        kindVersion: n.pins.some(p => p.type.startsWith('list<')) ? 2 : 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.pins.length
+          ? {
+              pins: n.pins.map(p => ({
+                id: p.id,
+                name: p.name,
+                path: p.path,
+                type: p.type,
+                ...(p.first ? { first: true } : {}),
+              })),
+            }
+          : {}),
+        ...n.extra,
+      };
+    case 'tree':
+      return {
+        ...n.extra,
+        id: n.id,
+        type: 'tree',
+        kindVersion: 1,
+        treeVersion: TREE_VERSION,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        outline: n.rows,
+      };
+    case 'monitor.check':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'check',
+        kindVersion: 1,
+        checkVersion: CHECK_VERSION,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.inputs.length ? { inputs: n.inputs } : {}),
+        ...(n.rows.length ? { rows: n.rows.map(r => ({ ...r })) } : {}),
+        ...n.extra,
+      };
+    case 'monitor.entropy':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'entropy',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.blockSize !== ENTROPY_BLOCK_DEFAULT ? { blockSize: n.blockSize } : {}),
+        ...(n.mode !== 'entropy' ? { mode: n.mode } : {}),
+        ...n.extra,
+      };
+    case 'monitor.save':
+      return {
+        ...n.extra,
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'save',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        ...(n.title ? { title: n.title } : {}),
+      };
+    case 'monitor.report': {
+      const { id, x, y, width, height, text, syntax, slots, mode, images } = n;
+      return {
+        ...n.extra,
+        id,
+        type: 'monitor',
+        monitorType: 'report',
+        kindVersion: 1,
+        x,
+        y,
+        width,
+        height,
+        text,
+        syntax,
+        slots,
+        mode,
+        images,
+      };
+    }
+    case 'monitor.diff':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'diff',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.mode ? { mode: n.mode } : {}),
+        ...(n.ignoreWhitespace ? { ignoreWhitespace: true } : {}),
+        ...(n.ignoreCase ? { ignoreCase: true } : {}),
+        ...(n.compareLineEndings ? { compareLineEndings: true } : {}),
+        ...n.extra,
+      };
+    case 'monitor.image':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'image',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.zoom !== 'fit' ? { zoom: n.zoom } : {}),
+        ...n.extra,
+      };
+    case 'monitor.hex':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'hex',
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...n.extra,
+      };
+  }
+}
+
+export interface ReadDocument {
+  /** Every sheet, in the manifest's order (at least one) */
+  sheets: DocSheet[];
+  /** The sheet to show: the manifest's `activeSheet` when it names one, else the first */
+  activeSheet: string;
+  sources: SourceDoc[];
+  chains: ChainRead;
+}
+
+/**
+ * A wire with a converter as the app's: its parameters that aren't the defaults. One
+ * this build can't run (another op, fields it doesn't know) is kept as read (`raw`), and written back
+ */
+/**
+ * A sheet's wires as the manifest's: a wire with a converter (Decode text, or Encode text
+ * that isn't the UTF-8 pass-through) in `convertedEdges`, its op's version and every parameter;
+ * plain wires in `edges`. This includes UTF-8 text into a bytes port.
+ */
+function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
+  edges: EdgeDoc[];
+  convertedEdges?: ConvertedEdgeDoc[];
+} {
+  const edges: EdgeDoc[] = [];
+  const converted: ConvertedEdgeDoc[] = [];
+  for (const e of sheet.edges) {
+    const plain = {
+      from: { node: e.from.node, port: e.from.port },
+      to: { node: e.to.node, port: e.to.port },
+    };
+    const raw = e.converter?.raw;
+    if (raw) {
+      converted.push({ ...plain, converter: raw as ConvertedEdgeDoc['converter'] });
+      continue;
+    }
+    const conv = converterOf(sheet, e);
+    if (!conv || passesThrough(conv)) {
+      edges.push(plain);
+      continue;
+    }
+    converted.push({
+      ...plain,
+      converter: {
+        op: conv.op,
+        opVersion: specOf(conv.op)?.version ?? 1,
+        params: { ...conv.params },
+      },
+    });
+  }
+  return { edges, ...(converted.length ? { convertedEdges: converted } : {}) };
+}
+
+/** The key of a wire by its two ports, as `twinSockets` names it */
+/** The `twinSockets` of a sheet's wires: an entry for each wire with a twin end, none for others */
+function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
+  return edges.flatMap(e =>
+    e.fromTwin || e.toTwin
+      ? [
+          {
+            from: { node: e.from.node, port: e.from.port },
+            to: { node: e.to.node, port: e.to.port },
+            ...(e.fromTwin ? { fromTwin: true } : {}),
+            ...(e.toTwin ? { toTwin: true } : {}),
+          },
+        ]
+      : []
+  );
+}
+
+/** Every sheet, the one to show, and every source */
+export function fromManifest(m: ManifestDoc): ReadDocument {
+  const chains = chainsOf(m.chains);
+  const sheets: DocSheet[] = m.sheets.map(sheet => sheetFromDoc(sheet, chains));
+  const graph: Record<string, BmChain> = {};
+  const names: Record<string, string> = {};
+  for (const entry of chains.entries) {
+    if (!('definition' in entry)) continue;
+    const d = entry.definition;
+    graph[d.hash] = projectDefinition(d, chains, specOf);
+    names[d.hash] = d.card.name;
+  }
+  if (Object.keys(graph).length) {
+    const context = { graph, names };
+    for (const sheet of sheets) sheet.chains = context;
+  }
+  if (sheets.length === 0) {
+    sheets.push({
+      id: 'sheet-1',
+      displayName: 'Sheet 1',
+      nodes: [],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+      hideSpeedNotes: false,
+    });
+  }
+  const named = typeof m.activeSheet === 'string' ? m.activeSheet : null;
+  const activeSheet = sheets.some(s => s.id === named) ? (named as string) : sheets[0].id;
+  return { sheets, activeSheet, sources: m.sources, chains };
+}
+
+/** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
+export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
+  // The wires are the sheet's: the converted ones and the twin sockets read are written again
+  // from it
+  const { convertedEdges: _read, twinSockets: _twins, ...kept } = base ?? ({} as Partial<SheetDoc>);
+  void _read;
+  void _twins;
+  const twinSockets = twinSocketsToDoc(sheet.edges);
+  return {
+    ...kept,
+    id: sheet.id,
+    displayName: sheet.displayName,
+    zoom: sheet.viewport.zoom,
+    pan: { ...(base?.pan ?? {}), x: sheet.viewport.x, y: sheet.viewport.y },
+    nodes: sheet.nodes.map(nodeToDoc),
+    ...edgesToDoc(sheet),
+    ...(twinSockets.length ? { twinSockets } : {}),
+    ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined
+      ? { hideSpeedNotes: sheet.hideSpeedNotes }
+      : {}),
+  };
+}
+
+/**
+ * The manifest of the sheets and their sources, on top of `base` (the manifest read or last
+ * written): each sheet's unknown fields are kept from the sheet of the same id, and the
+ * document's own. The sheets are written in the tabs' order; a sheet closed is gone. The active
+ * sheet id is written when it differs from the first sheet or when the manifest has the field.
+ */
+export function toManifest(
+  base: ManifestDoc,
+  sheets: DocSheet[],
+  activeSheet: string,
+  sources: SourceDoc[]
+): ManifestDoc {
+  const byId = new Map(base.sheets.map(s => [s.id, s]));
+  const { activeSheet: _was, ...rest } = base;
+  void _was;
+  return {
+    ...rest,
+    sheets: sheets.map(s => sheetToDoc(s, byId.get(s.id))),
+    ...(activeSheet !== sheets[0]?.id || base.activeSheet !== undefined ? { activeSheet } : {}),
+    sources,
+  };
+}

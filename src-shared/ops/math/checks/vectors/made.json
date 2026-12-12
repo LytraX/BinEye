@@ -1,0 +1,590 @@
+{
+  "source": "Made for task 134: every expected value is from Python's standard library (scripts/bitsmixer/check-oracle.py): len() of bytes and of str, == on bytes and a loop for the first difference, str's comparison (code points), ints, floats and fractions.Fraction for Within, `in`, startswith and endswith, decode('utf-8', 'strict'), json's kinds on query-oracle.py's walker, and the summary's rule written out",
+  "made": true,
+  "cases": [
+    {
+      "name": "no rows, none not checked: passed",
+      "params": {
+        "rows": 0,
+        "notChecked": 0
+      },
+      "in": {},
+      "out": {
+        "passed": {
+          "hex": "01"
+        },
+        "failures": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "no rows, one not checked",
+      "params": {
+        "rows": 0,
+        "notChecked": 1
+      },
+      "in": {},
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "three true",
+      "params": {
+        "rows": 3,
+        "notChecked": 0
+      },
+      "in": {
+        "row1": {
+          "hex": "01"
+        },
+        "row2": {
+          "hex": "01"
+        },
+        "row3": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "01"
+        },
+        "failures": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "one false of three",
+      "params": {
+        "rows": 3,
+        "notChecked": 0
+      },
+      "in": {
+        "row1": {
+          "hex": "01"
+        },
+        "row2": {
+          "hex": "00"
+        },
+        "row3": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "all false",
+      "params": {
+        "rows": 2,
+        "notChecked": 0
+      },
+      "in": {
+        "row1": {
+          "hex": "00"
+        },
+        "row2": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "one absent (its source failed)",
+      "params": {
+        "rows": 3,
+        "notChecked": 0
+      },
+      "in": {
+        "row1": {
+          "hex": "01"
+        },
+        "row3": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "true but two not checked",
+      "params": {
+        "rows": 1,
+        "notChecked": 2
+      },
+      "in": {
+        "row1": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "64 true",
+      "params": {
+        "rows": 64,
+        "notChecked": 0
+      },
+      "in": {
+        "row1": {
+          "hex": "01"
+        },
+        "row2": {
+          "hex": "01"
+        },
+        "row3": {
+          "hex": "01"
+        },
+        "row4": {
+          "hex": "01"
+        },
+        "row5": {
+          "hex": "01"
+        },
+        "row6": {
+          "hex": "01"
+        },
+        "row7": {
+          "hex": "01"
+        },
+        "row8": {
+          "hex": "01"
+        },
+        "row9": {
+          "hex": "01"
+        },
+        "row10": {
+          "hex": "01"
+        },
+        "row11": {
+          "hex": "01"
+        },
+        "row12": {
+          "hex": "01"
+        },
+        "row13": {
+          "hex": "01"
+        },
+        "row14": {
+          "hex": "01"
+        },
+        "row15": {
+          "hex": "01"
+        },
+        "row16": {
+          "hex": "01"
+        },
+        "row17": {
+          "hex": "01"
+        },
+        "row18": {
+          "hex": "01"
+        },
+        "row19": {
+          "hex": "01"
+        },
+        "row20": {
+          "hex": "01"
+        },
+        "row21": {
+          "hex": "01"
+        },
+        "row22": {
+          "hex": "01"
+        },
+        "row23": {
+          "hex": "01"
+        },
+        "row24": {
+          "hex": "01"
+        },
+        "row25": {
+          "hex": "01"
+        },
+        "row26": {
+          "hex": "01"
+        },
+        "row27": {
+          "hex": "01"
+        },
+        "row28": {
+          "hex": "01"
+        },
+        "row29": {
+          "hex": "01"
+        },
+        "row30": {
+          "hex": "01"
+        },
+        "row31": {
+          "hex": "01"
+        },
+        "row32": {
+          "hex": "01"
+        },
+        "row33": {
+          "hex": "01"
+        },
+        "row34": {
+          "hex": "01"
+        },
+        "row35": {
+          "hex": "01"
+        },
+        "row36": {
+          "hex": "01"
+        },
+        "row37": {
+          "hex": "01"
+        },
+        "row38": {
+          "hex": "01"
+        },
+        "row39": {
+          "hex": "01"
+        },
+        "row40": {
+          "hex": "01"
+        },
+        "row41": {
+          "hex": "01"
+        },
+        "row42": {
+          "hex": "01"
+        },
+        "row43": {
+          "hex": "01"
+        },
+        "row44": {
+          "hex": "01"
+        },
+        "row45": {
+          "hex": "01"
+        },
+        "row46": {
+          "hex": "01"
+        },
+        "row47": {
+          "hex": "01"
+        },
+        "row48": {
+          "hex": "01"
+        },
+        "row49": {
+          "hex": "01"
+        },
+        "row50": {
+          "hex": "01"
+        },
+        "row51": {
+          "hex": "01"
+        },
+        "row52": {
+          "hex": "01"
+        },
+        "row53": {
+          "hex": "01"
+        },
+        "row54": {
+          "hex": "01"
+        },
+        "row55": {
+          "hex": "01"
+        },
+        "row56": {
+          "hex": "01"
+        },
+        "row57": {
+          "hex": "01"
+        },
+        "row58": {
+          "hex": "01"
+        },
+        "row59": {
+          "hex": "01"
+        },
+        "row60": {
+          "hex": "01"
+        },
+        "row61": {
+          "hex": "01"
+        },
+        "row62": {
+          "hex": "01"
+        },
+        "row63": {
+          "hex": "01"
+        },
+        "row64": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "01"
+        },
+        "failures": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "64 rows, the last false",
+      "params": {
+        "rows": 64,
+        "notChecked": 0
+      },
+      "in": {
+        "row1": {
+          "hex": "01"
+        },
+        "row2": {
+          "hex": "01"
+        },
+        "row3": {
+          "hex": "01"
+        },
+        "row4": {
+          "hex": "01"
+        },
+        "row5": {
+          "hex": "01"
+        },
+        "row6": {
+          "hex": "01"
+        },
+        "row7": {
+          "hex": "01"
+        },
+        "row8": {
+          "hex": "01"
+        },
+        "row9": {
+          "hex": "01"
+        },
+        "row10": {
+          "hex": "01"
+        },
+        "row11": {
+          "hex": "01"
+        },
+        "row12": {
+          "hex": "01"
+        },
+        "row13": {
+          "hex": "01"
+        },
+        "row14": {
+          "hex": "01"
+        },
+        "row15": {
+          "hex": "01"
+        },
+        "row16": {
+          "hex": "01"
+        },
+        "row17": {
+          "hex": "01"
+        },
+        "row18": {
+          "hex": "01"
+        },
+        "row19": {
+          "hex": "01"
+        },
+        "row20": {
+          "hex": "01"
+        },
+        "row21": {
+          "hex": "01"
+        },
+        "row22": {
+          "hex": "01"
+        },
+        "row23": {
+          "hex": "01"
+        },
+        "row24": {
+          "hex": "01"
+        },
+        "row25": {
+          "hex": "01"
+        },
+        "row26": {
+          "hex": "01"
+        },
+        "row27": {
+          "hex": "01"
+        },
+        "row28": {
+          "hex": "01"
+        },
+        "row29": {
+          "hex": "01"
+        },
+        "row30": {
+          "hex": "01"
+        },
+        "row31": {
+          "hex": "01"
+        },
+        "row32": {
+          "hex": "01"
+        },
+        "row33": {
+          "hex": "01"
+        },
+        "row34": {
+          "hex": "01"
+        },
+        "row35": {
+          "hex": "01"
+        },
+        "row36": {
+          "hex": "01"
+        },
+        "row37": {
+          "hex": "01"
+        },
+        "row38": {
+          "hex": "01"
+        },
+        "row39": {
+          "hex": "01"
+        },
+        "row40": {
+          "hex": "01"
+        },
+        "row41": {
+          "hex": "01"
+        },
+        "row42": {
+          "hex": "01"
+        },
+        "row43": {
+          "hex": "01"
+        },
+        "row44": {
+          "hex": "01"
+        },
+        "row45": {
+          "hex": "01"
+        },
+        "row46": {
+          "hex": "01"
+        },
+        "row47": {
+          "hex": "01"
+        },
+        "row48": {
+          "hex": "01"
+        },
+        "row49": {
+          "hex": "01"
+        },
+        "row50": {
+          "hex": "01"
+        },
+        "row51": {
+          "hex": "01"
+        },
+        "row52": {
+          "hex": "01"
+        },
+        "row53": {
+          "hex": "01"
+        },
+        "row54": {
+          "hex": "01"
+        },
+        "row55": {
+          "hex": "01"
+        },
+        "row56": {
+          "hex": "01"
+        },
+        "row57": {
+          "hex": "01"
+        },
+        "row58": {
+          "hex": "01"
+        },
+        "row59": {
+          "hex": "01"
+        },
+        "row60": {
+          "hex": "01"
+        },
+        "row61": {
+          "hex": "01"
+        },
+        "row62": {
+          "hex": "01"
+        },
+        "row63": {
+          "hex": "01"
+        },
+        "row64": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "64 not checked",
+      "params": {
+        "rows": 0,
+        "notChecked": 64
+      },
+      "in": {},
+      "out": {
+        "passed": {
+          "hex": "00"
+        },
+        "failures": {
+          "hex": "0000080040"
+        }
+      }
+    }
+  ]
+}

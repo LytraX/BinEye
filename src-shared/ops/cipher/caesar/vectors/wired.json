@@ -1,0 +1,63 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "shift wired: 0, as made.json's \"by 0\" types it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Same"
+        },
+        "shift": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Same"
+        }
+      }
+    },
+    {
+      "name": "shift wired: 26 is out of its range",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Same"
+        },
+        "shift": {
+          "hex": "000008001a"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "shift",
+          "value": "26",
+          "min": "0",
+          "max": "25"
+        }
+      }
+    },
+    {
+      "name": "shift wired: the float 0.5 is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Same"
+        },
+        "shift": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "shift",
+          "value": "0.5"
+        }
+      }
+    }
+  ]
+}

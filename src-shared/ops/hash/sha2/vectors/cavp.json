@@ -1,0 +1,1509 @@
+{
+  "source": "NIST CAVP SHA byte vectors (shabytetestvectors.zip: the SHA-224 to SHA-512 files of 2011-05-12, SHA-512/224 and SHA-512/256 of 2017-07-10): each ShortMsg.rsp at the block edges, each LongMsg.rsp's first two",
+  "cases": [
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 0 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 1 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "84"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3cd36921df5d6963e73739cf4d20211e2d8877c19cff087ade9d0e3a"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 3 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "51ca3d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2c8959023515476e38388abb43599a29876b4b33d56adc06032de3a2"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 55 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "445e8698eeb8accbaac4ffa7d934fffd16014a430ef70f3a9174c6cfe96d1e3f6ab1377f4a7212dbb30146dd17d9f470c4dffc45b8e871"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c7ae028c0fe61f2a9cada61fae30685b77f04c6442576e912af9fa6"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 56 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "52839f2f0853a30df14ec897a1914c685c1ac21470d00654c8c37663bfb65fa732dbb694d9dd09ced723b48d8f545846ba168988b61cc724"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2f755a57674b49d5c25cb37348f35b6fd2de2552c749f2645ba63d20"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 63 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "716944de41710c29b659be10480bb25a351a39e577ee30e8f422d57cf62ad95bda39b6e70c61426e33fd84aca84cc7912d5eee45dc34076a5d2323a15c7964"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61645ac748db567ac862796b8d06a47afebfa2e1783d5c5f3bcd81e2"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 64 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "a3310ba064be2e14ad32276e18cd0310c933a6e650c3c754d0243c6c61207865b4b65248f66a08edf6e0832689a9dc3a2e5d2095eeea50bd862bac88c8bd318d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b2a5586d9cbf0baa999157b4af06d88ae08d7c9faab4bc1a96829d65"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224ShortMsg.rsp: 163 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "f149e41d848f59276cfddd743bafa9a90e1ee4a263a118142b33e3702176ef0a59f8237a1cb51b42f3ded6b202d9af0997898fdd03cf60bda951c514547a0850cec25444ae2f24cb711bfbafcc3956c941d3de69f155e3f8b10f06db5f37359b772ddd43e1035a0a0d3db33242d5843033833b0dd43b870c6bf60e8deab55f317cc3273f5e3ba747f0cb65050cb7228796210d9254873643008d45f29cfd6c5b060c9a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9db6dc3a23abd7b6c3d72c38f4843c7de48a71d0ba91a86b18393e5f"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA224LongMsg.rsp: 262 bytes",
+      "params": {
+        "variant": "sha224"
+      },
+      "in": {
+        "in": {
+          "hex": "c39147fad02c6ed5876eb3257837c3f456008694fac94932aa521bae9c8e77abb65524e298595abbdc5b261e9c9f0f86359dfa584bf94b740eb54d09bba6d4ad652421adf50605a170ce4a4478204e831679f1d4b61db1c9735114e595cb47ae58670403f01bb8b0c92de64013a3c6137efc33b0421dc45b638e38eb33e617d61884968e8f80bb1071e1c3b97611c15cf78e8793f8e1c95265d480c29ce08d4c2ce59ff3dc1e56e8f053a958a75085890897b625de520bd6028bb512d89ff1391cf0e7dddfdbd160ccea5fc5b04a5ac03a7f890fff56d10dc01b9f85f00d8bc4710f35f29fa073a28f0dafa798e58a2913aec5f960d662222aed06c1eb11a216b2a952da2456"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2b05b170d4976409f23ce885a0a2c0a943226688d4f5bbaf35fabb46"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 0 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 1 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "d3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "28969cdfa74a12c82f3bad960b0b000aca2ac329deea5c2328ebc6f2ba9802c1"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 3 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "b4190e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dff2e73091f6c05e528896c4c831b9448653dc2ff043528f6769437bc7b975c2"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 55 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "3ebfb06db8c38d5ba037f1363e118550aad94606e26835a01af05078533cc25f2f39573c04b632f62f68c294ab31f2a3e2a1a0d8c2be51"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6595a2ef537a69ba8583dfbf7f5bec0ab1f93ce4c8ee1916eff44a93af5749c4"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 56 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "2d52447d1244d2ebc28650e7b05654bad35b3a68eedc7f8515306b496d75f3e73385dd1b002625024b81a02f2fd6dffb6e6d561cb7d0bd7a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cfb88d6faf2de3a69d36195acec2e255e2af2b7d933997f348e09f6ce5758360"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 63 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "e2f76e97606a872e317439f1a03fcd92e632e5bd4e7cbc4e97f1afc19a16fde92d77cbe546416b51640cddb92af996534dfd81edb17c4424cf1ac4d75aceeb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "18041bd4665083001fba8c5411d2d748e8abbfdcdfd9218cb02b68a78e7d4c23"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 64 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "5a86b737eaea8ee976a0a24da63e7ed7eefad18a101c1211e2b3650c5187c2a8a650547208251f6d4237e661c7bf4c77f335390394c37fa1a9f9be836ac28509"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "42e61e174fbb3897d6dd6cef3dd2802fe67b331953b06114a65c772859dfc1aa"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256ShortMsg.rsp: 163 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "451101250ec6f26652249d59dc974b7361d571a8101cdfd36aba3b5854d3ae086b5fdd4597721b66e3c0dc5d8c606d9657d0e323283a5217d1f53f2f284f57b85c8a61ac8924711f895c5ed90ef17745ed2d728abd22a5f7a13479a462d71b56c19a74a40b655c58edfe0a188ad2cf46cbf30524f65d423c837dd1ff2bf462ac4198007345bb44dbb7b1c861298cdf61982a833afc728fae1eda2f87aa2c9480858bec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3c593aa539fdcdae516cdf2f15000f6634185c88f505b39775fb9ab137a10aa2"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA256LongMsg.rsp: 262 bytes",
+      "params": {
+        "variant": "sha256"
+      },
+      "in": {
+        "in": {
+          "hex": "6b918fb1a5ad1f9c5e5dbdf10a93a9c8f6bca89f37e79c9fe12a57227941b173ac79d8d440cde8c64c4ebc84a4c803d198a296f3de060900cc427f58ca6ec373084f95dd6c7c427ecfbf781f68be572a88dbcbb188581ab200bfb99a3a816407e7dd6dd21003554d4f7a99c93ebfce5c302ff0e11f26f83fe669acefb0c1bbb8b1e909bd14aa48ba3445c88b0e1190eef765ad898ab8ca2fe507015f1578f10dce3c11a55fb9434ee6e9ad6cc0fdc4684447a9b3b156b908646360f24fec2d8fa69e2c93db78708fcd2eef743dcb9353819b8d667c48ed54cd436fb1476598c4a1d7028e6f2ff50751db36ab6bc32435152a00abd3d58d9a8770d9a3e52d5a3628ae3c9e0325"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "46500b6ae1ab40bde097ef168b0f3199049b55545a1588792d39d594f493dca7"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 0 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 1 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "c5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b52b72da75d0666379e20f9b4a79c33a329a01f06a2fb7865c9062a28c1de860ba432edfd86b4cb1cb8a75b46076e3b1"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 3 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "1fa4d5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e4ca4663dff189541cd026dcc056626419028774666f5b379b99f4887c7237bdbd3bea46d5388be0efc2d4b7989ab2c4"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 55 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "a8de55170c6dc0d80de32f508bf49b7046aeea4b975a511b5ea3dc853bfa4b1e0138202d6785f6b3017914a86f824288d586dc0e8bc924"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2bc3b10c148200f7919b57afe1d7db773ffd235e04fec6897dd94f13ad9c437ef50900a40937f82a39daf2aa2b3dfd68"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 56 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "accd9d05fb7ef3043470836137554af117440b3ccca7a280285494f90dfaea60dcbf40b230271932cd3875b1d3dca60d38865ff874180efa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b9e02df93e9254180d6a15288d77088b5a5ce517644109b4e2532be315f08dee43491608a1127dcdf69397406e23d231"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 63 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "0b94a0f43a92408963a59ded01a9338283a6ff1bfbacd9051a0104445c7f041e8037afde3b5a87d22d5a4796144cbc944091d6cc47b5ffd1f997ab1496ca31"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07a045c9590e9901d0598e604c4649554a823de996fa438cc81a634344eeb98e5f3c0c234ba30e2285a4d7ab568f2610"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 64 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "93035d3a13ae1b06dd033e764aca0124961da79c366c6c756bc4bcc11850a3a8d120854f34290fff7c8d6d83531dbdd1e81cc4ed4246e00bd4113ef451334daa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8d46cc84b6c2deb206aa5c861798798751a26ee74b1daf3a557c41aebd65adc027559f7cd92b255b374c83bd55568b45"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 65 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "bfb94dfbe0d9a509b78d164a722050054dad91c9a8e260545d037eb450321aac48ed4459fdd8a41572bd6c9c84d18b6ec339247482cc3ee52a1bbd6bd4ae918216"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "13af0be02986ea3176e8c65534ec9f32c23b53c93a73b15c26b9ecbd8a1181ae184a372e9f5e0596cd6606849aeae8e0"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 71 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "952008ebdedd480449bb96a025576c5f617bbb8307958a010767e0d736ffe5a196ea4467d8a5d3ba1f5476ff07b6410ae659dcef520a2c14e3902f8b399a289f41f5fdadb502dd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9b63d9145bc714a8253dcdb8341b2f5714eb58b9d4b22ce45aae07f51297a3dc9c5b691a8a3cd438dc5bd18be400af21"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 72 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "100132c315bfc9c4fb93023f5d3500d7208a68acb4d2c63096232c361a161c4c67c0a74bc3e4d72c11664b1d970321d405401924b3a0f6ce2b1a2899e7caa9a55ce725fc37f55d6a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b6ca04467ed3e623dba36f2e0248cefbe134cf555fdc14731175eaaf08e244ab0b15fca2f173a0ec98feaf359fb84a11"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 73 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "99cba4019f5478789e674e08fe5d6ceadd698b0757ca39c605457c22c3d3b8ffb797d2be8f12960f099a5606b908d47207b2636a779948282de3661bb08b1b37ee576590800a492730"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e5378c7c251ae96f0359a30b3134fd77d61d0db68c42a1a2aac293195a596df42f677e6cb98abec90d6722baac63fc86"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 103 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "6778d82f3a98eecdfac55ddeebc52476a070094fbd65831801fdd60f837d80d23b90d472c5f4e5ca6273a50f40154ea8fb94013f6310ad18800433a1d379c84bdf799a99e8c7b676fbcd29cc2ed66552297de7a6e565179bb42b70d48299e0925a1d72ca2c792a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "71f08d9333df5cb885fd23d6cbb1db84f9b55908d069df50fa4795cc713a18439bcab8daca078356f5c75a619f2f8782"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 104 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "ba3a54a77d7c2b8ccec6d53136cd48827c87acdd1cd86ad1f56e862642ea2e1dcb4093f85d60f7bd77160738462e6c3fd3dd9d3a7c5cf7e2a1d60f489f84471902179f21f656ce0fff089278ea14441e04e7af71891622565f44c428044728fcc686212a32a5d809"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3cc154f0542d8e3cacf9d79f231416816178a7ef2275fb257a48a2f763ffa2e15a33c27b970a416a057925aa0412d268"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 111 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "a04f390a9cc2effad05db80d9076a8d4b6cc8bba97b27b423670b290b8e69c2b187230011c1481ac88d090f39154659494db5e410851c6e8b2b8a93717cae76037e0881978124fe7e1a0929d8891491f4e99646cc94062dc82411fa66130eda46560e75b98048236439465125e737b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e7089d72945cef851e689b4409cfb63d135f0b5cdfb0dac6c3a292dd70371ab4b79da1997d7992906ac7213502662920"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 112 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "f419494c3c6d0727b3395a483a2167182a7252f4fd099c2d4b71b053f94bb8b3adf3b51e8460cfec084ce9415c95798fbae4975c208c544645b54c44d2b97f2ecfce5c805be61f5ba1d35dcc07afdd51a87baa990506668cf710e18be9b0ebf943f366fa29c69f7a6616de72a3353b66"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aead8688c58c6ba4e9cadb4756b465dce0fb06f1cfaa478197f2ea89414e47e9572034adfed160703c79b82b3fd7ab78"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 127 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "dbed7612448d46cbe0a384d1c93233f02ffd1c984ba765299518656d3723b766c1658d4b1e7047cdc729459e366ef9349efc40cbd990f2a9a24db7a5045e1dea12dce8f9d9f2aaed933f93031e7b8959ac5e7bf6bbbdf30b48f7eb783f8fe292371a2f245c5c94b4acae160767a20ce7c0ea7723d97691d8eedda9efd1fe2d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fb531a1ed181c732311e56f4b56ed91dcacc0dd6bf1eb4a44be6f87dd7cb1ef9dfb0310f4a79eaaa3f32bf3914d8624e"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384ShortMsg.rsp: 128 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "3bf52cc5ee86b9a0190f390a5c0366a560b557000dbe5115fd9ee11630a62769011575f15881198f227876e8fe685a6939bc8b89fd48a34ec5e71e131462b2886794dffa68ccc6d564733e67ffef25e627c6f4b5460796e3bce67bf58ca6e8e555bc916a8531697ac948b90dc8616f25101db90b50c3d3dbc9e21e42ff387187"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12b6cb35eda92ee37356ddee77781a17b3d90e563824a984faffc6fdd1693bd7626039635563cfc3b9a2b00f9c65eefd"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384LongMsg.rsp: 227 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "62c6a169b9be02b3d7b471a964fc0bcc72b480d26aecb2ed460b7f50016ddaf04c51218783f3aadfdff5a04ded030d7b3fb7376b61ba30b90e2da921a4470740d63fb99fa16cc8ed81abaf8ce4016e50df81da832070372c24a80890aa3a26fa675710b8fb718266249d496f313c55d0bada101f8f56eeccee4345a8f98f60a36662cfda794900d12f9414fcbdfdeb85388a814996b47e24d5c8086e7a8edcc53d299d0d033e6bb60c58b83d6e8b57f6c258d6081dd10eb942fdf8ec157ec3e75371235a8196eb9d22b1de3a2d30c2abbe0db7650cf6c7159bacbe29b3a93c92100508"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0730e184e7795575569f87030260bb8e54498e0e5d096b18285e988d245b6f3486d1f2447d5f85bcbe59d5689fc49425"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA384LongMsg.rsp: 326 bytes",
+      "params": {
+        "variant": "sha384"
+      },
+      "in": {
+        "in": {
+          "hex": "ffd67890ff77f344ad4f067df2f4ff1db8f541c7a2bd9ae9fabad0faebbf7d00f0a71d568c3c66ac3c57d84faa4894ab2377710e4b4c4dae0f4da1eedc8658dd0e2ee2ffac8784515206f2876eb41f98afd4547cbbc68034212bcf0c8e4a7d1d43b3ed15c621f53bd8a57cada80148ec4652119b5af3da84169d81dc69d394c8767d662044d36272b77ca04abff7b6b0cf3bd1f3919a04a5d8ebdfe7d6e844e78fd576a68d6373ffd5d384e51b5e12ec32d5bb0ac685a59f4d5d12b43b533580750345310999cfe91cf2500624fe03a65769f86a627a667b5f3b42cb01da109e124ffa48203f1f3873202d35429f32e8263eaf9bce42ef40f5cc96b591467d464d00bd743a1b0af4c1a743fbdd0846b9879e092371a5e7f6f65937f9515e23820e60b83bbff73926f0cdb9df5d02e82262cf2e8cb26af6a64c2a4d1fabecab593db510281799"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1396fea95ce0c1c1c224b50a07dd7197f1d62b993c7fe9e1cc1a56101920d4b0fecef587fbcd56b854c8c9da95132f02"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 0 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 1 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "21"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3831a6a6155e509dee59a7f451eb35324d8f8f2df6e3708894740f98fdee23889f4de5adb0c5010dfb555cda77c8ab5dc902094c52de3278f35a75ebc25f093a"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 3 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "0a55db"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7952585e5330cb247d72bae696fc8a6b0f7d0804577e347d99bc1b11e52f384985a428449382306a89261ae143c2f3fb613804ab20b42dc097e5bf4a96ef919b"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 55 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "ec2a92e47f692b53c1355475c71ceff0b0952a8b3541b2938270247d44e7c5cc04e17236b353da028674eab4047d89ec5dad868cfd91ce"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c83aca6147bfcbbc72c377efa8d53654ba0830c5a6a89e1d2a19b713e68fb534640deb833ca512247166dd273b5897e57d526f88eef58f6ff97baee0b4ee5644"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 56 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "c99e31ad4e23ac68e15e605d0b02437f8147c44f5445a55b68a10905276cce8676481c33e8cd3efe322bb13fe0107bb546ccbec7b8b38d10"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "52992d45a88221d972958e9f2854adaa9a21d2bf7051e1f1019ae78004da50c5b55c144a02afffe539d753949a2b056534f5b4c21f248a05baa52a6c38c7f5dd"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 63 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "ebb3e2ad7803508ba46e81e220b1cff33ea8381504110e9f8092ef085afef84db0d436931d085d0e1b06bd218cf571c79338da31a83b4cb1ec6c06d6b98768"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f33428d8fc67aa2cc1adcb2822f37f29cbd72abff68190483e415824f0bcecd447cb4f05a9c47031b9c50e0411c552f31cd04c30cea2bc64bcf825a5f8a66028"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 64 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "c1ca70ae1279ba0b918157558b4920d6b7fba8a06be515170f202fafd36fb7f79d69fad745dba6150568db1e2b728504113eeac34f527fc82f2200b462ecbf5d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "046e46623912b3932b8d662ab42583423843206301b58bf20ab6d76fd47f1cbbcf421df536ecd7e56db5354e7e0f98822d2129c197f6f0f222b8ec5231f3967d"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 65 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "d3ddddf805b1678a02e39200f6440047acbb062e4a2f046a3ca7f1dd6eb03a18be00cd1eb158706a64af5834c68cf7f105b415194605222c99a2cbf72c50cb14bf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bae7c5d590bf25a493d8f48b8b4638ccb10541c67996e47287b984322009d27d1348f3ef2999f5ee0d38e112cd5a807a57830cdc318a1181e6c4653cdb8cf122"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 71 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "3d65f69a590a5baaabcd274fe3ef9e88920ffc7adf05c16d7b0f4d18d72bac1e94c3b3d83b8f4c552eb80e9fde3911403f8b000579816f02e1716fd627946031d0af0793e7f3e1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffb2d9450943c24b5933c24812459b75d3d9f380344c9bc06fa3e17ee448eca2f98ff79f7e2235ccd9f9a8176f68a2254bbc9b834d6ac8d2bfdbc1597c432c9f"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 72 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "76ff8b20a18cf104f6cdb65e2ba8f66ecf844af7e85e8ef2da19e8848a16052ec405a644dafb5ca08ec48f97327ac52c0e56218402c72a9a6dc1cf344d58a716a78d7d7529680bae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f8858144c6d709dd0689a526a548a43f17494950ba2ac20544799e8ea27201d78bce5b921e29a7b4029278e68341ef2a0ca4ba3894566b3c8f8950e3e545a689"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 73 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "ca88dddfc876a12f45f19562bc9ca250f43267ab251a7f345c3c022e20144e135604078762ef5c8a8f038cf1b1d6a91709b59dd068396a9e971ab628f74886e765384a23607c1a1e6e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4f3d9eeef349ca51a7e419af1686f42795abde58a85335ce68d496e81e4436a80a61dc143a4300008c23a3e71f4ba98743195a3694a8d02fee11bd314569abc0"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 103 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "25a7320dfaec5af65da4d0f8688e29e8e95532ecc16679ea8aff0f407d898db6922855b0e8901aa9681aa3dca617cb440764cdc7293fbeaf7f585b593c2b0531738e0ade7c8626b9995f4a84d9fc9b593d6bbee01abc53c5be14bf6956fd2fd81000dafc7c7686"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "749c928c3d5510925bfe98659025b0ed7c01acd4d59a9bf1c54863a088091771dc9d407bdbf83b0f44b0902e10349ba79c84d0981d5e8c4f5c733a117fed0790"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 104 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "3d7177b28ffd916e7e0634895833ba0bd9e0653df2cc4202c811536a005aec853a505e75db55d3c7107579041099e382a1feac80dde65d72368e909ab85f56d88e68d7c3c80c38f85bf8c2b36959409cc34ba8e3ad94fe8ee1927612d672d92141a329c4dd8a88a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "14a331508cd7d94fcce56a66bf65f20870a281c8442f8dbd4c2371454a2b66f8d0994a0b67692e771efc6a5e0b887acae7d6f4ec7338e1aa89f2abc7034c4e4c"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 111 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "324533e685f1852e358eea8ea8b81c288b3f3beb1f2bc2b8d3fdbac318382e3d7120de30c9c237aa0a34831deb1e5e060a7969cd3a9742ec1e64b354f7eb290cba1c681c66cc7ea994fdf5614f604d1a2718aab581c1c94931b1387e4b7dc73635bf3a7301174075fa70a9227d85d3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3b26c5170729d0814153becb95f1b65cd42f9a6d0649d914e4f69d938b5e9dc041cd0f5c8da0b484d7c7bc7b1bdefb08fe8b1bfedc81109345bc9e9a399feedf"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 112 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "518985977ee21d2bf622a20567124fcbf11c72df805365835ab3c041f4a9cd8a0ad63c9dee1018aa21a9fa3720f47dc48006f1aa3dba544950f87e627f369bc2793ede21223274492cceb77be7eea50e5a509059929a16d33a9f54796cde5770c74bd3ecc25318503f1a41976407aff2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c00926a374cde55b8fbd77f50da1363da19744d3f464e07ce31794c5a61b6f9c85689fa1cfe136553527fd876be91673c2cac2dd157b2defea360851b6d92cf4"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 127 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "c13e6ca3abb893aa5f82c4a8ef754460628af6b75af02168f45b72f8f09e45ed127c203bc7bb80ff0c7bd96f8cc6d8110868eb2cfc01037d8058992a6cf2effcbfe498c842e53a2e68a793867968ba18efc4a78b21cdf6a11e5de821dcabab14921ddb33625d48a13baffad6fe8272dbdf4433bd0f7b813c981269c388f001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e56f77f6883d0bd4face8b8d557f144661989f66d51b1fe4b8fc7124d66d9d20218616fea1bcf86c08d63bf8f2f21845a3e519083b937e70aa7c358310b5a7c"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512ShortMsg.rsp: 128 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "fd2203e467574e834ab07c9097ae164532f24be1eb5d88f1af7748ceff0d2c67a21f4e4097f9d3bb4e9fbf97186e0db6db0100230a52b453d421f8ab9c9a6043aa3295ea20d2f06a2f37470d8a99075f1b8a8336f6228cf08b5942fc1fb4299c7d2480e8e82bce175540bdfad7752bc95b577f229515394f3ae5cec870a4b2f8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a21b1077d52b27ac545af63b32746c6e3c51cb0cb9f281eb9f3580a6d4996d5c9917d2a6e484627a9d5a06fa1b25327a9d710e027387fc3e07d7c4d14c6086cc"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512LongMsg.rsp: 227 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "4f05600950664d5190a2ebc29c9edb89c20079a4d3e6bc3b27d75e34e2fa3d02768502bd69790078598d5fcf3d6779bfed1284bbe5ad72fb456015181d9587d6e864c940564eaafb4f2fead4346ea09b6877d9340f6b82eb1515880872213da3ad88feba9f4f13817a71d6f90a1a17c43a15c038d988b5b29edffe2d6a062813cedbe852cde302b3e33b696846d2a8e36bd680efcc6cd3f9e9a4c1ae8cac10cc5244d131677140399176ed46700019a004a163806f7fa467fc4e17b4617bbd7641aaff7ff56396ba8c08a8be100b33a20b5daf134a2aefa5e1c3496770dcf6baa4f7bb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9db490c708cc72548d78635aa7da79bb253f945d710e5cb677a474efc7c65a2aab45bc7ca1113c8ce0f3c32e1399de9c459535e8816521ab714b2a6cd200525"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512LongMsg.rsp: 326 bytes",
+      "params": {
+        "variant": "sha512"
+      },
+      "in": {
+        "in": {
+          "hex": "d5e378ae9fc2648f4a13bbec4b0935afb4f822f5fe0d5063053d2fbd547b33b4a32e7a009ee2afafe83d2ebd603568e4a38189b5d24d59e8953260f15f654ed4f42f9a39299d68c3eb78b09e83779d5718b433f1765d35350eac46493d194e84d1ce1f81c95b59725cab8ab73d369ab01e7967cf73a3acf1789227ee75fdfb6e40f353ff0484486542be053115db2896bab86c774f8985c4dbcc4c078f7b1c3a4c867cdc6580fe44a598673494cc0fb1f6598b1295768a584041fdbd14fa7b90fa6fe33f71b743b68e23f8e7407217aad9440cc8cad28152aedb82388be2de165496d051b292de6303460273a43508296b6237c07804335d2e81229f7c9a0e7761e38a3aaf7799f40fe9cb00457ea9d5b59953232676681fc71b261a6f8cd359293f5b21f0cf3a11b7f49cb5adb3c357bed2aa185d8fe8408192d6d3ed1ff465b590892efe03"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a70c75b9b1f0ac2ed2c2797763ac9a6601d95f46889b00fc3ddae4d0ac6923750a108d79eb764e77ac07b7cb5c01cb4b3747dcf69ba3b35c51fb995da2632e70"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 0 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6ed0dd02806fa89e25de060c19d3ac86cabb87d6a0ddd05c333b84f4"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 1 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "cf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4199239e87d47b6feda016802bf367fb6e8b5655eff6225cb2668f4a"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 3 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "497604"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9c345d58a959af20a42c84e28523ba47e3bf8fad8e8c3f32b7a72ae"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 55 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "55cab876556079eff98bf7b90e318f8ff583c2be55de882c0defe6996d1bc225a51ef7127df2a5cc47f2ca26123f17e72163fc859c3406"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "811fd907f3f74b9f214193048d70eda44f3a7465cdb882173bf79a0a"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 56 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "5dab016d4feb42ea606123c0ac4c3259cc7177af9cc955a64177b29f6bfc584ad8ae9abb1a673ac1997a8a73dbebd20b03dff2f89851482e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "340b5a71ed65407a686706b068edb92d0ad2a079c1c88bf78ad8a3a0"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 63 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "350bd6018cbbed86e050b3e7e60683e1f619b73b4c2e764b74eecdbb00f4018d7ce9245da4ede7e6d439afc8bf03eb8964a2a4d93ef3551abbfbfe1ff0ce74"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8ec854e632b2c132d505affe1bc00ddbe99452e5b59ba76a02dd838"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 64 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "4cd27324c28364873c6ddbc3e3a7e2cda9e8a72ad2f72201b262f874b8739f30ab60c34334c2e92f9d48533cd8ad2312c3e7c386aaa283b50dec844fa432d636"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ced6081761ff5259f132aa831b7a1b432d093fc857da0eeeb82be71f"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 65 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "a4f2063fe6ec17550d7aa831091952dc4dc041a283c488187ef9b75e701ab0a25d6ab6e5cf9cc702ccf02cec05a04e37507acbda58cec933938a8b4b75a4425ce4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af6b7fafcbe9cb25003c5702995fd656365a20e113c8e5b10312cdf0"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 71 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "3a300f9c2dc3531917222034791824b49436be4dda760f67a21e54211fe77394935fd35cc08c71559fd231a2551672f46324e4081d4e9e725d566b9a788f6504713ec6d46d46fa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d71c18afd448113a45d06ba616a1945a567e26f336cb94a45c2519d7"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 72 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "81c64d2313dce3126ba16d3216c0f334910f063b00720be322fdd68285587baef66860ff3c2b971506e46bdd21793911ee1982fe14213d8a7241727558db04dff6abcf0b14adf262"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c85acd75ec4ddef1f179f98fdcf8e006a1d80afc14749310aa97599d"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 73 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "09645b920bf81735d6b5caa43bb76dfda7497003a6595c2ca62ab7f5fe4928792ec2db426893275f50616eb6016a459c50bbd5a354a381b32667ca5de5376f6bfd61d8bca9c5b44fb7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "650e31a81dcc7f3498900d205d611b101e89d7243e1dd77551b6c422"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 103 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "afce173b057b48406e163584c8d8c1a93b15804612c2278dca34412b692a2470120e24b0d57806e9cbf4b8a563053f22f76af0b1a39fe35c56a7a5cb29092d69f01911c20f78fa2f90de56b672174c2c434cf59cf184c9eddd6a57be31513a95747548395b840c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "373d08139139af96f22810c8e8443a781c88344b73b9b717a97f4a04"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 104 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "5421cbce307d2c89a27a7b0a1d515e6927002bb65d3f0990b8b452f3106a3c52de80b9e6461e9b4555adfc368748ddc48c6d0d914bf94d6d2853b12782e749a380d6012d0eebc60d22d2ea5c4484ca164d06ae706f53f06b759761a94c9de87fc38b6c4d8fcdf40a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5bc1dcf59342499195a61a0661af7a8e96097660a9f7e576572f3d0b"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 111 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "15cb777ef3e451b928dbf288e46a3627044ff5de42add884a9af6b424d6e7399381581a6a743c7a577b02bb5da149ada4e449f48d09e34df4ca8d8f259f4e14c23471475a8f97331289f564ad6e8bd8fd4c5e51d5ecd19dd46dfcb4ea009e385bea857725fd1fc6423f09ccf42af48"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9fa12561f1df9a2d793292e0f4df5327af529336b5b2118952f5c24e"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 112 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "d24df75a00cf92677bb41a620fae519723937ebfe1f7b430970056505d76db4ff91acf16ff391a7a3d8085b655127a18acd80bfa831837f4644a6850c0273fbed6029449d65bb98a47b2ff1ca6997c50500d0b21a206936a5e4d8d56508ec01832ae4fddce5ef6ff62f1917c486adea6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5cae12ea9652269ea2aafc656cb83424746ea1d5d491f9a159594b2a"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 127 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "4b9895235cb4956aefffe815415252e7d6b21921bd7f675315eff071d0bbd429b718c774aee96f6c3a330d5d40d1601e1069c7a2a19ea5ca1e87097da2608ffb4180816e478b42c3c4e9edb748773935eb7ca0df90dec0eb6b960130c1617880efb80b39ae03d617950ace4ce0aca4d36fd3ed0112a77f5d03021eb1b42458"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9a9176e97aec99ab07f468f6a226876710d6d877021d27061d4d0132"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224ShortMsg.rsp: 128 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "9e127870be2431bcb4f4eb4efd5c2a6c5870c55e7a5e3b7503994a4cb136be4ed396887801450f600b22cb772fc00f8b8f0d2690e231a29f69b9f13f24f531e4479e45b5e8bc2992fac782567e0d7a59f853ca3a20bf18dbdbf684ac69817e2de075daaed9532659692d3b73530a12df7b8cd9e49ed0463041962c1ce7a24c31"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7e2cf6226623535784c59cd6a7b27dac60ee23fdce8a804dbd6dfedd"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224LongMsg.rsp: 227 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "9625ae618ea633fd7ae5b20ceafd6b1f3ab1a6aa20aded66810e78f38925e9c2fa783a32c40af3f9d7dda0c635b482254b1d85a281af7231109166cd133c8360e281e5e39bcdd7c601ac47928a8c78cdb3c4f71e97d4d0b1c0ee01dd3db62f04f44798bb3a76492ba15a91b7110cb5e01babe56589a36fae3a2f336a2d1d5778dbd23c03ca8db0f25ff0657ff4bca1252adc38c080a5b8f0255ce3be0bf862823d2ab704729b74e1e275aa305824a566895ed677a460113e2a7bf91f00d0b8ebc358f3035b27fcc1d3f14a1367cd2769df39a9d21c5ee361f1965cd6342cc17a1463d6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "72640a79fbb1cfb26e09b4b35385389ed633a55e092906d01a7186e1"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_224LongMsg.rsp: 326 bytes",
+      "params": {
+        "variant": "sha512t224"
+      },
+      "in": {
+        "in": {
+          "hex": "0c20650801df9765482e7e79f6a0ef0dc5db8a94649da85611fd8ecd6af4e74f801b71ee2eb6f69da9f27e94576bc3f5e5f1e5af948c5fa2d3bd3a0513078005d7aef4af0abf00109650ef9b32095ccb7be4ea09473036cf36dc0a0e8af2d4cd386256133e019e0838d139572e83a4d6b13a03692692152461e168af76bdc9efcbbeffe27284b9cbb6fcc490f4e08160ad7d9798d8b9e5e87d54bbb27f6e49b2ba4a57e44d5137a2395af80d2c28ddaf97340d5f06ad8c64b1be6add4e0f3b602a8ec7e1786f02d5e9713e987d649f0c98e8cf845877f4e026a6dff98ba7863f4513b5a09be600acedccfcf78f9bafbfd82044cf751e03a3039481cdde3f149833608aea5dbf1b6f6ef09bf30bd5f5107e64d40a06aaa3f77110b823eddeccb21cfdaf876601396593678454991a5847b23ce7fbb224bb2298a3ecc1638c96d727738a3f5fb4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aff2287ab978d604bab6fe2b5fb498d14c4b169f688064e19640b597"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 0 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 1 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "fa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4ef36923c64e51e875720e550298a5ab8a3f2f875b1e1a4c9b95babf7344fef"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 3 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "6f63b4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9e2427cec314b2814aaba87039485fc8d3ade992fa1d9acbb7f6769460a7317"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 55 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "71b58f40e28bd9427f0f7821ece9c6e0f34b7f5cc924222692979a8e28ab1e0018445694ee52bfe0b3485011b3d05e3a84bcbdeb434028"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7614582f42d5a907d4ceba0025798ee61d38072485f54ba3d742f29503f1911f"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 56 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "592335639cd4f2f9ae6624e895d6a729b5079ee1f45aba911b7fb98c7f8b2cafe24a7e4c94d63267dd686c25a06fb38138dff541a6cccb28"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68d64cb4331b71e72b42c88b8f6513f4bc17d995254f04dc2b7cac022ad5edfa"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 63 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "ac4065c8dcd58031b7475c3debe032168fa9f7ae5ad02d48134dfe3b48c58bf243af82383ab5eeb2c65d54ad96e8fb1b657b8bd7297cda318e3f02a6a2e2b7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9fb9d7e6b81e86e441695ca5c762cf3b7735a75dbc4b2b1e3e5667848f6cdd73"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 64 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "d2bc0ce7217ff2e944e1ae47ad5873bf391f1b0cc07f6151eb4c50bb45b2fb6295326f716ce7e687fa0e3d5d25c5a8a8dd13a541a9292e8386e733f4f2a24728"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c1fea5786702d027bb5b66b3fa92de34621a8626982ec21c0ecf8daa79dea05"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 65 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "a82aa079ad878cf1d699e9612fd3aef603df30c3e8904358fb18a2976d7b91c33f43c0da4976732581c5e00d7a06d8302be4aab4f2d545dbd94d9cd817324fe2da"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "46eb49bfc5b2ee3c97b91102525b6666d56bffaab4baa03059b89f24ec4b5622"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 71 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "e70df9ce76334cc2096c0e715d8c96652492b5b6637d3e801961c59421b9a66e59ff4a68047aa52d6d58036fcefc05dd6f99e64f120003448fb69b8fbc4ad34d8fe5fd1a872319"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "229be9deedbd16e948eebf8aa5838d276e0e6e295570c49eadc9f27c0e2e5798"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 72 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "dddad5815834a99d79abf4ed36af74065b2e70e87cb8483b2ee250d877e8de8b8296a2179768367b4bf0f674f478124360e9e2b0c7eb794ffd4e7c02eca935bf4240e394672b54e8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "13b11a38ef74ab16bd65b84e83d34848bf3c56e6cab5c56cc0541e783df1d4b7"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 73 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "84617bcdea87420cb0e93feebfde3aabbf7cc7178065c81c99e333684f381563b82fd76420f7c024ab31bc733c485c2996011d60c153ede0b078ebdb20446fdbc3b64af89ecd4f4eaf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5bb51bcfeedc618a28ccf3bbd96be08972eeb1bc22d9bb64883dabdc6c3c6b54"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 103 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "2f510b72ad1a26fead669ccafe9ad0fe31ce0a12f3d06bee9a6c2750fdebee6d89daabdb910d71aee6e3b2e2a8cab3f95b063ce43daf9427d7f9ad39d3b99b290d244a87edd97182f322c24e937664c94443a25dd4ebe528fe0cdf5a3e050adfe4b6513f68870c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8969727f522ab392d11c3cfa7d02fa2f9b457a1de2afd360ac9b2b4fece84e32"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 104 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "2a81eb0e6f1d13df6544c69321c561a489ff9d77b9ae11d7a604f8a201fc35c25feb945f965753536a0de1df696ee59c130a82b43e70d951b943d0563091124e4f6158a12a8be60eddcd58556f1a9e34fd354695147ff9065e0e496981feaaed440cbd3df460d5f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3818a14b4abd900c823275d45afea6ed1df6cc659eb3ef387445f8ad3903623f"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 111 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "5731f467c5b923c43af9c5fa849aad21ab8dd7db1ca1a687065571b705ea3ee4febdcd614ad4d98e16b79a4e09818ebb28367918f757ab06e1b481fbda822ef143adbb5b0e704d5d2222a73c0153ef14a817b5c9b7a2313fd115ccce4698e3f0efa9c73d5ab3089a27e3f3adb23759"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5253b5c69db9c724aebf762ec51c221f8a4d4e2174a4b7f56e4d69aa44adfa3"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 112 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "92b23c0bc4d8d07d22e28812710dff06cb9bbecea2c960ac0200f480164fa2e1ee19926c7f0b095cec51d55c040aec990bf9501abd7d355490c366f93a3ae5127347d14dfc3b8d98e0821feefa1cd671b75230ba1da1fa6d0cfbb910c42f491da8a5c455424ea65886db2e735b2d07b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "55a0597f11ff71c426201715beb585f254bb31c1dbade533f04e499c3391ff79"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 127 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "3e3a52d3261e1194249786d6c0e18d52d92f1c7639f079c26c51aa72d1032e5df13eea1d1006667002ad39de4099c29c3b4719b1f0904557bd2bb0a47374d869ac6b465b5f00c470b18ecb8c0ea53b5d790c4e832006cff534d587a0f77df95117ca4fd43a94935eda422228538d5e5d3a87a436f1db7e63785619ae86a6f9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b34e72cefefb63d6e309bcfb4f0b1d350f2c5c582de3b93ad137f921a92a7e79"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256ShortMsg.rsp: 128 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "bc8173c878ca60e9a0f823f9a589d4ff84547b389b117fb6bb1b614e7e75a9b1db0b21d9f73b42a73e94eccab3de5ae2845a54e5e24ba6c20fb4d245b964023b863040d6f080e953530d5fd944e8ffa525bf5364f65c88e06e6e22df4b8cee48e67738880a9f3f3406e9e6f001b0ac8f8e0ade7c814c0c5800d0b9e4ddf55622"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f691d01ee9ab675f3872313b77e6a4543c71e3e89aa94c48f91d6ee7fa1ab4fb"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256LongMsg.rsp: 227 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "97e003903bb971a523ce0c82bda5d6733c76b90deb307559c1bddd35368743f6563b315214cd5a7ee0bccf937c9776360bc0b9786b707bfbc4fb50576155edbbbfd5ddd8e43a76faf2ec0c78fc84644f188d6b0ab68c28e5303ff031a223d9fafb3871e85408af6381e629fae67488068c68398a758f665e2c12258d9ff8effb31ec534b0c40ebffb43390e1e26fcaa28fd68ac24f7e1cafe0fa573103dc17058a77edc9b3ea1418b45aa7f5977e126d4861c778ed6332217581eee674d739622e63a529f10c11f4a9e3d8feaea848ade0905675f6458ffa132f52749af23d584438e5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00ce3b592d4e1a65f780df351fa7b2c01b49df4ea913c3fab24297f5791b18e5"
+        }
+      }
+    },
+    {
+      "name": "CAVP SHA512_256LongMsg.rsp: 326 bytes",
+      "params": {
+        "variant": "sha512t256"
+      },
+      "in": {
+        "in": {
+          "hex": "773e1098b725ab1a7465c67892a384147bf0c32714eeab05f13487a3c5f4d4561cdb98dd4c39f6a2a862fe3df854ca3a269ac61c3a704fa18827804828cb4811a704c084fc3abcf4befca10594a3766cec323df6f08183ccb59b36f5b664b71c827f3094b16e28991cfb54d94ed7b0333582cfbe1d6a6f0de05751b15606480013148f15521f5f182c27c1c00e3aa2156950257bab743dec6f247a85f0fb2344c48d8610c7938cf9554890c2bc12719cf065e63581e412f1cbca59776d897170fcb1bc8bf812d5c5fe2569e740a848503389bbf4870519a55c119592b3f95a0d2247da91cde662039187f23882444db898834cc1a51e778f8ac1d6dbab9305a2a01887272e565c3b7536d6bc6a2ea85c881d40a3c3765738bea1c65c3d9e9bb7ddec6c5703a9ebf612fabb7be1ad82c46c1d40a3c956df265e7a0b1c526443d4418a30283428"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3e524f645881c45318030624baf254fc6b3389d7bb7a22aa55ef528c2fd3cf0"
+        }
+      }
+    }
+  ]
+}

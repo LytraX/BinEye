@@ -1,0 +1,89 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "dns-name",
+      "source": "scripts/bitsmixer/uuid-oracle.py",
+      "graph": {
+        "nodes": {
+          "name": {
+            "type": "input",
+            "value": {
+              "text": "www.example.com",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1
+          },
+          "make": {
+            "type": "op",
+            "op": "generate.uuid.make",
+            "opVersion": 1,
+            "params": {
+              "version": "v5"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "name.out",
+            "to": "encode.in"
+          },
+          {
+            "from": "encode.out",
+            "to": "make.name"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Hash the DNS name",
+          "request": {
+            "node": "make"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2ed6657d-e927-568b-95e1-2665a8aea6a2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "seeded",
+      "source": "scripts/bitsmixer/uuid-oracle.py",
+      "graph": {
+        "nodes": {
+          "make": {
+            "type": "op",
+            "op": "generate.uuid.make",
+            "opVersion": 1,
+            "params": {
+              "seed": "000102030405060708090a0b0c0d0e0f",
+              "count": 2
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Read two UUIDs from the XOF",
+          "request": {
+            "node": "make"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "a6a49296-5517-4830-8b75-fdb713465aa4\n65f2f098-2338-46fe-a44c-1d98268bf9e3"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

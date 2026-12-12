@@ -1,0 +1,932 @@
+{
+  "source": "Made for task 132; every expected value is from Python's str operations (scripts/bitsmixer/text-oracle.py: strip, lstrip, rstrip with the UCD's White_Space, rjust, ljust, replace; Ignore case by CaseFolding.txt's simple folding; Find bytes by bytes.find in a loop)",
+  "made": true,
+  "cases": [
+    {
+      "name": "white space, both: ASCII spaces",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "text": "  hello world  "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hello world"
+        }
+      }
+    },
+    {
+      "name": "white space, both: tabs and line breaks",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "hex": "090d0a2068656c6c6f0a09"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hello"
+        }
+      }
+    },
+    {
+      "name": "white space, both: no-break and wide spaces",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "hex": "c2a0e38080e28083cebaceb5ceafcebcceb5cebdcebfe28089c2a0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "κείμενο"
+        }
+      }
+    },
+    {
+      "name": "white space, both: multi-byte at both edges",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "hex": "e280a8f09f9880206f6b20f09f9880e280a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 ok 😀"
+        }
+      }
+    },
+    {
+      "name": "white space, both: nothing to trim",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "text": "édition"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "édition"
+        }
+      }
+    },
+    {
+      "name": "white space, both: white space only",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "hex": "2009c2a0e3808020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space, both: empty",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space, both: U+001C..U+001F aren't White_Space",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "hex": "1c1d20776f7264201e1f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1c1d20776f7264201e1f"
+        }
+      }
+    },
+    {
+      "name": "white space, both: a comment's space after //",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "text": " TODO: check the limits"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "TODO: check the limits"
+        }
+      }
+    },
+    {
+      "name": "white space, both: NEL and the line separators",
+      "params": {
+        "where": "both"
+      },
+      "in": {
+        "in": {
+          "hex": "c285e280a86c696e65e280a9c285"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "line"
+        }
+      }
+    },
+    {
+      "name": "white space, start: ASCII spaces",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "  hello world  "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hello world  "
+        }
+      }
+    },
+    {
+      "name": "white space, start: tabs and line breaks",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "090d0a2068656c6c6f0a09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68656c6c6f0a09"
+        }
+      }
+    },
+    {
+      "name": "white space, start: no-break and wide spaces",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "c2a0e38080e28083cebaceb5ceafcebcceb5cebdcebfe28089c2a0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cebaceb5ceafcebcceb5cebdcebfe28089c2a0"
+        }
+      }
+    },
+    {
+      "name": "white space, start: multi-byte at both edges",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "e280a8f09f9880206f6b20f09f9880e280a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f09f9880206f6b20f09f9880e280a9"
+        }
+      }
+    },
+    {
+      "name": "white space, start: nothing to trim",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "édition"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "édition"
+        }
+      }
+    },
+    {
+      "name": "white space, start: white space only",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "2009c2a0e3808020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space, start: empty",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space, start: U+001C..U+001F aren't White_Space",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "1c1d20776f7264201e1f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1c1d20776f7264201e1f"
+        }
+      }
+    },
+    {
+      "name": "white space, start: a comment's space after //",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": " TODO: check the limits"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "TODO: check the limits"
+        }
+      }
+    },
+    {
+      "name": "white space, start: NEL and the line separators",
+      "params": {
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "c285e280a86c696e65e280a9c285"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c696e65e280a9c285"
+        }
+      }
+    },
+    {
+      "name": "white space, end: ASCII spaces",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "  hello world  "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "  hello world"
+        }
+      }
+    },
+    {
+      "name": "white space, end: tabs and line breaks",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "090d0a2068656c6c6f0a09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "090d0a2068656c6c6f"
+        }
+      }
+    },
+    {
+      "name": "white space, end: no-break and wide spaces",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "c2a0e38080e28083cebaceb5ceafcebcceb5cebdcebfe28089c2a0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c2a0e38080e28083cebaceb5ceafcebcceb5cebdcebf"
+        }
+      }
+    },
+    {
+      "name": "white space, end: multi-byte at both edges",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "e280a8f09f9880206f6b20f09f9880e280a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e280a8f09f9880206f6b20f09f9880"
+        }
+      }
+    },
+    {
+      "name": "white space, end: nothing to trim",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "édition"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "édition"
+        }
+      }
+    },
+    {
+      "name": "white space, end: white space only",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "2009c2a0e3808020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space, end: empty",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space, end: U+001C..U+001F aren't White_Space",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "1c1d20776f7264201e1f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1c1d20776f7264201e1f"
+        }
+      }
+    },
+    {
+      "name": "white space, end: a comment's space after //",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": " TODO: check the limits"
+        }
+      },
+      "out": {
+        "out": {
+          "text": " TODO: check the limits"
+        }
+      }
+    },
+    {
+      "name": "white space, end: NEL and the line separators",
+      "params": {
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "c285e280a86c696e65e280a9c285"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c285e280a86c696e65"
+        }
+      }
+    },
+    {
+      "name": "these characters, both: dashes and underscores",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "-_ "
+      },
+      "in": {
+        "in": {
+          "text": "-_- title _--"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "title"
+        }
+      }
+    },
+    {
+      "name": "these characters, both: zeros",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "0"
+      },
+      "in": {
+        "in": {
+          "text": "000120300"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1203"
+        }
+      }
+    },
+    {
+      "name": "these characters, both: multi-byte characters",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "«»"
+      },
+      "in": {
+        "in": {
+          "text": "«»«quoted»»"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "quoted"
+        }
+      }
+    },
+    {
+      "name": "these characters, both: emoji",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "😀"
+      },
+      "in": {
+        "in": {
+          "text": "😀😀x😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "x"
+        }
+      }
+    },
+    {
+      "name": "these characters, both: nothing listed matches",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "xyz"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "these characters, both: everything goes",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "a"
+      },
+      "in": {
+        "in": {
+          "text": "aaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "these characters, both: empty text",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": "ab"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "these characters, both: no characters: nothing trimmed",
+      "params": {
+        "where": "both",
+        "what": "these",
+        "characters": ""
+      },
+      "in": {
+        "in": {
+          "text": "  x  "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "  x  "
+        }
+      }
+    },
+    {
+      "name": "these characters, start: dashes and underscores",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "-_ "
+      },
+      "in": {
+        "in": {
+          "text": "-_- title _--"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "title _--"
+        }
+      }
+    },
+    {
+      "name": "these characters, start: zeros",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "0"
+      },
+      "in": {
+        "in": {
+          "text": "000120300"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "120300"
+        }
+      }
+    },
+    {
+      "name": "these characters, start: multi-byte characters",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "«»"
+      },
+      "in": {
+        "in": {
+          "text": "«»«quoted»»"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "quoted»»"
+        }
+      }
+    },
+    {
+      "name": "these characters, start: emoji",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "😀"
+      },
+      "in": {
+        "in": {
+          "text": "😀😀x😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "x😀"
+        }
+      }
+    },
+    {
+      "name": "these characters, start: nothing listed matches",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "xyz"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "these characters, start: everything goes",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "a"
+      },
+      "in": {
+        "in": {
+          "text": "aaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "these characters, start: empty text",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": "ab"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "these characters, start: no characters: nothing trimmed",
+      "params": {
+        "where": "start",
+        "what": "these",
+        "characters": ""
+      },
+      "in": {
+        "in": {
+          "text": "  x  "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "  x  "
+        }
+      }
+    },
+    {
+      "name": "these characters, end: dashes and underscores",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "-_ "
+      },
+      "in": {
+        "in": {
+          "text": "-_- title _--"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-_- title"
+        }
+      }
+    },
+    {
+      "name": "these characters, end: zeros",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "0"
+      },
+      "in": {
+        "in": {
+          "text": "000120300"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0001203"
+        }
+      }
+    },
+    {
+      "name": "these characters, end: multi-byte characters",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "«»"
+      },
+      "in": {
+        "in": {
+          "text": "«»«quoted»»"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "«»«quoted"
+        }
+      }
+    },
+    {
+      "name": "these characters, end: emoji",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "😀"
+      },
+      "in": {
+        "in": {
+          "text": "😀😀x😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀😀x"
+        }
+      }
+    },
+    {
+      "name": "these characters, end: nothing listed matches",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "xyz"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "these characters, end: everything goes",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "a"
+      },
+      "in": {
+        "in": {
+          "text": "aaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "these characters, end: empty text",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": "ab"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "these characters, end: no characters: nothing trimmed",
+      "params": {
+        "where": "end",
+        "what": "these",
+        "characters": ""
+      },
+      "in": {
+        "in": {
+          "text": "  x  "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "  x  "
+        }
+      }
+    },
+    {
+      "name": "a byte that isn't UTF-8 stops the trim",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "20ff207820fe20"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff207820fe"
+        }
+      }
+    }
+  ]
+}

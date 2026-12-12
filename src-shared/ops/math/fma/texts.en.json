@@ -1,0 +1,24 @@
+{
+  "title": "Fused multiply-add",
+  "description": "A × B + C rounded once, as a 64-bit float: exact where MUL then ADD rounds twice. Integers are converted to 64-bit floats first. Floats are 64-bit, rounded to nearest (ties to even); a NaN input gives that NaN, an invalid operation (0/0, ∞ − ∞) the positive NaN. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "The first factor"
+    },
+    "b": {
+      "label": "B",
+      "tooltip": "The second factor"
+    },
+    "c": {
+      "label": "Addend",
+      "tooltip": "What's added to the product"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "A × B + C, one rounding"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

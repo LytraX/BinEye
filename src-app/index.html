@@ -14,6 +14,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <base href="/" />
+    <style>{{{startLoaderCss}}}</style>
 
     {{#if isProd}}
     <title>{{title}}</title>
@@ -22,7 +23,7 @@
     {{/if}}
   </head>
   <body bgcolor="{{app_bgcolor}}">
-    <div id="root"></div>
+    <div id="root">{{{startLoader}}}</div>
     {{#if isProd}}
     <script type="module" src="main.tsx"></script>
     {{else}}

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { ColorRGBAKeys } from '@shared/domain/colors';
-import { CompactNumberInput } from '../../compact-number/compact-number-input';
+import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import styles from './color-rgba-selector.module.scss';
 
 interface ColorRGBASelectorProps {

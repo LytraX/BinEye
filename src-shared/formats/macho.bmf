@@ -1,0 +1,688 @@
+# Mach-O, from the macOS SDK's mach-o/loader.h, mach-o/fat.h, mach-o/nlist.h and mach/machine.h
+# (Xcode 26), and the code signature's layout from kern/cs_blobs.h: a universal (fat) file's
+# architectures, 32- and 64-bit, each slice read at its offset; a thin file's header in the byte
+# order its magic shows; the load commands (segments and their sections, dylibs, the dynamic
+# linker, rpaths, UUID, build and minimum versions, the entry point, the linkedit data commands);
+# then what the commands point to, from the slice's start: the symbol table with its names, the
+# function starts (LC_FUNCTION_STARTS: ULEB128 deltas, each address computed from __TEXT's) and
+# the code signature's SuperBlob (big-endian always) with its blobs: the CodeDirectory's fields,
+# identifier and hash slots, the requirements, the entitlements and the CMS wrapper. Versions are
+# their packed parts as bit fields (major.minor.patch). Dyld's bind, rebase and export data,
+# chained fixups and the exports trie are ranges, not read.
+format macho {
+  title "Mach-O executable";
+  version 1;
+  endian le;
+  root macho_file;
+  detects "macho32", "macho64", "macho-fat";
+}
+
+# cpu_type_t
+enum cpu_type {
+  1 = vax, 6 = mc680x0, 7 = x86, 0x1000007 = x86_64, 10 = mc98000, 11 = hppa, 12 = arm,
+  0x100000c = arm64, 0x200000c = arm64_32, 13 = mc88000, 14 = sparc, 15 = i860,
+  18 = powerpc, 0x1000012 = powerpc64
+}
+# cpu_subtype_t, by the CPU type (the low 24 bits; the top 8 are capabilities)
+enum subtype_x86 {
+  3 = all, 4 = arch1, 5 = pent, 0x16 = pentpro, 0x36 = pentii_m3, 0x56 = pentii_m5,
+  0x67 = celeron, 0x77 = celeron_mobile, 0x8 = pentium_3, 0x18 = pentium_3_m,
+  0x28 = pentium_3_xeon, 0x9 = pentium_m, 0xa = pentium_4, 0x1a = pentium_4_m, 0xb = itanium,
+  0x1b = itanium_2, 0xc = xeon, 0x1c = xeon_mp, 0x84 = i486sx
+}
+enum subtype_x86_64 { 3 = all, 4 = arch1, 8 = haswell }
+enum subtype_arm {
+  0 = all, 5 = v4t, 6 = v6, 7 = v5tej, 8 = xscale, 9 = v7, 10 = v7f, 11 = v7s, 12 = v7k,
+  13 = v8, 14 = v6m, 15 = v7m, 16 = v7em, 17 = v8m_main, 18 = v8m_base, 19 = v8_1m_main
+}
+enum subtype_arm64 { 0 = all, 1 = v8, 2 = arm64e }
+enum subtype_arm64_32 { 0 = all, 1 = v8 }
+enum subtype_powerpc {
+  0 = all, 1 = ppc601, 2 = ppc602, 3 = ppc603, 4 = ppc603e, 5 = ppc603ev, 6 = ppc604,
+  7 = ppc604e, 8 = ppc620, 9 = ppc750, 10 = ppc7400, 11 = ppc7450, 100 = ppc970
+}
+# The header's filetype
+enum file_type {
+  1 = object, 2 = execute, 3 = fvmlib, 4 = core, 5 = preload, 6 = dylib, 7 = dylinker,
+  8 = bundle, 9 = dylib_stub, 10 = dsym, 11 = kext_bundle, 12 = fileset, 13 = gpu_execute,
+  14 = gpu_dylib
+}
+# The header's flags
+flags header_flags {
+  0x1 = noundefs, 0x2 = incrlink, 0x4 = dyldlink, 0x8 = bindatload, 0x10 = prebound,
+  0x20 = split_segs, 0x40 = lazy_init, 0x80 = twolevel, 0x100 = force_flat,
+  0x200 = nomultidefs, 0x400 = nofixprebinding, 0x800 = prebindable, 0x1000 = allmodsbound,
+  0x2000 = subsections_via_symbols, 0x4000 = canonical, 0x8000 = weak_defines,
+  0x10000 = binds_to_weak, 0x20000 = allow_stack_execution, 0x40000 = root_safe,
+  0x80000 = setuid_safe, 0x100000 = no_reexported_dylibs, 0x200000 = pie,
+  0x400000 = dead_strippable_dylib, 0x800000 = has_tlv_descriptors,
+  0x1000000 = no_heap_execution, 0x2000000 = app_extension_safe,
+  0x4000000 = nlist_outofsync_with_dyldinfo, 0x8000000 = sim_support,
+  0x10000000 = implicit_pagezero, 0x80000000 = dylib_in_cache
+}
+# LC_*
+enum load_command_type {
+  0x1 = segment, 0x2 = symtab, 0x3 = symseg, 0x4 = thread, 0x5 = unixthread,
+  0x6 = loadfvmlib, 0x7 = idfvmlib, 0x8 = ident, 0x9 = fvmfile, 0xa = prepage, 0xb = dysymtab,
+  0xc = load_dylib, 0xd = id_dylib, 0xe = load_dylinker, 0xf = id_dylinker,
+  0x10 = prebound_dylib, 0x11 = routines, 0x12 = sub_framework, 0x13 = sub_umbrella,
+  0x14 = sub_client, 0x15 = sub_library, 0x16 = twolevel_hints, 0x17 = prebind_cksum,
+  0x80000018 = load_weak_dylib, 0x19 = segment_64, 0x1a = routines_64, 0x1b = uuid,
+  0x8000001c = rpath, 0x1d = code_signature, 0x1e = segment_split_info,
+  0x8000001f = reexport_dylib, 0x20 = lazy_load_dylib, 0x21 = encryption_info,
+  0x22 = dyld_info, 0x80000022 = dyld_info_only, 0x80000023 = load_upward_dylib,
+  0x24 = version_min_macosx, 0x25 = version_min_iphoneos, 0x26 = function_starts,
+  0x27 = dyld_environment, 0x80000028 = main, 0x29 = data_in_code, 0x2a = source_version,
+  0x2b = dylib_code_sign_drs, 0x2c = encryption_info_64, 0x2d = linker_option,
+  0x2e = linker_optimization_hint, 0x2f = version_min_tvos, 0x30 = version_min_watchos,
+  0x31 = note, 0x32 = build_version, 0x80000033 = dyld_exports_trie,
+  0x80000034 = dyld_chained_fixups, 0x80000035 = fileset_entry, 0x36 = atom_info,
+  0x37 = function_variants, 0x38 = function_variant_fixups, 0x39 = target_triple,
+  0x3a = lazy_load_dylib_info
+}
+# vm_prot_t
+flags vm_prot { 0x1 = read, 0x2 = write, 0x4 = execute }
+# SG_*
+flags segment_flags {
+  0x1 = highvm, 0x2 = fvmlib, 0x4 = noreloc, 0x8 = protected_version_1, 0x10 = read_only
+}
+# A section's type (its flags' low byte)
+enum section_type {
+  0x0 = regular, 0x1 = zerofill, 0x2 = cstring_literals, 0x3 = literals_4byte,
+  0x4 = literals_8byte, 0x5 = literal_pointers, 0x6 = non_lazy_symbol_pointers,
+  0x7 = lazy_symbol_pointers, 0x8 = symbol_stubs, 0x9 = mod_init_func_pointers,
+  0xa = mod_term_func_pointers, 0xb = coalesced, 0xc = gb_zerofill, 0xd = interposing,
+  0xe = literals_16byte, 0xf = dtrace_dof, 0x10 = lazy_dylib_symbol_pointers,
+  0x11 = thread_local_regular, 0x12 = thread_local_zerofill, 0x13 = thread_local_variables,
+  0x14 = thread_local_variable_pointers, 0x15 = thread_local_init_function_pointers,
+  0x16 = init_func_offsets
+}
+# S_ATTR_* in bits 8 to 23, and in bits 24 to 31, shifted down
+flags section_system_attributes { 0x1 = loc_reloc, 0x2 = ext_reloc, 0x4 = some_instructions }
+flags section_user_attributes {
+  0x2 = debug, 0x4 = self_modifying_code, 0x8 = live_support, 0x10 = no_dead_strip,
+  0x20 = strip_static_syms, 0x40 = no_toc, 0x80 = pure_instructions
+}
+# PLATFORM_*
+enum platform {
+  0 = unknown, 1 = macos, 2 = ios, 3 = tvos, 4 = watchos, 5 = bridgeos, 6 = maccatalyst,
+  7 = iossimulator, 8 = tvossimulator, 9 = watchossimulator, 10 = driverkit, 11 = visionos,
+  12 = visionossimulator, 13 = firmware, 14 = sepos, 15 = macos_exclavecore,
+  16 = macos_exclavekit, 17 = ios_exclavecore, 18 = ios_exclavekit, 19 = tvos_exclavecore,
+  20 = tvos_exclavekit, 21 = watchos_exclavecore, 22 = watchos_exclavekit,
+  23 = visionos_exclavecore, 24 = visionos_exclavekit, 0xffffffff = any
+}
+# TOOL_*
+enum tool {
+  1 = clang, 2 = swift, 3 = ld, 4 = lld, 1024 = metal, 1025 = airlld, 1026 = airnt,
+  1027 = airnt_plugin, 1028 = airpack, 1031 = gpuarchiver, 1032 = metal_framework
+}
+# N_TYPE, shifted down a bit
+enum symbol_type { 0x0 = undf, 0x1 = abs, 0x5 = indr, 0x6 = pbud, 0x7 = sect }
+# CSMAGIC_*
+enum blob_magic {
+  0xfade0c00 = requirement, 0xfade0c01 = requirements, 0xfade0c02 = codedirectory,
+  0xfade0cc0 = embedded_signature, 0xfade0b02 = embedded_signature_old,
+  0xfade7171 = embedded_entitlements, 0xfade7172 = embedded_der_entitlements,
+  0xfade0cc1 = detached_signature, 0xfade0b01 = blobwrapper,
+  0xfade8181 = embedded_launch_constraint
+}
+# CSSLOT_*
+enum slot_type {
+  0 = codedirectory, 1 = infoslot, 2 = requirements, 3 = resourcedir, 4 = application,
+  5 = entitlements, 7 = der_entitlements, 8 = launch_constraint_self,
+  9 = launch_constraint_parent, 10 = launch_constraint_responsible, 11 = library_constraint,
+  0x1000 = alternate_codedirectory_1, 0x1001 = alternate_codedirectory_2,
+  0x1002 = alternate_codedirectory_3, 0x1003 = alternate_codedirectory_4,
+  0x1004 = alternate_codedirectory_5, 0x10000 = signatureslot, 0x10001 = identificationslot,
+  0x10002 = ticketslot
+}
+# CS_HASHTYPE_*
+enum hash_type { 1 = sha1, 2 = sha256, 3 = sha256_truncated, 4 = sha384 }
+# The CodeDirectory's flags (CS_*)
+flags cs_flags {
+  0x1 = valid, 0x2 = adhoc, 0x4 = get_task_allow, 0x8 = installer, 0x10 = forced_lv,
+  0x20 = invalid_allowed, 0x100 = hard, 0x200 = kill, 0x400 = check_expiration,
+  0x800 = restrict, 0x1000 = enforcement, 0x2000 = require_lv, 0x4000 = entitlements_validated,
+  0x8000 = nvram_unrestricted, 0x10000 = runtime, 0x20000 = linker_signed,
+  0x100000 = exec_set_hard, 0x200000 = exec_set_kill, 0x400000 = exec_set_enforcement,
+  0x800000 = exec_inherit_sip, 0x1000000 = killed, 0x2000000 = no_untrusted_helpers,
+  0x4000000 = platform_binary, 0x8000000 = platform_path, 0x10000000 = debugged,
+  0x20000000 = signed, 0x40000000 = dev_code, 0x80000000 = datavault_controller
+}
+# CS_EXECSEG_*
+flags exec_seg_flags {
+  0x1 = main_binary, 0x10 = allow_unsigned, 0x20 = debugger, 0x40 = jit, 0x80 = skip_lv,
+  0x100 = can_load_cdhash, 0x200 = can_exec_cdhash
+}
+
+# A universal file (fat.h: always big-endian), else one image in its own byte order (a magic of
+# FE ED FA CE or CF is big-endian)
+struct macho_file {
+  fat_header fat if u32be(0) == 0xcafebabe || u32be(0) == 0xcafebabf;
+  macho macho endian u8(0) == 0xfe if u32be(0) != 0xcafebabe && u32be(0) != 0xcafebabf;
+}
+
+struct fat_header be {
+  u32 magic;
+  u32 nfat_arch;
+  fat_arch archs[nfat_arch] if magic == 0xcafebabe;
+  fat_arch_64 archs[nfat_arch] if magic == 0xcafebabf;
+}
+
+struct fat_arch be {
+  i32 cputype enum cpu_type;
+  u32 cpusubtype {
+    24 subtype enum subtype_x86;
+    8 capabilities;
+  } if cputype == 7;
+  u32 cpusubtype {
+    24 subtype enum subtype_x86_64;
+    8 capabilities;
+  } if cputype == 0x1000007;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm;
+    8 capabilities;
+  } if cputype == 12;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm64;
+    8 capabilities;
+  } if cputype == 0x100000c;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm64_32;
+    8 capabilities;
+  } if cputype == 0x200000c;
+  u32 cpusubtype {
+    24 subtype enum subtype_powerpc;
+    8 capabilities;
+  } if cputype == 18 || cputype == 0x1000012;
+  u32 cpusubtype {
+    24 subtype;
+    8 capabilities;
+  } if cputype != 7 && cputype != 0x1000007 && cputype != 12 && cputype != 0x100000c && cputype != 0x200000c && cputype != 18 && cputype != 0x1000012;
+  u32 offset;
+  u32 size;
+  u32 align;
+  macho macho at offset size size endian u8(offset) == 0xfe;
+}
+
+struct fat_arch_64 be {
+  i32 cputype enum cpu_type;
+  u32 cpusubtype {
+    24 subtype enum subtype_x86;
+    8 capabilities;
+  } if cputype == 7;
+  u32 cpusubtype {
+    24 subtype enum subtype_x86_64;
+    8 capabilities;
+  } if cputype == 0x1000007;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm;
+    8 capabilities;
+  } if cputype == 12;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm64;
+    8 capabilities;
+  } if cputype == 0x100000c;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm64_32;
+    8 capabilities;
+  } if cputype == 0x200000c;
+  u32 cpusubtype {
+    24 subtype enum subtype_powerpc;
+    8 capabilities;
+  } if cputype == 18 || cputype == 0x1000012;
+  u32 cpusubtype {
+    24 subtype;
+    8 capabilities;
+  } if cputype != 7 && cputype != 0x1000007 && cputype != 12 && cputype != 0x100000c && cputype != 0x200000c && cputype != 18 && cputype != 0x1000012;
+  u64 offset;
+  u64 size;
+  u32 align;
+  u32 reserved;
+  macho macho at offset size size endian u8(offset) == 0xfe;
+}
+
+# mach_header and mach_header_64; a command's file offsets are from the image's start (`base`)
+struct macho {
+  let base = _start;
+  u32 magic;
+  require magic == 0xfeedface || magic == 0xfeedfacf "a Mach-O image starts with 0xfeedface or 0xfeedfacf";
+  i32 cputype enum cpu_type;
+  u32 cpusubtype {
+    24 subtype enum subtype_x86;
+    8 capabilities;
+  } if cputype == 7;
+  u32 cpusubtype {
+    24 subtype enum subtype_x86_64;
+    8 capabilities;
+  } if cputype == 0x1000007;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm;
+    8 capabilities;
+  } if cputype == 12;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm64;
+    8 capabilities;
+  } if cputype == 0x100000c;
+  u32 cpusubtype {
+    24 subtype enum subtype_arm64_32;
+    8 capabilities;
+  } if cputype == 0x200000c;
+  u32 cpusubtype {
+    24 subtype enum subtype_powerpc;
+    8 capabilities;
+  } if cputype == 18 || cputype == 0x1000012;
+  u32 cpusubtype {
+    24 subtype;
+    8 capabilities;
+  } if cputype != 7 && cputype != 0x1000007 && cputype != 12 && cputype != 0x100000c && cputype != 0x200000c && cputype != 18 && cputype != 0x1000012;
+  u32 filetype enum file_type;
+  u32 ncmds;
+  u32 sizeofcmds;
+  u32 flags flags header_flags;
+  u32 reserved if magic == 0xfeedfacf;
+  load_command commands[ncmds];
+  let text_vmaddr = find(commands, (_.cmd == 0x19 || _.cmd == 0x1) && _.body.segname == "__TEXT").body.vmaddr if exists(find(commands, (_.cmd == 0x19 || _.cmd == 0x1) && _.body.segname == "__TEXT"));
+  let string_table = base + find(commands, _.cmd == 0x2).body.stroff if exists(find(commands, _.cmd == 0x2));
+  nlist64 symbols[find(commands, _.cmd == 0x2).body.nsyms] at base + find(commands, _.cmd == 0x2).body.symoff if magic == 0xfeedfacf && exists(find(commands, _.cmd == 0x2)) && find(commands, _.cmd == 0x2).body.nsyms != 0;
+  nlist32 symbols[find(commands, _.cmd == 0x2).body.nsyms] at base + find(commands, _.cmd == 0x2).body.symoff if magic == 0xfeedface && exists(find(commands, _.cmd == 0x2)) && find(commands, _.cmd == 0x2).body.nsyms != 0;
+  function_starts function_starts at base + find(commands, _.cmd == 0x26).body.dataoff size find(commands, _.cmd == 0x26).body.datasize if exists(find(commands, _.cmd == 0x26)) && find(commands, _.cmd == 0x26).body.datasize != 0;
+  superblob code_signature at base + find(commands, _.cmd == 0x1d).body.dataoff size find(commands, _.cmd == 0x1d).body.datasize if exists(find(commands, _.cmd == 0x1d)) && find(commands, _.cmd == 0x1d).body.datasize != 0;
+}
+
+# load_command: its body is the command's size less these 8 bytes
+struct load_command {
+  u32 cmd enum load_command_type;
+  u32 cmdsize;
+  require cmdsize >= 8 "a load command is at least 8 bytes";
+  match (cmd) body size cmdsize - 8 {
+    0x1 => segment_command;
+    0x19 => segment_command_64;
+    0x2 => symtab_command;
+    0xb => dysymtab_command;
+    0xc => dylib_command;
+    0xd => dylib_command;
+    0x80000018 => dylib_command;
+    0x8000001f => dylib_command;
+    0x20 => dylib_command;
+    0x80000023 => dylib_command;
+    0xe => string_command;
+    0xf => string_command;
+    0x27 => string_command;
+    0x8000001c => string_command;
+    0x12 => string_command;
+    0x13 => string_command;
+    0x14 => string_command;
+    0x15 => string_command;
+    0x39 => string_command;
+    0x1b => uuid_command;
+    0x1d => linkedit_data_command;
+    0x1e => linkedit_data_command;
+    0x26 => linkedit_data_command;
+    0x29 => linkedit_data_command;
+    0x2b => linkedit_data_command;
+    0x2e => linkedit_data_command;
+    0x80000033 => linkedit_data_command;
+    0x80000034 => linkedit_data_command;
+    0x36 => linkedit_data_command;
+    0x37 => linkedit_data_command;
+    0x38 => linkedit_data_command;
+    0x80000028 => entry_point_command;
+    0x32 => build_version_command;
+    0x24 => version_min_command;
+    0x25 => version_min_command;
+    0x2f => version_min_command;
+    0x30 => version_min_command;
+    0x2a => source_version_command;
+    0x22 => dyld_info_command;
+    0x80000022 => dyld_info_command;
+    0x21 => encryption_info_command;
+    0x2c => encryption_info_command_64;
+    0x2d => linker_option_command;
+    0x31 => note_command;
+    0x80000035 => fileset_entry_command;
+    _ => bytes;
+  }
+}
+
+struct segment_command {
+  asciiz(16) segname size 16;
+  u32 vmaddr;
+  u32 vmsize;
+  u32 fileoff;
+  u32 filesize;
+  u32 maxprot flags vm_prot;
+  u32 initprot flags vm_prot;
+  u32 nsects;
+  u32 flags flags segment_flags;
+  section sections[nsects];
+}
+
+struct segment_command_64 {
+  asciiz(16) segname size 16;
+  u64 vmaddr;
+  u64 vmsize;
+  u64 fileoff;
+  u64 filesize;
+  u32 maxprot flags vm_prot;
+  u32 initprot flags vm_prot;
+  u32 nsects;
+  u32 flags flags segment_flags;
+  section_64 sections[nsects];
+}
+
+struct section {
+  asciiz(16) sectname size 16;
+  asciiz(16) segname size 16;
+  u32 addr;
+  u32 size;
+  u32 offset;
+  u32 align;
+  u32 reloff;
+  u32 nreloc;
+  u32 flags {
+    8 type enum section_type;
+    16 attributes flags section_system_attributes;
+    8 user_attributes flags section_user_attributes;
+  }
+  u32 reserved1;
+  u32 reserved2;
+  bytes(size) data at base + offset if offset != 0 && size != 0 && flags.type != 0x1 && flags.type != 0xc && flags.type != 0x12;
+}
+
+struct section_64 {
+  asciiz(16) sectname size 16;
+  asciiz(16) segname size 16;
+  u64 addr;
+  u64 size;
+  u32 offset;
+  u32 align;
+  u32 reloff;
+  u32 nreloc;
+  u32 flags {
+    8 type enum section_type;
+    16 attributes flags section_system_attributes;
+    8 user_attributes flags section_user_attributes;
+  }
+  u32 reserved1;
+  u32 reserved2;
+  u32 reserved3;
+  bytes(size) data at base + offset if offset != 0 && size != 0 && flags.type != 0x1 && flags.type != 0xc && flags.type != 0x12;
+}
+
+struct symtab_command {
+  u32 symoff;
+  u32 nsyms;
+  u32 stroff;
+  u32 strsize;
+}
+
+struct dysymtab_command {
+  u32 ilocalsym;
+  u32 nlocalsym;
+  u32 iextdefsym;
+  u32 nextdefsym;
+  u32 iundefsym;
+  u32 nundefsym;
+  u32 tocoff;
+  u32 ntoc;
+  u32 modtaboff;
+  u32 nmodtab;
+  u32 extrefsymoff;
+  u32 nextrefsyms;
+  u32 indirectsymoff;
+  u32 nindirectsyms;
+  u32 extreloff;
+  u32 nextrel;
+  u32 locreloff;
+  u32 nlocrel;
+}
+
+# A version packed as xxxx.yy.zz
+struct dylib_command {
+  u32 name_offset;
+  u32 timestamp;
+  u32 current_version {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+  u32 compatibility_version {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+  strz(_end - (_start - 8 + name_offset)) name at _start - 8 + name_offset if name_offset >= 8 && _start - 8 + name_offset < _end;
+}
+
+# A command whose body is an lc_str: the dynamic linker, an rpath, a framework's or client's name,
+# the target triple
+struct string_command {
+  u32 name_offset;
+  strz(_end - (_start - 8 + name_offset)) name at _start - 8 + name_offset if name_offset >= 8 && _start - 8 + name_offset < _end;
+}
+
+struct uuid_command {
+  bytes(16) uuid;
+}
+
+# The data it names, from the image's start, as a range
+struct linkedit_data_command {
+  u32 dataoff;
+  u32 datasize;
+  bytes(datasize) data at base + dataoff if datasize != 0;
+}
+
+struct entry_point_command {
+  u64 entryoff;
+  u64 stacksize;
+}
+
+struct build_version_command {
+  u32 platform enum platform;
+  u32 minos {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+  u32 sdk {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+  u32 ntools;
+  build_tool_version tools[ntools];
+}
+
+struct build_tool_version {
+  u32 tool enum tool;
+  u32 version {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+}
+
+struct version_min_command {
+  u32 version {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+  u32 sdk {
+    8 patch;
+    8 minor;
+    16 major;
+  }
+}
+
+# A.B.C.D.E packed as a24.b10.c10.d10.e10
+struct source_version_command {
+  u64 version {
+    10 e;
+    10 d;
+    10 c;
+    10 b;
+    24 a;
+  }
+}
+
+struct dyld_info_command {
+  u32 rebase_off;
+  u32 rebase_size;
+  u32 bind_off;
+  u32 bind_size;
+  u32 weak_bind_off;
+  u32 weak_bind_size;
+  u32 lazy_bind_off;
+  u32 lazy_bind_size;
+  u32 export_off;
+  u32 export_size;
+  bytes(rebase_size) rebase at base + rebase_off if rebase_size != 0;
+  bytes(bind_size) bind at base + bind_off if bind_size != 0;
+  bytes(weak_bind_size) weak_bind at base + weak_bind_off if weak_bind_size != 0;
+  bytes(lazy_bind_size) lazy_bind at base + lazy_bind_off if lazy_bind_size != 0;
+  bytes(export_size) export at base + export_off if export_size != 0;
+}
+
+struct encryption_info_command {
+  u32 cryptoff;
+  u32 cryptsize;
+  u32 cryptid;
+}
+
+struct encryption_info_command_64 {
+  u32 cryptoff;
+  u32 cryptsize;
+  u32 cryptid;
+  u32 pad;
+}
+
+struct linker_option_command {
+  u32 count;
+  strz(_end - _pos) options[count];
+}
+
+struct note_command {
+  asciiz(16) data_owner size 16;
+  u64 offset;
+  u64 size;
+}
+
+struct fileset_entry_command {
+  u64 vmaddr;
+  u64 fileoff;
+  u32 entry_id_offset;
+  u32 reserved;
+  strz(_end - (_start - 8 + entry_id_offset)) entry_id at _start - 8 + entry_id_offset if entry_id_offset >= 8 && _start - 8 + entry_id_offset < _end;
+}
+
+# nlist and nlist_64: n_type's bits, the name in the string table
+struct nlist32 {
+  u32 n_strx;
+  u8 n_type {
+    1 ext;
+    3 type enum symbol_type;
+    1 pext;
+    3 stab;
+  }
+  u8 n_sect;
+  u16 n_desc;
+  u32 n_value;
+  strz(4096) name at string_table + n_strx if n_strx != 0 && exists(string_table);
+}
+
+struct nlist64 {
+  u32 n_strx;
+  u8 n_type {
+    1 ext;
+    3 type enum symbol_type;
+    1 pext;
+    3 stab;
+  }
+  u8 n_sect;
+  u16 n_desc;
+  u64 n_value;
+  strz(4096) name at string_table + n_strx if n_strx != 0 && exists(string_table);
+}
+
+# LC_FUNCTION_STARTS: each function's address less the one before (the first, less __TEXT's
+# address), to a zero
+struct function_starts {
+  function_start starts[] until _.delta == 0;
+  bytes(_end - _pos) _ if _pos < _end;
+}
+
+struct function_start {
+  uleb128 delta;
+  let address = delta + (len(_parent.starts) == 0 ? text_vmaddr : _parent.starts[len(_parent.starts) - 1].address) if delta != 0 && exists(text_vmaddr);
+}
+
+# The embedded signature: an index of blobs, each at its offset from the SuperBlob's start
+struct superblob be {
+  u32 magic enum blob_magic;
+  u32 length;
+  u32 count;
+  blob_index index[count];
+}
+
+struct blob_index be {
+  u32 type enum slot_type;
+  u32 offset;
+  match (u32be(base + find(commands, _.cmd == 0x1d).body.dataoff + offset)) blob at base + find(commands, _.cmd == 0x1d).body.dataoff + offset size min(u32be(base + find(commands, _.cmd == 0x1d).body.dataoff + offset + 4), _size - (base + find(commands, _.cmd == 0x1d).body.dataoff + offset)) {
+    0xfade0c02 => code_directory;
+    0xfade7171 => entitlements_blob;
+    _ => generic_blob;
+  }
+}
+
+# CS_CodeDirectory, its fields by its version; the hashes before hashOffset are the special slots
+# (counted down from -1), those after it the code pages'
+struct code_directory be {
+  u32 magic enum blob_magic;
+  u32 length;
+  u32 version;
+  u32 flags flags cs_flags;
+  u32 hash_offset;
+  u32 ident_offset;
+  u32 n_special_slots;
+  u32 n_code_slots;
+  u32 code_limit;
+  u8 hash_size;
+  u8 hash_type enum hash_type;
+  u8 platform;
+  u8 page_size;
+  u32 spare2;
+  u32 scatter_offset if version >= 0x20100;
+  u32 team_offset if version >= 0x20200;
+  u32 spare3 if version >= 0x20300;
+  u64 code_limit_64 if version >= 0x20300;
+  u64 exec_seg_base if version >= 0x20400;
+  u64 exec_seg_limit if version >= 0x20400;
+  u64 exec_seg_flags flags exec_seg_flags if version >= 0x20400;
+  u32 runtime if version >= 0x20500;
+  u32 pre_encrypt_offset if version >= 0x20500;
+  u8 linkage_hash_type if version >= 0x20600;
+  u8 linkage_application_type if version >= 0x20600;
+  u16 linkage_application_sub_type if version >= 0x20600;
+  u32 linkage_offset if version >= 0x20600;
+  u32 linkage_size if version >= 0x20600;
+  strz(_end - (_start + ident_offset)) identifier at _start + ident_offset if ident_offset != 0 && _start + ident_offset < _end;
+  strz(_end - (_start + team_offset)) team_id at _start + team_offset if exists(team_offset) && team_offset != 0 && _start + team_offset < _end;
+  bytes(hash_size) special_slots[n_special_slots] at _start + hash_offset - n_special_slots * hash_size if n_special_slots != 0;
+  bytes(hash_size) code_slots[n_code_slots] at _start + hash_offset if n_code_slots != 0;
+}
+
+struct entitlements_blob be {
+  u32 magic enum blob_magic;
+  u32 length;
+  str(length - 8) entitlements if length >= 8;
+}
+
+# Requirements, a CMS signature's wrapper and any other blob: its magic, its length and its bytes
+struct generic_blob be {
+  u32 magic enum blob_magic;
+  u32 length;
+  bytes(length - 8) data if length >= 8;
+}

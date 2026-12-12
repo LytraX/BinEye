@@ -1,6 +1,6 @@
 import { PropsWithChildren } from 'react';
 import { IconButton } from '@mui/joy';
-import { HoverHint } from '@/words/ui/hint-tooltip';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import cc from 'classcat';
 import styles from './num-toolbar.module.scss';
 

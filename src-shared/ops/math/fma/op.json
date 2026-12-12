@@ -1,0 +1,45 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.arithmetic.fma",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["fma", "fused multiply add", "multiply add", "muladd", "a*b+c", "FMA"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    },
+    {
+      "id": "b",
+      "type": "number"
+    },
+    {
+      "id": "c",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

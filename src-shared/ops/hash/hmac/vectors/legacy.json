@@ -1,0 +1,1671 @@
+{
+  "source": "Made for task 146 (MD4, RIPEMD-160 and Whirlpool): every expected value from scripts/bitsmixer/legacy-oracle.py's own MD4, RIPEMD-160, Whirlpool, DES, Triple DES and Blowfish, written from their standards and checked against their vectors first; the system's openssl (with its legacy provider) compared on Ubuntu and macOS (legacy-oracle.py --openssl)",
+  "made": true,
+  "cases": [
+    {
+      "name": "md4, a 0-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8d444e3153b538850e7850fa84bb247"
+        }
+      }
+    },
+    {
+      "name": "md4, a 0-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2a1c52336e540181621268f55b491152"
+        }
+      }
+    },
+    {
+      "name": "md4, a 0-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "46e53c19fa0e90e60fdda154d34c2281"
+        }
+      }
+    },
+    {
+      "name": "md4, a 0-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4bbe6bd51ffc7fae9ce5e9c53671766"
+        }
+      }
+    },
+    {
+      "name": "md4, a 1-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "50"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c40f411308dff6ef96d65d272f9ccfa"
+        }
+      }
+    },
+    {
+      "name": "md4, a 1-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "50"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c27ea657a88e56f35f37356c4d234e12"
+        }
+      }
+    },
+    {
+      "name": "md4, a 1-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "50"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "67a962f34cb2d3f5e9d5efac02eb3787"
+        }
+      }
+    },
+    {
+      "name": "md4, a 1-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "50"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "89735d7f444e93e95305e19513547ef2"
+        }
+      }
+    },
+    {
+      "name": "md4, a 20-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9af95de7da59"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6d8952d5538e9215a71c3fe01069aa56"
+        }
+      }
+    },
+    {
+      "name": "md4, a 20-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9af95de7da59"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fd8a6ba690336c796a1bf51265ea2aee"
+        }
+      }
+    },
+    {
+      "name": "md4, a 20-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9af95de7da59"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "48a1d9879534680bc574a8762710e1ed"
+        }
+      }
+    },
+    {
+      "name": "md4, a 20-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9af95de7da59"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c515307d9a54df11257dd3ab1746328a"
+        }
+      }
+    },
+    {
+      "name": "md4, a 63-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "16809a4e573a28d037563775e933f101657d47a39eb74e3bae3346ea787fb057c7d8857adaf3cfa766405da924802f7502e903c2448f6169ce9df0d6b1530e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4db4100306b8366a27611f2ba865d654"
+        }
+      }
+    },
+    {
+      "name": "md4, a 63-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "16809a4e573a28d037563775e933f101657d47a39eb74e3bae3346ea787fb057c7d8857adaf3cfa766405da924802f7502e903c2448f6169ce9df0d6b1530e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3bf5962748b463c823cfc4b6430869e8"
+        }
+      }
+    },
+    {
+      "name": "md4, a 63-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "16809a4e573a28d037563775e933f101657d47a39eb74e3bae3346ea787fb057c7d8857adaf3cfa766405da924802f7502e903c2448f6169ce9df0d6b1530e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f532280569b6a6ec9109ae95907ed399"
+        }
+      }
+    },
+    {
+      "name": "md4, a 63-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "16809a4e573a28d037563775e933f101657d47a39eb74e3bae3346ea787fb057c7d8857adaf3cfa766405da924802f7502e903c2448f6169ce9df0d6b1530e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a0c1a9700c14ac3b398544487c291e7c"
+        }
+      }
+    },
+    {
+      "name": "md4, a 64-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "5b2fad4baba3c3a5628ff5b00032f9b7a45d4c4af8fa8e556983a15a185be5127cb446e912fd0826d8567408a6aa60d8f1566d49090b5ecdc75b1b64033666be"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bdfdf4c9e084a6f5a9a61c7dc2083e9b"
+        }
+      }
+    },
+    {
+      "name": "md4, a 64-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "5b2fad4baba3c3a5628ff5b00032f9b7a45d4c4af8fa8e556983a15a185be5127cb446e912fd0826d8567408a6aa60d8f1566d49090b5ecdc75b1b64033666be"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4a099c44743cacf19f72a9afe9c2445f"
+        }
+      }
+    },
+    {
+      "name": "md4, a 64-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "5b2fad4baba3c3a5628ff5b00032f9b7a45d4c4af8fa8e556983a15a185be5127cb446e912fd0826d8567408a6aa60d8f1566d49090b5ecdc75b1b64033666be"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fb83b410bd2a6ba3de9bad47f49450af"
+        }
+      }
+    },
+    {
+      "name": "md4, a 64-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "5b2fad4baba3c3a5628ff5b00032f9b7a45d4c4af8fa8e556983a15a185be5127cb446e912fd0826d8567408a6aa60d8f1566d49090b5ecdc75b1b64033666be"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "81549fdaa26d292e11359bac8ba0c9f4"
+        }
+      }
+    },
+    {
+      "name": "md4, a 65-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125acc6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2ace2960e6a7823b2f8604205f2a616f"
+        }
+      }
+    },
+    {
+      "name": "md4, a 65-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125acc6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d4f3628dd4072f3fc482d11169dd3aa6"
+        }
+      }
+    },
+    {
+      "name": "md4, a 65-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125acc6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c43d5de15f37bee5e55c30fd945dd849"
+        }
+      }
+    },
+    {
+      "name": "md4, a 65-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125acc6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "926cc6118b05c8745fa3426a3dcfd904"
+        }
+      }
+    },
+    {
+      "name": "md4, a 100-byte key, 0 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd7aa283b25abac0117c4c3b29f751a1895e07a3d8755928698e219196710ece454d878a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "778f53404ef386fe67373450e4e29aa5"
+        }
+      }
+    },
+    {
+      "name": "md4, a 100-byte key, 3 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd7aa283b25abac0117c4c3b29f751a1895e07a3d8755928698e219196710ece454d878a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b65142"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dbf4e8c80b78934121ea1d110c52d565"
+        }
+      }
+    },
+    {
+      "name": "md4, a 100-byte key, 64 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd7aa283b25abac0117c4c3b29f751a1895e07a3d8755928698e219196710ece454d878a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "41f6af9b47c0201d195d01b864994bc49292c2567253d37335b4d07fc455dd1b5269391194c2ec3e546bc626687b44e3c5060776ed22a1247828275ceba125ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "519cf073fbf51750178c36575d96697a"
+        }
+      }
+    },
+    {
+      "name": "md4, a 100-byte key, 65 bytes",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd7aa283b25abac0117c4c3b29f751a1895e07a3d8755928698e219196710ece454d878a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "52e3fa354d6851b09a5ca5663c5e2408b23b97c91f99a040791172ac389e22fd6e47594a92b6cee6851f74703464aa4a02d976645f4e9cf4e213be91246ad9c06a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10baea4796103a6f2a4c46576366c838"
+        }
+      }
+    },
+    {
+      "name": "md4, 1048579 bytes (past 1 MiB)",
+      "params": {
+        "hash": "md4",
+        "key": {
+          "text": "key"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048579,
+            "seed": 1464
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aeded57a98383d0572ad30826aa8945c"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 0-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "44d86b658a3e7cbc1a2010848b53e35c917720ca"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 0-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7cde1fd35ada41a93231e5550c638ecd5edec8ca"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 0-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "375e7646441ad14f0bb4516f004f779adbe14de5"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 0-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e5648ba157f87353db59d63cc626914fbaad9a1a"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 1-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cb19faa2c48d4e8b45953779492bafef7bd3f075"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 1-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8bed08ad46283243ac693b0ffa952ea3f706e0b"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 1-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37a8b91e2314c567b70d613409f3e9e2bfbe069e"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 1-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "09bd2425c7a4ebfc3c2478a8c59f14816184c6ec"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 20-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8d28fde3a5641755b2d6059e1fa3dd7039150710"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2476b5c8a8880d625c14b525de254a661c0a3260"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 20-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8d28fde3a5641755b2d6059e1fa3dd7039150710"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5363c5412f1d4c67cc206040d4cda432b2cd8f59"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 20-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8d28fde3a5641755b2d6059e1fa3dd7039150710"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad193f37608d1ba9c56c34cb3fc33a88afc8f18f"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 20-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8d28fde3a5641755b2d6059e1fa3dd7039150710"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "842348bb0e11359c64ba56d20e3509433750122e"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 63-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "1cb1e8d6a134b39787275747027fbc582573b701b528f40e64a5edde4cbb3f759def606fe4b8e607242294922946022a2fa01c1449003c0b50116feadf156a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c362c2eb9d1990a200c8d080aa24d0f2cdb7ef96"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 63-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "1cb1e8d6a134b39787275747027fbc582573b701b528f40e64a5edde4cbb3f759def606fe4b8e607242294922946022a2fa01c1449003c0b50116feadf156a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9e1523980725913f48f3b3cce3bce390c504f46f"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 63-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "1cb1e8d6a134b39787275747027fbc582573b701b528f40e64a5edde4cbb3f759def606fe4b8e607242294922946022a2fa01c1449003c0b50116feadf156a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8aa760cceb7eefe70e54cc557a88f8117678597"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 63-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "1cb1e8d6a134b39787275747027fbc582573b701b528f40e64a5edde4cbb3f759def606fe4b8e607242294922946022a2fa01c1449003c0b50116feadf156a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc8cb2b2272c3debf07a6ebbe6599d39d8b93f26"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 64-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "afb66d514bec85261118a5d15753c4420af38c91268177492a5a695f2e30e3ef4634d8eba2dfc356b4e030c31fd0fbf08c9b317780e58a581ac65427b546c647"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "83140e24bd0d26e1a5ac4fc094d45b02e71ddbcb"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 64-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "afb66d514bec85261118a5d15753c4420af38c91268177492a5a695f2e30e3ef4634d8eba2dfc356b4e030c31fd0fbf08c9b317780e58a581ac65427b546c647"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "925572fb24b4134aecbc781718e6a5a54b9810a4"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 64-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "afb66d514bec85261118a5d15753c4420af38c91268177492a5a695f2e30e3ef4634d8eba2dfc356b4e030c31fd0fbf08c9b317780e58a581ac65427b546c647"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "948a10ee13c5470f73b9aadaf94dc9e8255a49d0"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 64-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "afb66d514bec85261118a5d15753c4420af38c91268177492a5a695f2e30e3ef4634d8eba2dfc356b4e030c31fd0fbf08c9b317780e58a581ac65427b546c647"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4191afca454a24e912b1dce796a5ed3dbfb3e05d"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 65-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "2bad360f844ff393c59c30636f7d48ee5c93bb51fdffc96a75ee0dc6f077806d12d68d7ea349f0970d1e954c9c09b49971b51887be4df9501029008ab37c7ce65d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dc95baf041584430cf770b10061c8fa5c1fea671"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 65-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "2bad360f844ff393c59c30636f7d48ee5c93bb51fdffc96a75ee0dc6f077806d12d68d7ea349f0970d1e954c9c09b49971b51887be4df9501029008ab37c7ce65d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3d736cb444c6a46136db76f0fd6a1698d1e7b852"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 65-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "2bad360f844ff393c59c30636f7d48ee5c93bb51fdffc96a75ee0dc6f077806d12d68d7ea349f0970d1e954c9c09b49971b51887be4df9501029008ab37c7ce65d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f4546c466181663733f2fd59cbecab12affa57b5"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 65-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "2bad360f844ff393c59c30636f7d48ee5c93bb51fdffc96a75ee0dc6f077806d12d68d7ea349f0970d1e954c9c09b49971b51887be4df9501029008ab37c7ce65d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c132956e6f9035dce76608d28350dcac5a38af4a"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 100-byte key, 0 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8e6ebbe7f7a4803d1e2c17b4ac70524b599b642b085fa41ccca512de42b9b5929d812a22fe97f43587bdca5373fda3f008b9a620e78067d8c3129bdc7ef44ab346fb8bcd68d13f61f861c45ec535bcbeaf0c874905602d0c18c22c4262523cb7fcdb5ca3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7959b5f1c64314e3d6ceea974fde3f4716bdebd1"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 100-byte key, 3 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8e6ebbe7f7a4803d1e2c17b4ac70524b599b642b085fa41ccca512de42b9b5929d812a22fe97f43587bdca5373fda3f008b9a620e78067d8c3129bdc7ef44ab346fb8bcd68d13f61f861c45ec535bcbeaf0c874905602d0c18c22c4262523cb7fcdb5ca3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "92664a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6358b82a287da268bb53f7d31d1ee76e2c903ec9"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 100-byte key, 64 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8e6ebbe7f7a4803d1e2c17b4ac70524b599b642b085fa41ccca512de42b9b5929d812a22fe97f43587bdca5373fda3f008b9a620e78067d8c3129bdc7ef44ab346fb8bcd68d13f61f861c45ec535bcbeaf0c874905602d0c18c22c4262523cb7fcdb5ca3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f9aa410e8285d67e78d0d3b3d9762bfa9dd2748fbaa6f7dcb28e909190b52b93a629eae60496df391c053f08154476c3c1962d780714b97ec927fedefed0da27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b0283390ba20f8583ec74ae0cf7d46d16f96de2f"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, a 100-byte key, 65 bytes",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "hex": "8e6ebbe7f7a4803d1e2c17b4ac70524b599b642b085fa41ccca512de42b9b5929d812a22fe97f43587bdca5373fda3f008b9a620e78067d8c3129bdc7ef44ab346fb8bcd68d13f61f861c45ec535bcbeaf0c874905602d0c18c22c4262523cb7fcdb5ca3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1dd69e7dc6f07a94726a5962ca24af9a1715b42725911138c818cdc89a8e6a5724d4149052e8454676d6c10fefe84d649ac689cbd7266c3d4d2576ab90dcc1984d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3e22fa515e7499ae83c59db284a6303b56bfb383"
+        }
+      }
+    },
+    {
+      "name": "ripemd160, 1048579 bytes (past 1 MiB)",
+      "params": {
+        "hash": "ripemd160",
+        "key": {
+          "text": "key"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048579,
+            "seed": 1465
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10538f7defb52e98decc0e834981e8fa5a8f0473"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 0-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "57d739903190550defa77309ff7b72406a927bbc54e8fcdc98e145fa4c36ce83a9cf1605ad01e0d1925f93ac1d12b985a26044e9fb1b9cce24301faa76eaab53"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 0-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cd8581b2b929d79dd961157a6e73cb9027261242cff7bd1e80a62c5d970d321fe3293cb0deb7c68a74e8cc22e50f8c7a5af676c24ac49955a20aca2cd4515d4e"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 0-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "59e26202abd8983c9a872c092ff76ee2f034ac5540e21cd10d753292792d004df3b34eddb1fbfba3371b630e65ed9c9c4edc87dbe08bc751a33338b5de14935d"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 0-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a72c316880eabc53d05cbc9e9d91eba206a928c4824e27c791fe7fd8fee87677df651e2d3f4d688eeea3a8ddb7137c20df53be0897f9879d9741db45e2652777"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 1-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "25"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2349215c1c9fbb5181e809afeadda8aeffb20e6c757799ac7eabbb9c8610a0f4850ca369563b70bb0bd07ab26ee56026cf5ff4747aa97e13a1f9d6a05c93a521"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 1-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "25"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03ab0c3f295a0bb00ed7a95001980fc85468557732dcecd3e43cd552cb903cdcb32021197bae887d54fff90168e3e2e65442696cb54151bffbc55f11ccb5a7a2"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 1-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "25"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3dcce7c5db4fa541072442ac2364978a5965e80488cba657937d112be0d8e77a7468ed3728b0c744151a23a07a51c7474930c4cf4757af30289580d7ffa663d7"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 1-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "25"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6a41f35d5d86e69a4e53e60098d524dab79280bb7b5f25058c88909340ccd4f0db2bf69663f78aaa210054ad232f5324d1fc8666179a366bb22ba59417f73ab9"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 20-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "be71740eaaf6b924adf1f4dba69a96fda6381f18"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e1fd609fe8eef809ef8cbd5415028f1e67fdf3821d073cfd1b78f8a111503afd300655203fb148ac40137b7b6722f852b4262924de32d0b97e21d4956d6352c7"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 20-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "be71740eaaf6b924adf1f4dba69a96fda6381f18"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8621de6ed23d4977017c0e8b618787cc7f718cf2bdca5c8d59bebb48b716c34e0bbdbf8ce47a8ebd4fdcad91859d6caf3a29f309a8455dc5c187a92e8cac8c63"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 20-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "be71740eaaf6b924adf1f4dba69a96fda6381f18"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f080ecb97063e10f2d2b886a38c223b2f6fb5bc72230f51a39f08ebafb63de670aaf212fe210a71383f539299b1118c7b22cb807c741df1eaa9e05dae162b81a"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 20-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "be71740eaaf6b924adf1f4dba69a96fda6381f18"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d1c6f753af9fe9b351217b04ebdb22c6e08a15e4602d6dd388e10e4fe7c20fd54124ee6eb77f5c2fa7aa7281428abe6905cea61da1053a8911c4be8623dda2a7"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 63-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "3fc55e5de49fca0423132bd5d8e71b50d2a6a3d2801da32b03c8a8fe1d99557fc284aeb604cd14a99ccedb090bf554d1b9205cc19d9e395c046fbb6c9e121a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c7831999464e5cdb9d9539834102254e6fffb7cf9c5ba03345c964ce78ad68ca7d350f2dbb9915795a50c4e79f6c187ab88934a873a9bc2887db2246aa4ce080"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 63-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "3fc55e5de49fca0423132bd5d8e71b50d2a6a3d2801da32b03c8a8fe1d99557fc284aeb604cd14a99ccedb090bf554d1b9205cc19d9e395c046fbb6c9e121a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a15600145f61782cb0975785e02605d1c2af920b631c251138b41012ccada18bf166f3989f408c36421be0943426d062e85df3c3599a0efb6629a9bf496dce4d"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 63-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "3fc55e5de49fca0423132bd5d8e71b50d2a6a3d2801da32b03c8a8fe1d99557fc284aeb604cd14a99ccedb090bf554d1b9205cc19d9e395c046fbb6c9e121a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7a5f22454e340544887d4dcfb0293b3b98229a964586791e1689a81b3c0a97893da566df51ca00c561936b99c7a0f880b3ba80bc611533161bb5a40fcdb1d3ee"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 63-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "3fc55e5de49fca0423132bd5d8e71b50d2a6a3d2801da32b03c8a8fe1d99557fc284aeb604cd14a99ccedb090bf554d1b9205cc19d9e395c046fbb6c9e121a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3d35511ccc2bd7b05f26beb65aee104631c3099e2b2e1baecefde096535c59fdf420da54eaf5119689e2a7999f9d48b112a7e4aaa81ef31ebdaf5521eff24d2a"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 64-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "15bd1549dc00dd4599447aa2c2b04a82a40d0ee4ec2dde9dbee575b25ceb75611401bcf8f937df491441b673895a431be3caca7868d194dd5d6168a28f6bc76b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "eab9f8f2fe58242422a67c59ebde5da7aa5c8e262fba25456e0c3c4cef3ae68d45c1a28428b271db83f8eb7f62d5af3617e441c3459100fb9d7834471fa51471"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 64-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "15bd1549dc00dd4599447aa2c2b04a82a40d0ee4ec2dde9dbee575b25ceb75611401bcf8f937df491441b673895a431be3caca7868d194dd5d6168a28f6bc76b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d05e7425dc56e8eea40e13355f091fa41a611178e135fb8dc9d7bac2de74eebb6331cdcce6d1d040ce117b30f88222b800e9346f86f49e904430d69c81becebf"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 64-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "15bd1549dc00dd4599447aa2c2b04a82a40d0ee4ec2dde9dbee575b25ceb75611401bcf8f937df491441b673895a431be3caca7868d194dd5d6168a28f6bc76b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "25eebd88c0933bc82da4131de9bca145dc72c912bb8c9a7a60dc9ddceff6d14a825cbd8ceedeb60c20cb4d6a73024ab443a98ab4d5d5bf4a494a918205097140"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 64-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "15bd1549dc00dd4599447aa2c2b04a82a40d0ee4ec2dde9dbee575b25ceb75611401bcf8f937df491441b673895a431be3caca7868d194dd5d6168a28f6bc76b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90596ae8c4768f19210592b3252bfdcc037ad85755ba922e4a591d48e7f8e7d2727d37264bd656c8215c7bf454f5baa17778c8aa2aba6d53e66e1662c211b8dc"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 65-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "74fcee1aab6d993689c835062388adee8b9fafe27c01d6677bc277d0cad5ec035ba4c0b6340b12b458dc837d1d636ff78429d88f7848cb9d68f56b716cd41d4e3e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "624cd26ab4e7827c0c3d3d154dd644eb3004a219c9309cbf3e4166bacbbbca18beab3bb58a82b0caf1f2cdb1fea46878fb8db0aa4054609383fe4e01561145d9"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 65-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "74fcee1aab6d993689c835062388adee8b9fafe27c01d6677bc277d0cad5ec035ba4c0b6340b12b458dc837d1d636ff78429d88f7848cb9d68f56b716cd41d4e3e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a86f602198ce6dbc6507123a47df8b8035bc6479e266cd040865461e0b6cafaf4e05c4d8a803457fd9cce86e15bff72c71d1994ceabff9a2b24714d208d0a1c1"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 65-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "74fcee1aab6d993689c835062388adee8b9fafe27c01d6677bc277d0cad5ec035ba4c0b6340b12b458dc837d1d636ff78429d88f7848cb9d68f56b716cd41d4e3e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "73c960e030a45f284e2d08c8a92b6c8f8d41bd22e9a394f5453901a7b2f874e7d06dffbadcbd4816bd8ceb52370d9bd354a7de7cd232f141697ca05c1e1c8444"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 65-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "74fcee1aab6d993689c835062388adee8b9fafe27c01d6677bc277d0cad5ec035ba4c0b6340b12b458dc837d1d636ff78429d88f7848cb9d68f56b716cd41d4e3e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "baf5971c0b3e7a3eee4e95f0293b70e5a3450c41d3811ea73a736d38637db11a1ae613b75536048eb98c614d31340e384cfa3912d98a427918420c9db3733f6b"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 100-byte key, 0 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "63da96b8efa4fec86c3b3056db7a116d1529ca8fb212f1545a86dbe8d508655f15a37eedffd5616ac4f223ce7468aa6865e0172e255af2c98963ea9ab1c6d1c10b039ee9c3917216a13e6bf0f99693d1db7c44722abf3cd0df19d2400b4f20cdf72740e2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61a75ebd43097c3f218209919fc1e2d4a54458ea7f0ea8514b50c4f750022c433c3258212c70a683c41d188106933a61a7efa1661ecb845acc75159db6313315"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 100-byte key, 3 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "63da96b8efa4fec86c3b3056db7a116d1529ca8fb212f1545a86dbe8d508655f15a37eedffd5616ac4f223ce7468aa6865e0172e255af2c98963ea9ab1c6d1c10b039ee9c3917216a13e6bf0f99693d1db7c44722abf3cd0df19d2400b4f20cdf72740e2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c6c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5ae3edabc34a677dccc279c16b7f3b381ecca11f97674378a5585015763a4450df8affe789f629f5f5ea04f742e6e4e1d389ee0f890afe908966add952c568db"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 100-byte key, 64 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "63da96b8efa4fec86c3b3056db7a116d1529ca8fb212f1545a86dbe8d508655f15a37eedffd5616ac4f223ce7468aa6865e0172e255af2c98963ea9ab1c6d1c10b039ee9c3917216a13e6bf0f99693d1db7c44722abf3cd0df19d2400b4f20cdf72740e2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "571b386fb8c27ce0946dab777f877ab464bc0f31bb8d3f18f038c6d04f2bd99dff863b801f6572a34c94af3c0a635ee0736cac1979973602c5b0f896d16239fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "630214a460ecf73164b78b1a3a7ca016dfa191b9da19c989d4c90befd833f18d3bef360011710fa819c020ddd01720bc9dec0e8fe9f27eaef3933ca598e20b79"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, a 100-byte key, 65 bytes",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "hex": "63da96b8efa4fec86c3b3056db7a116d1529ca8fb212f1545a86dbe8d508655f15a37eedffd5616ac4f223ce7468aa6865e0172e255af2c98963ea9ab1c6d1c10b039ee9c3917216a13e6bf0f99693d1db7c44722abf3cd0df19d2400b4f20cdf72740e2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e00957750405ad3d84d20e73bd9fbc1707cb0bcd668e5c173feaca955721ffe37455123bd6879a18768138641efbfe37c6607cf01a9d3649991f2e092160a50bcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "19f0758eb5c6ade849599155d417f80a1f990bddcce1a4da477c938ef5b805658f6f210f06f1bc0661c61e25cba6456e6c746c439e832944588e1854929d7b64"
+        }
+      }
+    },
+    {
+      "name": "whirlpool, 1048579 bytes (past 1 MiB)",
+      "params": {
+        "hash": "whirlpool",
+        "key": {
+          "text": "key"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048579,
+            "seed": 1466
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d1d9a8bdedb3b7bc7d6e194fdb948d28b78967dcbba238bcfa7810ec766829f7a71bf577f722252c680851a7fcdfb27baab20a4b5aa3e6230e40bcfba4578c72"
+        }
+      }
+    }
+  ]
+}

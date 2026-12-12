@@ -1,0 +1,22 @@
+{
+  "title": "Entropy",
+  "description": "Shannon entropy in bits per byte, 0 to 8: of the whole value, and of each block of Block size bytes. Text is about 4 to 5; compressed or encrypted data is close to 8; a run of one byte is 0. A rise in the blocks shows where packed, compressed or encrypted data starts. An empty input gives 0 and no blocks",
+  "ports": {
+    "in": { "label": "Input", "tooltip": "The bytes to measure" },
+    "entropy": {
+      "label": "Entropy",
+      "tooltip": "The whole value's entropy in bits per byte, 0 to 8 (0 for an empty input)"
+    },
+    "blocks": {
+      "label": "Per block",
+      "tooltip": "A list of numbers: each block's entropy in bits per byte, in order. The last block is shorter when the size isn't a multiple of Block size, and counts its own bytes"
+    }
+  },
+  "params": {
+    "blockSize": {
+      "label": "Block size",
+      "tooltip": "The bytes in a block for Per block: 16 to 16 MiB (4,096 by default). A small block shows more detail, and a block of n bytes can't show more than log2(n) bits per byte (16 bytes: at most 4)"
+    }
+  },
+  "errors": {}
+}

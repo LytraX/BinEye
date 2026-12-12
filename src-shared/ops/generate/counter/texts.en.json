@@ -1,0 +1,26 @@
+{
+  "title": "Counter",
+  "description": "Makes a sequence of numbers: start, start + step, start + 2 × step and so on, each written as a word of 1, 2, 4 or 8 bytes, wrapping around at the word's size.",
+  "ports": {
+    "out": { "label": "Bytes", "tooltip": "The numbers, one word each" }
+  },
+  "params": {
+    "width": {
+      "label": "Word",
+      "tooltip": "The size of each number",
+      "values": { "w8": "8 bits", "w16": "16 bits", "w32": "32 bits", "w64": "64 bits" }
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "Each number's least significant byte first (little-endian) or last (big-endian)",
+      "values": { "little": "Little-endian", "big": "Big-endian" }
+    },
+    "start": { "label": "Start", "tooltip": "The first number" },
+    "step": {
+      "label": "Step",
+      "tooltip": "What each number adds to the one before; it can be negative"
+    },
+    "count": { "label": "Count", "tooltip": "How many numbers, up to 134,217,728" }
+  },
+  "errors": {}
+}

@@ -1,0 +1,250 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "records-as-json",
+      "source": "written by hand from the op's description and texts; the expected text from scripts/bitsmixer/csv-oracle.py (Python's csv and json)",
+      "graph": {
+        "nodes": {
+          "csv": {
+            "type": "input",
+            "value": {
+              "text": "name,age\r\nAda,36\r\nAlan,41\r\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.csv.parse",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "csv.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The rows as records, every value text",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[\n  {\n    \"name\": \"Ada\",\n    \"age\": \"36\"\n  },\n  {\n    \"name\": \"Alan\",\n    \"age\": \"41\"\n  }\n]"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "detect-semicolon",
+      "source": "written by hand from the op's description and texts; the expected text from scripts/bitsmixer/csv-oracle.py (Python's csv and json)",
+      "graph": {
+        "nodes": {
+          "csv": {
+            "type": "input",
+            "value": {
+              "text": "city;population\nAthens;664046\nPatras;215922\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.csv.parse",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "csv.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The records, read with semicolons",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[{\"city\":\"Athens\",\"population\":\"664046\"},{\"city\":\"Patras\",\"population\":\"215922\"}]"
+            }
+          }
+        },
+        {
+          "name": "The delimiter Detect chose",
+          "request": {
+            "node": "parse",
+            "port": "chosen"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "semicolon"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "title-line",
+      "source": "written by hand from the op's description and texts; the expected text from scripts/bitsmixer/csv-oracle.py (Python's csv and json)",
+      "graph": {
+        "nodes": {
+          "csv": {
+            "type": "input",
+            "value": {
+              "text": "Sales report, 2026\nregion,total\nNorth,120\nSouth,95\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.csv.parse",
+            "opVersion": 1,
+            "params": {
+              "headerLine": 2
+            }
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "csv.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The title line skipped, the names from line 2",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[{\"region\":\"North\",\"total\":\"120\"},{\"region\":\"South\",\"total\":\"95\"}]"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rows-as-lists",
+      "source": "written by hand from the op's description and texts; the expected text from scripts/bitsmixer/csv-oracle.py (Python's csv and json)",
+      "graph": {
+        "nodes": {
+          "csv": {
+            "type": "input",
+            "value": {
+              "text": "name,age\r\nAda,36\r\nAlan,41\r\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.csv.parse",
+            "opVersion": 1,
+            "params": {
+              "rows": "lists"
+            }
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          },
+          "names": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "csv.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          },
+          {
+            "from": "parse.names",
+            "to": "names.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The data rows as lists, without the header row",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[[\"Ada\",\"36\"],[\"Alan\",\"41\"]]"
+            }
+          }
+        },
+        {
+          "name": "The header's names, one a line",
+          "request": {
+            "node": "names"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "name\nage"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

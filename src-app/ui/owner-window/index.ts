@@ -1,0 +1,18 @@
+export {
+  OwnerWindowProvider,
+  useOwnerWindow,
+  useOwnerDocument,
+  ownerWindowOf,
+  ownerDocumentOf,
+  eventWindow,
+  isNode,
+  isElement,
+  isHTMLElement,
+  isTextAreaElement,
+  isInputElement,
+  everyWindow,
+  addOwnerWindow,
+  ownerWindows,
+  focusedWindow,
+  type OwnerWindow,
+} from './owner-window';

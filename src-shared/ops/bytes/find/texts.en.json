@@ -1,0 +1,34 @@
+{
+  "title": "Find bytes",
+  "description": "Finds every place a run of bytes occurs: a file signature (50 4B 03 04 of a ZIP, %PDF), a marker, a key. Offsets: a list of where each match starts. Matches: a tree of the matches, each with its start and end, for a Tree view that highlights them in a Hex view. Count: how many. Type the bytes as hex, or as text (its UTF-8 bytes). Reads the input a window at a time, so a file of any size works.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to search" },
+    "offsets": {
+      "label": "Offsets",
+      "tooltip": "A list of numbers: each match's first byte, counted from 0"
+    },
+    "matches": {
+      "label": "Matches",
+      "tooltip": "A tree: an array of the matches, each with its start and end: its first byte and the byte past its last, counted from 0"
+    },
+    "count": { "label": "Count", "tooltip": "How many matches" }
+  },
+  "params": {
+    "pattern": {
+      "label": "Find",
+      "tooltip": "The bytes to find: hex (50 4b 03 04) or text (its UTF-8 bytes), 1 to 4,096 of them"
+    },
+    "overlapping": {
+      "label": "Overlapping",
+      "tooltip": "Off: after a match the search goes on past it (aa in aaaa: 2 matches). On: one byte on (aa in aaaa: 3 matches)"
+    },
+    "maxMatches": {
+      "label": "Most matches",
+      "tooltip": "More matches than this is an error, so a pattern that's everywhere can't fill the memory"
+    }
+  },
+  "errors": {
+    "patternEmpty": "Find is empty: type the bytes to find (hex or text)",
+    "limitMatches": "More than {{limit}} matches: raise Most matches, or find a longer run of bytes"
+  }
+}

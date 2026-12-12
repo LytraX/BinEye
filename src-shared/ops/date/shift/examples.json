@@ -1,0 +1,48 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "clamp-february",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.calendar.shift",
+            "opVersion": 1,
+            "params": {
+              "duration": "P1M"
+            }
+          },
+          "input": {
+            "type": "input",
+            "value": {
+              "text": "2024-01-31T23:00:00Z",
+              "valueType": "text"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "dateOp.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Clamp the date",
+          "request": {
+            "node": "dateOp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2024-02-29T23:00:00Z"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

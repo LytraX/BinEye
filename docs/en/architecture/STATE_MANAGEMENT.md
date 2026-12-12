@@ -46,9 +46,10 @@ The pure functions take and return plain data and sit next to their tests in `st
 | `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows, drops the signs of words that no longer exist), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits`; words and colours: `wordOf`, `setWord`, `toggleBit`, `applyWordOperation` (none, all, random, not, `<<`, `>>` with sign fill only for a signed word, `>>>`), `colorOf`, `setColorPart`, `setColor`, `toggleSign`, `isSigned` |
 | `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
 
-Edge bookkeeping stays in the calculator's graph module (`features/calculator/graph/edges.ts`); the
+Edge bookkeeping stays in the graph module, the node canvas library's
+(`src-app/features/node-canvas/graph/edges.ts`, [The graph](node-canvas/README.md#the-graph)); the
 calculator functions only call it. Bigint helpers that aren't about a sheet (word and colour
-extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/data-access/words.ts`;
+extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/tools/words/words.ts`;
 `BitInt` (`bitint.ts`) is used only by the calculator.
 
 Actions that change both the document and the view state are in `stores/sheet-actions.ts`:
@@ -124,9 +125,38 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 | VS Code sync | a document change (not a view change), in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`) 300 ms after the last change; nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code)) |
 | Unsaved flag | a document change, outside VS Code | sets `isUnsaved` |
 
+**Looking around isn't an edit** (task 120 fix 1). A calculator sheet's pan and zoom live in the
+document, but a change of only those (`isViewOnlyChange`: every other field of every sheet the
+same object) is kept and written by the next save, or sent with the next real change in VS Code;
+it neither sets `isUnsaved` (no `*`, no question before a discard) nor sends `documentChanged` by
+itself. Save is offered for it: `view-changes-store.ts`'s `viewChanged`, cleared by a save or a
+load, not part of the session. The session is written as before. The file format doesn't change.
+
 The session (in VS Code, the view state) is restored when `persistence.ts` loads, before the
 subscribers start, so restoring writes nothing (except the one-time legacy migrations,
 [Session v2](formats/SESSION_V2.md), [VS Code view state](formats/VSCODE_VIEW.md)).
+
+**The last tool** (task 129 fix 1; `src-app/features/index-controller/`). A launch at `/` on the
+desktop or the installed web app, without a file, reopens the tool the user last had open
+(`reopenRouteOnLaunch` in `start-route.ts`, once per launch; later visits to `/` show the index):
+
+- **What's kept:** `bineye.lastTool`, `words` or `bitsmixer`, app state kept by the settings layer
+  as a plain string ([SETTINGS.md](SETTINGS.md): the desktop's storage file, `localStorage` on the
+  web). `AppRoutes` writes it as a tool's route shows (`use-remember-last-tool.ts`). Settings,
+  Help and the index aren't tools, so closing the app on one of them reopens the tool before it.
+  VS Code never writes it.
+- **The decision:** the last tool when it has a document, else the other one when it has one,
+  else the index. With no last tool kept yet (the first launch after the update), Words comes
+  first.
+- **A document to reopen:** for Words, the restored session's sheets or file
+  (`restoredDocumentIsOpen`). For BitsMixer, its session record (`bineye.bitsmixer.session`,
+  `bitsmixer/features/document/session-record.ts`) naming a file (the desktop's `path`) or a
+  working copy (`work`). A new BitsMixer document that nothing was written for has neither, so
+  it isn't reopened. A record from before this rule has no `work` and counts as having one. Once
+  its route opens, BitsMixer restores the working copy itself ([BitsMixer: The working
+  copy](bitsmixer/DOCUMENT.md#the-working-copy)), with the reopen notice when the file is gone.
+- **Unchanged:** a launch that brings a file opens it in its own tool, VS Code opens one document
+  per editor, and the plain web stays on the index.
 
 **VS Code.** The document is the text document. `src-app/services/vscode/host.ts` (started by
 `main.tsx`) applies every `loadDocument` with `openDocument(…, { keepViewState: true, unsaved:
@@ -137,14 +167,14 @@ text changed underneath it, and the newer text wins ([Hosts](HOST.md#keeping-edi
 are not edits, so they don't set the unsaved flag and aren't sent to VS Code, and a pending VS Code
 update is dropped. The first document change after a load is sent like any other: views never
 write the document on their own (a change of a node's size, for example, isn't a document edit, see
-[Rendering and Performance](sheets/calculator/RENDERING_AND_PERFORMANCE.md#who-writes-what)), so
+[Node Canvas: Who writes what](node-canvas/README.md#who-writes-what)), so
 there is no settle time after a load. A view that wrote the document in reaction to a load would
 send it back to VS Code and mark it changed there.
 
 ## Adding state
 
 - **Document data** (anything a document file stores): a field of the v2 types
-  (`src-shared/typescript/format/document/`), a pure function with its test in `stores/document/`,
+  (`src-shared/typescript/format/words/`), a pure function with its test in `stores/document/`,
   and a document store action. The format change follows [Formats](formats/README.md).
 - **Persisted view state:** the session format's `view` (`SessionViewV2`), the view-state store,
   and `sessionFromStores` in `session-storage.ts`.

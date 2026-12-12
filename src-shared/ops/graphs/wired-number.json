@@ -1,0 +1,240 @@
+{
+  "source": "made for task 133: a length read from a header (Read number, 2 bytes, big endian) wired into Slice's Length, the classic binary job; Chunk's items read per item; a list of numbers wired into Pattern's Size runs per item (the lifting rule); a float and a value out of range on the wire are the node's error naming the parameter. Expected values by hand (a 16-bit read is a 16-bit number): struct.unpack('>H', b'\\x00\\x05') is 5, the five bytes after the header are 'hello'",
+  "graph": {
+    "nodes": {
+      "file": {
+        "type": "input",
+        "value": {
+          "hex": "000568656c6c6f72657374"
+        }
+      },
+      "len": {
+        "type": "op",
+        "op": "bridge.number.read",
+        "opVersion": 1,
+        "params": {
+          "type": "int16",
+          "order": "big"
+        }
+      },
+      "body": {
+        "type": "op",
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": {
+          "start": 2,
+          "toEnd": false,
+          "length": 1
+        }
+      },
+      "pairs": {
+        "type": "input",
+        "value": {
+          "hex": "0100020003000000"
+        }
+      },
+      "chunk": {
+        "type": "op",
+        "op": "list.split.chunk",
+        "opVersion": 1,
+        "params": {
+          "size": 2
+        }
+      },
+      "sizes": {
+        "type": "op",
+        "op": "bridge.number.read",
+        "opVersion": 1,
+        "params": {
+          "type": "int16",
+          "order": "little"
+        }
+      },
+      "fill": {
+        "type": "op",
+        "op": "generate.fill.pattern",
+        "opVersion": 1,
+        "params": {
+          "pattern": {
+            "hex": "41"
+          },
+          "size": 9
+        }
+      },
+      "half": {
+        "type": "input",
+        "value": {
+          "hex": "01014000000000000000f83f",
+          "valueType": "number"
+        }
+      },
+      "far": {
+        "type": "input",
+        "value": {
+          "hex": "0000800000000000000000000100000000000000",
+          "valueType": "number"
+        }
+      },
+      "bad": {
+        "type": "op",
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": {
+          "start": 0,
+          "toEnd": false,
+          "length": 1
+        }
+      },
+      "bad2": {
+        "type": "op",
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": {
+          "start": 0,
+          "toEnd": false,
+          "length": 1
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "file.out",
+        "to": "len.in"
+      },
+      {
+        "from": "file.out",
+        "to": "body.in"
+      },
+      {
+        "from": "len.out",
+        "to": "body.length"
+      },
+      {
+        "from": "pairs.out",
+        "to": "chunk.in"
+      },
+      {
+        "from": "chunk.out",
+        "to": "sizes.in"
+      },
+      {
+        "from": "sizes.out",
+        "to": "fill.size"
+      },
+      {
+        "from": "file.out",
+        "to": "bad.in"
+      },
+      {
+        "from": "half.out",
+        "to": "bad.length"
+      },
+      {
+        "from": "file.out",
+        "to": "bad2.in"
+      },
+      {
+        "from": "far.out",
+        "to": "bad2.length"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the header's length, wired into Slice's Length: the five bytes after it",
+      "request": {
+        "node": "body"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "hello"
+        }
+      }
+    },
+    {
+      "name": "Chunk's items read per item: 1, 2, 3, 0",
+      "request": {
+        "node": "sizes"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "000210000100"
+            },
+            {
+              "hex": "000210000200"
+            },
+            {
+              "hex": "000210000300"
+            },
+            {
+              "hex": "000210000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a list of sizes wired into Pattern: one pattern a size, by the lifting rule",
+      "request": {
+        "node": "fill"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "41"
+            },
+            {
+              "hex": "4141"
+            },
+            {
+              "hex": "414141"
+            },
+            {
+              "hex": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a float on the wire is the node's error, naming the parameter",
+      "request": {
+        "node": "bad"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.wiredFloat",
+        "errorNode": "bad",
+        "errorValues": {
+          "name": "length",
+          "value": "1.5"
+        }
+      }
+    },
+    {
+      "name": "a value past the range on the wire too, never clamped",
+      "request": {
+        "node": "bad2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.wiredRange",
+        "errorNode": "bad2",
+        "errorValues": {
+          "name": "length",
+          "value": "18446744073709551616",
+          "min": "-9007199254740991",
+          "max": "9007199254740991"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.diff.ranges",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "a", "type": "bytes" },
+    { "id": "b", "type": "bytes" },
+    { "id": "textA", "type": "bool", "optional": true },
+    { "id": "textB", "type": "bool", "optional": true }
+  ],
+  "outputs": [
+    { "id": "out", "type": "bytes" },
+    { "id": "summary", "type": "bytes", "internal": true },
+    { "id": "same", "type": "bool" },
+    { "id": "changes", "type": "number" }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

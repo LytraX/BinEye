@@ -1,0 +1,46 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "hello-codes",
+      "source": "written by hand from the op's description; the expected codes from scripts/bitsmixer/escapes-oracle.py (Python's format)",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "Hello", "valueType": "text" } },
+          "codes": { "type": "op", "op": "encode.charcode.encode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "text.out", "to": "codes.in" }]
+      },
+      "steps": [
+        {
+          "name": "Five code points in base 10",
+          "request": { "node": "codes" },
+          "expect": { "outcome": "value", "out": { "text": "72 101 108 108 111" } }
+        }
+      ]
+    },
+    {
+      "id": "hex-fixed-width",
+      "source": "written by hand from the op's description; the expected codes from scripts/bitsmixer/escapes-oracle.py (Python's format, zero-filled)",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "Hi😀", "valueType": "text" } },
+          "codes": {
+            "type": "op",
+            "op": "encode.charcode.encode",
+            "opVersion": 1,
+            "params": { "base": "hex", "delimiter": "none" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "codes.in" }]
+      },
+      "steps": [
+        {
+          "name": "Six hex digits a character, nothing between",
+          "request": { "node": "codes" },
+          "expect": { "outcome": "value", "out": { "text": "00004800006901f600" } }
+        }
+      ]
+    }
+  ]
+}

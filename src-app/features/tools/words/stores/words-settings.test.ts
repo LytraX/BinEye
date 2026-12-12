@@ -1,13 +1,13 @@
 /**
  * `tool-words-settings` (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): read once when the
- * settings module loads, written 100 ms after a change; an unreadable stored value is kept under
- * an unreadable key and the defaults are used. Each test loads a fresh settings module, as the
- * app does at startup. (The cases of the former words-settings-serializer.test.ts.)
+ * settings module loads, over the defaults deeply; written 100 ms after a change, with its
+ * version; an unreadable stored value is kept under an unreadable key and the defaults are used.
+ * Each test loads a fresh settings module, as the app does at startup.
  */
 const KEY = 'tool-words-settings';
 const UNREADABLE = /^tool-words-settings\.unreadable\.\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 
-const defaults = () => ({ sheets: { calculator: { dragLock: true } } });
+const defaults = () => ({ sheets: { calculator: { dragLock: true, exportPngScale: 2 } } });
 
 type SettingsModule = typeof import('./words-settings');
 
@@ -34,7 +34,9 @@ afterEach(() => jest.useRealTimers());
 describe('words settings: reading', () => {
   it('reads a stored value', async () => {
     localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator: { dragLock: false } } }));
-    expect(read(await load())).toEqual({ sheets: { calculator: { dragLock: false } } });
+    expect(read(await load())).toEqual({
+      sheets: { calculator: { dragLock: false, exportPngScale: 2 } },
+    });
     expect(unreadableKeys()).toEqual([]);
   });
 
@@ -43,9 +45,30 @@ describe('words settings: reading', () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it('merges a stored value over the defaults shallowly, as before', async () => {
+  it('merges a stored value over the defaults deeply: a missing setting has its default', async () => {
     localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator: {} } }));
-    expect(read(await load())).toEqual({ sheets: { calculator: {} } });
+    expect(read(await load())).toEqual(defaults());
+    localStorage.setItem(KEY, JSON.stringify({ sheets: {} }));
+    expect(read(await load())).toEqual(defaults());
+    localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator: { dragLock: 'no' } } }));
+    expect(read(await load())).toEqual(defaults());
+  });
+
+  it.each([
+    // The 4.2.x values (as stored by 4.2.x): each loads unchanged
+    ['{"sheets":{"calculator":{"dragLock":true}}}', { dragLock: true, exportPngScale: 2 }],
+    ['{"sheets":{"calculator":{"dragLock":false}}}', { dragLock: false, exportPngScale: 2 }],
+    [
+      '{"sheets":{"calculator":{"dragLock":false,"exportPngScale":3}}}',
+      { dragLock: false, exportPngScale: 3 },
+    ],
+    [
+      '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":4}}}',
+      { dragLock: true, exportPngScale: 4 },
+    ],
+  ])('reads %s', async (raw, calculator) => {
+    localStorage.setItem(KEY, raw);
+    expect(read(await load())).toEqual({ sheets: { calculator } });
   });
 
   it.each([
@@ -120,21 +143,54 @@ describe('words settings: writing', () => {
     jest.advanceTimersByTime(1);
 
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
-      sheets: { calculator: { dragLock: false } },
+      version: 1,
+      sheets: { calculator: { dragLock: false, exportPngScale: 2 } },
     });
     expect(localStorage.getItem(copy)).toBe('not json');
   });
 
-  it('the PNG scale is written as an optional field next to dragLock', async () => {
+  it('the PNG scale is written next to dragLock, with the version first', async () => {
     jest.useFakeTimers();
     const settings = await load();
 
     settings.setCalculatorSetting('exportPngScale', 3);
     jest.advanceTimersByTime(100);
 
+    expect(localStorage.getItem(KEY)).toBe(
+      '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":3}}}'
+    );
+  });
+
+  it('keeps what it does not know (a later version’s), and the higher version', async () => {
+    jest.useFakeTimers();
+    localStorage.setItem(
+      KEY,
+      '{"version":3,"later":1,"sheets":{"calculator":{"dragLock":true,"grid":"dots"}}}'
+    );
+    const settings = await load();
+    settings.setCalculatorSetting('dragLock', false);
+    jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
-      sheets: { calculator: { dragLock: true, exportPngScale: 3 } },
+      version: 3,
+      later: 1,
+      sheets: { calculator: { dragLock: false, grid: 'dots', exportPngScale: 2 } },
     });
+  });
+
+  it('another tab’s change shows at once, and is not written back', async () => {
+    const settings = await load();
+    const before = localStorage.getItem(KEY);
+    localStorage.setItem(
+      KEY,
+      '{"version":1,"sheets":{"calculator":{"dragLock":false,"exportPngScale":4}}}'
+    );
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: KEY, storageArea: localStorage, newValue: '' })
+    );
+    expect(read(settings)).toEqual({
+      sheets: { calculator: { dragLock: false, exportPngScale: 4 } },
+    });
+    expect(before).toBeNull();
   });
 
   it('toggleCalculatorDragLock flips the setting', async () => {

@@ -15,11 +15,73 @@
 //
 // No reload loop: the flag is consumed by this first activation, and every worker since 2.0 finds
 // the marker cache at install and never sets the flag again.
+//
+// BitsMixer's engine .wasm: the precache leaves it out, and the page keeps a copy
+// in ENGINE_CACHE at BitsMixer's first start (src-app/features/tools/bitsmixer/engine/
+// wasm-cache.ts). At an update, this worker's install fetches the new build's .wasm only when that
+// cache holds another build's, so whoever used BitsMixer keeps it offline after the Reload and
+// nobody else downloads it; a failed fetch doesn't fail the install (BitsMixer then downloads it at
+// its next start). The activation removes every other build's copy. vite.config.ts writes the
+// cache's name and the .wasm's path into the two tokens below (`bineye-sw-engine`).
 
-/* global self, caches */
+/* global self, caches, fetch, URL */
 
 const MARKER_CACHE = 'bineye-worker-2';
 const HANDOFF_CACHE = 'bineye-handoff';
+const ENGINE_CACHE = '__BINEYE_ENGINE_CACHE__';
+// The .wasm's path from the app's root, or null in a build without the engine
+const ENGINE_WASM = '__BINEYE_ENGINE_WASM__';
+
+/** This build's .wasm's URL, or null */
+function engineWasmUrl() {
+  return typeof ENGINE_WASM === 'string' && !ENGINE_WASM.startsWith('__')
+    ? new URL(ENGINE_WASM, self.registration.scope).href
+    : null;
+}
+
+/** Whether a response's body starts with WebAssembly's magic number (a clone is read) */
+async function isWasmResponse(res) {
+  if (!res.ok) return false;
+  const bytes = new Uint8Array(await res.clone().arrayBuffer());
+  return bytes[0] === 0 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d;
+}
+
+/** At an update: the new build's .wasm, for a user who has an older build's kept */
+async function refreshEngine() {
+  try {
+    const url = engineWasmUrl();
+    if (!url || !(await caches.has(ENGINE_CACHE))) return;
+    const cache = await caches.open(ENGINE_CACHE);
+    const keys = await cache.keys();
+    if (keys.length === 0 || keys.some(k => k.url === url)) return;
+    const res = await fetch(url);
+    if (await isWasmResponse(res)) await cache.put(url, res);
+  } catch {
+    // Offline, or the server failed: BitsMixer downloads it at its next start
+  }
+}
+
+/** At activation: only this build's .wasm stays */
+async function trimEngine() {
+  try {
+    if (!(await caches.has(ENGINE_CACHE))) return;
+    const url = engineWasmUrl();
+    const cache = await caches.open(ENGINE_CACHE);
+    for (const key of await cache.keys()) {
+      if (key.url !== url) await cache.delete(key);
+    }
+  } catch {
+    // Left for the next activation
+  }
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil(refreshEngine());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(trimEngine());
+});
 
 self.addEventListener('install', event => {
   event.waitUntil(

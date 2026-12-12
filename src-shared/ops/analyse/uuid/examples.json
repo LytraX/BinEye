@@ -1,0 +1,165 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "version-seven",
+      "source": "scripts/bitsmixer/uuid-oracle.py",
+      "graph": {
+        "nodes": {
+          "uuid": {
+            "type": "input",
+            "value": {
+              "text": "017f22e2-79b0-7cc3-98c4-dc0c0c07398f",
+              "valueType": "text"
+            }
+          },
+          "analyse": {
+            "type": "op",
+            "op": "analyse.uuid.read",
+            "opVersion": 1
+          },
+          "time": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.time"
+            }
+          },
+          "bits": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.randomBits"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "uuid.out",
+            "to": "analyse.in"
+          },
+          {
+            "from": "analyse.out",
+            "to": "time.in"
+          },
+          {
+            "from": "analyse.out",
+            "to": "bits.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Read the instant in UTC",
+          "request": {
+            "node": "time"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2022-02-22T19:22:22Z"
+            }
+          }
+        },
+        {
+          "name": "Read the 74 random bits",
+          "request": {
+            "node": "bits"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "330d8c4dc0c0c07398f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "guid-byte-order",
+      "source": "scripts/bitsmixer/uuid-oracle.py",
+      "graph": {
+        "nodes": {
+          "bytes": {
+            "type": "input",
+            "value": {
+              "hex": "d09ad3fd8f23af46adb46c85480369c7"
+            }
+          },
+          "hex": {
+            "type": "op",
+            "op": "encode.hex.encode",
+            "opVersion": 1
+          },
+          "text": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          },
+          "analyse": {
+            "type": "op",
+            "op": "analyse.uuid.read",
+            "opVersion": 1,
+            "params": {
+              "byteOrder": "microsoft"
+            }
+          },
+          "canonical": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.canonical"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "bytes.out",
+            "to": "hex.in"
+          },
+          {
+            "from": "hex.out",
+            "to": "text.in"
+          },
+          {
+            "from": "text.out",
+            "to": "analyse.in"
+          },
+          {
+            "from": "analyse.out",
+            "to": "canonical.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Show the registry byte order as hex",
+          "request": {
+            "node": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "d09ad3fd8f23af46adb46c85480369c7"
+            }
+          }
+        },
+        {
+          "name": "Recover the canonical GUID",
+          "request": {
+            "node": "canonical"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "fdd39ad0-238f-46af-adb4-6c85480369c7"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

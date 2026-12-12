@@ -1,0 +1,25 @@
+{
+  "title": "MIME header decode",
+  "description": "Decodes the MIME encoded words in mail header text (RFC 2047): =?UTF-8?B?...?= (Base64) and =?ISO-8859-1?Q?...?= (Q, quoted-printable's cousin), as a Subject, From or To header writes non-ASCII text. Each word becomes its text in UTF-8; everything around the words stays as written, so a whole header, or several, can go in. White space between two words is dropped, a folded line's break too (RFC 2047 6.2), and words in a row with the same charset have their bytes joined first, since mailers split a character across two words. A word is read only when it's whole and well formed: \"=?\", a charset, \"?\", B or Q, \"?\", encoded text with no spaces, \"?=\"; anything else is text. The charset is read with Decode text's encodings, by its MIME and IANA names (UTF-8, ISO-8859-1, windows-1252, Shift_JIS, GB2312, KS_C_5601-1987, and the rest; RFC 2231's *language after it is ignored). Only decoding.",
+  "ports": {
+    "in": {
+      "label": "Header text",
+      "tooltip": "Mail header text with encoded words in it, as bytes"
+    },
+    "out": {
+      "label": "Decoded",
+      "tooltip": "The same text with each encoded word decoded, as UTF-8"
+    }
+  },
+  "params": {},
+  "errors": {
+    "unknownCharset": "The encoded word's charset at offset {{offset}}, {{charset}}, isn't one Decode text knows. UTF-16 and UTF-32 need their byte order in the name (UTF-16LE, UTF-16BE)",
+    "badBase64": "The encoded word's Base64 is bad at offset {{offset}}: a character outside its alphabet, a length that isn't a multiple of 4, or \"=\" padding in the wrong place",
+    "badQ": "The \"=\" at offset {{offset}} in a Q encoded word isn't followed by two hex digits",
+    "badBytes": "The encoded word's bytes at offset {{offset}} aren't {{charset}} text"
+  },
+  "examples": {
+    "subject-utf8-b": "A Subject: header with a UTF-8 B word, decoded",
+    "folded-split-character": "A character split across two Q words on a folded line, joined before decoding"
+  }
+}

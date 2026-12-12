@@ -1,0 +1,1363 @@
+{
+  "source": "Every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
+  "made": true,
+  "cases": [
+    {
+      "name": "swap two words 1, all",
+      "params": {
+        "pattern": "(\\w+) (\\w+)",
+        "with": "$2 $1",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "hello world, good day"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "world hello, day good"
+        }
+      }
+    },
+    {
+      "name": "swap two words 1, first",
+      "params": {
+        "pattern": "(\\w+) (\\w+)",
+        "with": "$2 $1",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "hello world, good day"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "world hello, good day"
+        }
+      }
+    },
+    {
+      "name": "named 1, all",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "with": "${host}: ${user}",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org; bob@x.y"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "example.org: ada; x.y: bob"
+        }
+      }
+    },
+    {
+      "name": "named 1, first",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "with": "${host}: ${user}",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org; bob@x.y"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "example.org: ada; bob@x.y"
+        }
+      }
+    },
+    {
+      "name": "whole match and dollars 1, all",
+      "params": {
+        "pattern": "\\d+",
+        "with": "[$0] $$$&",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "a1 b22"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a[1] $1 b[22] $22"
+        }
+      }
+    },
+    {
+      "name": "whole match and dollars 2, all",
+      "params": {
+        "pattern": "\\d+",
+        "with": "[$0] $$$&",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "none"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "none"
+        }
+      }
+    },
+    {
+      "name": "whole match and dollars 1, first",
+      "params": {
+        "pattern": "\\d+",
+        "with": "[$0] $$$&",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "a1 b22"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a[1] $1 b22"
+        }
+      }
+    },
+    {
+      "name": "whole match and dollars 2, first",
+      "params": {
+        "pattern": "\\d+",
+        "with": "[$0] $$$&",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "none"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "none"
+        }
+      }
+    },
+    {
+      "name": "$12 is group 1 then 2 when there's no group 12 1, all",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "$12-${1}2",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "ab ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a2-a2 a2-a2"
+        }
+      }
+    },
+    {
+      "name": "$12 is group 1 then 2 when there's no group 12 1, first",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "$12-${1}2",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "ab ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a2-a2 ab"
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 1, all",
+      "params": {
+        "pattern": "(a)|(b)",
+        "with": "<$1|$2>",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a|><|b>"
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 1, first",
+      "params": {
+        "pattern": "(a)|(b)",
+        "with": "<$1|$2>",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a|>b"
+        }
+      }
+    },
+    {
+      "name": "empty matches 1, all",
+      "params": {
+        "pattern": "x*",
+        "with": "-",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "abxd"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "-a-b--d-"
+        }
+      }
+    },
+    {
+      "name": "empty matches 2, all",
+      "params": {
+        "pattern": "x*",
+        "with": "-",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "-"
+        }
+      }
+    },
+    {
+      "name": "empty matches 1, first",
+      "params": {
+        "pattern": "x*",
+        "with": "-",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "abxd"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "-abxd"
+        }
+      }
+    },
+    {
+      "name": "empty matches 2, first",
+      "params": {
+        "pattern": "x*",
+        "with": "-",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "-"
+        }
+      }
+    },
+    {
+      "name": "delete 1, all",
+      "params": {
+        "pattern": "\\s+",
+        "with": "",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "206120206209630a"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "delete 1, first",
+      "params": {
+        "pattern": "\\s+",
+        "with": "",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "206120206209630a"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "hex": "6120206209630a"
+        }
+      }
+    },
+    {
+      "name": "Greek 1, all",
+      "params": {
+        "pattern": "ά",
+        "with": "α",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κάλλος"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα καλλος"
+        }
+      }
+    },
+    {
+      "name": "Greek 1, first",
+      "params": {
+        "pattern": "ά",
+        "with": "α",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κάλλος"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Καλημέρα καλλος"
+        }
+      }
+    },
+    {
+      "name": "<$0> around digits 1",
+      "params": {
+        "pattern": "\\d+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "a1b22c333"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a<1>b<22>c<333>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around digits 2",
+      "params": {
+        "pattern": "\\d+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "no digits"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "no digits"
+        }
+      }
+    },
+    {
+      "name": "<$0> around digits 3",
+      "params": {
+        "pattern": "\\d+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "<$0> around digits 4",
+      "params": {
+        "pattern": "\\d+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "٣ isn't an ASCII digit 3"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "٣ isn't an ASCII digit <3>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around words 1",
+      "params": {
+        "pattern": "\\w+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "one, two; three"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<one>, <two>; <three>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around words 2",
+      "params": {
+        "pattern": "\\w+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "café au lait"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<caf>é <au> <lait>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around words 3",
+      "params": {
+        "pattern": "\\w+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "  "
+        }
+      }
+    },
+    {
+      "name": "<$0> around named groups 1",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org, bob@mail.example"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<ada@example.org>, <bob@mail.example>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around named groups 2",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "nobody here"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "nobody here"
+        }
+      }
+    },
+    {
+      "name": "<$0> around named groups 3",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "x@y"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<x@y>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around a group that takes no part 1",
+      "params": {
+        "pattern": "(a)|(b)",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a><b>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around a group that takes no part 2",
+      "params": {
+        "pattern": "(a)|(b)",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "ba"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<b><a>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around a group that takes no part 3",
+      "params": {
+        "pattern": "(a)|(b)",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "c"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "c"
+        }
+      }
+    },
+    {
+      "name": "<$0> around empty matches 1",
+      "params": {
+        "pattern": "x*",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "abxd"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>a<>b<x><>d<>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around empty matches 2",
+      "params": {
+        "pattern": "x*",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around empty matches 3",
+      "params": {
+        "pattern": "x*",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "text": "xx"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<xx><>"
+        }
+      }
+    },
+    {
+      "name": "<$0> around multi-line anchors 1",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "hex": "3c6f6e653e0a3c74776f3e0a3c74687265653e"
+        }
+      }
+    },
+    {
+      "name": "<$0> around multi-line anchors 2",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+",
+        "with": "<$0>"
+      },
+      "in": {
+        "in": {
+          "hex": "2020696e64656e7465640a6e657874"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "out": {
+          "hex": "2020696e64656e7465640a3c6e6578743e"
+        }
+      }
+    },
+    {
+      "name": "bytes: NULs to dots 1, all",
+      "params": {
+        "pattern": "\\x00",
+        "with": ".",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "610062000063"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "612e622e2e63"
+        }
+      }
+    },
+    {
+      "name": "bytes: NULs to dots 1, first",
+      "params": {
+        "pattern": "\\x00",
+        "with": ".",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "610062000063"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "612e62000063"
+        }
+      }
+    },
+    {
+      "name": "bytes: groups swapped 1, all",
+      "params": {
+        "pattern": "(\\w+)=(\\w+)",
+        "with": "$2=$1",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "613d31ff20623d32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313d61ff20323d62"
+        }
+      }
+    },
+    {
+      "name": "bytes: groups swapped 1, first",
+      "params": {
+        "pattern": "(\\w+)=(\\w+)",
+        "with": "$2=$1",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "613d31ff20623d32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313d61ff20623d32"
+        }
+      }
+    },
+    {
+      "name": "bytes: a replacement character is a byte 1, all",
+      "params": {
+        "pattern": "\\xe9",
+        "with": "eè",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "636166e920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63616665e82065e87465e8"
+        }
+      }
+    },
+    {
+      "name": "bytes: a replacement character is a byte 1, first",
+      "params": {
+        "pattern": "\\xe9",
+        "with": "eè",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "636166e920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63616665e820e974e9"
+        }
+      }
+    },
+    {
+      "name": "bytes: high bytes to a mark 1, all",
+      "params": {
+        "pattern": "[\\x80-\\xff]",
+        "with": "?",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "474946383961000189504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47494638396100013f504e470d0a1a0a0000000d494844523f3f3f504e470d0a1a0a3f504e6361663f3f203f743f"
+        }
+      }
+    },
+    {
+      "name": "bytes: high bytes to a mark 1, first",
+      "params": {
+        "pattern": "[\\x80-\\xff]",
+        "with": "?",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "474946383961000189504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47494638396100013f504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      }
+    },
+    {
+      "name": "bytes: refused, a character past U+00FF",
+      "params": {
+        "pattern": "aΩ"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "error": {
+        "key": "text.regex.replace.errors.byteChar",
+        "values": {
+          "at": "2",
+          "fragment": "Ω"
+        }
+      }
+    },
+    {
+      "name": "bytes: refused, a replacement character past U+00FF",
+      "params": {
+        "pattern": "a",
+        "with": "xΩ"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementByte",
+        "values": {
+          "at": "2",
+          "fragment": "Ω"
+        }
+      }
+    },
+    {
+      "name": "refused: a backreference",
+      "params": {
+        "pattern": "(a)\\1"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.backreference",
+        "values": {
+          "at": "4",
+          "fragment": "\\1"
+        }
+      }
+    },
+    {
+      "name": "refused: a named backreference",
+      "params": {
+        "pattern": "(?P<x>a)\\k<x>"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.backreference",
+        "values": {
+          "at": "9",
+          "fragment": "\\k<x>"
+        }
+      }
+    },
+    {
+      "name": "refused: lookahead",
+      "params": {
+        "pattern": "a(?=b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?="
+        }
+      }
+    },
+    {
+      "name": "refused: negative lookahead",
+      "params": {
+        "pattern": "a(?!b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?!"
+        }
+      }
+    },
+    {
+      "name": "refused: lookbehind",
+      "params": {
+        "pattern": "é(?<=é)b"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?<="
+        }
+      }
+    },
+    {
+      "name": "refused: negative lookbehind",
+      "params": {
+        "pattern": "(?<!a)b"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.lookaround",
+        "values": {
+          "at": "1",
+          "fragment": "(?<!"
+        }
+      }
+    },
+    {
+      "name": "refused: a missing paren",
+      "params": {
+        "pattern": "a(b(c)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.missingParen",
+        "values": {
+          "at": "2",
+          "fragment": "("
+        }
+      }
+    },
+    {
+      "name": "refused: a missing bracket",
+      "params": {
+        "pattern": "[ab"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.missingBracket",
+        "values": {
+          "at": "1",
+          "fragment": "[ab"
+        }
+      }
+    },
+    {
+      "name": "refused: an unexpected paren",
+      "params": {
+        "pattern": "(a)b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.unexpectedParen",
+        "values": {
+          "at": "5",
+          "fragment": ")"
+        }
+      }
+    },
+    {
+      "name": "refused: a trailing backslash",
+      "params": {
+        "pattern": "ab\\"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.trailingBackslash",
+        "values": {
+          "at": "3"
+        }
+      }
+    },
+    {
+      "name": "refused: nothing to repeat",
+      "params": {
+        "pattern": "*a"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.repeatArgument",
+        "values": {
+          "at": "1",
+          "fragment": "*"
+        }
+      }
+    },
+    {
+      "name": "refused: a repeat past 1000",
+      "params": {
+        "pattern": "a{1001}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.repeatSize",
+        "values": {
+          "at": "2",
+          "fragment": "{1001}"
+        }
+      }
+    },
+    {
+      "name": "refused: an empty pattern",
+      "params": {
+        "pattern": ""
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.patternEmpty",
+        "values": {}
+      }
+    },
+    {
+      "name": "refused: a program too large",
+      "params": {
+        "pattern": "\\pL{1000}\\pN{1000}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": "text.regex.replace.errors.patternTooLarge"
+    },
+    {
+      "name": "refused: the replacement $x",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "$x"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementDollar",
+        "values": {
+          "at": "1",
+          "fragment": "$x"
+        }
+      }
+    },
+    {
+      "name": "refused: the replacement a$",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "a$"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementDollar",
+        "values": {
+          "at": "2",
+          "fragment": "$"
+        }
+      }
+    },
+    {
+      "name": "refused: the replacement $3",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "$3"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementGroup",
+        "values": {
+          "at": "1",
+          "fragment": "$3"
+        }
+      }
+    },
+    {
+      "name": "refused: the replacement ${nope}",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "${nope}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementGroup",
+        "values": {
+          "at": "1",
+          "fragment": "${nope}"
+        }
+      }
+    },
+    {
+      "name": "refused: the replacement é$€",
+      "params": {
+        "pattern": "(a)(b)",
+        "with": "é$€"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementDollar",
+        "values": {
+          "at": "2",
+          "fragment": "$€"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "source": "RFC 2202, HMAC-MD5 and HMAC-SHA-1's seven test cases each (keys of 80 bytes: longer than the block, hashed first)",
+  "cases": [
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 1",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Hi There"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9294727a3638bb1c13f48ef8158bfc9d"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 2",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "text": "Jefe"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "what do ya want for nothing?"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "750c783e6ab0b503eaa86e310a5db738"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 3",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56be34521d144c88dbb8c733f0e8b3f6"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 4",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "hex": "0102030405060708090a0b0c0d0e0f10111213141516171819"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "697eaf0aca3a3aea3a75164746ffaa79"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 5",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "hex": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Test With Truncation"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56461ef2342edc00f9bab995690efd4c"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 6",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Test Using Larger Than Block-Size Key - Hash Key First"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6b1ab7fe4bd7bf8f0b62e6ce61b9d0cd"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-MD5 test case 7",
+      "params": {
+        "hash": "md5",
+        "key": {
+          "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Test Using Larger Than Block-Size Key and Larger Than One Block-Size Data"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6f630fad67cda0ee1fb1f562db3aa53e"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 1",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Hi There"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b617318655057264e28bc0b6fb378c8ef146be00"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 2",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "text": "Jefe"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "what do ya want for nothing?"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "effcdf6ae5eb2fa2d27416d5f184df9c259a7c79"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 3",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "125d7342b9ac11cd91a39af48aa17b4f63f175d3"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 4",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "hex": "0102030405060708090a0b0c0d0e0f10111213141516171819"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c9007f4026250c6bc8414f9bf50c86c2d7235da"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 5",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "hex": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Test With Truncation"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c1a03424b55e07fe7f27be1d58bb9324a9a5a04"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 6",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Test Using Larger Than Block-Size Key - Hash Key First"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aa4ae5e15272d00e95705637ce8a3b55ed402112"
+        }
+      }
+    },
+    {
+      "name": "RFC 2202 HMAC-SHA1 test case 7",
+      "params": {
+        "hash": "sha1",
+        "key": {
+          "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "Test Using Larger Than Block-Size Key and Larger Than One Block-Size Data"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e8e99d0f45237d786d6bbaa7965c7808bbff1a91"
+        }
+      }
+    }
+  ]
+}

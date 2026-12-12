@@ -1,0 +1,40 @@
+{
+  "title": "Distance",
+  "description": "How far apart the two inputs are, as a whole number. Hamming, bits: the differing bits of the inputs' XOR, each byte's popcount; Hamming, bytes: the differing byte positions; both need inputs of equal length. Levenshtein: the fewest single-character insertions, deletions and substitutions between the two, by the dynamic program's table, over characters (each input decoded as UTF-8, invalid UTF-8 refused) or over bytes; each input is at most 64 KiB, the cost being the product of the lengths",
+  "ports": {
+    "a": { "label": "A", "tooltip": "The first input" },
+    "b": { "label": "B", "tooltip": "The second input" },
+    "distance": {
+      "label": "Distance",
+      "tooltip": "The distance between A and B, as a whole number"
+    }
+  },
+  "params": {
+    "measure": {
+      "label": "Measure",
+      "tooltip": "Hamming, bits: the differing bits of the XOR. Hamming, bytes: the differing byte positions. Levenshtein: the fewest edits between the two",
+      "values": {
+        "hammingBits": "Hamming, bits",
+        "hammingBytes": "Hamming, bytes",
+        "levenshtein": "Levenshtein"
+      }
+    },
+    "unit": {
+      "label": "Unit",
+      "tooltip": "Levenshtein over characters (each input decoded as UTF-8; invalid UTF-8 refused) or over bytes",
+      "values": {
+        "characters": "Characters",
+        "bytes": "Bytes"
+      }
+    }
+  },
+  "errors": {
+    "lengths": "Hamming needs inputs of equal length; A holds {{a}} bytes and B holds {{b}} bytes",
+    "tooLong": "Levenshtein's cost is the product of the lengths, so each input is at most 64 KiB; A holds {{a}} bytes and B holds {{b}} bytes",
+    "notUtf8": "Levenshtein over characters needs valid UTF-8; input {{which}} is not"
+  },
+  "examples": {
+    "kitten-sitting": "Levenshtein over characters: kitten and sitting are three edits apart",
+    "lengths-refused": "Hamming needs equal lengths: three bytes against four is refused, in words"
+  }
+}

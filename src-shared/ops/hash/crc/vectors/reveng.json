@@ -1,0 +1,965 @@
+{
+  "source": "The CRC RevEng catalogue (reveng.sourceforge.io/crc-catalogue/all.htm, read 2026-11-24): each preset's parameters, its check (the CRC of \"123456789\") and its residue (the register after a codeword, before the final XOR: the op gives it XORed with xorout), and the same model typed as Custom",
+  "cases": [
+    {
+      "name": "CRC-32/ISO-HDLC: check (\"123456789\")",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220002639f4cb"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "3132333435363738392639f4cb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001cdf4421"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 32,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "ffffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "ffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220002639f4cb"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI: check (\"123456789\")",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000839206e3"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839839206e3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000c74b6748"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 32,
+        "poly": {
+          "hex": "1edc6f41"
+        },
+        "init": {
+          "hex": "ffffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "ffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000839206e3"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2: check (\"123456789\")",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000181989fc"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839fc891918"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220008422fb38"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2 as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 32,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "ffffffff"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "ffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000181989fc"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2: check (\"123456789\")",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000e7e67603"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "3132333435363738390376e6e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2 as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 32,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "ffffffff"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "00000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000e7e67603"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC: check (\"123456789\")",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000d9c60b34"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839d9c60b34"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 32,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "ffffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "00000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000d9c60b34"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP: check (\"123456789\")",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200002cf2100"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "31323334353637383921cf02"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 24,
+        "poly": {
+          "hex": "864cfb"
+        },
+        "init": {
+          "hex": "b704ce"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200002cf2100"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC: check (\"123456789\")",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210003dbb"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "3132333435363738393dbb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "8005"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210003dbb"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740: check (\"123456789\")",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000b129"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "31323334353637383929b1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740 as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000b129"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM: check (\"123456789\")",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000c331"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "31323334353637383931c3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000c331"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS: check (\"123456789\")",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000374b"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839374b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "8005"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000374b"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT: check (\"123456789\")",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210008921"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "3132333435363738398921"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210008921"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB: check (\"123456789\")",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000c8b4"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839c8b4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000fe4f"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "8005"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "ffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000c8b4"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS: check (\"123456789\")",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800f4"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839f4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 8,
+        "poly": {
+          "hex": "07"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800f4"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW: check (\"123456789\")",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a1"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839a1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 8,
+        "poly": {
+          "hex": "31"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a1"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ: check (\"123456789\")",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000fa3919dfbbc95d99"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "313233343536373839fa3919dfbbc95d99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000c0ca824265736ab6"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 64,
+        "poly": {
+          "hex": "42f0e1eba9ea3693"
+        },
+        "init": {
+          "hex": "ffffffffffffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000fa3919dfbbc95d99"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182: check (\"123456789\")",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004773490b5fdf406c"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182: residue (\"123456789\" and its CRC)",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "3132333435363738396c40df5f0b497347"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182 as Custom: check",
+      "params": {
+        "preset": "custom",
+        "width": 64,
+        "poly": {
+          "hex": "42f0e1eba9ea3693"
+        },
+        "init": {
+          "hex": "0000000000000000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240004773490b5fdf406c"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.logic.two",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["logic", "boolean", "both", "either"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "bool"
+    },
+    {
+      "id": "b",
+      "type": "bool"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bool"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["and", "or", "xor"],
+      "default": "and",
+      "control": "segmented",
+      "picks": {
+        "and": ["and", "logical and", "&&", "both", "all"],
+        "or": ["or", "logical or", "||", "either", "any"],
+        "xor": ["xor", "logical xor", "exclusive or", "one of"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

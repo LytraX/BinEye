@@ -1,0 +1,10 @@
+{
+  "title": "Is valid UTF-8",
+  "description": "Whether bytes are valid UTF-8, by Decode text's rule (the WHATWG Encoding Standard's UTF-8 decoder): true when Decode text would read them without a replacement character. Overlong forms, surrogates (ED A0 80 to ED BF BF), code points past U+10FFFF and a sequence cut at the end are invalid. Control characters and a byte order mark are valid. Read a window at a time, stopping at the first invalid byte.",
+  "ports": {
+    "in": { "label": "Data", "tooltip": "Any bytes" },
+    "out": { "label": "Valid", "tooltip": "True when the bytes are UTF-8 with no invalid sequence" }
+  },
+  "params": {},
+  "errors": {}
+}

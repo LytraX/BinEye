@@ -1,0 +1,444 @@
+{
+  "source": "Python unsigned integer arithmetic modulo the unit width.",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "8 bits, big-endian, add, repeating wired key",
+      "params": {
+        "width": "w8",
+        "order": "big",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "00ffff31ac758ea9"
+        },
+        "key": {
+          "hex": "017c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "017b00adadf18f25"
+        }
+      }
+    },
+    {
+      "name": "8 bits, big-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w8",
+        "order": "big",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "00ffffb5cdca88c5"
+        },
+        "key": {
+          "hex": "01fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff01feb7cccc87c7"
+        }
+      }
+    },
+    {
+      "name": "8 bits, little-endian, add, repeating wired key",
+      "params": {
+        "width": "w8",
+        "order": "little",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "00ffff1382abd568"
+        },
+        "key": {
+          "hex": "0148"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0147005b83f3d6b0"
+        }
+      }
+    },
+    {
+      "name": "8 bits, little-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w8",
+        "order": "little",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "00ffff172e61687d"
+        },
+        "key": {
+          "hex": "0143"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffbcfed42d1e673a"
+        }
+      }
+    },
+    {
+      "name": "16 bits, big-endian, add, repeating wired key",
+      "params": {
+        "width": "w16",
+        "order": "big",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "0000ffffffff46c7810f0f7c41c355f5"
+        },
+        "key": {
+          "hex": "00015e51"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00015e500000a51881106dcd41c4b446"
+        }
+      }
+    },
+    {
+      "name": "16 bits, big-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w16",
+        "order": "big",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "0000ffffffffae15f0fe263f5b036be4"
+        },
+        "key": {
+          "hex": "00013327"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffccd8fffe7aeef0fdf3185b0238bd"
+        }
+      }
+    },
+    {
+      "name": "16 bits, little-endian, add, repeating wired key",
+      "params": {
+        "width": "w16",
+        "order": "little",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "0000ffffffff8cc400d561e6153ab802"
+        },
+        "key": {
+          "hex": "010096df"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010095df000022a401d5f7c5163a4ee2"
+        }
+      }
+    },
+    {
+      "name": "16 bits, little-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w16",
+        "order": "little",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "0000ffffffff98d1d166fa9dd7f65a15"
+        },
+        "key": {
+          "hex": "01004520"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffbadffeff53b1d066b57dd6f615f5"
+        }
+      }
+    },
+    {
+      "name": "32 bits, big-endian, add, repeating wired key",
+      "params": {
+        "width": "w32",
+        "order": "big",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000ffffffffffffffff3bb98fe8879d316a7409bfb458b35873aa49e3ba"
+        },
+        "key": {
+          "hex": "00000001bece5a5b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000001bece5a5a00000000fa87ea43879d316b32d81a0f58b3587469183e15"
+        }
+      }
+    },
+    {
+      "name": "32 bits, big-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w32",
+        "order": "big",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000ffffffffffffffff756d8be3441bece83f2fc265b9fc165933f0bdbe"
+        },
+        "key": {
+          "hex": "000000014c876e2a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffffb37891d5fffffffe28e61db9441bece7f2a8543bb9fc1658e7694f94"
+        }
+      }
+    },
+    {
+      "name": "32 bits, little-endian, add, repeating wired key",
+      "params": {
+        "width": "w32",
+        "order": "little",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000ffffffffffffffff8fd44f6b0f93a0a25e7c27174610bdff59367cb0"
+        },
+        "key": {
+          "hex": "01000000851c0450"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01000000841c04500000000014f153bb1093a0a2e3982b674710bdffde528000"
+        }
+      }
+    },
+    {
+      "name": "32 bits, little-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w32",
+        "order": "little",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000ffffffffffffffff856ccbc5b26653cdf8310da00a86fae21ab26e2d"
+        },
+        "key": {
+          "hex": "01000000bc52fecd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffff43ad0132feffffffc919cdf7b16653cd3cdf0ed20986fae25e5f705f"
+        }
+      }
+    },
+    {
+      "name": "64 bits, big-endian, add, repeating wired key",
+      "params": {
+        "width": "w64",
+        "order": "big",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ffffffffffffffffffffffffffffffffe0b88d7c5e46b9be15fb9cbe494cc5117cd151f3a61ba8fae0badb6eaaf9105475c729d086c95021"
+        },
+        "key": {
+          "hex": "0000000000000001cba1f622400c9b36"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000001cba1f622400c9b350000000000000000ac5a839e9e5354f415fb9cbe494cc51248734815e6284430e0badb6eaaf9105541691ff2c6d5eb57"
+        }
+      }
+    },
+    {
+      "name": "64 bits, big-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w64",
+        "order": "big",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ffffffffffffffffffffffffffffffff26f171d225c0ca6da0c8ee9ed90c3897ac27164506a8c2d2e607798199fd51f94e9ca9cac52dd51f"
+        },
+        "key": {
+          "hex": "0000000000000001da6a0a1905c2da9b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffffffffffff2595f5e6fa3d2564fffffffffffffffe4c8767b91ffdefd2a0c8ee9ed90c3896d1bd0c2c00e5e837e607798199fd51f874329fb1bf6afa84"
+        }
+      }
+    },
+    {
+      "name": "64 bits, little-endian, add, repeating wired key",
+      "params": {
+        "width": "w64",
+        "order": "little",
+        "mode": "add"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ffffffffffffffffffffffffffffffffc0688108d15f83f74d9573013ad764a63f8b534d204456f84e800818641f96acc635db010ce7d6fe"
+        },
+        "key": {
+          "hex": "0100000000000000a956a3cc34bfa00b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0100000000000000a856a3cc34bfa00b000000000000000069bf24d5051f24034e9573013ad764a6e8e1f6195503f7034f800818641f96ac6f8c7ece40a6770a"
+        }
+      }
+    },
+    {
+      "name": "64 bits, little-endian, subtract, repeating wired key",
+      "params": {
+        "width": "w64",
+        "order": "little",
+        "mode": "subtract"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ffffffffffffffffffffffffffffffff4c9568481510ce3efaff7431abadc286b4a01f92ae483718f5cc605f60cf595010c317ae2ea1bf61"
+        },
+        "key": {
+          "hex": "01000000000000009e08c4869210d1c1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffffffffffff61f73b796def2e3efeffffffffffffffae8ca4c182fffc7cf9ff7431abadc28616985b0b1c386656f4cc605f60cf595072ba53279c90ee9f"
+        }
+      }
+    },
+    {
+      "name": "Empty input with a key",
+      "params": {
+        "key": {
+          "hex": "ff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Partial key unit",
+      "params": {
+        "width": "w32",
+        "key": {
+          "hex": "616263"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "61626364"
+        }
+      },
+      "error": {
+        "key": "bits.arithmetic.add-key.errors.partialKey",
+        "values": {
+          "unit": "4",
+          "size": "3"
+        }
+      }
+    },
+    {
+      "name": "Partial input unit",
+      "params": {
+        "width": "w16",
+        "key": {
+          "hex": "6162"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "error": {
+        "key": "bits.arithmetic.add-key.errors.partialInput",
+        "values": {
+          "unit": "2",
+          "remaining": "1"
+        }
+      }
+    },
+    {
+      "name": "Empty key",
+      "params": {
+        "key": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "0",
+          "expected": "at least 1"
+        }
+      }
+    },
+    {
+      "name": "Empty wired key",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "616263"
+        },
+        "key": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "0",
+          "expected": "at least 1"
+        }
+      }
+    }
+  ]
+}

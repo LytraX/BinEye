@@ -1,0 +1,132 @@
+{
+  "source": "made: a promoted parameter driving two inner XORs (bitsmixer-chains.md 1.2), set on one instance, left at the inner default on another, wired on a third; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.params)",
+  "graph": {
+    "chains": {
+      "sha256:xor2": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "x1": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": { "key": { "hex": "01" } }
+          },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+          "x2": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": { "key": { "hex": "01" } }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "x1.in" },
+          { "from": "i1.out", "to": "rev.in" },
+          { "from": "rev.out", "to": "x2.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "x1.out", "valueType": "bytes" },
+          { "port": "o2", "from": "x2.out", "valueType": "bytes" }
+        ],
+        "params": [{ "id": "p1", "targets": ["x1.key", "x2.key"] }]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "AB" } },
+      "key": { "type": "input", "value": { "hex": "0303" } },
+      "n5": { "type": "chain", "chain": "sha256:xor2", "params": { "p1": { "hex": "20" } } },
+      "n6": { "type": "chain", "chain": "sha256:xor2" },
+      "n7": { "type": "chain", "chain": "sha256:xor2" }
+    },
+    "wires": [
+      { "from": "src.out", "to": "n5.i1" },
+      { "from": "src.out", "to": "n6.i1" },
+      { "from": "src.out", "to": "n7.i1" },
+      { "from": "key.out", "to": "n7.p1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the instance's value goes into both targets",
+      "requests": [
+        { "node": "n5", "port": "o1" },
+        { "node": "n5", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "hex": "6162" } },
+        { "outcome": "value", "out": { "hex": "6261" } }
+      ],
+      "expect": { "runs": { "n5/x1": 1, "n5/x2": 1, "n5/rev": 1 } }
+    },
+    {
+      "name": "unset, the inner nodes' own value stands",
+      "requests": [
+        { "node": "n6", "port": "o1" },
+        { "node": "n6", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "hex": "4043" } },
+        { "outcome": "value", "out": { "hex": "4340" } }
+      ],
+      "expect": { "runs": { "n6/x1": 1, "n6/x2": 1, "n6/rev": 0 } }
+    },
+    {
+      "name": "wired: the wire goes into each target's port",
+      "requests": [
+        { "node": "n7", "port": "o1" },
+        { "node": "n7", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "hex": "4241" } },
+        { "outcome": "value", "out": { "hex": "4142" } }
+      ],
+      "expect": { "runs": { "n7/x1": 1, "n7/x2": 1, "n7/rev": 0 } }
+    },
+    {
+      "name": "the instance's value changed",
+      "edit": { "setParam": { "node": "n5", "param": "p1", "value": { "hex": "21" } } },
+      "expect": {
+        "status": { "n5/x1": "stale", "n5/x2": "stale", "n5/rev": "done", "n6/x1": "done" }
+      }
+    },
+    {
+      "name": "only the targets run again",
+      "requests": [
+        { "node": "n5", "port": "o1" },
+        { "node": "n5", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "hex": "6063" } },
+        { "outcome": "value", "out": { "hex": "6360" } }
+      ],
+      "expect": { "runs": { "n5/x1": 1, "n5/x2": 1, "n5/rev": 0 } }
+    },
+    {
+      "name": "the wire taken off the promoted parameter",
+      "edit": { "disconnect": { "to": "n7.p1" } },
+      "expect": { "status": { "n7/x1": "done", "n7/x2": "done" } }
+    },
+    {
+      "name": "the inner value stands again: n6's values, nothing runs",
+      "requests": [
+        { "node": "n7", "port": "o1" },
+        { "node": "n7", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "hex": "4043" } },
+        { "outcome": "value", "out": { "hex": "4340" } }
+      ],
+      "expect": { "totalRuns": 0 }
+    },
+    {
+      "name": "a value into a promoted parameter that is wirable, as a wire",
+      "edit": { "connect": { "from": "key.out", "to": "n6.p1" } },
+      "expect": {}
+    },
+    {
+      "name": "n6 now gives n7's wired values",
+      "request": { "node": "n6", "port": "o1" },
+      "expect": { "outcome": "value", "out": { "hex": "4241" }, "totalRuns": 0 }
+    }
+  ]
+}

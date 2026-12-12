@@ -1,0 +1,58 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.regex.find",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "regex",
+    "regular expression",
+    "find all",
+    "findall",
+    "match all",
+    "matchAll",
+    "grep",
+    "extract",
+    "re2",
+    "capture groups",
+    "search"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "matches", "type": "record" },
+    { "id": "values", "type": "list", "typeOf": "in" },
+    { "id": "count", "type": "number" }
+  ],
+  "params": [
+    { "id": "pattern", "type": "regex", "default": "", "control": "regex" },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" },
+    { "id": "multiLine", "type": "bool", "default": false, "control": "toggle" },
+    { "id": "dotAll", "type": "bool", "default": false, "control": "toggle", "advanced": true },
+    {
+      "id": "group",
+      "type": "text",
+      "lines": false,
+      "default": "",
+      "control": "text",
+      "advanced": true
+    },
+    {
+      "id": "maxMatches",
+      "type": "int",
+      "default": 1048576,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": 1073741824 },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

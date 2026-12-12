@@ -1,0 +1,190 @@
+{
+  "source": "Made for task 215 by scripts/bitsmixer/analysis-oracle.py: the index written plainly in Python — the sums over the counted symbols in the engine's order, each product divided before it is added",
+  "made": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+  "cases": [
+    {
+      "name": "The paragraph's letters: an English index",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "0101400022e9e0fa727eb33f"
+        }
+      }
+    },
+    {
+      "name": "The paragraph over all 256 bytes",
+      "params": {
+        "alphabet": "bytes"
+      },
+      "in": {
+        "in": {
+          "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "010140001a46f8f93fedb23f"
+        }
+      }
+    },
+    {
+      "name": "4 KiB of random's letters: near 0.038",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "010140007f7ecc82f507a43f"
+        }
+      }
+    },
+    {
+      "name": "4 KiB of random over all bytes: near 0.0039",
+      "params": {
+        "alphabet": "bytes"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "0101400096bffaabbffa6f3f"
+        }
+      }
+    },
+    {
+      "name": "Two equal letters: 1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aa"
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "Every byte value once: 0 over all bytes",
+      "params": {
+        "alphabet": "bytes"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 256,
+            "seed": 0
+          }
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "Every byte value once's letters: 52 letters, each twice",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 256,
+            "seed": 0
+          }
+        }
+      },
+      "out": {
+        "ioc": {
+          "hex": "01014000171414141414943f"
+        }
+      }
+    },
+    {
+      "name": "A single letter is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a1"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.coincidence.errors.tooFewLetters",
+        "values": {
+          "count": "1"
+        }
+      }
+    },
+    {
+      "name": "An empty input is refused over letters",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.coincidence.errors.tooFewLetters",
+        "values": {
+          "count": "0"
+        }
+      }
+    },
+    {
+      "name": "An empty input is refused over bytes",
+      "params": {
+        "alphabet": "bytes"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.coincidence.errors.tooFewBytes",
+        "values": {
+          "count": "0"
+        }
+      }
+    },
+    {
+      "name": "One byte is refused over bytes",
+      "params": {
+        "alphabet": "bytes"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.coincidence.errors.tooFewBytes",
+        "values": {
+          "count": "1"
+        }
+      }
+    }
+  ]
+}

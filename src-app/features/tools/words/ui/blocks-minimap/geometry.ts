@@ -4,7 +4,7 @@
  * own sizes and, for the vertical one, the rows' extents when their size changes.
  * Spec: docs/en/architecture/sheets/bits/BITS_SHEET.md ("Minimaps").
  */
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 
 /** One box of a minimap, as ratios 0–1 of the content's length */
 export interface MinimapBox {

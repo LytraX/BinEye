@@ -1,0 +1,100 @@
+{
+  "source": "Made (no standard); every output is from Python's own integers, a word at a time (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "bytes, left by 1",
+      "params": {},
+      "in": { "in": { "hex": "810180" } },
+      "out": { "out": { "hex": "030201" } }
+    },
+    {
+      "name": "bytes, right by 1",
+      "params": { "direction": "right" },
+      "in": { "in": { "hex": "810180" } },
+      "out": { "out": { "hex": "c08040" } }
+    },
+    {
+      "name": "bytes, left by 9 is left by 1",
+      "params": { "amount": 9 },
+      "in": { "in": { "hex": "810180" } },
+      "out": { "out": { "hex": "030201" } }
+    },
+    {
+      "name": "bytes, by 0",
+      "params": { "amount": 0 },
+      "in": { "in": { "hex": "810180" } },
+      "out": { "out": { "hex": "810180" } }
+    },
+    {
+      "name": "16-bit big-endian words, left by 4",
+      "params": { "amount": 4, "width": "w16" },
+      "in": { "in": { "hex": "12345678" } },
+      "out": { "out": { "hex": "23416785" } }
+    },
+    {
+      "name": "16-bit little-endian words, left by 4",
+      "params": { "amount": 4, "width": "w16", "order": "little" },
+      "in": { "in": { "hex": "12345678" } },
+      "out": {
+        "out": { "sha256": "088beadb46495867b79d764d0b1ec8a039ee0609e846ea91ea8b78b4bbcb34f0" }
+      }
+    },
+    {
+      "name": "32-bit words, right by 8",
+      "params": { "amount": 8, "width": "w32", "direction": "right" },
+      "in": { "in": { "hex": "11223344aabbccdd" } },
+      "out": { "out": { "hex": "44112233ddaabbcc" } }
+    },
+    {
+      "name": "64-bit little-endian words, left by 63",
+      "params": { "amount": 63, "width": "w64", "order": "little" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 64, "seed": 146 } } },
+      "out": {
+        "out": { "sha256": "6ebfcccea1517e611236c07cd2e8bf15e0cefe79069fe25b39e9685055198484" }
+      }
+    },
+    {
+      "name": "bytes, left by 3, 10,007 bytes",
+      "params": { "amount": 3 },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 147 } } },
+      "out": {
+        "out": { "sha256": "7bb525599625e8bb9870d4f8c0a627eb312368508845ddef851a42930839304a" }
+      }
+    },
+    {
+      "name": "32-bit words, right by 13, 10,008 bytes across 4 KiB pieces",
+      "params": { "amount": 13, "width": "w32", "direction": "right" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10008, "seed": 148 } } },
+      "out": {
+        "out": { "sha256": "f33754562fd1c3e48f1b181c9e5ca005b28173b7451493efa3bfe13ec3ca9008" }
+      }
+    },
+    {
+      "name": "64-bit big-endian words, left by 31, 3 MiB across chunks",
+      "params": { "amount": 31, "width": "w64" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145728, "seed": 149 } } },
+      "out": {
+        "out": { "sha256": "8ac40ed8dfb48247eafd5b76e103ce7216d4ad3f184b4edf80d16f9381f19b09" }
+      }
+    },
+    {
+      "name": "not whole 32-bit words",
+      "params": { "width": "w32" },
+      "in": { "in": { "hex": "0102030405" } },
+      "error": {
+        "key": "bits.rotate.bits.errors.notWholeWords",
+        "values": { "size": "5", "width": "4" }
+      }
+    },
+    {
+      "name": "an amount of 64",
+      "params": { "amount": 64 },
+      "in": { "in": { "hex": "01" } },
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "amount", "min": "0", "max": "63" }
+      }
+    }
+  ]
+}

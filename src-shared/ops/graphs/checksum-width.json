@@ -1,0 +1,43 @@
+{
+  "source": "CRC-32/ISO-HDLC of 123456789 is CBF43926. NOT complements its 32 bits and rotate left by one carries the leading one to the low bit.",
+  "graph": {
+    "nodes": {
+      "bytes": { "type": "input", "value": { "text": "123456789" } },
+      "crc": { "type": "op", "op": "hash.crc.checksum", "opVersion": 1, "params": {} },
+      "invert": {
+        "type": "op",
+        "op": "math.bits.one",
+        "opVersion": 1,
+        "params": { "operation": "not" }
+      },
+      "rotate": {
+        "type": "op",
+        "op": "math.bits.shift",
+        "opVersion": 1,
+        "params": { "operation": "rotateLeft", "amount": 1 }
+      }
+    },
+    "wires": [
+      { "from": "bytes.out", "to": "crc.in" },
+      { "from": "crc.out", "to": "invert.a" },
+      { "from": "crc.out", "to": "rotate.a" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "CRC-32 gives a chosen unsigned 32-bit pattern",
+      "request": { "node": "crc" },
+      "expect": { "outcome": "value", "out": { "hex": "000220002639f4cb" } }
+    },
+    {
+      "name": "NOT complements exactly 32 bits",
+      "request": { "node": "invert" },
+      "expect": { "outcome": "value", "out": { "hex": "00022000d9c60b34" } }
+    },
+    {
+      "name": "Rotate uses the checksum's chosen width",
+      "request": { "node": "rotate" },
+      "expect": { "outcome": "value", "out": { "hex": "000220004d72e897" } }
+    }
+  ]
+}

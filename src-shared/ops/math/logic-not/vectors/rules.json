@@ -1,0 +1,34 @@
+{
+  "source": "Made for task 133: the Math ops' cases Words has no operation for, by rule (scripts/bitsmixer/math-rules-oracle.py): an integer and a float compared exactly with Python's fractions.Fraction; a float refused where integers are taken; Float conversions' pass-through and clamp; Logic and Not by Python's own operators",
+  "made": true,
+  "cases": [
+    {
+      "name": "not False",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "not True",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    }
+  ]
+}

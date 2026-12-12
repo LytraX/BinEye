@@ -1,0 +1,15 @@
+{
+  "title": "Reverse to lowercase hex",
+  "description": "The bytes in reverse order, as lowercase hex.",
+  "ports": {
+    "i1": {
+      "label": "Bytes",
+      "tooltip": "The bytes to reverse"
+    },
+    "o1": {
+      "label": "Hex",
+      "tooltip": "The reversed bytes as lowercase hex digits"
+    }
+  },
+  "params": {}
+}

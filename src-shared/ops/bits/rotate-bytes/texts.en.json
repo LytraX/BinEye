@@ -1,0 +1,20 @@
+{
+  "title": "Rotate bytes",
+  "description": "Rotates the whole value by a number of bytes: rotated left, the bytes that leave the start come back at the end.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to rotate" },
+    "out": { "label": "Rotated", "tooltip": "The same bytes, rotated" }
+  },
+  "params": {
+    "direction": {
+      "label": "Direction",
+      "tooltip": "Left moves each byte towards the start",
+      "values": { "left": "Left", "right": "Right" }
+    },
+    "amount": {
+      "label": "Bytes",
+      "tooltip": "How many places to rotate; rotating by the value's size or more wraps around"
+    }
+  },
+  "errors": {}
+}

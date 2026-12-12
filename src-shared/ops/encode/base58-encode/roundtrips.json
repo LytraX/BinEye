@@ -1,0 +1,63 @@
+{
+  "source": "Made: random bytes, some starting with zero bytes, encoded and decoded again (draft-msporny-base58-03 3 and 4), up to the encoder's 64 KiB limit",
+  "trips": [
+    {
+      "name": "Bitcoin alphabet",
+      "back": {
+        "op": "encode.base58.decode"
+      },
+      "sizes": [0, 1, 2, 3, 4, 5, 10, 100, 1000, 4097, 20000, 65536],
+      "seed": 12
+    },
+    {
+      "name": "task 118: the ripple alphabet",
+      "there": {
+        "params": {
+          "alphabet": "ripple"
+        }
+      },
+      "back": {
+        "op": "encode.base58.decode",
+        "params": {
+          "alphabet": "ripple"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 57, 58, 100, 1000, 4097, 20000],
+      "seed": 920
+    },
+    {
+      "name": "task 118: the flickr alphabet",
+      "there": {
+        "params": {
+          "alphabet": "flickr"
+        }
+      },
+      "back": {
+        "op": "encode.base58.decode",
+        "params": {
+          "alphabet": "flickr"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 57, 58, 100, 1000, 4097, 20000],
+      "seed": 921
+    },
+    {
+      "name": "task 118: the custom alphabet",
+      "there": {
+        "params": {
+          "alphabet": "custom",
+          "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA987654321"
+        }
+      },
+      "back": {
+        "op": "encode.base58.decode",
+        "params": {
+          "alphabet": "custom",
+          "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA987654321"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 57, 58, 100, 1000, 4097, 20000],
+      "seed": 922
+    }
+  ]
+}

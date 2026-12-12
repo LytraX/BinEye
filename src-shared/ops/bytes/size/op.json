@@ -1,0 +1,20 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.measure.size",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": ["size", "length in bytes", "byte count", "bytes", "how big", "file size"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "number" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

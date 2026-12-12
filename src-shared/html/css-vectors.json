@@ -1,0 +1,1833 @@
+{
+ "source": "made (task 129): CSS selectors over three documents; the expected matches from scripts/bitsmixer/css-oracle.py, a matcher of its own in Python's standard library (html.parser's tree); the refused ones with their error's name, and web-platform-tests' invalid selectors (src-shared/html/wpt-selectors)",
+ "documents": [
+  {
+   "name": "shop",
+   "quirks": false,
+   "html": "<!DOCTYPE html><html lang=\"en\"><head><title>Shop</title><meta charset=\"utf-8\"></head><body><nav id=\"top\" class=\"menu main\"><ul><li class=\"item first\"><a href=\"https://example.com/\">Home</a></li><li class=\"item\"><a href=\"/about\" rel=\"Help\">About</a></li><li class=\"item last\"><a href=\"http://example.org/x.pdf\" hreflang=\"en-US\" data-x=\"a b  c\">PDF</a></li></ul></nav><main><article id=\"a1\" data-kind=\"news\"><h2>One</h2><p>First <img src=\"1.png\" alt=\"\"> para</p><p class=\"note\">Second</p></article><article id=\"a2\" lang=\"fr-CA\"><h2>Two</h2><p>No image</p><p></p><p><!-- c --></p><p> </p></article><section><div class=\"Box\">Upper</div><div class=\"box\">lower</div><input type=\"TEXT\" name=\"q\"><input type=\"hidden\" name=\"t\" disabled><span title=\"en-GB\"></span><span title=\"en\"></span></section><table id=\"prices\"><tbody><tr><td>A</td><td class=\"price\">1</td></tr><tr><td>B</td><td class=\"price\">2</td></tr><tr><td>C</td><td class=\"price\">3</td></tr><tr><td>D</td><td class=\"price\">4</td></tr><tr><td>E</td><td class=\"price\">5</td></tr></tbody></table></main><footer><p>End</p></footer></body></html>",
+   "elements": [
+    "html",
+    "head",
+    "title",
+    "meta",
+    "body",
+    "nav",
+    "ul",
+    "li",
+    "a",
+    "li",
+    "a",
+    "li",
+    "a",
+    "main",
+    "article",
+    "h2",
+    "p",
+    "img",
+    "p",
+    "article",
+    "h2",
+    "p",
+    "p",
+    "p",
+    "p",
+    "section",
+    "div",
+    "div",
+    "input",
+    "input",
+    "span",
+    "span",
+    "table",
+    "tbody",
+    "tr",
+    "td",
+    "td",
+    "tr",
+    "td",
+    "td",
+    "tr",
+    "td",
+    "td",
+    "tr",
+    "td",
+    "td",
+    "tr",
+    "td",
+    "td",
+    "footer",
+    "p"
+   ]
+  },
+  {
+   "name": "quirks",
+   "quirks": true,
+   "html": "<html><head></head><body><div id=\"Main\" class=\"Foo bar\"><span class=\"FOO\">x</span><span class=\"baz\">y</span></div><p id=\"q\">z</p></body></html>",
+   "elements": [
+    "html",
+    "head",
+    "body",
+    "div",
+    "span",
+    "span",
+    "p"
+   ]
+  },
+  {
+   "name": "foreign",
+   "quirks": false,
+   "html": "<!DOCTYPE html><html><head></head><body><svg viewBox=\"0 0 10 10\"><foreignObject width=\"5\"><p>in</p></foreignObject><linearGradient id=\"g\"></linearGradient><path d=\"M0\"/><path d=\"M1\" class=\"Thin\"/></svg><math><mi definitionURL=\"x\">x</mi></math><div DATA-X=\"1\"></div><p>after</p></body></html>",
+   "elements": [
+    "html",
+    "head",
+    "body",
+    "svg svg",
+    "svg foreignObject",
+    "p",
+    "svg linearGradient",
+    "svg path",
+    "svg path",
+    "math math",
+    "math mi",
+    "div",
+    "p"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "doc": "shop",
+   "selector": "*",
+   "matches": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "a",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "A",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "li",
+   "matches": [
+    7,
+    9,
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "ul > li",
+   "matches": [
+    7,
+    9,
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "nav a",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "nav > a",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "li + li",
+   "matches": [
+    9,
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "li ~ li",
+   "matches": [
+    9,
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "h2 + p",
+   "matches": [
+    16,
+    21
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "h2 ~ p",
+   "matches": [
+    16,
+    18,
+    21,
+    22,
+    23,
+    24
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "#top",
+   "matches": [
+    5
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "#TOP",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": ".item",
+   "matches": [
+    7,
+    9,
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ".ITEM",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": ".item.first",
+   "matches": [
+    7
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "li.item:not(.first)",
+   "matches": [
+    9,
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[href]",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[HREF]",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "a[href^=\"https:\"]",
+   "matches": [
+    8
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "a[href$=\".pdf\"]",
+   "matches": [
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "a[href*=\"example\"]",
+   "matches": [
+    8,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "a[href=\"/about\"]",
+   "matches": [
+    10
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[class~=\"main\"]",
+   "matches": [
+    5
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[class~=\"menu main\"]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "[class~=\"\"]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "[hreflang|=\"en\"]",
+   "matches": [
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[hreflang|=en]",
+   "matches": [
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[title|=en]",
+   "matches": [
+    30,
+    31
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[rel=help]",
+   "matches": [
+    10
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[rel=help s]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "[rel=Help s]",
+   "matches": [
+    10
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[data-kind=NEWS]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "[data-kind=NEWS i]",
+   "matches": [
+    14
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[data-kind=news s]",
+   "matches": [
+    14
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "input[type=text]",
+   "matches": [
+    28
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "input[type=\"TEXT\" s]",
+   "matches": [
+    28
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "input[type=hidden]",
+   "matches": [
+    29
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[disabled]",
+   "matches": [
+    29
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[data-x~=b]",
+   "matches": [
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[data-x~=c]",
+   "matches": [
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "[href^=\"\"]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "[href$=\"\"]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "[href*=\"\"]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "div.Box",
+   "matches": [
+    26
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "div.box",
+   "matches": [
+    27
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ".Box, .box",
+   "matches": [
+    26,
+    27
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "td, li, td",
+   "matches": [
+    7,
+    9,
+    11,
+    35,
+    36,
+    38,
+    39,
+    41,
+    42,
+    44,
+    45,
+    47,
+    48
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":root",
+   "matches": [
+    0
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "html:root",
+   "matches": [
+    0
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "body:root",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": ":scope",
+   "matches": [
+    0
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":scope > body",
+   "matches": [
+    4
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:empty",
+   "matches": [
+    22,
+    23
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "article :empty",
+   "matches": [
+    17,
+    22,
+    23
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "td:first-child",
+   "matches": [
+    35,
+    38,
+    41,
+    44,
+    47
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "td:last-child",
+   "matches": [
+    36,
+    39,
+    42,
+    45,
+    48
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "li:only-child",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "h2:only-child",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "img:only-child",
+   "matches": [
+    17
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:first-of-type",
+   "matches": [
+    16,
+    21,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:last-of-type",
+   "matches": [
+    18,
+    24,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:only-of-type",
+   "matches": [
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "article p:nth-of-type(2)",
+   "matches": [
+    18,
+    22
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:nth-last-of-type(1)",
+   "matches": [
+    18,
+    24,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(2n)",
+   "matches": [
+    37,
+    43
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(odd)",
+   "matches": [
+    34,
+    40,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(even)",
+   "matches": [
+    37,
+    43
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(2n+1)",
+   "matches": [
+    34,
+    40,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(-n+2)",
+   "matches": [
+    34,
+    37
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(3)",
+   "matches": [
+    40
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child( 2n + 1 )",
+   "matches": [
+    34,
+    40,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-last-child(2)",
+   "matches": [
+    43
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-last-child(-n+3)",
+   "matches": [
+    40,
+    43,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(n)",
+   "matches": [
+    34,
+    37,
+    40,
+    43,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(0n+4)",
+   "matches": [
+    43
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(-2n+5)",
+   "matches": [
+    34,
+    40,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(2n-1)",
+   "matches": [
+    34,
+    40,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(+3n)",
+   "matches": [
+    40
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "table tr:nth-child(odd) td:last-child",
+   "matches": [
+    36,
+    42,
+    48
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "tr:nth-child(2n) > td.price",
+   "matches": [
+    39,
+    45
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "table > tbody > tr:nth-child(2n)",
+   "matches": [
+    37,
+    43
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:nth-child(2 of :not(:empty))",
+   "matches": [
+    16,
+    21
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:nth-child(1 of .note)",
+   "matches": [
+    18
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:nth-last-child(1 of :not(:empty))",
+   "matches": [
+    18,
+    24,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "article:has(img)",
+   "matches": [
+    14
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "article:has(> p.note)",
+   "matches": [
+    14
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "article:has(h2 + p > img)",
+   "matches": [
+    14
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "h2:has(+ p)",
+   "matches": [
+    15,
+    20
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "h2:has(~ p:empty)",
+   "matches": [
+    20
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "li:has(a[href$=pdf])",
+   "matches": [
+    11
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":has(> nav)",
+   "matches": [
+    4
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "section:has(input, span)",
+   "matches": [
+    25
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:not(:has(img))",
+   "matches": [
+    18,
+    21,
+    22,
+    23,
+    24,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "main :has(> td.price)",
+   "matches": [
+    34,
+    37,
+    40,
+    43,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":is(h2, footer) p",
+   "matches": [
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":is(nav, footer) :is(a, p)",
+   "matches": [
+    8,
+    10,
+    12,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":where(article) > h2",
+   "matches": [
+    15,
+    20
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":not(p, td, li, a)",
+   "matches": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    13,
+    14,
+    15,
+    17,
+    19,
+    20,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    37,
+    40,
+    43,
+    46,
+    49
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:not(.note):not(:empty)",
+   "matches": [
+    16,
+    21,
+    24,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":is(:not(p))",
+   "matches": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    17,
+    19,
+    20,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "article:lang(fr)",
+   "matches": [
+    19
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p:lang(fr)",
+   "matches": [
+    21,
+    22,
+    23,
+    24
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":lang(en)",
+   "matches": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":lang(\"fr-CA\")",
+   "matches": [
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "li:lang(en-US)",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "a:matches(nav a)",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "td.price:nth-child(2):last-child",
+   "matches": [
+    36,
+    39,
+    42,
+    45,
+    48
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "*:not(*)",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": "td:nth-child(2n+1 of .price)",
+   "matches": [
+    36,
+    39,
+    42,
+    45,
+    48
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "body > * > * > * > *",
+   "matches": [
+    8,
+    10,
+    12,
+    17,
+    34,
+    37,
+    40,
+    43,
+    46
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "p /* a comment */ img",
+   "matches": [
+    17
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "\\61",
+   "matches": [
+    8,
+    10,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": "a[href=\"https\\:\"]",
+   "matches": []
+  },
+  {
+   "doc": "shop",
+   "selector": ".\\31 23",
+   "matches": []
+  },
+  {
+   "doc": "quirks",
+   "selector": ".foo",
+   "matches": [
+    3,
+    4
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": ".Foo",
+   "matches": [
+    3,
+    4
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": ".FOO",
+   "matches": [
+    3,
+    4
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": "#main",
+   "matches": [
+    3
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": "#Main",
+   "matches": [
+    3
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": ".BAZ",
+   "matches": [
+    5
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": "[id=main]",
+   "matches": []
+  },
+  {
+   "doc": "quirks",
+   "selector": "[class~=foo]",
+   "matches": []
+  },
+  {
+   "doc": "quirks",
+   "selector": "span.foo",
+   "matches": [
+    4
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": ":root",
+   "matches": [
+    0
+   ]
+  },
+  {
+   "doc": "quirks",
+   "selector": "div > span:nth-child(2)",
+   "matches": [
+    5
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "svg",
+   "matches": [
+    3
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "SVG",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "foreignObject",
+   "matches": [
+    4
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "foreignobject",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "linearGradient",
+   "matches": [
+    6
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "lineargradient",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "path",
+   "matches": [
+    7,
+    8
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "PATH",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "[viewBox]",
+   "matches": [
+    3
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "[viewbox]",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "[VIEWBOX]",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "svg[viewBox]",
+   "matches": [
+    3
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "path.Thin",
+   "matches": [
+    8
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "path.thin",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "path:last-of-type",
+   "matches": [
+    8
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "path:nth-of-type(1)",
+   "matches": [
+    7
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "foreignObject p",
+   "matches": [
+    5
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "svg p",
+   "matches": [
+    5
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "math mi",
+   "matches": [
+    10
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "mi[definitionURL]",
+   "matches": [
+    10
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "mi[definitionurl]",
+   "matches": []
+  },
+  {
+   "doc": "foreign",
+   "selector": "[data-x]",
+   "matches": [
+    11
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "[DATA-X]",
+   "matches": [
+    11
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "div[data-x=\"1\"]",
+   "matches": [
+    11
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "svg > *",
+   "matches": [
+    4,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "body > :not(svg)",
+   "matches": [
+    9,
+    11,
+    12
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "svg :empty",
+   "matches": [
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "svg:has(> path.Thin)",
+   "matches": [
+    3
+   ]
+  },
+  {
+   "doc": "foreign",
+   "selector": "p:only-of-type",
+   "matches": [
+    5,
+    12
+   ]
+  },
+  {
+   "doc": "shop",
+   "selector": ":hover",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": "a:visited",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": "input:checked",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": ":focus",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": "a:any-link",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": ":target",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": "p::before",
+   "error": "cssPseudoElement"
+  },
+  {
+   "doc": "shop",
+   "selector": "p:before",
+   "error": "cssPseudoElement"
+  },
+  {
+   "doc": "shop",
+   "selector": "p::first-line",
+   "error": "cssPseudoElement"
+  },
+  {
+   "doc": "shop",
+   "selector": "::selection",
+   "error": "cssPseudoElement"
+  },
+  {
+   "doc": "shop",
+   "selector": "svg|path",
+   "error": "cssNamespace"
+  },
+  {
+   "doc": "shop",
+   "selector": "*|*",
+   "error": "cssNamespace"
+  },
+  {
+   "doc": "shop",
+   "selector": "[svg|x]",
+   "error": "cssNamespace"
+  },
+  {
+   "doc": "shop",
+   "selector": ":nth-child(foo)",
+   "error": "cssBadNth"
+  },
+  {
+   "doc": "shop",
+   "selector": ":nth-child(2n+)",
+   "error": "cssBadNth"
+  },
+  {
+   "doc": "shop",
+   "selector": ":nth-of-type()",
+   "error": "cssBadNth"
+  },
+  {
+   "doc": "shop",
+   "selector": "div:unknown",
+   "error": "cssUnknownPseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": ":made-up()",
+   "error": "cssUnknownPseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": "[",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": ".",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "#",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "div,",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "a >",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "> a",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "a > > b",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "'unclosed",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "[title=\"x]",
+   "error": "cssUnclosedString"
+  },
+  {
+   "doc": "shop",
+   "selector": ":not(",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": ":is(a",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "a)",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "[a=b c]",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "[a~]",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "#1x",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "/* open",
+   "error": "cssUnclosedComment"
+  },
+  {
+   "doc": "shop",
+   "selector": "div:not()",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": ":has()",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "a:hover:not(b)",
+   "error": "cssStatePseudo"
+  },
+  {
+   "doc": "shop",
+   "selector": "p:nth-child(2 of)",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": ":lang()",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "a, , b",
+   "error": "cssExpected"
+  },
+  {
+   "doc": "shop",
+   "selector": "[",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": "]",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": "(",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": ")",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": "{",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": "}",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": "<",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": ">",
+   "error": "cssExpected",
+   "source": "wpt: Invalid character"
+  },
+  {
+   "doc": "shop",
+   "selector": "#",
+   "error": "cssExpected",
+   "source": "wpt: Invalid ID"
+  },
+  {
+   "doc": "shop",
+   "selector": "div,",
+   "error": "cssExpected",
+   "source": "wpt: Invalid group of selectors"
+  },
+  {
+   "doc": "shop",
+   "selector": ".",
+   "error": "cssExpected",
+   "source": "wpt: Invalid class"
+  },
+  {
+   "doc": "shop",
+   "selector": ".5cm",
+   "error": "cssExpected",
+   "source": "wpt: Invalid class"
+  },
+  {
+   "doc": "shop",
+   "selector": "..test",
+   "error": "cssExpected",
+   "source": "wpt: Invalid class"
+  },
+  {
+   "doc": "shop",
+   "selector": ".foo..quux",
+   "error": "cssExpected",
+   "source": "wpt: Invalid class"
+  },
+  {
+   "doc": "shop",
+   "selector": ".bar.",
+   "error": "cssExpected",
+   "source": "wpt: Invalid class"
+  },
+  {
+   "doc": "shop",
+   "selector": "div % address, p",
+   "error": "cssExpected",
+   "source": "wpt: Invalid combinator"
+  },
+  {
+   "doc": "shop",
+   "selector": "div ++ address, p",
+   "error": "cssExpected",
+   "source": "wpt: Invalid combinator"
+  },
+  {
+   "doc": "shop",
+   "selector": "div ~~ address, p",
+   "error": "cssExpected",
+   "source": "wpt: Invalid combinator"
+  },
+  {
+   "doc": "shop",
+   "selector": "[*=test]",
+   "error": "cssExpected",
+   "source": "wpt: Invalid [att=value] selector"
+  },
+  {
+   "doc": "shop",
+   "selector": "[*|*=test]",
+   "error": "cssNamespace",
+   "source": "wpt: Invalid [att=value] selector"
+  },
+  {
+   "doc": "shop",
+   "selector": "[class= space unquoted ]",
+   "error": "cssExpected",
+   "source": "wpt: Invalid [att=value] selector"
+  },
+  {
+   "doc": "shop",
+   "selector": "div:example",
+   "error": "cssUnknownPseudo",
+   "source": "wpt: Unknown pseudo-class"
+  },
+  {
+   "doc": "shop",
+   "selector": ":example",
+   "error": "cssUnknownPseudo",
+   "source": "wpt: Unknown pseudo-class"
+  },
+  {
+   "doc": "shop",
+   "selector": "div:linkexample",
+   "error": "cssUnknownPseudo",
+   "source": "wpt: Unknown pseudo-class"
+  },
+  {
+   "doc": "shop",
+   "selector": "div::example",
+   "error": "cssPseudoElement",
+   "source": "wpt: Unknown pseudo-element"
+  },
+  {
+   "doc": "shop",
+   "selector": "::example",
+   "error": "cssPseudoElement",
+   "source": "wpt: Unknown pseudo-element"
+  },
+  {
+   "doc": "shop",
+   "selector": ":::before",
+   "error": "cssPseudoElement",
+   "source": "wpt: Invalid pseudo-element"
+  },
+  {
+   "doc": "shop",
+   "selector": ":: before",
+   "error": "cssPseudoElement",
+   "source": "wpt: Invalid pseudo-element"
+  },
+  {
+   "doc": "shop",
+   "selector": "ns|div",
+   "error": "cssNamespace",
+   "source": "wpt: Undeclared namespace"
+  },
+  {
+   "doc": "shop",
+   "selector": ":not(ns|div)",
+   "error": "cssNamespace",
+   "source": "wpt: Undeclared namespace"
+  },
+  {
+   "doc": "shop",
+   "selector": "^|div",
+   "error": "cssExpected",
+   "source": "wpt: Invalid namespace"
+  },
+  {
+   "doc": "shop",
+   "selector": "$|div",
+   "error": "cssExpected",
+   "source": "wpt: Invalid namespace"
+  },
+  {
+   "doc": "shop",
+   "selector": ">*",
+   "error": "cssExpected",
+   "source": "wpt: Relative selector"
+  }
+ ]
+}

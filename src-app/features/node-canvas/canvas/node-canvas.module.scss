@@ -1,0 +1,56 @@
+// The canvas fills the rest of its sheet (a flex column)
+.container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--node-canvas-background);
+}
+
+// Pan/zoom layer holding both lines and nodes; the engine writes its transform.
+// Zero-sized: children are absolutely positioned in world coordinates.
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+// Chips at the lines' middles (edgeLabel): above the lines, below the nodes. Each is a zero-sized
+// point the engine moves; its content centres itself there and takes the pointer (a hover hint).
+.edgeLabels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.edgeLabel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+
+  > * {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+  }
+}

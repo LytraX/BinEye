@@ -1,0 +1,166 @@
+{
+  "source": "Made from RFC 2045 section 6.7 (rules 1, 3 and 5, its rule 5 example, and note 2 on robust decoders); every output is from Python's binascii.a2b_qp after deleting trailing spaces (rule 3), in scripts/bitsmixer/op-oracle.py, which also makes the two random files; the four cases marked oracle: false, where binascii reads a bad = otherwise, are made from notes 2 and 3",
+  "made": true,
+  "cases": [
+    {
+      "name": "RFC 2045 6.7 rule 5's example",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Now's the time =\r\nfor all folk to come=\r\n to the aid of their country."
+        }
+      },
+      "out": {
+        "out": { "text": "Now's the time for all folk to come to the aid of their country." }
+      }
+    },
+    {
+      "name": "=3D is =",
+      "params": {},
+      "in": { "in": { "text": "a=3Db" } },
+      "out": { "out": { "text": "a=b" } }
+    },
+    {
+      "name": "lower-case digits",
+      "params": {},
+      "in": { "in": { "text": "caf=c3=a9" } },
+      "out": { "out": { "text": "café" } }
+    },
+    {
+      "name": "trailing spaces and tabs are deleted",
+      "params": {},
+      "in": { "in": { "text": "a  \r\nb\t \nc \t" } },
+      "out": { "out": { "text": "a\r\nb\nc" } }
+    },
+    {
+      "name": "spaces between = and the line break",
+      "params": {},
+      "in": { "in": { "text": "a= \t\r\nb=  \nc" } },
+      "out": { "out": { "text": "abc" } }
+    },
+    {
+      "name": "a space before a soft line break stays",
+      "params": {},
+      "in": { "in": { "text": "a =\r\nb" } },
+      "out": { "out": { "text": "a b" } }
+    },
+    {
+      "name": "note 3: = at the end is kept",
+      "params": {},
+      "in": { "in": { "text": "abc=" } },
+      "out": { "out": { "text": "abc=" } },
+      "oracle": false
+    },
+    {
+      "name": "note 3: = and spaces at the end: the = is kept, the spaces go",
+      "params": {},
+      "in": { "in": { "text": "a=  " } },
+      "out": { "out": { "text": "a=" } },
+      "oracle": false
+    },
+    {
+      "name": "note 2: = and a lone CR are kept",
+      "params": {},
+      "in": { "in": { "text": "x=\ry" } },
+      "out": { "out": { "text": "x=\ry" } },
+      "oracle": false
+    },
+    {
+      "name": "note 2: = and the = after it are kept, not read again",
+      "params": {},
+      "in": { "in": { "text": "==41" } },
+      "out": { "out": { "text": "==41" } },
+      "oracle": false
+    },
+    {
+      "name": "line breaks stay as they are",
+      "params": {},
+      "in": { "in": { "text": "a\nb\r\nc\rd" } },
+      "out": { "out": { "text": "a\nb\r\nc\rd" } }
+    },
+    {
+      "name": "note 2: = without digits stays",
+      "params": {},
+      "in": { "in": { "text": "=zz =4g =4" } },
+      "out": { "out": { "text": "=zz =4g =4" } }
+    },
+    {
+      "name": "= then spaces then data stays",
+      "params": {},
+      "in": { "in": { "text": "a= b" } },
+      "out": { "out": { "text": "a= b" } }
+    },
+    {
+      "name": "bytes QP never has pass through",
+      "params": {},
+      "in": { "in": { "hex": "0001ff7f" } },
+      "out": { "out": { "hex": "0001ff7f" } }
+    },
+    {
+      "name": "Python's body_encode of 20,000 random bytes as binary, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "file": "random-crlf.txt" } },
+      "out": { "out": { "generate": { "pattern": "random", "size": 20000, "seed": 105 } } }
+    },
+    {
+      "name": "Python's b2a_qp of 20,000 random bytes, its soft breaks as LF",
+      "params": {},
+      "in": { "in": { "file": "random-b2a.txt" } },
+      "out": { "out": { "generate": { "pattern": "random", "size": 20000, "seed": 106 } } }
+    },
+    {
+      "name": "strict reads canonical text",
+      "params": { "strict": true },
+      "in": { "in": { "text": "caf=C3=A9 =\r\nok" } },
+      "out": { "out": { "text": "café ok" } }
+    },
+    {
+      "name": "lower-case digits, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "caf=c3" } },
+      "error": { "key": "encode.qp.decode.errors.badEscape", "values": { "offset": "3" } }
+    },
+    {
+      "name": "= and a non-digit, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "ab=4g" } },
+      "error": { "key": "encode.qp.decode.errors.badEscape", "values": { "offset": "2" } }
+    },
+    {
+      "name": "= then spaces then data, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "a= b" } },
+      "error": { "key": "encode.qp.decode.errors.badEscape", "values": { "offset": "1" } }
+    },
+    {
+      "name": "= and one digit at the end, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "x=4" } },
+      "error": { "key": "encode.qp.decode.errors.badEscape", "values": { "offset": "1" } }
+    },
+    {
+      "name": "= at the end, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "ab=" } },
+      "error": { "key": "encode.qp.decode.errors.badEscape", "values": { "offset": "2" } }
+    },
+    {
+      "name": "a byte past ASCII, strict",
+      "params": { "strict": true },
+      "in": { "in": { "hex": "61ff" } },
+      "error": {
+        "key": "encode.qp.decode.errors.invalidCharacter",
+        "values": { "offset": "1", "byte": "ff" }
+      }
+    },
+    {
+      "name": "a control byte, strict",
+      "params": { "strict": true },
+      "in": { "in": { "hex": "610062" } },
+      "error": {
+        "key": "encode.qp.decode.errors.invalidCharacter",
+        "values": { "offset": "1", "byte": "00" }
+      }
+    }
+  ]
+}

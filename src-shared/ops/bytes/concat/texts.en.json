@@ -1,0 +1,11 @@
+{
+  "title": "Concat",
+  "description": "Joins two values: the bytes of First, then the bytes of Second.",
+  "ports": {
+    "a": { "label": "First", "tooltip": "The bytes that come first" },
+    "b": { "label": "Second", "tooltip": "The bytes that follow" },
+    "out": { "label": "Joined", "tooltip": "First and then Second" }
+  },
+  "params": {},
+  "errors": {}
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.compare.compare",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "compare text",
+    "text compare",
+    "string compare",
+    "strcmp",
+    "order",
+    "before",
+    "after"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "a", "type": "text" },
+    { "id": "b", "type": "text" }
+  ],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["eq", "ne", "lt", "le", "gt", "ge"],
+      "default": "eq",
+      "control": "choice",
+      "picks": {
+        "eq": ["text equals", "same text"],
+        "lt": ["text before", "text less than"],
+        "gt": ["text after", "text greater than"]
+      }
+    },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

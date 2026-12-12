@@ -1,0 +1,81 @@
+{
+  "title": "Parse media",
+  "description": "Reads an image, audio or video file's structure and metadata into a tree: its format; an image's size, depth and colours; audio's and video's duration (as the file states it, or computed exactly from what it states, with its source) and streams (codec, sample rate, channels, bits, width, height, rotation, a frame rate and a bitrate only where stated); its common tags (title, artist, album, make, model, dates...) from each block that states them, with every raw frame, comment, item or tag kept; every EXIF IFD, GPS in decimal degrees (a phone video's location too), XMP's packet, IPTC's datasets, the ICC profile's description, the comments, chapters, the embedded thumbnails, cover art and attachments, a JPEG's other pictures from its MPF index (a large preview, a second view, a depth or gain map: each where the index puts it, with its own markers), and its segments, chunks, blocks, pages, boxes or elements with their offsets. JPEG, PNG (and APNG), GIF, WebP, TIFF (BigTIFF, and the raws built on it: DNG, CR2...), BMP, HEIC and AVIF; MP3 (ID3v2, ID3v1, APEv2, Xing, VBRI, LAME), FLAC, Ogg (Vorbis, Opus, FLAC), WAV (and RF64, BWF), AIFF and AIFF-C, M4A; MP4, MOV and 3GP (fragmented too), Matroska and WebM, AVI (and OpenDML), FLV, from their public specifications; ASF, WMV and WMA (their Header Object: streams, WM/ attributes, cover art), from public readers' layouts and Windows' own files. Only the structure is read, at offsets: never a pixel, a sample or a frame, so a 1 GiB file costs kilobytes. Nothing is guessed: a value the file doesn't state is absent, and a damaged part is a warning in the tree, with its offset",
+  "ports": {
+    "in": {
+      "label": "File",
+      "tooltip": "The image, audio or video file's bytes"
+    },
+    "media": {
+      "label": "Media",
+      "tooltip": "A tree: format, mime, width, height, bitDepth, colorType or colorSpace, frames and resolution, as the file states them (absent when it doesn't); duration in seconds as num, den and decimal (decimal only where it's exact), with durationFrom (samples, xing, vbri, frames, granule, mvhd, mdhd, mehd, info, avih, dmlh, onMetaData or asf: an ASF's play duration less its preroll), and an MP4's playedDuration from its edit lists; streams, each with its kind, codec as stored, codecName, sampleRate, channels, bitsPerSample, width, height, rotation, frameRate and bitrate where stated; an object of the format's own facts (named after it: jpeg, mp3, flac, mp4, mkv, avi...); tags, the common names by the block that states them (tags.exif.model, tags.id3v2.title, tags.vorbis.artist, tags.quicktime.make, tags.asf.album: two blocks that disagree are both kept), each block's raw frames, comments or items with their ranges beside them; exif, each IFD (IFD0, Exif, GPS, Interop, IFD1...) as its entries (tag, name, type, count, value, meaning, range), a rational as num, den and decimal, MakerNote kept as a range and never read; gps, in decimal degrees (with its source for a video's: QuickTime's location, udta's ©xyz, 3GPP's loci); xmp, its packet's text, for Parse XML; iptc, its datasets; icc, the profile's range, size and description; comments; chapters; pictures (thumbnails, cover art and attached images, with their type, MIME and description); structure, the file's segments, chunks, blocks, pages, boxes or elements in order, nested; warnings, each with its code, its offset and words. A row of an entry, a frame, a picture or a structure node marks its bytes in a Hex view of the file"
+    },
+    "formatName": {
+      "label": "Format",
+      "tooltip": "The format's short name: jpeg, png, gif, webp, tiff, bmp, heic, avif, heif, mp3, flac, ogg, wav, aiff, m4a, mp4, mov, 3gp, 3g2, mkv, webm, avi, flv, asf, wmv (an ASF with a video stream) or wma (audio only)"
+    },
+    "pictures": {
+      "label": "Pictures",
+      "tooltip": "The embedded pictures: EXIF's JPEG thumbnail (IFD1), JFIF's JPEG thumbnail, HEIC's and AVIF's thumbnail items (their coded data), and audio's cover art (ID3's APIC, FLAC's PICTURE, Vorbis comments' METADATA_BLOCK_PICTURE, iTunes' covr, QuickTime's artwork, ASF's WM/Picture), and a Matroska file's attached images. Each is a range of the file (no copy), or its bytes decoded when the file stores them encoded (ID3's unsynchronisation, a compressed ID3 frame, base64, an Ogg packet over pages), at most 16 MiB"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "Detect reads the fixed signatures only: JPEG's FF D8 FF, PNG's signature and IHDR, GIF87a or GIF89a, RIFF…WEBP, TIFF's II*\u0000 or MM\u0000* (BigTIFF's + for *), BMP's BM and a DIB header's size, an ISOBMFF ftyp whose brands name HEIF, AVIF, M4A, QuickTime, 3GPP or MP4 (an MP4 with audio tracks only is an M4A, by its tracks' handlers), a QuickTime file without ftyp whose first box is moov, mdat, wide, free or skip and that has a moov, ID3 or two MPEG audio frame headers, fLaC, OggS, RIFF, RF64 or BW64…WAVE, FORM…AIFF or AIFC, EBML's 1A 45 DF A3 whose DocType is matroska or webm, RIFF…AVI, FLV and version 1, ASF's Header Object GUID 30 26 B2 75 8E 66 CF 11 A6 D9 00 AA 00 62 CE 6C. Never an extension, never a guess. A format chosen reads that format alone (M4A, MP4, MOV and 3GP are one family: any of them reads the others; so are ASF, WMV and WMA), and bytes of another fail, saying what Detect sees",
+      "values": {
+        "detect": "Detect",
+        "jpeg": "JPEG",
+        "png": "PNG",
+        "gif": "GIF",
+        "webp": "WebP",
+        "tiff": "TIFF",
+        "bmp": "BMP",
+        "heif": "HEIC / AVIF",
+        "mp3": "MP3",
+        "flac": "FLAC",
+        "ogg": "Ogg",
+        "wav": "WAV",
+        "aiff": "AIFF",
+        "m4a": "M4A",
+        "mp4": "MP4",
+        "mov": "MOV",
+        "threegp": "3GP",
+        "mkv": "Matroska",
+        "webm": "WebM",
+        "avi": "AVI",
+        "flv": "FLV",
+        "asf": "ASF",
+        "wmv": "WMV",
+        "wma": "WMA"
+      }
+    },
+    "textEncoding": {
+      "label": "Text encoding",
+      "tooltip": "The code page for text the specifications define as ISO-8859-1 or ASCII, which old files often store in a local one instead: ID3v1, ID3v2's frames with text encoding 0, RIFF INFO (WAV and AVI) and bext, AIFF's NAME, AUTH, (c) and ANNO chunks, comments and markers, and QuickTime's text with a Mac language code. As the specs say reads them as the specifications say (ISO-8859-1, or ASCII with anything else kept as hex). Text in UTF-8 or UTF-16 never takes it. You choose it: it's never guessed from the text. A byte the encoding doesn't define is U+FFFD, with a warning; each value's bytes in the file stay the same",
+      "values": { "spec": "As the specs say" }
+    },
+    "maxEntries": {
+      "label": "Most entries",
+      "tooltip": "The most IFD entries, segments, chunks, blocks, frames, pages, boxes and elements read (an MP3's frames walked, an Ogg's pages and a live WebM's Cluster children count): past it, the op stops, so a hostile file can't fill the memory. No real file reaches the default"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: a file needs its header",
+    "detectNone": "Not a format Parse media reads: it starts with {{head}}",
+    "notFormat": "This isn't a {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't a {{format}}: it's a {{seen}} (Detect's signature). Choose {{seen}}, or Detect",
+    "limitEntries": "More than {{limit}} entries (IFD entries, segments, chunks, blocks, frames, pages, boxes or elements): raise Most entries",
+    "tiffShort": "The TIFF header at {{offset}} is cut short",
+    "tiffHeader": "The TIFF header at {{offset}} isn't one (II or MM, then 42, or BigTIFF's 43 with 8-byte offsets)",
+    "pngIhdr": "The PNG's IHDR is {{length}} bytes long, not 13: its header can't be read",
+    "pngIhdrFirst": "The PNG's first chunk is {{type}}, not IHDR: its header can't be read",
+    "gifShort": "The GIF ends inside its header and logical screen descriptor (13 bytes)",
+    "webpShort": "The WebP ends inside its RIFF header (12 bytes)",
+    "bmpShort": "The BMP ends inside its file header and DIB header's size (18 bytes)",
+    "heifFtyp": "The HEIF's first box isn't an ftyp with its brands",
+    "flacStreamInfo": "The FLAC's first metadata block isn't a whole STREAMINFO: its header can't be read",
+    "oggPage": "The Ogg's first page can't be read: it's cut short, or its CRC is wrong",
+    "asfHeader": "The ASF Header Object can't be read: it's cut short of its 30 bytes"
+  }
+}

@@ -4,8 +4,8 @@
  * resolved format and calls the core (`@utils/float/arith`), which computes the exact result and
  * rounds it once. The format resolution and the invalid rules are in `float-format.ts`.
  */
-import type { OperationFlag, Resolution } from '@shared/format/document';
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import type { OperationFlag, Resolution } from '@shared/format/words';
+import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import {
   fabs,
   fadd,

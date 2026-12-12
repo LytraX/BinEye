@@ -1,0 +1,34 @@
+{
+  "title": "ML-KEM decapsulate",
+  "description": "ML-KEM's decapsulation (FIPS 203, ML-KEM.Decaps): the 32-byte shared secret from a decapsulation key and a ciphertext. Implicit rejection: a wrong ciphertext gives a pseudo-random secret, not an error, so nothing tells an attacker which ciphertexts are wrong; compare the secrets to find out.",
+  "ports": {
+    "dk": {
+      "label": "Decapsulation key",
+      "tooltip": "The private key, as ML-KEM key generation gives it"
+    },
+    "ciphertext": {
+      "label": "Ciphertext",
+      "tooltip": "As Encapsulate gives it"
+    },
+    "secret": {
+      "label": "Shared secret",
+      "tooltip": "32 bytes: Encapsulate's, or a pseudo-random one for a wrong ciphertext (implicit rejection)"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 203's: ML-KEM-512, -768 (the default) or -1024. The keys and the ciphertext are each set's own",
+      "values": {
+        "mlkem512": "ML-KEM-512",
+        "mlkem768": "ML-KEM-768",
+        "mlkem1024": "ML-KEM-1024"
+      }
+    }
+  },
+  "errors": {
+    "dkLength": "An {{set}} decapsulation key is {{want}} bytes; this is {{got}}",
+    "ctLength": "An {{set}} ciphertext is {{want}} bytes; this is {{got}}",
+    "badKey": "Not an {{set}} key: FIPS 203's check of it failed (a value out of range, or the decapsulation key's hash of its encapsulation key differs)"
+  }
+}

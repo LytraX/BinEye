@@ -18,40 +18,94 @@ Stored by the 1.x extension (not the app) in `context.workspaceState` under
   edit or save); an entry is dropped when its document opens in any other state, and the rest are
   gone with the session ([Hosts](../HOST.md#state)).
 
-## Words settings: `tool-words-settings` (feature/calculator only)
+## Settings
 
-`src-app/features/tools/words/stores/words-settings.ts`: a small zustand store (before R5a,
-valtio with `valtio-persist`; the stored data and the timing are the same).
+The tools' settings are keys of the settings layer ([SETTINGS.md](../SETTINGS.md)): read once
+over their defaults **deeply** (a leaf missing or of the wrong type reads its default, so a
+setting added later gets it inside an older value), each number clamped to its limits, written
+100 ms after a change (only the leaves that changed, over the value stored then), a change made in
+another tab or window applied without a write. The stored object starts with `version` (1); a
+value without one (4.2.x) reads the same. An **unreadable** value (not JSON, not an object, or
+something else than an object where the defaults have one) is copied unchanged to
+`<key>.unreadable.<ISO timestamp>` in the same storage, the defaults are used and no snack shows;
+the key is left as it is until the next change.
+
+| Key | Web, PWA | Desktop | VS Code |
+|---|---|---|---|
+| `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*` |
+| `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
+| `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
+| `bineye.persistentStorageAsked` | `localStorage`, the installed app only: when it asked for persistent storage (an ISO time), so it asks once ever | not kept | not kept |
+
+**In VS Code** ([SETTINGS.md, VS Code](../SETTINGS.md#vs-code)) the leaves that are settings live
+in VS Code's configuration (scope `application`, the user's `settings.json`), the rest of a key in
+the extension's `globalState`:
+
+- `bineye.appState`: an object by storage key, holding the key's app state (for
+  `tool-bitsmixer-settings`: `picker` and `sidebar`, with the settings' leaves left out; Words has
+  none). `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
+  document of one tool.
+- `bineye.settings.migrated`: the keys whose values were moved from a webview's `localStorage`
+  (the 4.2.x place, one value per webview origin), so each moves once.
+
+### Words settings: `tool-words-settings`
+
+`src-app/features/tools/words/stores/words-settings.ts` (`WORDS_SETTINGS`):
 
 ```json
-{ "sheets": { "calculator": { "dragLock": true, "exportPngScale": 2 } } }
+{ "version": 1, "sheets": { "calculator": { "dragLock": true, "exportPngScale": 2 } } }
 ```
 
-- `exportPngScale` (optional, export task 27): the Export menu's PNG scale, 1–4. Written only once
-  a scale is chosen. When it is absent (values stored before it, and the defaults) or not one of 1,
-  2, 3, 4, it reads as 2 (`exportPngScale()` in the store).
+- `sheets.calculator.dragLock`: the calculator's Drag Lock (dragging the empty ground pans it),
+  `true` by default. VS Code: `bineye.words.calculator.dragLock`.
+- `sheets.calculator.exportPngScale`: the Export menu's PNG scale, 1–4, `2` by default; anything
+  else reads `2`. Before 2.x it was optional (written once a scale was chosen); a value without it
+  reads `2`. VS Code: `bineye.words.calculator.exportPngScale`.
+- Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
+  top-level `await` threw and the app didn't start. Before the settings layer, the stored object
+  was merged over the defaults with a **shallow** spread: a stored `sheets` without a setting lost
+  that setting's default.
 
-- Stored in `localStorage` in the browser, the PWA and VS Code (in VS Code, unlike the session, not in
-  the webview state). On the desktop it is a key of the storage file, like the session
-  ([Hosts](../HOST.md#the-storage-file)).
-- Written 100 ms after a change, or right away when the storage is flushed (the page is hidden, the
-  desktop window is closing); nothing is written until the first change.
-- Read once, when the module loads (synchronously). The stored object is merged over the defaults
-  with a **shallow** spread: a stored `sheets` replaces the whole default `sheets`, so a setting added to
-  the defaults later is missing for users who already have a stored value.
-- Serialization is plain JSON (`JSON.stringify` of the settings data).
+### BitsMixer settings: `tool-bitsmixer-settings`
 
-**Unreadable values.** A stored value that isn't JSON, isn't a JSON object, or has a `sheets` (or
-`sheets.calculator`) that isn't an object is unreadable:
+`src-app/features/tools/bitsmixer/stores/bm-settings.ts` (`BM_SETTINGS`):
 
-- the raw value is copied unchanged to `tool-words-settings.unreadable.<ISO timestamp>` in the
-  same storage (not copied again when such a key already holds exactly that value, for example after
-  a restart without a change);
-- the defaults are used, and the app starts normally. No snack is shown;
-- `tool-words-settings` itself is left as it is until the first settings change writes it.
+```json
+{
+  "version": 1,
+  "embedAddedMaxBytes": 16777216,
+  "sheet": { "dragLock": true, "insertConverters": true },
+  "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
+  "sidebar": { "width": 480, "open": false, "windowPlace": [] }
+}
+```
 
-Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
-top-level `await` threw and the app didn't start.
+- `embedAddedMaxBytes`: **Embed added files up to**, in bytes, 16 MiB by default, rounded and
+  clamped to 0 through 256 MiB. At 0, newly picked File nodes always link. An Input's *Load file…*
+  and *Update from the file* use the greater of this setting and 16 MiB. Existing source modes stay
+  as saved. The settings screen offers *Always link*, 1, 4, 16, 64 and 256 MiB; a stored value off
+  those (set by hand, or by an older version) shows as an extra checked item. VS Code:
+  `bineye.bitsmixer.embedAddedFilesUpTo`, in MiB (0–256, the same presets).
+- `sheet.dragLock`: the sheet's Drag Lock, `true` by default. VS Code:
+  `bineye.bitsmixer.sheet.dragLock`.
+- `sheet.insertConverters`: *Converters*, beside Drag Lock: a wire from bytes into a port that
+  takes text gets a Decode text chip; off, it's refused with its hint. `true` by default. VS Code:
+  `bineye.bitsmixer.sheet.converters`.
+- `picker`: the ops panel beside the sheet ([BitsMixer UI](../bitsmixer/UI.md#the-picker)), app
+  state, never in the document:
+  - `width`: its width in CSS pixels, 200 to 420, `232` by default (clamped, rounded);
+  - `open`: `true` (the default) open, `false` closed to its rail;
+  - `folded`: the keys of the groups folded (`inputs`, `monitors`, or a category such as `encode`),
+    `[]` by default. The strings in it are kept, once each, and other items are dropped. A key not
+    listed is open, so a category added later starts open;
+  - `pinned`: the entries pinned, by key (an op's id, a node's kind), in pin order, `[]` by default.
+- `sidebar`: the monitor sidebar after the sheet, app state: `width` 280 to 1200 (`480`), `open`
+  (`false`), and `windowPlace`, where the sidebar's own window was last
+  ([BitsMixer UI](../bitsmixer/UI.md#the-sidebars-window)): `[x, y, width, height]`, the window's
+  corner and its whole size, frame included, in the screens' pixels (the page's zoom aside). `[]` (the default) until the window
+  is moved or resized; anything else than four numbers with a size is read as that. The web's and the
+  PWA's only. The tabs aren't here: their pins, a Report's mode and the lock on the view shown are in
+  the per-device map ([BitsMixer documents](../bitsmixer/DOCUMENT.md)).
 
 ## Theme
 

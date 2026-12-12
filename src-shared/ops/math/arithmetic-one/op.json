@@ -1,0 +1,50 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.arithmetic.one",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["sign", "square root", "negative"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["negate", "absolute", "sqrt"],
+      "default": "negate",
+      "control": "segmented",
+      "picks": {
+        "negate": ["negate", "neg", "negative", "NEG"],
+        "absolute": ["absolute", "abs", "magnitude", "ABS"],
+        "sqrt": ["square root", "sqrt", "root", "√", "FSQRT"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,61 @@
+{
+  "title": "AES decrypt",
+  "description": "Decrypts AES (FIPS 197) with a 128-, 192- or 256-bit key in one of NIST SP 800-38A's modes (ECB, CBC, CTR, CFB, OFB) or GCM (SP 800-38D). The key is bytes: a password goes through PBKDF2, scrypt or HKDF first. GCM checks the tag before any plaintext goes on: a wrong one is the node's error. ECB gives equal plaintext for equal ciphertext blocks.",
+  "ports": {
+    "in": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes: whole 16-byte blocks for ECB and CBC"
+    },
+    "out": {
+      "label": "Plaintext",
+      "tooltip": "The decrypted bytes; with GCM, only once the tag is checked"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "How the blocks are chained (SP 800-38A), or GCM's authenticated encryption (SP 800-38D)",
+      "values": {
+        "ecb": "ECB",
+        "cbc": "CBC",
+        "ctr": "CTR",
+        "gcm": "GCM",
+        "cfb": "CFB",
+        "ofb": "OFB"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "16, 24 or 32 bytes: AES-128, AES-192 or AES-256. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "iv": {
+      "label": "IV",
+      "tooltip": "16 bytes: the initialisation vector; for CTR, the first counter block, counted up as a 128-bit big-endian number. It can be wired from another node"
+    },
+    "nonce": {
+      "label": "Nonce",
+      "tooltip": "GCM's IV: 12 bytes is the usual length, 1 to 128 allowed. It can be wired from another node"
+    },
+    "tag": {
+      "label": "Tag",
+      "tooltip": "The 12- to 16-byte tag the encryption gave: wire AES encrypt's Tag here. A wrong one is the node's error, and no plaintext goes on"
+    },
+    "aad": {
+      "label": "Associated data",
+      "tooltip": "GCM's additional authenticated data: checked by the tag, not encrypted. Empty by default. It can be wired from another node"
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "How the last block ends (ECB and CBC)",
+      "values": {
+        "pkcs7": "PKCS #7",
+        "none": "None"
+      }
+    }
+  },
+  "errors": {
+    "badPadding": "The PKCS #7 padding of the last block (at offset {{offset}}) isn't valid: wrong key or IV, or no padding",
+    "notBlocks": "{{mode}} takes whole 16-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
+    "badTag": "The tag doesn't match: the output isn't authentic (wrong key, nonce, associated data or tag, or changed ciphertext)"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.aes.decrypt",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": ["aes", "rijndael", "decrypt", "ecb", "cbc", "ctr", "gcm", "cfb", "ofb"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["ecb", "cbc", "ctr", "gcm", "cfb", "ofb"],
+      "default": "cbc",
+      "control": "choice"
+    },
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": { "hex": "" },
+      "constraint": { "len": [16, 24, 32] },
+      "port": { "type": "bytes", "constraint": { "len": [16, 24, 32] } }
+    },
+    {
+      "id": "iv",
+      "type": "bytes",
+      "control": "bytes",
+      "default": { "hex": "00000000000000000000000000000000" },
+      "constraint": { "len": 16 },
+      "visibleWhen": { "param": "mode", "in": ["cbc", "ctr", "cfb", "ofb"] },
+      "port": { "type": "bytes", "constraint": { "len": 16 } }
+    },
+    {
+      "id": "nonce",
+      "type": "bytes",
+      "control": "bytes",
+      "default": { "hex": "000000000000000000000000" },
+      "constraint": { "len": { "min": 1, "max": 128 } },
+      "visibleWhen": { "param": "mode", "equals": "gcm" },
+      "port": { "type": "bytes", "constraint": { "len": { "min": 1, "max": 128 } } }
+    },
+    {
+      "id": "tag",
+      "type": "bytes",
+      "control": "bytes",
+      "default": { "hex": "" },
+      "constraint": { "len": { "min": 12, "max": 16 } },
+      "visibleWhen": { "param": "mode", "equals": "gcm" },
+      "port": { "type": "bytes", "constraint": { "len": { "min": 12, "max": 16 } } }
+    },
+    {
+      "id": "aad",
+      "type": "bytes",
+      "control": "bytes",
+      "default": { "hex": "" },
+      "visibleWhen": { "param": "mode", "equals": "gcm" },
+      "port": { "type": "bytes" }
+    },
+    {
+      "id": "padding",
+      "type": "enum",
+      "values": ["pkcs7", "none"],
+      "default": "pkcs7",
+      "control": "segmented",
+      "visibleWhen": { "param": "mode", "in": ["ecb", "cbc"] }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "seekableWhen": { "param": "mode", "in": ["ecb", "cbc", "ctr"] },
+  "holdOutput": { "param": "mode", "in": ["gcm"] },
+  "outputSize": { "same": true, "exact": false },
+  "limits": { "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "failsWith": "padding",
+  "purity": "pure",
+  "notes": [{ "engine": "wasm", "kind": "slower", "factor": 0.2 }],
+  "library": { "vcpkg": "openssl", "version": "3.6.5", "license": "Apache-2.0" }
+}

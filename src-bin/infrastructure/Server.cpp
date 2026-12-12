@@ -15,11 +15,19 @@ std::thread svrThread;
 bool isDev = false;
 int serverPort = 0;
 
-// A simple MIME-type lookup table for common asset extensions
+// A simple MIME-type lookup table for common asset extensions.
+//
+// Nothing is compressed: the page is on this machine, and cpp-httplib's brotli (a
+// default feature of its vcpkg port, now off in vcpkg.json) compressed every response again at
+// each start, at its highest quality: 2.7 s for the 1.4 MB main bundle and 1.8 s more for
+// BitsMixer's chunk (docs/en/architecture/LOADING.md).
 std::unordered_map<std::string, std::string> mimeTypes = {
     {".html", "text/html"},
     {".htm",  "text/html"},
     {".js",   "application/javascript"},
+    {".mjs",  "text/javascript"},
+    {".wasm", "application/wasm"},
+    {".webmanifest", "application/manifest+json"},
     {".css",  "text/css"},
     {".json", "application/json"},
     {".svg",  "image/svg+xml"},
@@ -36,7 +44,7 @@ std::unordered_map<std::string, std::string> mimeTypes = {
     // add more as needed
 };
 
-// The Host values the embedded server answers (task 70, L1): the app's own origins only. The
+// The Host values the embedded server answers (L1): the app's own origins only. The
 // port is always the random one this process bound, so a request whose Host names any other
 // host:port - a DNS-rebinding page that pointed a hostname at loopback, an unrelated Host a
 // local program put there - gets 403 instead of the app. Host is matched case-insensitively
@@ -52,7 +60,7 @@ static bool isAllowedHost(const std::string& host, int port) {
 }
 
 /// Initialize the server (routes). Must be called before start().
-void initialize() {
+void initialize(const std::function<void(httplib::Server&)>& extraRoutes) {
     // L1: reject a foreign Host before any route (the storage route included) sees it. serverPort
     // is set by start() before the server thread serves, so it is known by the first request.
     svr.set_pre_routing_handler([](const httplib::Request& req, httplib::Response& res) {
@@ -71,6 +79,7 @@ void initialize() {
 
     // Before the release catch-all route
     HostStorage::registerRoutes(svr);
+    if (extraRoutes) extraRoutes(svr);
 
 #ifdef BINEYE_DEBUG
     isDev = true;
@@ -109,6 +118,19 @@ void initialize() {
             res.set_content(body, mtype);
         }
         catch (const std::exception&) {
+            // A path with no file extension is one of the app's routes (/tools/words,
+            // /tools/bitsmixer, /help/...): the app's page, so a reload or a deep link shows the
+            // route (index.html's <base href="/"> resolves its assets from the root). A missing
+            // file with an extension stays a 404.
+            if (std::filesystem::path(path).extension().empty()) {
+                try {
+                    cmrc::file index = fs.open("dist/index.html");
+                    res.status = 200;
+                    res.set_content(std::string(index.begin(), index.end()), "text/html");
+                    return;
+                } catch (const std::exception&) {
+                }
+            }
             res.status = 404;
             res.set_content("Not Found", "text/plain");
         }
@@ -135,8 +157,8 @@ void initialize() {
 bool start() {
     serverPort = svr.bind_to_any_port("localhost");
     if (serverPort == 0) {
-        // bind_to_any_port returns 0 on failure (task 68, M6): until now the app opened a window
-        // on port 0 with nothing behind it, and closed it with a confusing error page.
+        // bind_to_any_port returns 0 on failure: the app mustn't open a window on port 0 with
+        // nothing behind it (bineye.cpp says why it can't start and quits).
         fmtprint("[Server] Could not bind to a free port on localhost\n");
         return false;
     }
@@ -147,7 +169,7 @@ bool start() {
     });
 
     // The thread must be stopped and joined before the process ends: destroying a joinable
-    // std::thread calls std::terminate, and at exit() that aborts the quit (task 58: on macOS
+    // std::thread calls std::terminate, and at exit() that aborts the quit (on macOS
     // Cmd+Q ends the app inside exit() - the webview fork calls [NSApp terminate:] and main
     // never returns from w.run(), so the stop() there does not run). atexit handlers registered
     // here run before the static destructors (later registration, reverse run order), so the

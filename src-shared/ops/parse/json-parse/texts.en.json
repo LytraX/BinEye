@@ -1,0 +1,73 @@
+{
+  "title": "Parse JSON",
+  "description": "Reads JSON text into a tree, for a Tree monitor and its pins: strict JSON (RFC 8259), JSONC (comments and trailing commas, as in tsconfig.json and VS Code's settings) or JSON5. Nothing is copied: every value in the tree is a range of the input's bytes. Numbers keep their text; a name an object has twice is kept twice. Comments are kept beside the tree, never in it: the Comments output lists them.",
+  "ports": {
+    "in": {
+      "label": "JSON",
+      "tooltip": "JSON, JSONC or JSON5 text, in UTF-8 (bytes or text)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The parsed tree, for a Tree monitor"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The file's comments in order, as a tree of strings, each with its range (JSONC's and JSON5's // and /* */)"
+    }
+  },
+  "params": {
+    "dialect": {
+      "label": "Dialect",
+      "tooltip": "JSON is strict (RFC 8259). JSONC adds // and /* */ comments and trailing commas (tsconfig.json, VS Code's settings.json). JSON5 (json5.org) adds names without quotes, single-quoted strings, hex numbers, Infinity, NaN and more",
+      "values": {
+        "json": "JSON",
+        "jsonc": "JSONC",
+        "json5": "JSON5"
+      }
+    },
+    "maxDepth": {
+      "label": "Deepest nesting",
+      "tooltip": "How many objects and arrays may be open inside each other"
+    },
+    "maxItems": {
+      "label": "Most values",
+      "tooltip": "How many values (objects, arrays, strings, numbers, true, false, null) the tree may hold, and how many comments the file may have"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: JSON needs a value",
+    "notUtf8Bom": "The input starts with a {{encoding}} byte order mark, and JSON is UTF-8 (RFC 8259 §8.1). Put Decode text ({{encoding}}) before Parse JSON",
+    "notUtf8Zeros": "The input looks like {{encoding}} (its first bytes have zeros), and JSON is UTF-8 (RFC 8259 §8.1). Put Decode text ({{encoding}}) before Parse JSON",
+    "badUtf8": "The bytes at line {{line}}, column {{column}} (byte {{offset}}) aren't UTF-8. JSON text is UTF-8 (RFC 8259 §8.1): Decode text can read another encoding first",
+    "expectedValue": "Expected a value at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedNameOrEnd": "Expected a name in double quotes or `}` at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedName": "Expected a name in double quotes after `,` at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedColon": "Expected `:` after the name `{{name}}` at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedMemberEnd": "Expected `,` or `}` after the value of `{{name}}` at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedItemEnd": "Expected `,` or `]` after item {{index}} of the array at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "trailingData": "Expected the end of the input after the JSON value at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "controlChar": "A string can't hold the control character {{char}} as it is, at line {{line}}, column {{column}} (byte {{offset}}): write it as an escape (\\n, \\t, \\u0001)",
+    "badEscape": "`{{escape}}` isn't an escape at line {{line}}, column {{column}} (byte {{offset}}): JSON's are \\\" \\\\ \\/ \\b \\f \\n \\r \\t and \\uXXXX",
+    "badUnicodeEscape": "`\\u` needs four hex digits at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "numberDigit": "Expected a digit after `{{after}}` in the number at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "numberLeadingZero": "The number at line {{line}}, column {{column}} (byte {{offset}}) starts with 0 and more digits: only 0 itself may start with 0",
+    "numberEnd": "The input ends inside the number that starts at line {{line}}, column {{column}} (byte {{offset}})",
+    "badLiteral": "Expected `{{expected}}` at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "literalEnd": "The input ends inside `{{expected}}`, at line {{line}}, column {{column}} (byte {{offset}})",
+    "unterminatedString": "The string that starts at line {{line}}, column {{column}} (byte {{offset}}) has no closing quote",
+    "unclosedObject": "The input ends before the object opened at line {{line}}, column {{column}} (byte {{offset}}) is closed with `}`",
+    "unclosedArray": "The input ends before the array opened at line {{line}}, column {{column}} (byte {{offset}}) is closed with `]`",
+    "limitDepth": "More than {{limit}} objects and arrays are open inside each other (Deepest nesting)",
+    "limitItems": "The JSON has more than {{limit}} values (Most values)",
+    "commentNotJson": "Comments aren't JSON: choose the JSONC or JSON5 dialect. The first is at line {{line}}, column {{column}} (byte {{offset}})",
+    "trailingCommaNotJson": "A comma before {{found}} isn't JSON: choose the JSONC or JSON5 dialect. It's at line {{line}}, column {{column}} (byte {{offset}})",
+    "singleQuoteNotJson": "Single quotes aren't {{dialect}}: choose the JSON5 dialect. The first is at line {{line}}, column {{column}} (byte {{offset}})",
+    "unquotedNameNotJson": "A name without quotes isn't {{dialect}}: choose the JSON5 dialect. The first is at line {{line}}, column {{column}} (byte {{offset}})",
+    "commentStart": "Expected `/` or `*` after `/` (a comment) at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "unclosedComment": "The comment that starts at line {{line}}, column {{column}} (byte {{offset}}) has no closing `*/`",
+    "badEscapeJson5": "`{{escape}}` isn't an escape at line {{line}}, column {{column}} (byte {{offset}}): in JSON5 no digit may follow a backslash but 0, and none may follow \\0",
+    "badHexEscape": "`\\x` needs two hex digits at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "badIdentifier": "{{found}} can't be in a name without quotes, at line {{line}}, column {{column}} (byte {{offset}}): a JSON5 name is an identifier (letters, digits, $ and _, or their \\u escapes) or a string",
+    "limitComments": "The input has more than {{limit}} comments (Most values)"
+  }
+}

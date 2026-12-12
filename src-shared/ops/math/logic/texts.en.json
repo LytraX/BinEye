@@ -1,0 +1,30 @@
+{
+  "title": "Logic",
+  "description": "AND, OR or XOR of two bools, so Filter's conditions combine (Contains error AND NOT Contains debug). On bools; Bitwise works on integers' bits, the Bits category on bytes. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "True or false"
+    },
+    "b": {
+      "label": "B",
+      "tooltip": "True or false"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "True or false"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "AND: both true. OR: either. XOR: one only",
+      "values": {
+        "and": "AND",
+        "or": "OR",
+        "xor": "XOR"
+      }
+    }
+  },
+  "errors": {}
+}

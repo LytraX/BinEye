@@ -1,0 +1,46 @@
+{
+  "title": "XZ compress",
+  "description": "Compresses with LZMA2 in an .xz file, or with LZMA in the old .lzma format, on liblzma 5.8.4 (one thread). Smaller than deflate and bzip2, and slower; used for software packages and kernels",
+  "ports": {
+    "in": {
+      "label": "Input",
+      "tooltip": "The bytes to compress"
+    },
+    "out": {
+      "label": "Compressed",
+      "tooltip": "An .xz or .lzma file"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "xz: .xz files (LZMA2, with a check). .lzma: the old LZMA_Alone format of LZMA Utils and 7-Zip's command line, with no check",
+      "values": {
+        "xz": "xz",
+        "lzma": ".lzma"
+      }
+    },
+    "preset": {
+      "label": "Preset",
+      "tooltip": "0 (fastest) to 9 (smallest), xz's -0 to -9; 6 is xz's default. Decompressing preset 9 needs about 65 MiB of memory"
+    },
+    "extreme": {
+      "label": "Extreme",
+      "tooltip": "xz's -e: slower, a little smaller, the same memory to decompress"
+    },
+    "check": {
+      "label": "Check",
+      "tooltip": "The integrity check stored with the data, which decompressing verifies: CRC64 (xz's default), CRC32, SHA-256 or none",
+      "values": {
+        "crc64": "CRC64",
+        "crc32": "CRC32",
+        "sha256": "SHA-256",
+        "none": "None"
+      }
+    }
+  },
+  "errors": {
+    "memoryNeed": "This preset needs {{need}} bytes of memory to compress as {{format}}, more than there is here (BinEye in a browser has 512 MB in all): choose a lower preset",
+    "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  }
+}

@@ -1,0 +1,423 @@
+// The Tree monitor's Pins section (UI.md, "Pins"): quiet rows under the tree, in the monitors'
+// tones; the path in the hex view's monospace, edited in place in the same box
+.section {
+  flex: none;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  // 7 px below: the last pin's port 22 px above the node's bottom edge
+  padding: 2px 0 7px;
+  cursor: default;
+  // One set of columns for every pin: each row is a subgrid of these, so a longer
+  // name ("item 10" against "item 9") moves every row's path and value alike, never one row's.
+  // The cells: the status, the name (as wide as the longest, up to 96 px, then cut), the path,
+  // the value, copy, the actions (Use the first, Make a Query; usually empty), the type, remove
+  display: grid;
+  grid-template-columns:
+    14px fit-content(calc(96px + 8px)) minmax(68px, 4fr) minmax(0, 3fr)
+    calc(18px + 8px) auto auto calc(18px + 8px);
+}
+
+.heading {
+  grid-column: 1 / -1;
+  padding: 4px 12px 2px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.empty {
+  flex: none;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  padding: 6px 12px 8px;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.row {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+
+  // 8 px between cells, as the flex row had; an empty cell (the actions, mostly) takes none
+  & > * + * {
+    margin-inline-start: 8px;
+  }
+
+  & > :empty {
+    margin-inline-start: 0;
+  }
+  padding: 0 22px 0 10px;
+  box-sizing: border-box;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+
+  &[draggable='true'] {
+    cursor: grab;
+  }
+}
+
+// A pin with no value: its row as quiet as its port
+.idle .name,
+.idle .preview {
+  opacity: 0.6;
+}
+
+.status {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  width: 14px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--joy-palette-neutral-500);
+}
+
+.notFound,
+.noData,
+.pending {
+  color: var(--joy-palette-neutral-400);
+}
+
+.several {
+  color: #fbbf24;
+}
+
+.wrongKind,
+.syntax {
+  color: #f87171;
+}
+
+.name {
+  min-width: 0;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.nameInput,
+.pathInput {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.nameInput {
+  width: 96px;
+  border-bottom: 1px solid #60a5fa;
+}
+
+.path {
+  position: relative;
+  min-width: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  font:
+    11.5px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: #93c5fd;
+  cursor: text;
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--joy-palette-neutral-500);
+  }
+}
+
+.pathEditing {
+  border-color: #60a5fa;
+  background-color: rgba(96, 165, 250, 0.08);
+}
+
+.pathBad,
+.pathBad:hover {
+  border-color: #f87171;
+  color: #fca5a5;
+  background-color: rgba(248, 113, 113, 0.08);
+}
+
+.pathText {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+// The path is editable: a small pencil at its end, on hover only
+.pathPencil {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: 4px;
+  color: var(--joy-palette-neutral-400);
+  opacity: 0;
+  transition: opacity 0.12s;
+
+  .path:hover & {
+    opacity: 1;
+  }
+}
+
+// The character the engine's parser stopped at
+.pathMark {
+  color: #fff;
+  background-color: rgba(248, 113, 113, 0.75);
+  border-radius: 2px;
+}
+
+.preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    11.5px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: var(--joy-palette-neutral-300);
+}
+
+// The copy button beside the value: shown on the row's hover (and while it's focused)
+.copy {
+  position: relative;
+  flex: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+
+  .row:hover &:not(:disabled),
+  &:focus-visible,
+  &[data-copy-complete] {
+    opacity: 1;
+  }
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-neutral-100);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+    color: var(--joy-palette-text-tertiary);
+    background: transparent;
+  }
+}
+
+.typeWrap {
+  position: relative;
+  flex: none;
+}
+
+.type,
+.action {
+  position: relative;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 6px;
+  line-height: 1.5;
+  font-size: 0.6875rem;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-700);
+  }
+}
+
+.action {
+  flex: none;
+  color: #fbbf24;
+}
+
+// The actions' cell: its buttons side by side; empty (no width) on most rows
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The type menu (TypeChip): over the canvas at the page's root, the encoding control's look
+.menuPopper {
+  z-index: 1300;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 128px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: var(--joy-palette-text-primary);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menuItemActive {
+  background-color: var(--joy-palette-neutral-800);
+}
+
+.menuItemOn {
+  color: var(--joy-palette-primary-200);
+  font-weight: 600;
+}
+
+.menuCheck {
+  display: inline-flex;
+  width: 14px;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.caret {
+  margin-left: 3px;
+  font-size: 0.6rem;
+  opacity: 0.7;
+}
+
+.typeOpen {
+  background-color: var(--joy-palette-neutral-700);
+}
+
+.remove {
+  position: relative;
+  flex: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-500);
+  cursor: pointer;
+
+  &:hover {
+    color: #f87171;
+    background-color: rgba(248, 113, 113, 0.1);
+  }
+}
+
+// The missing pins over the tree: dashed, to be dragged onto a row
+.missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 8px 4px;
+  border-bottom: 1px dashed var(--joy-palette-neutral-700);
+}
+
+.missingPin {
+  font-size: 0.6875rem;
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--joy-palette-neutral-500);
+  color: var(--joy-palette-neutral-300);
+  cursor: grab;
+  user-select: none;
+}
+
+// The choice a pin inside an array asks: by position or by key
+.ask {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+}
+
+.askTitle {
+  padding: 0 4px 2px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.askOption {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+  }
+
+  code {
+    font:
+      11px ui-monospace,
+      'Cascadia Mono',
+      Consolas,
+      'SF Mono',
+      Menlo,
+      monospace;
+    color: #93c5fd;
+  }
+}
+
+.askPreselected {
+  border-color: #fbbf24;
+}

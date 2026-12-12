@@ -1,0 +1,6713 @@
+{
+  "source": "NIST CAVP GCM test vectors (gcmtestvectors.zip, CAVS 14.0, generated 2012-08-31): gcmDecrypt128/192/256.rsp, the first case of each IV, plaintext, AAD and tag length, and of their FAIL cases (the tag doesn't match: badTag)",
+  "cases": [
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "cf063a34d4a9a76c2c86787d3f96db71"
+        },
+        "nonce": {
+          "hex": "113b9785971864c83b01c787"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "72ac8493e3a5228b5d130a69d2510e42"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a49a5e26a2f8cb63d05546c2a62f5343"
+        },
+        "nonce": {
+          "hex": "907763b19b9b4ab6bd4f0281"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "a2be08210d8c470a8df6e8fbd79ec5cf"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d1f6af919cde85661208bdce0c27cb22"
+        },
+        "nonce": {
+          "hex": "898c6929b435017bf031c3c5"
+        },
+        "aad": {
+          "hex": "7c5faa40e636bbc91107e68010c92b9f"
+        },
+        "tag": {
+          "hex": "ae45f11777540a2caeb128be8092468a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2370e320d4344208e0ff5683f243b213"
+        },
+        "nonce": {
+          "hex": "04dbb82f044d30831c441228"
+        },
+        "aad": {
+          "hex": "d43a8e5089eea0d026c03a85178b27da"
+        },
+        "tag": {
+          "hex": "2a049c049d25aa95969b451d93c31c6e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e98b72a9881a84ca6b76e0f43e68647a"
+        },
+        "nonce": {
+          "hex": "8b23299fde174053f3d652ba"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "23c7ab0f952b7091cd324835043b5eb5"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5a3c1cf1985dbb8bed818036fdd5ab42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "28286a321293253c3e0aa2704a278032"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5164df856f1e9cac04a79b808dc5be39"
+        },
+        "nonce": {
+          "hex": "e76925d5355e0584ce871b2b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "a145319896329c96df291f64efbe0e3a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0216c899c88d6e32c958c7e553daa5bc"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "816e39070410cf2184904da03ea5075a"
+        },
+        "nonce": {
+          "hex": "32c367a3362613b27fc3e67e"
+        },
+        "aad": {
+          "hex": "f2a30728ed874ee02983c294435d3c16"
+        },
+        "tag": {
+          "hex": "ecaae9fc68276a45ab0ca3cb9dd9539f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "552ebe012e7bcf90fcef712f8344e8f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ecafe96c67a1646744f1c891f5e69427"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "867fc5d5476d5008f0703d81e3622255"
+        },
+        "nonce": {
+          "hex": "22945529dff947c3c9264df7"
+        },
+        "aad": {
+          "hex": "261a9efd4f32bc3d07c115b4edcf8adf"
+        },
+        "tag": {
+          "hex": "87fdf1261846164a950c37a3f2eea17d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1c785025e5a2678e4b29b29276e395bb"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "522c33bbd01d3e53b1029f4e2a8b8758"
+        },
+        "nonce": {
+          "hex": "87aaf1c51b59b32f6eebe918"
+        },
+        "aad": {
+          "hex": "8fe183fa1f74ea3f2914c8dddac1868a"
+        },
+        "tag": {
+          "hex": "d0a9c022184f1ec0b38a3d736e2d87"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5b71426cafafd7829d24bc5e24e45e76"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 6",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3a5bab2b2eaa3b8d9d3cb528c5455bc7"
+        },
+        "nonce": {
+          "hex": "06f06d866a7dbf4b2745f899"
+        },
+        "aad": {
+          "hex": "1d8b853442de95c1abbcd2c399129348"
+        },
+        "tag": {
+          "hex": "c81ca8fcdcbcf3a3457cb7f1f51a58"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e2ca1fbdf4f9f590d503ba7efe382bc3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f20314863f2d232e481a169a0a7ac060"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a5055fb0915b2cde5c09e31913bad53d"
+        },
+        "nonce": {
+          "hex": "0ea1441aac9593dc75d14af6"
+        },
+        "aad": {
+          "hex": "10edebf0f43dad18c54fe47c53ded615"
+        },
+        "tag": {
+          "hex": "5bb66a2d7cc065b3b386a24c87b3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "35ee7d5edda0a7ecacafd686483948bc"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ed6cd876ceba555706674445c229c12d"
+        },
+        "nonce": {
+          "hex": "92ecbf74b765bc486383ca2e"
+        },
+        "aad": {
+          "hex": "95bd10d77dbe0e87fb34217f1a2e5efe"
+        },
+        "tag": {
+          "hex": "ba82e49c55a22ed02ca67da4ec6f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bdd2ed6c66fa087dce617d7fd1ff6d93"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bfaaaea3880d72d4378561e2597a9b35"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "46adbfc9f7c0293eb6e84eef2bf31be2"
+        },
+        "nonce": {
+          "hex": "ce536e3eee7e2d6557113920"
+        },
+        "aad": {
+          "hex": "bea026c17ce7bcb1eaeb0ac131cc1987"
+        },
+        "tag": {
+          "hex": "774524e30b2d891f1005d257f2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "15e9e4c6c921f66b29dd104d5b1ec58c"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a1412ff6f687787fb404a4a9d18511d1"
+        },
+        "nonce": {
+          "hex": "7e78061027ac22ddad25c930"
+        },
+        "aad": {
+          "hex": "e21cfc627452107d55f34f7d06bca88e"
+        },
+        "tag": {
+          "hex": "75ea647ff1318e4a53b55ac0d2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0d378e6a61589c6f49b739ae374e6fc1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "abef8c37dfc74ad8b5e59e71ae9a9583"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5ac0b25cccaaa4bb2375aef5034db959"
+        },
+        "nonce": {
+          "hex": "65765ef5c5ff39c256af5838"
+        },
+        "aad": {
+          "hex": "77d997b514608c0d0b0668cecae21f4a"
+        },
+        "tag": {
+          "hex": "c69d14f2e795336f6eb22171"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "506959e2cc4929a7047a5bc986854e0e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "53b4f37fcb17ecbf88f47f5aa53bfe96"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "be71e4bb09c4284df5fcd22c2a614ba9"
+        },
+        "nonce": {
+          "hex": "43af4aa384d412c469cf1aff"
+        },
+        "aad": {
+          "hex": "0ecfd31fc761e5a4bfe6fb977c0a02c5"
+        },
+        "tag": {
+          "hex": "74acad0ce97c33a82988b3ec"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "fc6f3787f8667d4206cad26ff3cfc56d"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4cf56dd7eb109452d7445e79bcad4f86"
+        },
+        "nonce": {
+          "hex": "5f3724b27c345ed5d1757e9e"
+        },
+        "aad": {
+          "hex": "20fe2aa2641db7318aa5e339b1e303f952b05dc8"
+        },
+        "tag": {
+          "hex": "f090c0cba2151af2e78ef407720233db"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2d0581c040f4e2bb74423682113b818c"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d9529840200e1c17725ab52c9c927637"
+        },
+        "nonce": {
+          "hex": "6e9a639d4aecc25530a8ad75"
+        },
+        "aad": {
+          "hex": "472a6f4e7771ca391e42065030db3ff418f3b636"
+        },
+        "tag": {
+          "hex": "4522bfdef4a635a38db5784b27d43661"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6c779895e78179783c51ade1926436b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8ae823895ee4e7f08bc8bad04d63c220"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "527da7a4f81d6d4f6f395b623aedac3d"
+        },
+        "nonce": {
+          "hex": "2acf3f0c64f5ab9282a6f4a9"
+        },
+        "aad": {
+          "hex": "e5492270c1df154e594c689fc505575c6bf5d7dbde0d1ded5ed32ec65e3e8289072bb10c35e385f499c0600a58f721b2"
+        },
+        "tag": {
+          "hex": "0530cfe49d93d78bfa9d54ffa6d148ae"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ef47b52ebc6d4cc0dfaf09d22a587c73"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "abbc49ee0bbe3d81afc2b6b84f70b748"
+        },
+        "nonce": {
+          "hex": "f11db9f7b99a59ed59ade66f"
+        },
+        "aad": {
+          "hex": "d533cf7644a48da46fcdec47ae5c77b9b52db775d6c886896e4f4e00c51affd59499a0e572f324989df511c4ea5f93cd"
+        },
+        "tag": {
+          "hex": "62df4b04f219554cd3e69d3c870032d2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ce2d76f834942c022044eebc91b461c0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5135ba1354cbb80478ecaf3db38a443f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "99a9bddbb68be243759bc01c882c4ce7"
+        },
+        "nonce": {
+          "hex": "6d78e303d165a42082abf5a2"
+        },
+        "aad": {
+          "hex": "80a8d9fdefb4b114f12208b0a79299ab5e2c8524d2991617f29b23b31cedef24226fadc72b3475c0f201ea0648aa4936ffff9c80f08a329e042cc23728e0b1569357bfd08e9af1b77369bce491b995f7393903c3eceb3fe0c0e4"
+        },
+        "tag": {
+          "hex": "66dbb3bd4b766df31d37a0282876276c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1e3a3fdb540717afe12651d3a51b4340"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "300b8ffab4368cc90f6d4063e4279f2a"
+        },
+        "nonce": {
+          "hex": "8e69fa64e871d0e98a183a49"
+        },
+        "aad": {
+          "hex": "5166309e153447b27c67051453abf441de3f4a7f6b633ec6122ff82dc132cfb422d36c5ec6e7cc90a9ad55caa1ccdcb82dc5022a20062a9c6e9238f34d085b1f554b5eac05eff25b5a5cb6e18e7827d70175dc0662d77033d118"
+        },
+        "tag": {
+          "hex": "633ee657a8981a7682f87505594c95ad"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2d2292da61c280aff86767d25b75e814"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4953b54859870631e818da71fc69c981"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "387218b246c1a8257748b56980e50c94"
+        },
+        "nonce": {
+          "hex": "dd7e014198672be39f95b69d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "ecf90f4a47c9c626d6fb2c765d201556"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cdba9e73eaf3d38eceb2b04a8d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "48f5b426baca03064554cc2b30"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 3 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7d7b6c988137b8d470c57bf674a09c87"
+        },
+        "nonce": {
+          "hex": "9edf2aa970d016ac962e1fd8"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "dc054efc01f3afd21d9c2484819f569a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a85b66c3cb5eab91d5bdc8bc0e"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "660eb76f3d8b6ec54e01b8a36263124b"
+        },
+        "nonce": {
+          "hex": "3d8cf16e262880ddfe0c86eb"
+        },
+        "aad": {
+          "hex": "8560b10c011a1d4190eb46a3692daa17"
+        },
+        "tag": {
+          "hex": "761cb84a963e1db1a4ab2c5f904c09db"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b1ee05f1415a61d7637e97c5f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2efbaedfec3cfe4ac32f201fa5"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2aa3dfcef68c333d0f03cbbb60a2dac8"
+        },
+        "nonce": {
+          "hex": "667a61d732780f5694128daf"
+        },
+        "aad": {
+          "hex": "227f0dddc71aa2cc20c901fcb8db0e15"
+        },
+        "tag": {
+          "hex": "85f30c02962900f8891a9b6987172256"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9fade7c433cb44d5ebec14095d"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bfd414a6212958a607a0f5d3ab48471d"
+        },
+        "nonce": {
+          "hex": "86d8ea0ab8e40dcc481cd0e2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c28280aa5c6c7a8bd366f28c1cfd1f6e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "62171db33193292d930bf6647347652c1ef33316d7feca99d54f1db4fcf513f8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a6b76a066e63392c9443e60272ceaeb9d25c991b0f2e55e2804e168c05ea591a"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c3aa0400ea3f5107fbe8aa011e1391b3"
+        },
+        "nonce": {
+          "hex": "9c22008475e7a907f7abc966"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6e84d66448068f67889404263a047a88"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "96a06e1fdb0082ebc6441312dd9cd6ed6f7fac745facc368b5ab2a3951bd75a6"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3308bf978dca6bd7f5fe4ccd6d0e7c24"
+        },
+        "nonce": {
+          "hex": "85996c785a83493cc7165c11"
+        },
+        "aad": {
+          "hex": "b0ebb26b9e27c44c26543e257b7c7eb4"
+        },
+        "tag": {
+          "hex": "8b5528d6ef87eb0be9b6708fab7d654c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4c8f0c7ad73fc469b4b385f80741f3014ec236e29ca9068b8e55ed6fb2fc9b9b"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "95bcde70c094f04e3dd8259cafd88ce8"
+        },
+        "nonce": {
+          "hex": "12cf097ad22380432ff40a5c"
+        },
+        "aad": {
+          "hex": "c783a0cca10a8d9fb8d27d69659463f2"
+        },
+        "tag": {
+          "hex": "562f500dae635d60a769b466e15acd1e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8a023ba477f5b809bddcda8f55e09064d6d88aaec99c1e141212ea5b08503660"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32f51e837a9748838925066d69e87180f34a6437e6b396e5643b34cb2ee4f7b1"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f3c4c058c7f0965a0328f0f011a128e0"
+        },
+        "nonce": {
+          "hex": "e96098c39d9aa83522119355"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "44331e39b8a66a81591ed155d7d32372"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b42c25155820564b41c525c6aa8ff4363c7c511917772b9bcd574b0be1f6b4ca2153869ddf0c4f76dfad3aef0a76ce056582f9"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "93ae114052b7985d409a39a40df8c7ee"
+        },
+        "nonce": {
+          "hex": "8ad733a4a9b8330690238c42"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "4d78bdcb1366fcba02fdccee57e1ff44"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bbb5b672a479afca2b11adb0a4c762b698dd565908fee1d101f6a01d63332c91b85d7f03ac48a477897d512b4572f9042cb7ea"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3f3bb0644eac878b97d990d257f5b36e1793490dbc13fea4efe9822cebba7444cce4dee5a7f5dfdf285f96785792812200c279"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bc22f3f05cc40db9311e4192966fee92"
+        },
+        "nonce": {
+          "hex": "134988e662343c06d3ab83db"
+        },
+        "aad": {
+          "hex": "10087e6ed81049b509c31d12fee88c64"
+        },
+        "tag": {
+          "hex": "771357958a316f166bd0dacc98ea801a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4c0168ab95d3a10ef25e5924108389365c67d97778995892d9fd46897384af61fc559212b3267e90fe4df7bfd1fbed46f4b9ee"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "337c1bc992386cf0f957617fe4d5ec1218ae1cc40369305518eb177e9b15c1646b142ff71237efaa58790080cd82e8848b295c"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4384629e9b1686927e8508243be1d01a"
+        },
+        "nonce": {
+          "hex": "84ff7f4feddde7d89d370e7d"
+        },
+        "aad": {
+          "hex": "a51cebf08d0f293e3a83bea5a9f1cc6d"
+        },
+        "tag": {
+          "hex": "00097982ccc985671477cb1f1a250bd4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8f385490e9622a6c1009900052385c23442890d2af667b210d012781e62d0de311f2149cc377a490afcc686cd92e7c35dc7e5c"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "89073fe1cf46069f57eb687be3479f14"
+        },
+        "nonce": {
+          "hex": "6d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "d6b98208152e9f3f7033c9ecbe1c8410"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a37a3401be8b9f7987f7d70c262b5000"
+        },
+        "nonce": {
+          "hex": "f2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "aba6369342fc23017fa789ec2ff12f9f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4d40d6f1c358c608229c3fb53cf16074"
+        },
+        "nonce": {
+          "hex": "31"
+        },
+        "aad": {
+          "hex": "b33e82bab8f434556b66384891f7aa15"
+        },
+        "tag": {
+          "hex": "a97077c9d28f4814ccc4f0cc15839701"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a4d5f63c3900c50387a8f72cfee4d698"
+        },
+        "nonce": {
+          "hex": "12"
+        },
+        "aad": {
+          "hex": "3fd4d2167b919693c09299f6d28c34e9"
+        },
+        "tag": {
+          "hex": "8194cdafdd0c1a2b4faba04e44596047"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "475ad3a0ae4b9f5b475eede95cadc9a6"
+        },
+        "nonce": {
+          "hex": "f1"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3aa732fb202126c5f5ad56bf8bc59d38"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1f9e03adc858959ab2259e3f44d88d58"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b83c2ed0021559716a563cdf70233486"
+        },
+        "nonce": {
+          "hex": "2b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "7ac7b12870e8516dcf8727e1f6cf206c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9ee017f647d3675d19315ba5eacd4fea"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0f2a11a721f604e7e56a7d80fddbd867"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bb01d703811c101a35e0ffd291baf24b"
+        },
+        "nonce": {
+          "hex": "ca"
+        },
+        "aad": {
+          "hex": "40fcdcd74ad78bf13e7c60555051dd54"
+        },
+        "tag": {
+          "hex": "0690ed0134ddc695312e2af9577a1ea6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6b5fb39dc1c57a4ff3514dc2d5f0d007"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "57ce451fa5e235a58e1aa23b77cbafe2"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9c0f5ddaafa6607f53ca1a8be5363dbe"
+        },
+        "nonce": {
+          "hex": "0d"
+        },
+        "aad": {
+          "hex": "8bf158f144612aaacc8a55df20e65f01"
+        },
+        "tag": {
+          "hex": "b08472da09d271312f664062bfb9f229"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f95675ca26da00174e5f95fdbcbc0733"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "67dfa2a700adb635a5d0df33795fbaf0"
+        },
+        "nonce": {
+          "hex": "0d"
+        },
+        "aad": {
+          "hex": "84e5eed1ebc365c446dfc30457042c448dba2a84"
+        },
+        "tag": {
+          "hex": "9a20a8866036d907d66c62a3d99f5b34"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "46258d999083e2c81f2d2d130efe8e28"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e39deb1b284b072ec42fa59dcff9bfa5"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 8 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3436bec5de1a2c54a1fa62c90d4f2fa4"
+        },
+        "nonce": {
+          "hex": "e8"
+        },
+        "aad": {
+          "hex": "ebdd89e61d949c27be2c0c35f9b005c6adaa7b80"
+        },
+        "tag": {
+          "hex": "68ddfdb83bbc14eb63a46e1c5b1291d4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "449f5d40eb3c3c7cd391790e6464fd99"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a6952c63fe1330fcadaf18cc67091be0"
+        },
+        "nonce": {
+          "hex": "b8"
+        },
+        "aad": {
+          "hex": "c4c029ee9c02237c2c0169a4e978dbf9753b0f8d28db5cb6136b59964a08272beb8758c9fef3dae9812e0dbfbc15628b"
+        },
+        "tag": {
+          "hex": "48846472385f2d42aa190f84cf6f3ee2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2de2758c68968997aabbb48bd4dee23d"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d518e29c12535fe723fe907bc6c2e279"
+        },
+        "nonce": {
+          "hex": "90"
+        },
+        "aad": {
+          "hex": "8aadb88f629559d76600b8034b350f4abb7144cdba3fd21b63d3c9d2dace457e2ac0ac7932b68653218ae2f5028c3359"
+        },
+        "tag": {
+          "hex": "ab164b442dad0134f0a7310d7f3c374b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "21c9c5fddb5c01be3270286ca92d02f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ac2135cd23c86ad1b0f0d4f3e69c7f0f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6b069c72fa5ab9f5f866e7a7b5d5069f"
+        },
+        "nonce": {
+          "hex": "e9"
+        },
+        "aad": {
+          "hex": "2be3fcc3f5a6659a6388826c4c904865a27e5d6b10f9f49bb9062c7a61d3a93f7367d1d04c1b9fd2d40d470e30c269d1e1ab81e9968862025eb8de0fc77d69d0f12ff4be23bad2d65943b500f19f02d97cff6c52d43c8c74f138"
+        },
+        "tag": {
+          "hex": "b1874feae9a5fd3eb53d4e78007d6a45"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9561fdf67f3a160cd870d23674e86b0f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "af18b65a1fd2a785903396aa7aa1b379"
+        },
+        "nonce": {
+          "hex": "17"
+        },
+        "aad": {
+          "hex": "4083e67ad2154adeec549bc4a105295d3656c528b6701e634b209a9decd09a2311cf6d275be52fee85aa38a4b2d524042c08d6e93e8479ad59226cbf7c7b72ad95ce1857af7c76cdbfd76f2426faddcd289fee76677c0494007d"
+        },
+        "tag": {
+          "hex": "8bf65e804ef240abb2c9e7238efcebe0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a59baff3abc5871c1404f97d3fd35d72"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e506442671808c472bdf628be14b8500"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "58fab7632bcf10d2bcee58520bf37414"
+        },
+        "nonce": {
+          "hex": "3c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "eae841d4355feeb3f786bc86625f1e5b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "15c4db4cbb451211179d57017f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8803567e9beb731dce79a6ca0be11aaa"
+        },
+        "nonce": {
+          "hex": "0d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3ffe5440dc53fea374ec53bb1d902ed7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bd1a00185c98938654b23f269a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "94ecedfc7ca300ee5e090dfdec"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "07148b52006dc855fc6aaf1845fa8bb2"
+        },
+        "nonce": {
+          "hex": "5d"
+        },
+        "aad": {
+          "hex": "a721c8f9cfc51d7871c3e759c35f8938"
+        },
+        "tag": {
+          "hex": "f0214061557a08a3dec170d9447ed712"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "285c22da6027fc121f3cd2f6c1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "301f3612a6f8cbcc23facc8848"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "844218d8aa8227a6876f190cc3a07fa4"
+        },
+        "nonce": {
+          "hex": "da"
+        },
+        "aad": {
+          "hex": "f615290b72d79bf03fd607ae02177d38"
+        },
+        "tag": {
+          "hex": "8ffbfe1b0bf821c9dab92311bd3407c7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bf9d1b61fd44cdd200118bd2e9"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "591e1b505e38fdd64e7019b049222ee8"
+        },
+        "nonce": {
+          "hex": "bc"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "9027f3d3e90745c7ca3ae16211b176d1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f5bdb5aed557e17be48a7afa3f64e35eb10dd08b88e01bc1d6036fbf08965452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2093f75ec698204f94a571bd938629dd6b053b69fe89999750127dbb00edde33"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e8d2960b4db3ae1df79198de63b943fd"
+        },
+        "nonce": {
+          "hex": "b0"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "7603dc3a1eba1f5d7e748b9b28ec16c3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a76f5160fd1e716455fec00901e80296e55a0fef8367baf0b59455279078e687"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5f69862dee980b78bdbb0ae7913dde13"
+        },
+        "nonce": {
+          "hex": "39"
+        },
+        "aad": {
+          "hex": "d43d3311ef823b373fe6420244db08fa"
+        },
+        "tag": {
+          "hex": "4cd75bf1d0ab0f14c3e19c9a3e3865de"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c17fe13a6b2386c0de72efeb106e3e656d1e4d2dd90fdaeb742ea46ee796bb6a"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "af4e9cfd5437db1531185574723c8bab"
+        },
+        "nonce": {
+          "hex": "e7"
+        },
+        "aad": {
+          "hex": "3fa28cdf41eadccc7ab78a99f5189c26"
+        },
+        "tag": {
+          "hex": "5e2361d2777cf434d2f1c374b07da6c0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4ffdad7bd37503130c2dd09db43322235828931722f821be6e576dd0feb69809"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fb0272c27498723fbe494bc45a9d39110b5b454c3d596d4d4cd93b2ea571c5ba"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8df696270855825137773d0579d87504"
+        },
+        "nonce": {
+          "hex": "4e"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "bf3319fe231c19ab1bd2382fe4c16167"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0f9f3fb551e04f377a26d808babfacf256cbdf01f728ae3d0bbd3d0538b4e9a91c1ab298e80ea9f4204e4ef5e1f8125fa870a1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "161e02d332fc7137795e5708b15b0dbb676f1a706648884d2085f55ff9bcfd69a7ac47fb1379baf1cda6188360004fcb79ffd1"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e92c055beaae752be9af7ecac4e07538"
+        },
+        "nonce": {
+          "hex": "50"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "633b2974d2d8e71ab4655e2bbce75e9a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e509dfb889a0f330c52cc618be373c62a9d6a83c77ac794a3ab44c87c8c74417ff124b2c227f14f5f88d62b66d60cdfd37dab2"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ac3c53b61ee8161af467b76909f0bf0f"
+        },
+        "nonce": {
+          "hex": "ff"
+        },
+        "aad": {
+          "hex": "539fbab996e5bcc3094cb5bcca02ab61"
+        },
+        "tag": {
+          "hex": "39b12eb10ef2c61316a8991093045283"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "84cf6273becf56650cfcaf18bbe6755a3c8c6e8f1f267339c47ad4e39d826d590f8020846c7e8647611f923ee7f1af843301ed"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "51bb13df66a464ca78bb6e9f2d69f030474a8d5b0a601c2786852edb7922bbbd60760d2f2e5604df2058a8f34fac9398d2c438"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0508aee358a73a385f134340de024813"
+        },
+        "nonce": {
+          "hex": "d2"
+        },
+        "aad": {
+          "hex": "3007eed7db444b29b9eaddb556b5bea1"
+        },
+        "tag": {
+          "hex": "adb6552fa4412d697f557da178229219"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2b044f9dfa709dc150f3b344f895dacb38424d9d19522b6dc4b42c0a69b403b4e1aaf8270eb65e9064a96bd5f205630b47d680"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2698eba4fb3a0f82434707b357f6f101"
+        },
+        "nonce": {
+          "hex": "19557bdaed00a43b536340d1bf9fb8a47522a2bc4bc53b008c9cfc570fcca3d8282292c5b55c4a2ccb94058aa3685dca772fee74b6236b733cacb0772717ea07002a6a50ed6ad17678f8ff00fb172e14a717af278211f55345e49eb68b12175d4ad1ba74e44bc06272f14a27ae1b1f89fa8bfd4851a90250c762fc0343f87494"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "abd6606a82f5ac876caab5150007aa49"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6e3a3b7b1cc98c1fa4754a7d63547427"
+        },
+        "nonce": {
+          "hex": "0c87956a3ed77f63a98a97b7e6fb58bf6a4426977c3a0a6409b79e1c536229e229bb69eb376563b168c1823dc2e3d9988a0f843b4d9b872f9119bbc00e3146605c4b1ca715b9e272e59298905ad1abd3b0981969028f94441223ff927419c17156d0110f165539a883ece07d6a81d00d5aa52fa443e97ee05e79a7183de46176"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "8dcd0426704986f4fe7257288466f2b5"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6ba50a73e34cd5abf7296d9601eb2261"
+        },
+        "nonce": {
+          "hex": "5dd179869c35c5663c9c82ca3d1f3ad1956cef820ef2d0f107d39e549edfe9eaa3f9398014730fdeb58a7b02b041cc081b7db919241225437b14c3e0457f9649d6cae20f15955220cb15251b8832b215b58c1e353b7914b160e9f98d576ba9184e82c90d37fcbbb3eb9b64f491fd3eeaff3cb59d72965f081024d4e773fa4a51"
+        },
+        "aad": {
+          "hex": "b9093014389d4358abe929f37627182c"
+        },
+        "tag": {
+          "hex": "081f655a59c78336e22e3377ef710512"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8b26b729acc48fc0ef070fc1131dcd67"
+        },
+        "nonce": {
+          "hex": "5e402032cca5af52d61db8a7279d388d60b96948e96b1ac0dc64adef339900e5743bb7210edda51388b7bbe3af4f1c660027d6adf1327aac31c77c93fe697949428e2990f6fb1f274db87095127306674442afa902d00df8eeb23706c80ed815c287d0e6ae5013efceecc0492420b800e3f45ca96393d58896740eac7d594457"
+        },
+        "aad": {
+          "hex": "59e64a9ed45e038352a894a8bb821bb4"
+        },
+        "tag": {
+          "hex": "2eafb5e80ecf06014bbe8325d01e7d15"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "cf8609cdd35a1bf0edaf47c178338ed4"
+        },
+        "nonce": {
+          "hex": "93a3353e94d04e5c2639a2f558315ce10bafcf2c512618f4f8c45b9f417fdb895f6c2c1ab646f2a124b7146a87c23ca1e5e5cf0b34ce4c5ed956e6933f9257f5d362a7155795c537bbe7436a639a0f6c797304519bfb47ec6f92953a6415ffc4d400cd4f226b4944c79c2c217fc5a140a3cdafd04dfc3e35a305e44984e73af0"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "9fa845455f16cf49e05dd86cc7dfcf1e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d5b9782539df8e6d428e672cc33ec0b8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a31cd7e8875b86d341e69834cbc31cc4"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "22e428e942c98a1c4c890abda53b10a4"
+        },
+        "nonce": {
+          "hex": "10a8dd95ea3edd323b3b87b178476164b4ff80a64d626ac4a41b9d41d89bfd1115a07de81ac8f85148ab1eae55403a2a442dc4ed22ea243aa21ff531622ae5bd5eadc1a735460c1479b3207d764d1dd05402190a2779d915f9448ec345f1c05190597ccdc089c8628efdf044fab549e5f52ac80c09693d169c16980037dea084"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "38f3d6f698a930c93e3f8ff71b778c8e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5cf3131fe70ced5e238bfea1a7c1f08c"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c647ba4d71588fc65603ee865950b38b"
+        },
+        "nonce": {
+          "hex": "820c99e61c99377a6c81f38de718fc0d8f5387c2e3a7ced2317efd116da45d773bdcab0b8804079a7ae539a2051e6d5117b9d75ba6f97d464ba17ba78ac0843f0c2360d0111c49de4229e55a0657a7a0fb3622d3a1a1f76842e611ef294e1cc055d2aa380092f9780de1fccd30b438075bb09beb1cc792f3f2dee58192be8f06"
+        },
+        "aad": {
+          "hex": "f04f6cd6c9dc78d2059078d78b1111dc"
+        },
+        "tag": {
+          "hex": "247d1d31fbd70b469123940031747784"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c5546a192fb7bea5ef7d79dda4743c72"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bc30eb76f5b063fdf1c4f9bb0bd38deb"
+        },
+        "nonce": {
+          "hex": "a8a578769a68b6525b5f969748b4f58fd213f375402b2f0c43f6b00f0fc598853fca52ec8f8b7ea73763f7e4c1a40741ea3d3464545416c9dd4f71755b05b154eef788ec37e2ca76fa8418841503db08763d3d04a12d7e85c3abc099729c84cb94aeac88c3e432cb8675683edf023edd707aca385bfb55d5ccc4840cbac6f12e"
+        },
+        "aad": {
+          "hex": "e6049b4c3d1c5321c1887b1040030143"
+        },
+        "tag": {
+          "hex": "d895463b97c687c621f03c31406a0305"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1810958e6ffb802ac40fe5b471a7c85a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aedecddda15d1c84da2968ba351b5e5e"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a52d0b98373071bdd795131cb584012f"
+        },
+        "nonce": {
+          "hex": "ffdfa77372d73f75ec83529abe544cf48c4a98120d0f1cf913fdd3b7f628f85a16c30c3400486aa3a0ec0709b07f837cd747bc8d320fde5a0cac23d7ad53ddf849b23202e61f982ced39f523e1f11c9bcf7d783202e8ed7522dca4b1bcff78abe73d7de80314cf5f531a9b114eebbee27fc473157231b51d34f2dc6a5975e745"
+        },
+        "aad": {
+          "hex": "69e3ccaef1a3325d55079614de99d66edf373a55"
+        },
+        "tag": {
+          "hex": "097d479b92824d417d01640289465a32"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4702702a0c03e798b29cbd89d6389106"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f6aaaab108eeb16558c9889b336e0f21"
+        },
+        "nonce": {
+          "hex": "a6fd48f08c2fba6c21fa7bd2bba67e9bacc2bf2392ac79ca3ab720b9d53399256733d3ed7aebfddc2ad4a3276a807ebde90e457fd3be0dc1f0133ed538267a4ba525f22d740d05fbda396892599d67785501e6faa3d1c8c34959aeb6672cfc2211418bbf74148d047b1e3043fb79e2a038cb2274da225ef35d397309f75f880d"
+        },
+        "aad": {
+          "hex": "52b74e3a9efb483f2e2221965b6cde7ae44422b0"
+        },
+        "tag": {
+          "hex": "c8d040e29b869b2671fa3029a081634c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "54e690539726d2cea6fe79cb05989af7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3a9cb2cfa0cd9aa7671b42cdf2726417"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "476377741a5b96c38e290ac702574496"
+        },
+        "nonce": {
+          "hex": "399b54433f14356a76b4db0f4403b4f77dbe829ee19088a9e3becb6ebfade9739658f2b831d5ea56ceb7e41fc956652cf1c5dabd7286502bf56b827515c97cffeba2b69c2c29e7d44733ddeb3968eb71467f9d8b47a6edd1f014f7a5d853eeab61f0ae9ef1004ffb93f9cf701728bcad027477abd9626ca4432808c377814b37"
+        },
+        "aad": {
+          "hex": "e8db5fdee206607142116e18ecd514e5a936e5e702f884038d64e81ccd0af60149e28cc696ac649291919f60f8da8ca3"
+        },
+        "tag": {
+          "hex": "fb54ac9f331178b84b7117c8e3a3dcdf"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "64b4c849f5d562fc44aa6dd4596c252b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ac6f6dfc42d0409a4c4a1d248c88f9f0"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a607fb34c355f49d2a0cdffcdfda0bff"
+        },
+        "nonce": {
+          "hex": "b67279c35e73faa24327ef2f3b5da521a9a96f490ecf5ab563cbe36ee9c3c4f72529359069b817aa86904773c0e83af2a613d9fde1e15c8205205bcff6fb8e4454ea5faaa05845b84239d0f4d20aed44c095c8bc16be153c61ccafd4ddaf044c04ab0c148cf636a30bb46c940d9a8140c0b235bc9cd6a3b95ec8588a3964236c"
+        },
+        "aad": {
+          "hex": "ba8ad6f0e7463a1fb38464e6fd62885328e22104d8d88f46bde37f974842c0e51c50806aade2f121b45000807ee0d972"
+        },
+        "tag": {
+          "hex": "68b709bed013bfb558ede8938b0dd24f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c53fb39b95143ffeceab4d006bdf7b3b"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "91131f74ec2955bff43a9af9de7b307e"
+        },
+        "nonce": {
+          "hex": "a57dc07fc8fd56e90c07d0ca780f9841a30792ad381ebde4c2989377a575631441445cd895190f9928cb78a26434182daf29addf05f5ede7761e1ed63cb2aa4d13a5374958ec2fd0e28c607e4271e9bc6b0ab7b3a5ed4869ffe5ad8d06c3c953af82a308d0c692f16351efded6e628e3612f845f053802794f8ff83f60874726"
+        },
+        "aad": {
+          "hex": "8c6dbead9d234e1b6efe249a12b3cadaa406923a96be9ccb9c4ce8dc70e86e9c076b99936574eb74a7e230e95e204977490aef1364304fe20a1980f9f04e8f9e1242f9f3c931b3af51f1b75ebdaf1e0c62f4f2d880a09e150307"
+        },
+        "tag": {
+          "hex": "ba446106a102c39c74769934cc2079ad"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "61830d655ed26a91e49abf25e8d49525"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "23eb299099491eef0beed18bbdae146c"
+        },
+        "nonce": {
+          "hex": "d23f406e8b16beccdc3b334ab51868af300d049dfd8bab45c27b5b75abc5c8ed3745f844f82f633d983e7955a85a86ef8ec10c1f550f8a3c353cf24c8e6f0aff678e5aaa00587457515686cf0fb8c68845a6bf121e65aeea755de3ac55d8f0346945968017fc48240ecbfde6503754577b4e440b454aaa00a54f3cfc4f9ee867"
+        },
+        "aad": {
+          "hex": "4e2847d917d2def9fb3a9ef2d064885dd04d8aaa2382736f9720757be8008e8b5eb723a34ab635a25ca81537e416e82fb001d4edb69a11343dd7c11109638a22843b5c5437e1c3c41d7268e9011c6a94f5377c7712fef10fb3c0"
+        },
+        "tag": {
+          "hex": "1aeebccc4da57bd83b4ebab91514a7c8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "dc089c13b54a16d5f944b26d3b68b766"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e75e5d72c6a30798029c833265ccba8d"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "de7b6af1a2d0a92f8f5bed0ed2a4c3a5"
+        },
+        "nonce": {
+          "hex": "7c648aa92cbe2467abc4aa77d9936cdc720b3ed607d88244adf2a96abcee5d925050355656115e7fae5ef64a5f3a70cbd103853b5b9a93223ecc947bfab2b3b33f0bcebfc1cac46f3ea4b87f1344171ab276feb5ab5cff7d3af059b11d0ddda90fa6e45300b46d702d6a2bc4994d87f013052059210565e87194daf86b0c1ff3"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "b5e8a287aaa1545ef43cf5d1f6b8e8b2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "fecd59b042fe86d2069efc2531"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6b392c43cfb074ff6cbb92ef96"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bbececfa93311d6beb731020c5105c99"
+        },
+        "nonce": {
+          "hex": "095105809d41566ea88e16622a43b4bdab085fa82fcca5b36ec0a3630e470172976610fabcbecc8a1eff36665f89f9c5c4e45338016fea9d54a5c60a28f5b411724990bd2a09c32cf0f33d16c197c65dc720d6e661467da90d326023191d639dad4cce978fa7922dc03c21affc1046904e9368a60d0ffaa7d851ab294babb52f"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "0812c10cc19ad520ad2c77a00af2893c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5421397a77b7a52344fda7810d"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "1e9a164294cd12d27226fa70843d61f7"
+        },
+        "nonce": {
+          "hex": "7e0e208ea9594d6bccaf450139bc2065fb6a8f7bdeafb591d169f881cb1d36ffa7b1333ec60cc938d3495761f7dca42f05a51f3adab6ecb3e2ce13d8367713dc2651715a203a7d6b8c636428edba4308720556e92ebb7dfc580d196751ebc3ff7b62ab84b066874c8c2ab60c861db31336df3ce481adbe2d0687e6be22180000"
+        },
+        "aad": {
+          "hex": "2800afa22d8cff673ffa8de569cb22b8"
+        },
+        "tag": {
+          "hex": "97a26c7e8ea6167ee830c6d934ba11fb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0a04d3368a3f7518fb981dc88a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6baccc31ad52bced06562fcf08"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e51e4031a35a1096e6f3dfab1f943e9d"
+        },
+        "nonce": {
+          "hex": "da84a17315e4447b3cba43dfc87f56227a6d6fdd9d7221e9b76fc20feb90bed6f9d07a1f320f4ee6a0e2d66e26fa9d0f6ed4e30a47b1ab6620f19a0b84bc6a0d6c03a9d7a154f0023846eec8f6653eacf88bf8be33efc9294477c9555f76f39335cf7a645323a3de4bac41bc36f1c87971814329fdc644225f7f65be42ff7177"
+        },
+        "aad": {
+          "hex": "dd33e39f1417188387e4e6ce5326ecd7"
+        },
+        "tag": {
+          "hex": "75c3dfbc1495058f7dac6b2abe8e13a4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "16e5cb7eec67407c90c2f6ff1a"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "074464981c19bdddf0cca0850bd86f12"
+        },
+        "nonce": {
+          "hex": "f4d3cec171407b0d635ec1ddfd2f1794caaaa926ff2a2a3716180eb738c9bf330d378cb6ac041235157cf59eebe132f884192984c5a87de8db7626341f441bbee077e5c0226d87879e0f41af0043e56f41dc3d80d992214bddfbe95ad001cddf2c0bd9b7be7b72ac6e985b4ed70a6db95e81935db1d1c706838fa59d8f5f0b7d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "daa496ea67a9372ff665686387ad5024"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "752972bcd5f87ea23d0515e6bc775a3c24881387d674db1638d528275d6e5174"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f8310b5c3e6ad4d75f5c33d125116bef3b2c5f06da6d8751a44230e7e79f77ac"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b118b4b2e8c0a9bff7866a3e06f9635f"
+        },
+        "nonce": {
+          "hex": "14ce80ea97ca36ce2a2e3afa9b66295cdf8e41b16e9033eaa2a2fca4fc9fca132b96a6ed891d65459649cd74ca2397e6673923227327a3f8bf346904bc1f8cdcbb52dcb34bd220fc644e6c8fe26abbdf506024102574161b068191e429af2846f9f6a98969984db577a43ec1aba56865e7c3282f351d713ed35540eb795b414f"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "58895fe500be15dd071395817ca2250a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "983c282ea74cae9b5484d9a34e170a4fdd16a6715d9ee9b853f83d1fe5bbb6ac"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "794274a070ff71f9295b8fd22b57f93b"
+        },
+        "nonce": {
+          "hex": "f63e67df0082d181898a6b0c126777eb5844e71412a9757a2c829ccd5e8d7ac4b7a82f352b554c903f4445786831dc5a6dddf4210adcda7189bfcd1d2e4dcc84cee4c4e75572e7307e5f557fcf823d75ac4f2953899d2d748c03b016c81dadd957d1a0dabe8a82b95e689c8649afb50b1257acd1bf25c6f57d5f4f958f07bb82"
+        },
+        "aad": {
+          "hex": "4304937c7404a02f6ab2356177d80729"
+        },
+        "tag": {
+          "hex": "63d6ba978e2fd2a5f7c5ecd276fcd29e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ac05370252fa7128442fbf3e395103c18484fde70919ed1382ac7e3df3066fef"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "cb1b70b03980326494e67b1bc3ac9269"
+        },
+        "nonce": {
+          "hex": "f4db87a3a23482eb50f10d78c7d11e1241556d03cda304ee29f51a14794250c4a25d06a75db651c3743ada3cb6c0663a9fce967e2fcc8fd571c869a5ff6b2807335472a2fc2f59cb05fd1c79f3b2d57b9488842e594e2a101771aba2129f95e8bdde4f2cbe71a7e0436ba9fec73f4e0f7820ece228c5e1188ceb30bfd851dc41"
+        },
+        "aad": {
+          "hex": "87ac1cd2d9228952a621cb3369f0d140"
+        },
+        "tag": {
+          "hex": "9ed53def0badb0af999ca8c75919447a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "eda87543a1dccc347076ef5bfcce37ddf66fca6ebbede03ba86acdaacbb657a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db8098e6a759ba9ed123061134811f4342a14cc6c728720cc9efe4c565478a31"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "24168b48b45759c8d4f9b061f0cbc16a"
+        },
+        "nonce": {
+          "hex": "b8e5ede75254cc4542191c7e7b0319ad81651451b639caf81c81c98301a4a0af70e291a4e35b448917be1e400fc64a22edf32913162558c2591ee3e80f397d73dfbc68b82da49bda9bcbb6aaf26919e21c1773cf51f6c5b71784f47978cc0d593b4be0259ab22b0b48de733a884c50a8c148c495973a8f5f84f2e93755666bf5"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "4aec633d4daed9ce76d697c11f66f34e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "be19c7e3d3e63f73d833c967d8d62f388ab9617a2adebe5abd99b5ec64599c46bc28bc62770e08995b0bbf27089e3e17b80424"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cb7f10bda7da8a2569ed1f3b667127a1e0fb197283aa16ab8cddd43186bd126b118e671cab3e325877fe0e79f1863f89122c8f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "123e6d0e7a13ef97da011db953ec8675"
+        },
+        "nonce": {
+          "hex": "e863681a4a672bdfefcd6689f9cab2eddee4d729ada28090a87ab2d9125e65e19cefbed73c7c2b1c81dd44e90a39ea0f17a498f89b50e3b305da66bcc4cb92433953f4e56a07d5cf866d850992fb6bc86af1e24cf292ca815e30272df7db7c64273fcf5be652b627271685a7ce6940e24f80f459132e4abbf1f17232f9b1bd1c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "96e6f800457221aefb0764635c090c75"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a76ce6b5feb1173f585117fea7988d51c71bcae1b19d9d083e67db988ac581a3a28db7ffc243719b73796d7c76a3efd75b16c8"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "927b11faee9391a137a79e6f16301b6b"
+        },
+        "nonce": {
+          "hex": "265a8e0afe1316734ceeb84d318db837a14b6357f83383112f10eb5bec19b864236268aa016cbfefbd58a993b40306832065f2fb7a08bc39aaecc3d8f2739b0b1afb5bfaa56e731bd91b391e8051df5168c1375b66e51094bf168cce31f266e3e066eee67f5316b3ab988cb14caa842c16f3aadfcc76005dd7cd7267fa904f70"
+        },
+        "aad": {
+          "hex": "70fd34e8305aa4c22c02c58fb71ef7f5"
+        },
+        "tag": {
+          "hex": "ccff88e80cf8c2dc62dab34fb793c859"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5a92ca7a66f0d6e6c1f186b4c88ae15700fe7791a8494a695369890ff21996235eda9f8e5d91f79c740aef925911ad2abd2da7"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt128.rsp Keylen 128 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "84d5c51bb0703f93c6a573ebb0c8fd00"
+        },
+        "nonce": {
+          "hex": "bcd57058a9a7f43285d60cdae7883c4ab4e0dc10b8a14493c046c50f975ee5d097e2efc4fc95fefcbd59151e0fb88d34f676cf9555f95067596d80b32e2df085549590f2c34bb84fdf561169f975c170ebe92502e08fb4ad4b51d8519641e32c3e1c93fc52597f0bff68b2082502d25436ad6b01801e1a08fb1b196f9e00b020"
+        },
+        "aad": {
+          "hex": "5f7f4cc06d9ccb8f811900362b51ab68"
+        },
+        "tag": {
+          "hex": "42e3bf74d787f151fdb824fc4f8f257d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b5c3fad6fbc819fc8fb39f546093a9f2ee3e733b0ac38784e4248f1c1fc4dbaa4fc033e3bdd5289256910f8d42e24e2268f28a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "51a1827b6a6b9d97ad10f1f5102865e673c21721d5d8fd0934355943aed42a760b119430ede596e5b87585f838f0fc3231ff66"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0e5d6e68f82f32bea3f0b69498c1a31ef6d955cd3d27a2a8"
+        },
+        "nonce": {
+          "hex": "caf72ee1e62e1001e8cfbc63"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "db1a74ffb5f7de26f5742e0942b1b9cb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f780e4089a6224b9db576b368149fc4f58e6c8f7061814e2"
+        },
+        "nonce": {
+          "hex": "ae84a7ac9f89a70c92d566ec"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "cd65b48665146066b92b34b38ec3415e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "aa921cb5a243ab08911f3289266b39dab133f5c420a6c5cd"
+        },
+        "nonce": {
+          "hex": "8f73db68daeeed2d155fb1a0"
+        },
+        "aad": {
+          "hex": "487443c7c14ce474cb3d291f257070a2"
+        },
+        "tag": {
+          "hex": "b12674fbeac6889a24948f2792e30a50"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0778c653b8318c16cbe96af79e6fb57a628bb0a5eb65addc"
+        },
+        "nonce": {
+          "hex": "d901bc5babba7958af15c8b8"
+        },
+        "aad": {
+          "hex": "303a3c3f74104252abcf89282521cb65"
+        },
+        "tag": {
+          "hex": "d599c2b12f4afa1aeebbdee4c9e3ccf8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7a7c5b6a8a9ab5acae34a9f6e41f19a971f9c330023c0f0c"
+        },
+        "nonce": {
+          "hex": "aa4c38bf587f94f99fee77d5"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "19d7c7d5809ad6648110f22f272e7d72"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "132ae95bd359c44aaefa6348632cafbd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "99ae6f479b3004354ff18cd86c0b6efb"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 3 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8a624a0db0df20a778211019353eca84329c2429d178db06"
+        },
+        "nonce": {
+          "hex": "4ac450ff1663da78e596fe6b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "698212c321075ebaab4c1bd2719ba5bb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "921e7aa89ef39db6e9270721fb910a10"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f3167d3ea919d15bb5254717cc8b2a18da1e35950a872089"
+        },
+        "nonce": {
+          "hex": "5583ee965e59308a902a0703"
+        },
+        "aad": {
+          "hex": "cc67a35257f75e8816d0de5b83d321f0"
+        },
+        "tag": {
+          "hex": "f7e9cef0e7296bdb0b4305b0a8edf9ac"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ad475445f3eecb217387be44895254e1"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0c44d6c928ee112ce665fe547ebd387298a954b462f695d8"
+        },
+        "nonce": {
+          "hex": "18b8f320fef4ae8ccbe8f952"
+        },
+        "aad": {
+          "hex": "7341d43f98cf388221180941970376e8"
+        },
+        "tag": {
+          "hex": "e8f9c317847ce3f3c23994a402f06581"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a664078133405eb9094d36f7e070191f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "96ad07f9b628b652cf86cb7317886f51"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7bcf2b2a5f8a9fefef59f36fe591cccd5a44fc0f127bdd6a"
+        },
+        "nonce": {
+          "hex": "05567095ee93e17e974da10e"
+        },
+        "aad": {
+          "hex": "1e284eaf33f71e074b827f47450356c9"
+        },
+        "tag": {
+          "hex": "939b708c2e6060f829ce723ccef0f8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b425dd981bb5e82466e0cc6583049727"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dc2828ee143a6e20e76c5d9562fd65e7"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7f5e1cff8b8b9753fb0e0b8e201ef8ea5648187ef119886a"
+        },
+        "nonce": {
+          "hex": "5fd1b3dc9462a72b6612ab74"
+        },
+        "aad": {
+          "hex": "2ffd3e7104c83c59b1d929197a5c7e08"
+        },
+        "tag": {
+          "hex": "c5712393d4cae7949c3509d63033f2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f8d914d9a23e797550517d611f426179"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "88e12feb82e853c86bea816cd01e9f849dcdcf7ce4ac7fd6"
+        },
+        "nonce": {
+          "hex": "adfb4b55ca6229cd11ada652"
+        },
+        "aad": {
+          "hex": "1f0ef8b4814c0dd0bb307e39f7fe19b7"
+        },
+        "tag": {
+          "hex": "3d1280e8daeadb20821d21134474"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7d19d8bfd1b93686750bc84e722b3c95"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 4",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bb2dc34e927a40fe1a5b20d5ad76d00dae8171a86e196641"
+        },
+        "nonce": {
+          "hex": "f11fdc28e6de448b99c8169d"
+        },
+        "aad": {
+          "hex": "2eb8fc11c5cfde4edd08c7d285040601"
+        },
+        "tag": {
+          "hex": "519d5317544a8a22ee9c05543758"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "152bd159383e6de56ce2d6ef127141af"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ee12f258b6f5f43c1a2e4b5b4011db61"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "847d0db405d33e52872d6d71a6ac89747f305438ac3fe32e"
+        },
+        "nonce": {
+          "hex": "565a64b2a41b864ddab2f90d"
+        },
+        "aad": {
+          "hex": "1c1f073d1631127da8a79b9d711a4316"
+        },
+        "tag": {
+          "hex": "f3454ba3986fdf2b03ba123978"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0f3fe7b58a9304ace166be9455feb3a3"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a3e9f15e49c800b09b9c9b69c338f1b15ba6f542ccd141f8"
+        },
+        "nonce": {
+          "hex": "5dfbb317c51710fa9fca5f45"
+        },
+        "aad": {
+          "hex": "9b21aca7f0e212d44ac031b2d4991679"
+        },
+        "tag": {
+          "hex": "639d02f88cc5920aa02809bcbf"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e75b930b5076b4b5e7f763765a54861f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "76f098bf5074aec62c2d75652f207863"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a80e7f85d746f18b845eea19773000b483f0ed840811d312"
+        },
+        "nonce": {
+          "hex": "cec8d62cb7a8a28d1f851c16"
+        },
+        "aad": {
+          "hex": "288a7a450f86eaceb56ddd391171f04e"
+        },
+        "tag": {
+          "hex": "c68d3dd89b9d64db5b4bf177"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "942fedc6a69bbe063e377e08ee35a9b1"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5dbde9daa4bf8beab7292c9fb7b3ae79207a9ebcc3b72387"
+        },
+        "nonce": {
+          "hex": "aa708506ccec060e90021cb1"
+        },
+        "aad": {
+          "hex": "fb78d416d464cc131960f73a56e5b74e"
+        },
+        "tag": {
+          "hex": "bb48f7f3b75ee18f71d1e652"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1c87e06880ed61641f2de66f7b53c312"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9f61a8c7e1d8086c4830d60c3c9d0efb"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f4a35894f2aa76fb6d240dd93d3dfe99cea32cfac897c4c5"
+        },
+        "nonce": {
+          "hex": "5c2b8b3213dbfd79224086a0"
+        },
+        "aad": {
+          "hex": "6cf6ff50fbd7dfd2a0d9893bbd5baec626d185e5"
+        },
+        "tag": {
+          "hex": "84fd782b6e4de54badbecc1332d17465"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "edb662fbaebbea0381f60084b98585ee"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "48a67f942305b2cb104c5764a0f1657bd223961b2f117b32"
+        },
+        "nonce": {
+          "hex": "2b0c587a86f9283efe66359f"
+        },
+        "aad": {
+          "hex": "776488814300e9627987d9c5d3274298709ac81c"
+        },
+        "tag": {
+          "hex": "d1cea1b00693074f541da9bdf6278430"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2237e94b9b78b70359864bae60ecece2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "090bd2109185855ae1f5eed7c1f03747"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bfe309e0320a41611c467b53329e76f84c29f0705d56a67d"
+        },
+        "nonce": {
+          "hex": "23a1dc0578a64baffcf11644"
+        },
+        "aad": {
+          "hex": "f6b211038467e21d5d95033ce5319fcaca534750a8a64b1f7c906b1ae575a0051b76736284d4cf75a05da800efedfb85"
+        },
+        "tag": {
+          "hex": "0e17957260425f98b1afe79c86e775b2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "58090a0dd4294fb6b26f69408eaa096b"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ad86772dbe0a33f0906fc44394fd2038e2ba5886f8ad8835"
+        },
+        "nonce": {
+          "hex": "4d0c0513a25b6cca84bbe33b"
+        },
+        "aad": {
+          "hex": "a3506d2625054c2c7b0deb834a21c6d5bb27731e2879a5cc135c7ec6259d73483b35f7a3088ce0d9cef83d7a68cd9c4f"
+        },
+        "tag": {
+          "hex": "68354254b4d2d43748f9ec760384dff3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bf4ee632025af85535f1470cdff09311"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5f31e8049fd771f924d408fb57da3acd"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "88590daa5944737c264ec051c8854b254948f7b8a9826258"
+        },
+        "nonce": {
+          "hex": "f577a641415aed320fa101a9"
+        },
+        "aad": {
+          "hex": "b839cbc00c793ff1c6299223d677b6fc1805e2f4bcfe4be03ce668f1ec1244ed24e530d85fa97a449ad234d196a014baddc52468a96f3d74b7debb04bed315455e54e5a9efaf89b39aab0162bd530998a2aad6dc48e0b4757eb3"
+        },
+        "tag": {
+          "hex": "ac8cc5b74801b9e357112e9a0c0af11f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "df4b9ed4d9a13b3cf0fd8e8889b1f94e"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "692762d9f7ae4c12e2a0dcad04a80a6259c4610ee4ae5b3e"
+        },
+        "nonce": {
+          "hex": "ae6a496e8806409960d7ec2e"
+        },
+        "aad": {
+          "hex": "19b0eeaaef01a6e566d49dc9817c364386fedb733085928b6956bec2b02fe596d7274e3252936905b3ead4359822997e8f9fac76bcc0824af556741ca0e5cbfbd320e6d38a1e2050c1ecd12ca959aec5c7f45aaafb91f1c582f6"
+        },
+        "tag": {
+          "hex": "3e5e38376c688288849756ad02bf7c24"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f48db3c767966d92a2a31073bda8ab0f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc32d579dde840aabddf406f768b37b7"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "692dd36f933612bf3cc489d67a23e124d9b653278e2ff1c7"
+        },
+        "nonce": {
+          "hex": "f09cb5f7d3ba81bb3bdc006b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "4c1a4602965578460d6bc61e5ee81925"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f136f262e800c7ef2ddc33efbb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7bac3bcf984a9f556f8d7e9fd9"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8749302dfde89262edb67d36e7f5779e2d4eb4731ed48f33"
+        },
+        "nonce": {
+          "hex": "822c65d171b4ccfa00f86c62"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "fd805bfefea01ae3713bb4b53449fecb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2e068703421318120945be4645"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f0e42efd343101a94dc6d9abbb2941dca7a73c9df4b297e3"
+        },
+        "nonce": {
+          "hex": "1bf20564149bae7cdfc92f45"
+        },
+        "aad": {
+          "hex": "26948e6626799b0e86d11b7f0819adfd"
+        },
+        "tag": {
+          "hex": "40876307c546a85f5ff2958fa2ac8c33"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5c4e3332ded5c0d25f616f9d73"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f3f7b4799ab3f9a9d2f0b71e0fac937f498a8337501252a0"
+        },
+        "nonce": {
+          "hex": "35f42e9427e6fa54fbcf61e1"
+        },
+        "aad": {
+          "hex": "326f33b9f1be12a28635cfe17dcc3eb5"
+        },
+        "tag": {
+          "hex": "2b4b92ff5b196cdf3e3745af7c48962c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8a9185e18a253b1b78a97e062d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cf93194c3fe6d354755422b9cb"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7f26f776131fb77afdebfc26901e3eec4f0b833307418bab"
+        },
+        "nonce": {
+          "hex": "f3d10eca824f3f8a8e087dcf"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "214b87526eb7be93ddc2ae1d6307b7f7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "273c783248c91ea1064745fb5c23a95ff6371dfe00095b4e6b69715da7c73909"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 5",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d47e40994dad3962a6597300d493a5fbe33f4b82b1b98d02"
+        },
+        "nonce": {
+          "hex": "557ef4d1f428084646cb4dfa"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6294a775accb8df7f057ee3640700fc8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c337e19c15d27ad3c612964c11e86019533fc67cabae6b017bfd1be15afa1b94"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c9baabf304b7bd3810c6df035bd366926b3025c79e45170477e37fd4bd6703b2"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5d2984315fb3556e2e121d397c32ae7081788b2a6594f75c"
+        },
+        "nonce": {
+          "hex": "485bd8b4909834f222c763c6"
+        },
+        "aad": {
+          "hex": "86c51d28aa80a636a8de56e938cae595"
+        },
+        "tag": {
+          "hex": "a840ae1a7975647e85df1cf885a792c8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c4d7b38d450dd472d453fc74e00764be591971e4905b77633c362ff3b29f1107"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b8f4cbb60ab699bda8ef91cd49bb4b704ac2972e678ae85b"
+        },
+        "nonce": {
+          "hex": "bb447e893222389e9f6e890b"
+        },
+        "aad": {
+          "hex": "5a3c7ff9f5a0758c60a9e5535fde58b7"
+        },
+        "tag": {
+          "hex": "d5c9bdd1b37d107cc122da2a8184136f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d37249337cfed4e8a9306c4a205d0bdd0000132a8af6836dea9dbe408b8e44d3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d6088d6091eab3bfb7dd6912ebd1fc623caa257601b6c2d731df0b90debdb545"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "117c607e01badcb6be05340ca91ba8031f30d7df206c70df"
+        },
+        "nonce": {
+          "hex": "17817f2823679496258868e2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "1d2509a73b0f3477a6e3730bcc3e5325"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "75ee0bd6fbc735d7a5c60fe2796ca9f14471955cdc260b61536ba475359dae522a3dff8095cb0ad61928ab91613bc1042457b4"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "de0d93038d219e7f97fc0b288984bfcfe4878acf59f2f599"
+        },
+        "nonce": {
+          "hex": "483751b037c6dca1ff6d4ff8"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "fbfedfa8d93e1594457723bd50bcf63e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "af691f13f645a14d42de6273d160ca44fb8a3bed24ff87257e463446e04f31432cc36c0603412adab063283c14e4ee78ab309b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c7e167999d65346207016351ea0d862110d0609606db9d90fca8bf228059b7cf589378a5dbdb07310d7d09cb13816df00444bf"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "497ac0078bdfa10c7db2d49f978b1ac0610bb40aa60b5b29"
+        },
+        "nonce": {
+          "hex": "e1608bae5ad218ae76633f9a"
+        },
+        "aad": {
+          "hex": "fe71426fcb2cab1579a8adaee34fc790"
+        },
+        "tag": {
+          "hex": "a328f90905a4eb69d2c7be7942e7e24a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "225cddca92cf6438e69a4afcd8079a03cab65ae81f2631d14035a9656c6c68c699725fc374b909fab2709aab06037447e04cdb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7e3a29d47de8668a74c249ed96f8f0d2a2d5e05359c116cbdcad74b8c5ddf72c503ee12824b4039b9bf8f2b6aea9b7105f351e"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4901b7a84037411205dc58a78674dbcb7fdf6aec055f46bd"
+        },
+        "nonce": {
+          "hex": "01ae7393b1b2dcc0b5473997"
+        },
+        "aad": {
+          "hex": "7a258a8d395d9445d008826e64d297f9"
+        },
+        "tag": {
+          "hex": "43a7dbef5d976989f9334c32f45fb534"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "070062907affbfa14380b01623a6aa7544c743a1322122bef7f2910e4e19404056b3f26f24d7abdb14c75096c19dee46dd232f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0e4e77951a9cd32f7dfcf8f02f7ccc86d513e93d66e470b2"
+        },
+        "nonce": {
+          "hex": "13"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "93e427275175301ff069bbd04f3ea4ae"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "52566161806a36fa65bb1fed7947c4da302d0cf94a2e4bbb"
+        },
+        "nonce": {
+          "hex": "38"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "08fd104f63384d4b315f1bf6fc9f7dec"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7ed963e6e4cb1e51a7f873f82ec44340f95a05051630a4c2"
+        },
+        "nonce": {
+          "hex": "44"
+        },
+        "aad": {
+          "hex": "31b35bf4eab135210ac47b3ea892c641"
+        },
+        "tag": {
+          "hex": "3519c86b1ac6d215207ebeea9f2543fe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "feb2ab3d4f20f810830ab6700a955059d9667d7a32787ac6"
+        },
+        "nonce": {
+          "hex": "53"
+        },
+        "aad": {
+          "hex": "229bb9d34894994c4255210640ad4d16"
+        },
+        "tag": {
+          "hex": "87969064a7292dceb4b2e8d35031ec8f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d81df540d2ab3aad0c676bef2dc44246a1658d73d7060829"
+        },
+        "nonce": {
+          "hex": "7e"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "5ae2508b3f269eea124e0248f9a0f2fa"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "24e2cd3f9bce737add2667326c884173"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "918a4b3a0863e9d2765f439b4dfac053721dd8b30c4c36dc"
+        },
+        "nonce": {
+          "hex": "37"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3ed129cd8b7763ced877cc1181ab6f85"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d5f6186aacf77ce4f1ea17529e49fe8a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8732443027b05e2ce7762d9304f7d585"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fda3813234382b49708eb0ccfff84492252ab77c680ebc21"
+        },
+        "nonce": {
+          "hex": "0e"
+        },
+        "aad": {
+          "hex": "433e076949076b05cc72f7552f24218d"
+        },
+        "tag": {
+          "hex": "c9f54f906d94a7a599c4d930e5224a22"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3bfdd9588e4b90b4768f24f0e46aa716"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ca11eb4de7f30c7f3d59619db4dc8265"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bc67dea13a5da541af0683a9c3a0f8bd68732458df358060"
+        },
+        "nonce": {
+          "hex": "8e"
+        },
+        "aad": {
+          "hex": "30152c12bae0b8e6d7fbd59e240b7d32"
+        },
+        "tag": {
+          "hex": "1c32f50bc0f5f2800c9a8ccfdc97f515"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ebdf8e293f6078bf3751e53ad5aa6967"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9d2b136d1da4cadbafb6f5eba97ad2571d947c317164a10f"
+        },
+        "nonce": {
+          "hex": "32"
+        },
+        "aad": {
+          "hex": "7d1aefc77606b051abcf4bc070c3a50d4ecc8f7b"
+        },
+        "tag": {
+          "hex": "b4d3b82762c766a92be5ab497aada0c0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d9ea25dd53eed3d8afb19af839de2b3f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b010900d2ebbe50be030af35691fda8a94a23c4d396260e7"
+        },
+        "nonce": {
+          "hex": "b7"
+        },
+        "aad": {
+          "hex": "a0069bfbd33830e9ad4ddb9b27cf12b384d3bd55"
+        },
+        "tag": {
+          "hex": "60c31f2abda9c61e91e07fe6a8041498"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a72e7dadd6abed3ee037bf031450189b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "97831394b41a91954798ef8bd1e1bde0"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d8e51be80c4e2a1e88994b08581602a24a55f5146f8a8d29"
+        },
+        "nonce": {
+          "hex": "6b"
+        },
+        "aad": {
+          "hex": "587034aa5273765bbb542a427c10e97c0f4655750880e142004f471f3999e00341e70e52fe1e538f9688265640789171"
+        },
+        "tag": {
+          "hex": "ef4a804c064d10153928230299c15f00"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2def322ce52e1a867838716251324e8d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b848a65d9e1ab351e2497189db3a31a4"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6abe4f1c094cfc1e548980e13e8175c5bc8e4908b9575b50"
+        },
+        "nonce": {
+          "hex": "82"
+        },
+        "aad": {
+          "hex": "3b8169c67473de9c2607029f70855eef6fe3ea5b007d6261857fdbba9b91094d5b13a06e9322daf28da4d9ba28b73c61"
+        },
+        "tag": {
+          "hex": "f223dc104460b0e6d34f2fecc7d4e4c2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "06cd646eb43d276164e6312260dda514"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "eefe79e261cf81df9d5bca29b87c61ba99dc626b4dbccba2"
+        },
+        "nonce": {
+          "hex": "eb"
+        },
+        "aad": {
+          "hex": "e0b6d6c03444084b0fe3646fd36b2b5527bc57ed783f238e584ae84283b21cc0074d6fd468d720953eb64a93341ad78cf13f82716f39a5faf1ae06a8a0651d8ccbcbe675c8b497d5f0012543c4f5ec9f1ed004cf64bc86edd75f"
+        },
+        "tag": {
+          "hex": "c06bc2dbc668e5efdfffd42e12b59761"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3126a5146f65849fa507a28f1736f548"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4baf5c20e789cbe16ba6518a3eb3db67068ade6079710860"
+        },
+        "nonce": {
+          "hex": "21"
+        },
+        "aad": {
+          "hex": "efd143f001d7ec6434ceb65f0550c5ba20476488f8cd9399f644a1ee1a197a0b43a91c889a42a5466e6719f2bea779ab2b459650245bc1ea5eacd0365fe102c2f47aed839565ec69d7130ab65dff374c77651942dfc25cdcd376"
+        },
+        "tag": {
+          "hex": "e8334fba87df3783881b5026802d6eba"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d17a16b9f59a8af1fae202527bac33ec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "50990d4a64651871b61935f0469e7e96"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c8868428903ccb3ac90dbd1d298545c2a5d7a6cf246432f2"
+        },
+        "nonce": {
+          "hex": "cd"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "8f51dbcaa2fa885130ddb7e417ce2b30"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6861f3134f4d08eec423aaa819"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "dbb48475a92c6e933cbfc974df86a99371c30e2dd8684b11"
+        },
+        "nonce": {
+          "hex": "d0"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "76f494bb7006661074c4b851bca7b70a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5dad2c1d47259e41fe0baffe29"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "928c6b86140c4fffb72a3105ce"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a5cb1b46df88786c67d6f16fbe41cef9254e06af79569e73"
+        },
+        "nonce": {
+          "hex": "47"
+        },
+        "aad": {
+          "hex": "3798be0c6703689ee7537fecb461567f"
+        },
+        "tag": {
+          "hex": "e382c7945e02f65052dbb1bf484a46ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "82e6d770853851ce7c60466e7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c53085419c049bd682585e3b3"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d7b7b40ae849f43252b805a947036feb1125390c1347273b"
+        },
+        "nonce": {
+          "hex": "6d"
+        },
+        "aad": {
+          "hex": "68a4ebd3a06fa4b60c2b0967de8425ad"
+        },
+        "tag": {
+          "hex": "6ebff9c2072bd9a05c2d74c5a0a494be"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ad4f39e7d294a1c20796bdb010"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4928855392175e60fafd1872fba5b03b0ae2e5676e17f728"
+        },
+        "nonce": {
+          "hex": "34"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "d07f250f984dcb0a58500f2d8991807e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a52d6ca81c0aa81fa5a31e47e7b1593cc85103c5fb1efb78ad2381ebc486b9b8"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b13f5ba0ad5518a72bcd5627ddf74116f8141db915207395"
+        },
+        "nonce": {
+          "hex": "bd"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "ec37e484d0d70b7567784c21cac01949"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c32272c4985d8a6750be630aa3dd2717533d2896d0969fce780272becfdd8ac0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e2232d880799a4fff19ffac9eefca51b999b63bed5f7c7d57cef1b1cd2ef1484"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "cd9383bbe83a12846610163a0ce1466558659bf00a883674"
+        },
+        "nonce": {
+          "hex": "70"
+        },
+        "aad": {
+          "hex": "1bff3941630b5bb099f169c39d000688"
+        },
+        "tag": {
+          "hex": "05ac457c04f9efbddfb9a001d019e8b8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "af415ba6fee2770ccb9e1a642056e845a58e8c6bcee2202d4509800e30ae7dee"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c5caa14e9568c468dc93dbb7656959a8772c4f1875cadf6d"
+        },
+        "nonce": {
+          "hex": "66"
+        },
+        "aad": {
+          "hex": "44db1e847ae0fe6cc6b6fb2865f46516"
+        },
+        "tag": {
+          "hex": "febcbc0bcaef9ab0988b5857a0a370cd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00494941a668052e73e7d26636649ee4baef6f94b5e8cf7d13b1b26e190646d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d8023c4751bf2b10eca8e9cf9ab97a75868e6e05ec81b8bd9fef3e83fbcd7718"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9d8a7b3f1402bc10993ff3d542a43675d38ef9cf0554bfa4"
+        },
+        "nonce": {
+          "hex": "75"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "e79a8aaeb9dc15886a6ff08db3e2f50b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c44eee032ad6e64835efab5f144d0ea0bf6b9046458452a66b3baf9f7456fefb6ce0d4fc0d655bc9d58e4b800e86f5d523542a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f7d2c8c353ba18ae2420bd5728dade348eea183ec0b6d58ad9cad4921b74a65ac8e497d25589b89f6d7b842ad5c0765c50f098"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 3 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d98cf9cb27869b63259440defc7723785b3a894816df7b81"
+        },
+        "nonce": {
+          "hex": "c6"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "df84175d3ebf45ef617ce184ddc80f43"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7af8e02fdef0488505aa61ef3f6e1da4588df0470eba3b898068c9408c536323ef3335b90c4aa184a4e83d583f6383fa7bbd77"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4a71a2bb601527421e127e3d3ef0c2b7f3a6e36c263ab543"
+        },
+        "nonce": {
+          "hex": "98"
+        },
+        "aad": {
+          "hex": "d64ff8c5761d10f126230c09ba2ebcd4"
+        },
+        "tag": {
+          "hex": "728b138ac7320667e4d153e98af16715"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a8206c2ea5d6d89fed8fb6d11b82fe50556db82bbd4af41714350c73b7c3a573c077b11d3fdf1246d65f47efe993059ed97b8c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae9dc2a8fd412e4da3888ebdbdfb6f4a66fa6f075aa6f3d13751aad0898db0d783e2d093b656e7a3d8c8241e5118962dc199ab"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 5 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "26ff0181bcee3fe1139cf8293567ae356e7a68a2f4f46edb"
+        },
+        "nonce": {
+          "hex": "08"
+        },
+        "aad": {
+          "hex": "b9f2e84dc63e9982dbd184a7d43bda21"
+        },
+        "tag": {
+          "hex": "a4a9a806d8f1f4bbfc97bff05f0d76c1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b4e4753a410166a3af573c9ce25475a51d1b63f28f4dd2aeca0f0d4860a0b1ef4fdbc346dc6646a442e271a32cf09a58967d31"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "89bb644ba7ef882d3f2bfa309e640c16cc378164c5a903f8"
+        },
+        "nonce": {
+          "hex": "1e8a0c46b3c581cb5d11e91b123af3a7878c9b9f6b8ff400c432bad8f1564f71dfe4caced06308d7967580cd930378aec11dcc641eda1ed37cb1129d65be141d30048c0347d634f4f142571f4a5bcd21db8dffd5b71f785adef344803def95bf0f8f6219e020d4f3b54783f3832ab3cc270412f7c5d00c8162c72dd3ebb60ad2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c30769bde1a45b3ab0a2a4ab7267ecf6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "89709204c213c6f4ef7b37d11d7f3cdd0019404e6c5a3842"
+        },
+        "nonce": {
+          "hex": "a34ed4f540c5209ede487551967fb94e541d2bec438c2705458a8b42602bf61c06f7ef3695466adacf37eb74300060e8019e5dd2a69018c9a6455a3a503cbf17c359f316c91f8b699c287ee7d851c47a6001c72747c85f8ef14a01a13b74f6ae37e10f3f070206b4aa9cee8691d0a3bd4425b2919bb57b1920d5073cf3008099"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "91cc5a78f3b96eaf18305972eba605a1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b0b8c4550b24a356cc759c6f2f29424e0d4f931fd4be5eea"
+        },
+        "nonce": {
+          "hex": "9063b9489a98762c022dc09c473a60bd9a7c40c8ddb614b27c4b249dfd555c1bcb9f3ef3650e73e61a8d434d44d9284c3d30d1c2e4bbc282f53a416511dc206c15007fd7ba551f8b97ee8424c1eb38e334f16db5565dab5a60644d508f3b1f0a613867fae171215e8c3389543e35833d8027ac5bf34d7a079a090ccf04c1cf86"
+        },
+        "aad": {
+          "hex": "83e0e2eff4edae1ff62054adeda85189"
+        },
+        "tag": {
+          "hex": "573e85f1e3b339bfe40038dbe6369397"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e579f5a394ccc421f6bd906da6669dc8f2c3f7bb68dc30b4"
+        },
+        "nonce": {
+          "hex": "34a32565c7db59fcc9daf0df74102093eeecc3010b008376009a579326e737441185dee30f5c98f795f877a6c7e2a66992a0978a2d6bb71be04dd28142e9e686eb405f698106f2dc9a341bbefa52d956ee74aa770c664ea9022a53abe1ecfaf57b62d1672a17bf6b208793cce7803e6544617de165ce32ac4807ae310aa7877a"
+        },
+        "aad": {
+          "hex": "e92c43da797de0f4e9a5ec533b94f722"
+        },
+        "tag": {
+          "hex": "64e818896ffd723c886e9c58adbe55b9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6168838d73ac85a90fb83d9e15a71eeddad4e0493a4747ec"
+        },
+        "nonce": {
+          "hex": "79e20d0a7c7828839a9854724af1233c15efc2eae1be61143d61b047f7748e0c88d8df2181038abb85662d4d5e099b19426d31adba8b60de4fea845bd69c45903bc47e7ad6d6a20ff2a7a40fd57924b14b993e20de37df65aa94d106c83c454ff2907fab2d5e1194375a6f9fc967f2803e3c0afb3ca1d55fc67b11349a0d8279"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3e0fa72e2e5f2e9407e8b4ee81cef31d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9b98e47dd4733e02e64398b89f7cea7a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "425bae199db3c00ce4c41022acafa700"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a7b4b5d0989254993e8b4913e2d0ce789629554a9e52e27a"
+        },
+        "nonce": {
+          "hex": "6c308a2948f38e88893c2101630bbf312870abcdd8a95b5becd89f36dd6ae315c820c3ba470f6caff2aa0336e85236b695b43c244de20f7ee662e71a3a11507e754e822a883044f8eaa5dac63099212a3c3aff6d7d30fd955a3511a0e5fdc33177ab98f8c7a186f8d14bb69a179fb9c4fdd8a2a0bd9a86159e50d6a151cc3505"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "0726a3e4a69dba0be16601df6c86bfd0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "39370988b60289f922a3f7e313632d6b"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "efaa577f39331562065901e0993d0f56f7dae1d36b6a5f88"
+        },
+        "nonce": {
+          "hex": "17cab3bbea949b2c899eb84e470abc5aa39c5398adb3094b01ba573b6085c5af22645c54232912dbe919c143ae6642ec5a180ec228cb9a3f691b77984653c8aec24165d5d6886925f5a62b994ba8c981ab76bfa8156260a6ae7b17b77a19318ae847a813a14f077687517e05cce94e95327599580f3c501748f087c419752edf"
+        },
+        "aad": {
+          "hex": "2345cb3a6048efe4c02a544f5cface5b"
+        },
+        "tag": {
+          "hex": "ef2ec16ec863972db28f852fbd23be26"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2a8df6f101abb0cfb044fcce0d9c6d31"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "89a96dc341bda7558dd1f0c0a2cbce74495a7c0a6ac28524"
+        },
+        "nonce": {
+          "hex": "e327e253880e7bdbfeaee9328583b7211a979df74f9dc2e876ca034e2e82848860d95983daaeaa67b07d735729b56e03025b38213042b3a2bb0d77463dbead77f5c0cdb860271ba4fd769e0f07bca44266e9ec7250a77e32a9b8f5b9fa58981c28652dc04ac3bae87125347a71d5bc77a33c8022208122a0553c37974dc4154e"
+        },
+        "aad": {
+          "hex": "06a773aee596e0c98513ed1e32eb380e"
+        },
+        "tag": {
+          "hex": "b8c669af04f09bf105dd2ae2d1c2303f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "96fd2809942ebca1ab7d78c77ae11deb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6f0da5fb3e3958cf9af638cc98fefcc3"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8a7a758ca57900825d3c6b66bd66097bd3465ff22a82f5a8"
+        },
+        "nonce": {
+          "hex": "e721f1425f7014e0ff1d4d2d11505633c3fe6d0f642bf05ce9dea381613db36283441d5c480d4f88d403d8fc3526806fa61b3ecd0ab625b818ffdb05c2339ee4f7b79d2880115576519d55cfe31454c857ee540a92c59860e59e023d8b9e9e4be0d3b98a0cf1bf695472025bb645ddd7aadcadecefdd31e78daa8a658679d7fc"
+        },
+        "aad": {
+          "hex": "3e65e5ef4c93156d4911d722fcc4272425444def"
+        },
+        "tag": {
+          "hex": "edbd5da8702b677b6b8f4f893fcd5a5c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5b31e389d98f3b39539e49724e1db4ea"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 6",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7ac6376f173596393fac84c9ec177c329a7177dc7b345bb5"
+        },
+        "nonce": {
+          "hex": "04593dfb6a075ca606b4d53af4444c01b7830151ace562d5f9893f752f656290cfa071d60ce9c36a1ca0b368d5fbdfb58e9fcb87173487658be71159943c56f47a348eb892e393c3e7026f98ef7c0cccd96c0615772126b4e8d16edc26da667478663e8945ecda8be065edb63b79fe376d91822abe4dde0e1636aebc578ac844"
+        },
+        "aad": {
+          "hex": "69a4f04d075c1351d0ffb01b98b6c5aa106055cd"
+        },
+        "tag": {
+          "hex": "024422a94f844eeacd9827ebb43a9928"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6416d11f2bbba335e6dc87110955f31d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "58c6151e65874d6964ef7e936e119528"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "090be85cb78874887b0519316cf37f4a5f538804b6bcef12"
+        },
+        "nonce": {
+          "hex": "a6ab9b142a8b6fec096d623a53a3fae458348f6deb90644586bf04ec391cf65481c5702a3c1199c10ca4ca55909fe79051d4302dc25e4c188361858dcd2c32614802b20d0c54269d60ec6d628b42f6f0904e73263e37adf81a156ddc1b168ea0ce313d34cab95dba6a902ce551792078add8d33c73b782fae33c1c81e28594fe"
+        },
+        "aad": {
+          "hex": "2bb5f0301ff3e6f2b4fc330f1725248d33f38f7d6e23643821c980db671afd353f8b493d3db8abb223106fe76fdab499"
+        },
+        "tag": {
+          "hex": "5ebde1dce284cd13d68628ccea84cd2d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "894517cb667c0a9a4c2decd651f7752a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0a67306d13c866ab93bd4e0f85cecddf"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7e21734a93f04133d165c6dfdc4d373d6c33ec5837f0cd06"
+        },
+        "nonce": {
+          "hex": "61b32162fce4981679a8033e0ee01e50c358d359ae02e5a83a556569f49cddd9b4bdbe04108849513a09ba206573b289df1b2b2d7b2156e25f6c0b59c785c881baa997c81008b9bd7c619b1a7e36fed1f21920565ca86b3827d72df3a06d0f10c8565c0d4a0b6728c3cf5e8d35f724f3fd95050e4fa83b6fe6641729ae40c7c2"
+        },
+        "aad": {
+          "hex": "73236e88c2ff64ee0cc981a4eda502c04bf86a00d6cbddcbc286daf947ffc591eba9ccaf9994485215ef1344fca7c7e4"
+        },
+        "tag": {
+          "hex": "aa502620d03f8f0e1f010452ff46c62d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "410638d9f4a9ee1857c36c62d38586da"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0281baebea2331d508345575c568c8814a108d7c1fd3f4ba"
+        },
+        "nonce": {
+          "hex": "d6f305e63a6d1a5c736503822d2f8563caf271cd0a0713f720761423dfa8ce053cef014c7f08346354682902324370a953be977c54bf164b652496bafa0648983e33868716611a2a83df36b6bbfe64c438c7a5b440431eb65b1465968e29da4704bc31b0e89c01ae584b1880edc55e29380b217f1fd5b431dc3a0dda229246d9"
+        },
+        "aad": {
+          "hex": "7f153d24e30ba7b1ffafb2ed2fc1f67e6c1faa8a18d61bfe96cab00d649de519334877ef4da7f44e319f80e1156d795ff06782cb9b6b89ea4c47244b51be3fc6e745d1034c47cd8f30f09a1949a7e57ca6060bba096223175942"
+        },
+        "tag": {
+          "hex": "969ceffb086b94ab8c410bf866dcc1f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "14e7511f3f8797229f62ddb2a88eb390"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33cac7807232c3eea7c13790c89cf919"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "34cfb906085238be3fb6d364adfb2f464912b8151b86b1b4"
+        },
+        "nonce": {
+          "hex": "222bc2016d9ce016250f1ff5d366978f15bdc15e0d1ebee0f60a9873d4990505404f585551664a7ac6a68fbfccaee5a9b314e1bab49ccdc8f008c4d40f5d958e0432a98f1224ed89165da62b72eec56716ef18db89aa24c8c9d909d62eb5e65f9e394f9d0fbc70c63c164eb220ce762843608c920aa20032fcf280e854e6d2de"
+        },
+        "aad": {
+          "hex": "7875986238e374a02a0a152f9e3b07205becb241def01dd004c7a305a685e1c592f4ecf8f63c6569718099114fa4c89c8c8b0ebf75adfe6d392c61157e4808cb262069c9159b3288c667b77def478bb38cd66c63cc1a500fe6fc"
+        },
+        "tag": {
+          "hex": "56121a10e73bd8a0fc70a7403a8a423a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6c85e2ff8d978ad6f0022e42b773a7ce"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "17c4df25cbf30a72ec6009addc5370aa13a04b407dc06064"
+        },
+        "nonce": {
+          "hex": "c0d7c5fa0479b4bd9d8167ba75ea3d8b3dde7abf5432fdf868c7259a4df1bec702f0f6672f02f43e14a3724a31549e783d70eb5de0f0cf97ef046d61c58993adc7e673b8c6d983875a7d81e3704e42bf38899b8a5bfc17d5ab1c90468d0e519f347424ae5c575516e9af09a73246167504f28873c98afd0f2947c36f3c164a98"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "1f4abdd369617e44dcc1d2d6ed57f779"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1de45ae519150aa6a7cf99d12e"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "743a916fd7ffe4a51b8be441ad7f8dd9df6023116df96954"
+        },
+        "nonce": {
+          "hex": "2f6ef13cbfa341cf553554fb137d756b161bab0ce0095c314ff7f2e8e1a494033ae66d99affb8f7974f09aba8298e62233578f63381b460be5bdaf6d52ba6e12939405312a00ca96ef81572b4c96b845aa61b349a1a2816bf20779a7c3faa81bee83347e807a42fda7005a9ce5a766f4bf40bbfc04c371dfb3731317924d9ea2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "73175e58c09eda41f74333492244f810"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c179bf1a62b72bb99fe085927"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6daf295712e7e4d1f68885634e"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a7e0d2d5b60c95db79ea6b82fed8b1c81e69bcd44337bb1b"
+        },
+        "nonce": {
+          "hex": "19ed324f4d59a9c7c02f4324848efa9ae4159db83275009c2ed62bc45ca4a38512c3dd16b20990c03770a972b1424258c3b9bdfe7770e49fbcda7de1ef0d0351ef8779f529ff9225af7d1c676f6a8315500fc5f815fa0684ccb1e920823bab9ed7e25c3a1afa4af60cf5eaae6b3f58db6a9222ae3efdd284bbca13669faa9d01"
+        },
+        "aad": {
+          "hex": "de5e734b5694551fd351c8cb545449b2"
+        },
+        "tag": {
+          "hex": "7138023f0c8a2d25b3c4fa17d98f43b0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2b935d6d589b4ecb00d4ea8ded"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f91ae84b5341cee4ab17c74b91"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d1b244f985f77e4502937b6ca3339304a9460f96aa36e962"
+        },
+        "nonce": {
+          "hex": "d95100ed4ac00cbc8adead265714c5252766010f00f0d29690073c07b310db402c39d922010ed99ac869ccb8f436cb6d19172070ee635c9d766bf6534b88134382f18e5db926b315f745444f5e4c41ea7a0d7f785b38deca0a3dfc6dcfa0257dff3c9f5ecee73aa87ac855638c93889fd8753aa55fb5b28d672e0decad9942a9"
+        },
+        "aad": {
+          "hex": "2ba4d28f8808dbf07b553f06d2cab6e4"
+        },
+        "tag": {
+          "hex": "831b57cc2b75357a568ccd1fbd32f3b8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1b7f3be77c3c5093f09043a645"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "67e7366b426fb575ff23a38357c35d91ec9f725441819b5c"
+        },
+        "nonce": {
+          "hex": "fe196535fda9fb068a52fd41da925a73a0e4ac3d25b250ea33aa9a7ecd17b81c23efbd2f355ea99ba73e9986a9aa448d00de7cb39b1afbaed00bc831536296b702ece40e994d0bba96a4cf2a2637de78bdd43f52714c68b9e214fd5c8e363368b667c4cd8e4ddcfe48c139c67950482d8cce72cd6ae69827d4fd72fc694db008"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3a2d607d4b676e11b50bcf7498cb9a01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b2f0d690585b8ff17a2a7f5b03eba56d9e4623b4d60d45e819efdfddb0b3c143"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "28783261fbe890b06a52bb03013f8fbd40a841c5b21e0510"
+        },
+        "nonce": {
+          "hex": "9ebb9325327764f06885e78325c6025eff2ac75f25ef6eeabb451117671585971b994e7b889d21e1f9e6eb34be9e93a0e3a3c64762507e14aefe06017f4cb825c267f7a07a5dbb336011709db3322ed42991baa0e2f55e7d1f0e083135c6f1abaed2d6c6fb821e6f2f91d2b609bd90b510e80997ee5d5b9597e5e962bdd568dc"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "38f0ebffd583f90bd30662f14f7e56ca"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b08b06aed8d044074d8495a98c01687b7d7048875979ef0fd4ebf584ad41393a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "665c5963e5376970f38e4bf2e59990881617ff0739c0ac79e41954f79fa6bf8c"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c8788a61eadbf155967b245330e509bdc64ffa2fe735a14c"
+        },
+        "nonce": {
+          "hex": "e69c21f582c82ab7a3170e60dc22726afb5b9322707b28b62461dbb5e73589dc32e0c8c5779010f2ca5f5497854351c23d7d879c7319b024612f107bb42f816d175eb71f19199e463cdf9a84a35514d67d0bb7bdee1504860ce187df8637d3cdbd5b87f86dc13f2db2c8cd1fa57de45d82066d411fda08c59d1320ca4255aa66"
+        },
+        "aad": {
+          "hex": "e12408e066a4a71add5aa348f6bdb4ee"
+        },
+        "tag": {
+          "hex": "a34fc8e2643b41303d4437cb20c8b9f4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "046718af50df26751a37f22263903a4eab66190018418d6704d71664d6750152"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "50dd7d710a87da0a87e3353d83b02dbb4f9ea7d33ef69538"
+        },
+        "nonce": {
+          "hex": "a4afaef1a0f738c98a1565b449ef022a15f41230b59d7814d6e617e9b2c78bebb4eedeefef594739d8dfd463065577f33c6e3871c36fbb222ee90b7a6568da8708eb7727b93ff40cb8edaf115f18402f7dcef6e20529575ef28aad69cb0f1e1a9b9f36df843849b868a423ae9baf64e9c929bf39bd7ee532d58824ec3d6e9352"
+        },
+        "aad": {
+          "hex": "1b2b237d917f8fbc0b0d65b6d2dbd870"
+        },
+        "tag": {
+          "hex": "4b59c8ab3fe9903ce09139cc60bfe973"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "aedfb1c1548200d9988d8e7a68d5bf72525e96aae9a69f28f905376b1fa7f4ca"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b3a13799a88b0c416660f4e9c4f4ee07eaa1d3d6e0acf10050594670deb8722e"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "31b26efaf37ef4dcd95111955de944e6930db5ec089b00f9"
+        },
+        "nonce": {
+          "hex": "b8098a4f5261be16e86fd652d1c0148266d3f7bf629612fc5e3e2619dab083ff484089223a83f961d112a4a88e6f90cfd13c0b48da5233411d6daa3b9b897b2ff900ad99e8f812b1bef7920f33308a3db32d67db10d219b414734c98b9256816b73327af9b044661d3d6c77d241da4da47588245294408d4b3548be9f74c741d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c4d17efeb1ea25219f1c3ee7ee1243d0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a02f54a533bf8c38ad3de4441c73bf7b5b1ee4276521403feb11b2dc124f70cdb5b7cd7c7b77ea5ca3746f046b3497cd9480f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "64e43eea6fe24fe3ce62e028bb955989e8630d505ce5534ca4998e96fe4e0a8a2d8ad8f942a8af0e21229aa455e7f8130bee57"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a0d421ab37a80783e75d608a29ee9258ef6c0efcd5db3c8d"
+        },
+        "nonce": {
+          "hex": "09451cb8e2c6e35cc0cc06859e746e83302cf96648656559a696f492ab03ea6a512e1977c2da0d3ae2d34617963f8c839a010a77a0499002a2294638c8f1fefe4f0c4235e20010db9221f563a3f61afd514ee3ee0a93c3bb6d1832e59c5fb5009750545886ed30f9a663672dbcc8f92533a083fe03e2a5680fad4727c7f55941"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "92c7ad3ca0c9f27a2b14f9da17556cab"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8e2b6a874233353ac793ba1c78f3f72456c4379cca9587093de9e08f5e5e0787d9b6b8facf05fb8c2ae2f8d709db2192c54809"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3fe453bd1f07c98a25e7d460f3da11591170085064d00be5"
+        },
+        "nonce": {
+          "hex": "9916e6683145892b0e011981957449798cfa2beb05a77a8de27ca5c9fc9bff14a383e7ef2c95bb8657f89e7c30c33b54c46d1f35e56a095a44ed22c0544da05550a0dacc03083bb09203fa7684735657ca6fc52bd37956ca02d97665384d7fcdf6fc2abda06f10b5d97cb121cc5d61e6de559cdc431136a3dfb33ee0b936d4a3"
+        },
+        "aad": {
+          "hex": "de312c6bd443b03a291f21cc89fb0237"
+        },
+        "tag": {
+          "hex": "cbabbf2be1bf10d37401948186bb6b57"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b4fc9abb4b2f9213f3d54cea9e608ddee025e378a9b64447e2ec8f1cd7a4ca8728ce436c8f9de89f3446467c53f103a095cf20"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9bdd0ee72deafa95e3e74b26d9dc510dce1f7bc38ecdaca70bf08ee9a9f2dcd0d0baa604906388f5a0c3ae1880e29065f6bed7"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt192.rsp Keylen 192 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 3 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "82e654933d40a3c0895f36ee7995a4d247fc178cd1e9f61a"
+        },
+        "nonce": {
+          "hex": "f5c46284285a42e338302bda7d343adc259c8ce189ac749feb0cf68cdaaeaac494e73faa8bb7e08b38471131e78f3f950c5bf5f44724781e5154b3f067b15f9bc7626da9665410023dd3ff247d01426b7d8c19e8f45894be62baf6d5cc8a10e0b6decd666028fb56ff32843f40260dd1b8db381cc81a3db41c379f315f19beff"
+        },
+        "aad": {
+          "hex": "b13e4ac1b29422c1dd3647abf699ad4c"
+        },
+        "tag": {
+          "hex": "be2cbffaddf4837f9d7c9674d737cde3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5a9cbf6ed98518a656684ee0622bbf3b41759e6a3ace7a30ad72d41348572dddd0f2a2e1afbff8db6cc35c49dbfeb94998295c"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f5a2b27c74355872eb3ef6c5feafaa740e6ae990d9d48c3bd9bb8235e589f010"
+        },
+        "nonce": {
+          "hex": "58d2240f580a31c1d24948e9"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "15e051a5e4a5f5da6cea92e2ebee5bac"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e5a8123f2e2e007d4e379ba114a2fb66e6613f57c72d4e4f024964053028a831"
+        },
+        "nonce": {
+          "hex": "51e43385bf533e168427e1ad"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "38fe845c66e66bdd884c2aecafd280e6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6dfdafd6703c285c01f14fd10a6012862b2af950d4733abb403b2e745b26945d"
+        },
+        "nonce": {
+          "hex": "3749d0b3d5bacb71be06ade6"
+        },
+        "aad": {
+          "hex": "c0d249871992e70302ae008193d1e89f"
+        },
+        "tag": {
+          "hex": "4aa4cc69f84ee6ac16d9bfb4e05de500"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 4 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2c392a5eb1a9c705371beda3a901c7c61dca4d93b4291de1dd0dd15ec11ffc45"
+        },
+        "nonce": {
+          "hex": "0723fb84a08f4ea09841f32a"
+        },
+        "aad": {
+          "hex": "140be561b6171eab942c486a94d33d43"
+        },
+        "tag": {
+          "hex": "aa0e1c9b57975bfc91aa137231977d2c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4c8ebfe1444ec1b2d503c6986659af2c94fafe945f72c1e8486a5acfedb8a0f8"
+        },
+        "nonce": {
+          "hex": "473360e0ad24889959858995"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c26a379b6d98ef2852ead8ce83a833a7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d2c78110ac7e8f107c0df0570bd7c90c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7789b41cb3ee548814ca0b388c10b343"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c997768e2d14e3d38259667a6649079de77beb4543589771e5068e6cd7cd0b14"
+        },
+        "nonce": {
+          "hex": "835090aed9552dbdd45277e2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "f32617f67c574fd9f44ef76ff880ab9f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9f6607d68e22ccf21928db0986be126e"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "54e352ea1d84bfe64a1011096111fbe7668ad2203d902a01458c3bbd85bfce14"
+        },
+        "nonce": {
+          "hex": "df7c3bca00396d0c018495d9"
+        },
+        "aad": {
+          "hex": "7e968d71b50c1f11fd001f3fef49d045"
+        },
+        "tag": {
+          "hex": "ee8257795be6a1164d7e1d2d6cac77a7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "426e0efc693b7be1f3018db7ddbb7e4d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "85fc3dfad9b5a8d3258e4fc44571bd3b"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9a0343f850a6427120f764789ffec6d237447b898fbf51d2182f065d3861497d"
+        },
+        "nonce": {
+          "hex": "3deef6f453dd70d92143adcd"
+        },
+        "aad": {
+          "hex": "dbb8226a624520863db6897017b2a4f8"
+        },
+        "tag": {
+          "hex": "f5fc50d18766bc3d9e16dd136d45816b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e93165935ac18e3a2845d15fe31a9286"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ebe066b20f96801fec28e3ef3b5010cea964750f5529a5b657a7e4ecf0ab6cd2"
+        },
+        "nonce": {
+          "hex": "d8a869bfb98d2d8e716bf2f1"
+        },
+        "aad": {
+          "hex": "e04d69ad64320070dbecf1714e31b0fe"
+        },
+        "tag": {
+          "hex": "6f64422f922a051c9759a84c084e91"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "654b4b62fa9d016b8e3d280eb69f3a1a"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "79057bfa74ee6b26a41e656cec0bcc44629bb463c8d908613076af229de2f889"
+        },
+        "nonce": {
+          "hex": "b14bf39c80e734f0c78a1c90"
+        },
+        "aad": {
+          "hex": "087473e1aa87ad9b0a2522d20acf696e"
+        },
+        "tag": {
+          "hex": "f7fca6040e7518fe2c9654c6d1b069"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "60cfad96e8904a3560e6c728886a45e0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fed79fd8bb892d236fdda3229306d78f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5da8f4191b827879c54062a1ac9ebecd18043bac56a8fb890dd0d0f8a73cc645"
+        },
+        "nonce": {
+          "hex": "bf163ef817ea379ad369e3f7"
+        },
+        "aad": {
+          "hex": "b339757073277b809efe7cc89f44d724"
+        },
+        "tag": {
+          "hex": "7e64b7dfcd5ef70561366882a7fd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6418629d279cc40a30d6ae0011892824"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d64fcd33e4db2953075791bc20b8e3174f13d4ef9d2fd9d8ec7901d0d6a62b6d"
+        },
+        "nonce": {
+          "hex": "3479e7e6ae0d59d4940108b6"
+        },
+        "aad": {
+          "hex": "2e0ca4edd90f2ed71bc35aae4066615e"
+        },
+        "tag": {
+          "hex": "32ce4bf562646902538feef9c452"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7237000a73c60a16a70b93b1f6c4b3e4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07b96d7239adec6543bce305b505598d"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "57c2f24859892cfd8c80a9b9dbab4f78b22bddedec57e0bd30b8d93df4eb1674"
+        },
+        "nonce": {
+          "hex": "855b198cc1d857770dc9ee93"
+        },
+        "aad": {
+          "hex": "cd32fda76b122c609d0af60f2c392b8b"
+        },
+        "tag": {
+          "hex": "2bd969ae43a2db5bafd79e1751"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e07ba04216d500999a25add7102c7036"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f97f432db761ece8dc1e7bdd476dc2ef"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7321c171dbd6a6be0f2b800bc301125c8edb466df0e1e7b31870d93bde766c04"
+        },
+        "nonce": {
+          "hex": "8e8fb9b82859e7cbe15462e7"
+        },
+        "aad": {
+          "hex": "4ec6ae14d176d697923e239fe1203d81"
+        },
+        "tag": {
+          "hex": "df119730c128af1bb2bf8c4ff0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "75fb4c7f2a20bfc078b7f4f86d966f36"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ea040efcaf91dc1e1ef403b4d79998fc8cda2576c6dad6298533f99ca729976a"
+        },
+        "nonce": {
+          "hex": "a6827daeead4c093c68ed942"
+        },
+        "aad": {
+          "hex": "149842a52f2d773e163c3518b31ad498"
+        },
+        "tag": {
+          "hex": "da7110f748a645e9f5d01f12"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "597422ab562a299cd1a4b07a59044f2f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b727332b5684341b715337e4c4bd4ec9a0e4e37d83532e860439a0f920c5c9ca"
+        },
+        "nonce": {
+          "hex": "638c8075f5943e96e1a4d035"
+        },
+        "aad": {
+          "hex": "eb7cb1304f61f733a15f1d125a41c8ca"
+        },
+        "tag": {
+          "hex": "216db8bb9dcb2c52ab9cbac1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c38bded82a1c3aa3fb29dd8af257a42f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6be7e5e35dafd980dbec8ea321d6ba39"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "aef220035cbb9e47ce605698aa28e3b0ba50b4ffcd473bb8da2017889b38055f"
+        },
+        "nonce": {
+          "hex": "cde7af095360ea827778761d"
+        },
+        "aad": {
+          "hex": "f269837306abbcee2da1722f28be35163e3d8567"
+        },
+        "tag": {
+          "hex": "e72340deabc1589125e9e4a2755512c7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bb1cdf25717445e5a77444d488387aee"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9775db638e5d964fc9c70b5fe456ec14"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 4 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "041ef9cd359ac65b7937dcee46778d19dc32a312c81edc15dbc8918df75081f0"
+        },
+        "nonce": {
+          "hex": "4bf5a7c50201a6586b1dcdb5"
+        },
+        "aad": {
+          "hex": "10980f54fdbd18e49a48cf74ecbbb7e9d22083a3"
+        },
+        "tag": {
+          "hex": "36c2da827d58cdc8cd3faf0a335b1846"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2c24ef09b6a01b5f200c59284316fa56"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "16ac8e71760c1fd4eba37422bcbcaaf67513fe6822d00a14e3ab62a6ca559931"
+        },
+        "nonce": {
+          "hex": "7021d16596de09585b50673a"
+        },
+        "aad": {
+          "hex": "ecdca487c04e574ff11acec743c66e052e80bbc7fe67273246e218e8c82de0e691dcf4945572a2195b57c2257d2c8f41"
+        },
+        "tag": {
+          "hex": "241a2bc57f4ee159a79bc57cf48e023c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "073988485ae13dddb025f7f07059ca70"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5ddecdab11e715d0b5996d46cb18715a"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0fc8ae600fd3396716c3e88327545b5e4308eda1c25e076d1098fabb74a9f0a0"
+        },
+        "nonce": {
+          "hex": "c529787b4c756a2343f36280"
+        },
+        "aad": {
+          "hex": "2c6ac22d787b70bf516f4bf72deb8f9514a588e5e53cb26980becd0d500bb23453d8ed874ec2514b813aa45d2dc36e6a"
+        },
+        "tag": {
+          "hex": "fd6d32ff9a090bb880371a678f37ecaa"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7dc464c2735f446f9a3f92873688e6c3"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "76a75e06f485ac3838993c635faf17bdc8f914a1d341e5bba014de44c37c2340"
+        },
+        "nonce": {
+          "hex": "acf54108e67dab53a4274a55"
+        },
+        "aad": {
+          "hex": "863f751d65431b3aed0f09cef3bdaf81668e4790eed7de202c2edf35b09b57489c5c3184674718e9a06df5cb5d8ea5e24c5979081bac6a4ce78bada842633f2b06c12c54152be4db8d4925dfb5eb7c35b4c2e7065fe96fb23814"
+        },
+        "tag": {
+          "hex": "0267cff29f96e625dee8cb4ab29b6448"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b8c8429142a34305a463ba394c6c813c"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6d704dd097577fb901fd9e02c1e9a278c4b155d8d32ccac42de0dfeb860375b4"
+        },
+        "nonce": {
+          "hex": "b61a6b349e29948bf3bf8c83"
+        },
+        "aad": {
+          "hex": "02ad29d7f311f6749b2b2fd1e710593c4589535b6e08b95048b57c7a251583be5a92bd5dca8249beb9628497433bf57595ee5918d825bfab291334335cca5ade4d18d341db974d90e4fe3ee38bab81f0b02f863be4f431f20f23"
+        },
+        "tag": {
+          "hex": "464475f7d491183b46f62fd4dfbc5e58"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2013c24491e7136aa0e91cd2ccd87adc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "97bce743a5f5478d001bcefd6128f34f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8b37c4b8cf634704920059866ad96c49e9da502c63fca4a3a7a4dcec74cb0610"
+        },
+        "nonce": {
+          "hex": "cb59344d2b06c4ae57cd0ea4"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "d8733acbb564d8afaa99d7ca2e2f92a9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "66ab935c93555e786b775637a3"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a71dac1377a3bf5d7fb1b5e36bee70d2e01de2a84a1c1009ba7448f7f26131dc"
+        },
+        "nonce": {
+          "hex": "c5b60dda3f333b1146e9da7c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6f80b6ef2d8830a55eb63680a8dff9e0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "43af49ec1ae3738a20755034d6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5b87141335f2becac1a559e05f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "81e196b20b71adb6a239b580e51474137c8dc8d17764745fd02ceb456b6b5624"
+        },
+        "nonce": {
+          "hex": "65cc53fa7eac34c557e72e87"
+        },
+        "aad": {
+          "hex": "f1c22cb0a2c33e7743ef355b6795830b"
+        },
+        "tag": {
+          "hex": "3ba8bf8228e4b2aca5adc8f3273a1b41"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5c70d88ac4e9404539e85623ab"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2e54b0d8748141aa2348f47d548236ae1ce3d4cf33be8ec7c00a10999cd9a64b"
+        },
+        "nonce": {
+          "hex": "179d7a48bd6e32c099cb27b6"
+        },
+        "aad": {
+          "hex": "12fe663798231f384fe4ac1db3fc3f89"
+        },
+        "tag": {
+          "hex": "9b7c419faad417b90261f78f82bc73f1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "32bd95c1e836ae5d388d758bdc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "be6e65c851f5ca9b71a607255d"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c3d99825f2181f4808acd2068eac7441a65bd428f14d2aab43fefc0129091139"
+        },
+        "nonce": {
+          "hex": "cafabd9672ca6c79a2fbdc22"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "79651c875f7941793d42bbd0af1cce7c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "84e5f23f95648fa247cb28eef53abec947dbf05ac953734618111583840bd980"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "25431587e9ecffc7c37f8d6d52a9bc3310651d46fb0e3bad2726c8f2db653749"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 3 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a6da42afcc5b86f989910f7d27f29362a4e4a07ab9b7090d5820cbf97faf0729"
+        },
+        "nonce": {
+          "hex": "fa099d57bdcec5b25ee2e20d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "44d3f379ca0c4afa71b147bc84d49143"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c70900c56aaedf2af746e834d39af7eed53b86b1e832d9f72bcf35ecf8144282"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "22ab50af434ac76377118aaa014c008d25e766b23e2d0488c1b2a3b720a9e89e"
+        },
+        "nonce": {
+          "hex": "123f018807b3f5368c38b1dd"
+        },
+        "aad": {
+          "hex": "1c56bf07fdbddc8eebcd0712ab2c16ad"
+        },
+        "tag": {
+          "hex": "f082c6743dca40f7b98ed44de872d46c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b05cca6533e1f81c9751b42cd32158ac37841afae09eafde4cf51458ed6d234f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f0eaf7b41b42f4500635bc05d9cede11a5363d59a6288870f527bcffeb4d6e04"
+        },
+        "nonce": {
+          "hex": "18f316781077a595c72d4c07"
+        },
+        "aad": {
+          "hex": "42cade3a19204b7d4843628c425c2375"
+        },
+        "tag": {
+          "hex": "4419180b0b963b7289a4fa3f45c535a3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7a1b61009dce6b7cd4d1ea0203b179f1219dd5ce7407e12ea0a4c56c71bb791b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "400fb5ef32083b3abea957c4f068abad50c8d86bbf9351fa72e7da5171df38f9"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4433db5fe066960bdd4e1d4d418b641c14bfcef9d574e29dcd0995352850f1eb"
+        },
+        "nonce": {
+          "hex": "0e396446655582838f27f72f"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "ffd0b02c92dbfcfbe9d58f7ff9e6f506"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b0d254abe43bdb563ead669192c1e57e9a85c51dba0f1c8501d1ce92273f1ce7e140dcfac94757fabb128caad16912cead0607"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d602c06b947abe06cf6aa2c5c1562e29062ad6220da9bc9c25d66a60bd85a80d4fbcc1fb4919b6566be35af9819aba836b8b47"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "28ae911ee685872d906de12d7696351df8ef2234a74a95efa4ea15b327338fe0"
+        },
+        "nonce": {
+          "hex": "2fe6a815d4865181fade5fac"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "b75f616fd1a3d6563b62b899e5a7e522"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1168442ef64656ef6577fb42c1919c84aae856388e4db9945bb8c9b8412bbe6458bc400444d5d2bf2630f83468f66f9e46e790"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "aeb3830cb9ce31cae7b1d47511bb2d3dcc2131714ace202b21b98820e7079792"
+        },
+        "nonce": {
+          "hex": "e7e87c45ec0a94c8e92353f1"
+        },
+        "aad": {
+          "hex": "07d9bb1fa3aea7ceeefbedae87dcd713"
+        },
+        "tag": {
+          "hex": "3bdd1d0cc2bbcefffe0ed2121aecbd00"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b20542b61b8fa6f847198334cb82fdbcb2311be855a6b2b3662bdb06ff0796238bea092a8ea21b585d38ace950378f41224269"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4d0ecc410c430b61c11a1a42802858a0e9ee12f9a912f2f6b0570c99177f6de4bd79830cf9efb30759055e1f70d21e3f74957"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bcbf4f8694cbc2f2560253dd12a89cf5eca6ec72203bae092652199565c27c2e"
+        },
+        "nonce": {
+          "hex": "9967fbab1a6498681c958e96"
+        },
+        "aad": {
+          "hex": "2145cea37ce88228bbc1812b58615b16"
+        },
+        "tag": {
+          "hex": "3a09823f4d09205929fe178690dfbf75"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7fbf44ef67832284da11f929ab5af428153c851cae56052133913d207d2c80ec9b2a84549420339e496d48c73b64bbf8c5964a"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "12b8487b88bbadcb562b9b2b7bb0b0896b760c34ad142051c4850e49f5f0a653"
+        },
+        "nonce": {
+          "hex": "27"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "fe1333e3a8731fa8fced4b9230affa57"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ce613d4c12d07aab4b7e6d5f5622ec9d478493474cc9afce6085c877c00b0263"
+        },
+        "nonce": {
+          "hex": "11"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "7b8211b8949569f1826357b9e92db974"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "eaad8e09e9aaa0ccd407553ad7ac459fcb51b81424a311a05fa3ef9287ce35f0"
+        },
+        "nonce": {
+          "hex": "6b"
+        },
+        "aad": {
+          "hex": "49e147b144b625e5b449914e0a0c5a11"
+        },
+        "tag": {
+          "hex": "64bd1505e1fff2541f8b16754b5dc765"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "52fa2d088537849468576607393cbdea2979bce7576c3d09e941ffc7988c1398"
+        },
+        "nonce": {
+          "hex": "72"
+        },
+        "aad": {
+          "hex": "dc22b3fc94726afc370ba26f4b3da602"
+        },
+        "tag": {
+          "hex": "f38ed9097967ea0b403fb5e4e8ba8aa1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c825ebe0188d645df9044b6e7ad0bd2e7d7979f66fe1079129bac89a3ef1e00c"
+        },
+        "nonce": {
+          "hex": "be"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "34b862a08c53aa8938bc3fd5ddfd5ea0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f066b20f8f3112c22aaade13fa5d2130"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "be676f4f9507e719d5489d36fb65ab7f3f73db18a7124ddfc4c82ac7af18e128"
+        },
+        "nonce": {
+          "hex": "74"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "4b1385fffed281cc946ad075c9939514"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8ef69c8f7114eb49e17ec3cac4c7988f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aabc367c582bd72df9107ef8b85cdcd0"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4668d9c805b4c46fc86238c2212297668b54caa014bc02ac8f7b8a78d43076e8"
+        },
+        "nonce": {
+          "hex": "f4"
+        },
+        "aad": {
+          "hex": "1375e6ca25a850ed6a4078a94acff4da"
+        },
+        "tag": {
+          "hex": "c050a8e7a3852f24352be60a3bbedd6c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "40bcb29cf930549a16f80d478a64ba76"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "823cba6f14f2f6b28673f734478452b6"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ee227da90c20efbabb8818d61eb9d58bff99ed317d456029dc68df6005ab0153"
+        },
+        "nonce": {
+          "hex": "c9"
+        },
+        "aad": {
+          "hex": "c7ecc4f78987535e8559a527df97f19f"
+        },
+        "tag": {
+          "hex": "b719fe5a9cdc9fc73d3c587c8862acbc"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "890d70b07f808bf74c6c84e844b8da57"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b385bbf447f8316332bad384d230cc4d96aa045a6b81283453587d78e99b43f8"
+        },
+        "nonce": {
+          "hex": "ad"
+        },
+        "aad": {
+          "hex": "52f834011bd4208f803302d3b8c96b76a259e571"
+        },
+        "tag": {
+          "hex": "6fbce2260f1b5a80cd593e4505098db7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "fcd52b68306e1033e2eea26924154cab"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2e006dba7afc0f70a61f67f497e122c9adc275f8559332b991ed5b9d412750a5"
+        },
+        "nonce": {
+          "hex": "00"
+        },
+        "aad": {
+          "hex": "5b4e2dadf3ad8cd82211a2e84aff5fb0f8f04403"
+        },
+        "tag": {
+          "hex": "65137beaeb43cdf476bd6ed39b8a45ab"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5091e18a7b85248b1c341b53f67e8eca"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "71f66e40661aa939ca1ecb322408bc5f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f5dfa9c231a7b1a50fc8c043eab76fc71faf0c8b3699f428f35f843e3f898ade"
+        },
+        "nonce": {
+          "hex": "90"
+        },
+        "aad": {
+          "hex": "2aa3fa5517b21c45ef281b1ab8a60cfde032a6049692e06ed655a61e45def9933c9bc417ab629a1552a106ff25787c54"
+        },
+        "tag": {
+          "hex": "4b0a0c493eea16b88ab1d64cffbc71c8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "67d62178ced5a0461a5fb8859ee274b7"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "eacf70bc8a9a610d4ac88362c16d22f59c0b328652b86f7ff3e161a79132cdd5"
+        },
+        "nonce": {
+          "hex": "0b"
+        },
+        "aad": {
+          "hex": "ce013442b00ea8e92fbb1161daeca5ed470a274f3393fe2ab748a5aa3d049897f2a0abf6921e059870b26af91e64ea66"
+        },
+        "tag": {
+          "hex": "b8696120c6f8f7c51e63d331edcadf57"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1192c3e03f5e6cea3476f01f47934169"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0461c253ba6807ab89d4adfdfa816a19"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "12a66e875a13e2e3ffe5b4271bd99618e98497b1a205e984ee5baa4bb31d007d"
+        },
+        "nonce": {
+          "hex": "58"
+        },
+        "aad": {
+          "hex": "6dbba1ef08503b809bcd68a19117c022988db9e2893600714f576e226efcfe4e1292d973ac4d738776fbe1d7885320b130f5468594ba525b509153d4ef6ec010c2a33cb1fc1aa1cf3fb1b0ec4d8beb182f9649aeed4ef198be40"
+        },
+        "tag": {
+          "hex": "39840879d0d9c233fcb220b10072d24d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a3c37616204fc161a8958f41e470ac80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc2aa0162ec9b7f43585be5a8b5ddfe5"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bcf72ef101ca082fc3be63843064b48ca2fa613472b6161e23a9604a27694f3a"
+        },
+        "nonce": {
+          "hex": "9e"
+        },
+        "aad": {
+          "hex": "7ac7daf7bce96a9f114fdd79924536890b11a57373c7029dc4c44865f0c95ebf979aea534923bd896a3c6cc57d3506bc49936349d354768b3ce6e1ee4306620862431a68af9fd8d44e73c4aa224ec69472f40bd0299f223205fc"
+        },
+        "tag": {
+          "hex": "a9aadee87bef634da9486ea6766e7028"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "fafa047fab9c960a5c636b7570e180ff"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "52ed01ffc9f29fb7259560002987de3cd0e217a452ef80a4a975efef87fd3a50"
+        },
+        "nonce": {
+          "hex": "2f"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "e1b07393fcefa2bf827cf5ddd1d43634"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d0bbf321c5d8c9cc6ec621e107"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4103358e5a32fc83ee70dda50251364e9a5399a20e6944ef6f3da74130bee08d"
+        },
+        "nonce": {
+          "hex": "13"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "fe2e7685ada480d228584490c6b2a5ff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6eacd3caa3f21607f4163b91e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6928f1d04bf6e9ca0cba49b31f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bbfdd108ddd58e933ab88ea0acc6ff0e4255a4edbd561295242344715938435b"
+        },
+        "nonce": {
+          "hex": "18"
+        },
+        "aad": {
+          "hex": "52cca381bbfd8c4d5e7c50e905810ca1"
+        },
+        "tag": {
+          "hex": "f0a22c90b176d98060f92650bf009103"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bd7ba1fe105408f93a8e47603c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f6e32c622bddcc9388654d9a6e"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 3 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "404b6335fdad84c8f6a0a0cf35aba2246136f74183e91cad8a172771284088f3"
+        },
+        "nonce": {
+          "hex": "8c"
+        },
+        "aad": {
+          "hex": "ffecb9133eba5b6ebfc7ba85734df1a5"
+        },
+        "tag": {
+          "hex": "93a1e7931dead5ceda49e87faac968b7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "12a2f09fe656403b99801479b9"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6b0e0486fcafad208bc5c7e91e36f5667c35bc5ab4b593cf3bc182d928583c2e"
+        },
+        "nonce": {
+          "hex": "3c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "5a484bcf56b75db1df505af1d0d73845"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d9b46d4ebae93a3a2f28dc643357676e752252ea13fd57807b2e7a8b581e4712"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8e9d2a27e989f7dfa232f7781dd2774528886e16fc1a69030415cd19cbb73831"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ee38f85a00776133b4b1d6ec881c4ed0cddd25e40353b1757cba4d64da035eae"
+        },
+        "nonce": {
+          "hex": "77"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6a99431d1d667c3aaee0b783e0e1d2b2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d0b46eaf797b95a3baaa96f85d583419ff46380fc4d2b59fb669e5842bcc9f9f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "28d154bfe003e477706f7bcf4ff6cbd4e18b558c02091e4140ee0c6cadbd371f"
+        },
+        "nonce": {
+          "hex": "5e"
+        },
+        "aad": {
+          "hex": "c3f3feb34a94557ccc96d252b22c7f2c"
+        },
+        "tag": {
+          "hex": "76f6346e71b73d367b6d380e37e76fd8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a4e92db52b97afef778fce375ec275d1f309d5c4bb6a43460a3918c0e66d5937"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ce93dd240088f8f7eb03ffcd2a979bc941e86cb2a1741626cf62043838fed6fb"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "62a4222b59a850d0ed9cde1be94074e1265299067011c13b6a05bc43ee234fe4"
+        },
+        "nonce": {
+          "hex": "0e"
+        },
+        "aad": {
+          "hex": "727ad08ca445d95cae59260de5819944"
+        },
+        "tag": {
+          "hex": "390d7fff38b9b7b3c79e99108d5ed726"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "79da5fe3ad2dcef506b73527b9919a7aa9a8d959a35a2b9d3c19ef18af092167"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e85fb28eeedd65c4a6776425100aa072311c9948c6d9dc82168432994d3bb091"
+        },
+        "nonce": {
+          "hex": "b8"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "10c25000161362f2dc91716f3da4f896"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "30dac4d89a37169886a9c0e6d17bf3d4206862b66b7daf25957f27de0b35c137cd81d8354f39266e4564a1979b0c3c2b3c9f40"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "81e476aaae2bf912407c1350374532a3f953b3569f0f125e4d972e16dc5f352c293fe8b3a3e335214134de92cdca1bc93084a2"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b2eed99d383077754f5ca963434217328d249a8d30be507d78270cfbcf14ddfb"
+        },
+        "nonce": {
+          "hex": "1d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3608c6acd59fdc7c65fcefa702d4953f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "536694e55af0b57df39db26e3d7b1a337c7cf67460db943d6e64ae7c7855decf80a6430f2f6b5dea2693ac569043750713b18d"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c77ae4021885236f001fcf03cb00ec2ef8894ed5088b96d876f904d8f312c6c0"
+        },
+        "nonce": {
+          "hex": "dd"
+        },
+        "aad": {
+          "hex": "e5a8930fdad246762a6db03b87318f24"
+        },
+        "tag": {
+          "hex": "ba8841050500466def7de3616d7b0248"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "47e059f9f8f8628eeb15ef1207e7f9f704def191eb2de5e9b4415a06fa88e3d185f221596cde28a2e2f6da691b617419a43a33"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "325ce550c91cc193a58007960ae034752fd1470bafe362a83d283c450b51f573f6d9d5fcd84e366d88b81530ba0d2dda8ef04a"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8271e5749bb7e1a1713b16f52a56c10063d3a933481483cc040c8254b2986f9b"
+        },
+        "nonce": {
+          "hex": "4b"
+        },
+        "aad": {
+          "hex": "3d96e12b9413ebe51ed4fa92c44d9bcb"
+        },
+        "tag": {
+          "hex": "fd4f203e953c5472adc34a7099b769d1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "af121e7b00da55a1c2c05cd0d034522c0c3e7696b0bcf5db76771514ef2756f751f2fe5edbec2831ce70b135017f51617bc71f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d8889a3eb919d0d45d4c6b16a31957c2aa7c6c8c3aa704709b52e3552146cd90"
+        },
+        "nonce": {
+          "hex": "ee69050b106bb38dc2262ecdef82ac5954860de6d6e4086cd1f72e5a9964af5d06e21fdaeceab1cb0c404b1adbc01da583ac077cef03fc6488d7162f7d02c217265352f493a77d9637940fd0a694be8bd9322d76d301c2733c4ea23113a93722b97e5a554cc0bb30a94c09e5ebf8b46de2e8be52c81463dda7cac44385a3f73b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "53f9b45aade7fecbf759c740b4167d8e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "19c1058a587b6856aa897b226701eb3ce3fad5ae288a785e393274adc55fecc9"
+        },
+        "nonce": {
+          "hex": "8f6ebfb5e76f8c09222c2950e70eaa3324de28a6fbc5ba2ae49470665d9c665da5a98288cf442c5a05a2d932efec48b02304050ef306eda20f17442d67737c8774205906d40abcbde27af644ed3b1a080007a34516d28f50afebd156642eeb2187b4c044516d2e04264f3ea0fface9488d83e5123363245d7f4cf5cae0ecd95f"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "76881360934e46c36e87eb40970a0776"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8625b64dfeef39217dd61304bccc921bcdf32acd96ca1743aa0d4f3fd59c50fc"
+        },
+        "nonce": {
+          "hex": "6fa94e944c02ba018ebf6e09e7f295a32a86fa6674995a1868daec7a9746c55520c297cf9214c0392c4b3d75d4eeaabaf943938137333cee7444ed174c5ca4c0d38341892f32c90982529c67c209354c10faea76e3eacfa4c9b8d17ed9805eeccb6c65ad91c52528151e6801b5f193f1dbc78914073010ac59436afb3b00fe0a"
+        },
+        "aad": {
+          "hex": "176d10ccc2bafd8e94e453b55494ea80"
+        },
+        "tag": {
+          "hex": "3bee4fd7a019635a6e979dfcc3f03976"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "56a8a97c41b4be5916eaa7585758638a3d035d529d2cd1d0baf7a73076ed1b63"
+        },
+        "nonce": {
+          "hex": "24a08e4a380caea36529911dc85217875a6cbc516501b4db433e8423016adaad7d7dbe8f003a90951d28cf3a5817cae558bfcd9181c326ec0ffa74c26478da45cb81af1f183d76b41b1a082d865ec7bf61cedcf7e7db0e04df3cdb53edbfdc633754394458ad00a28c7d932c06ca4687809c85f5134e82be049f7a9ec6a1222f"
+        },
+        "aad": {
+          "hex": "14153bd839a1a22e5f0a6e26c9287f44"
+        },
+        "tag": {
+          "hex": "b5d7c625523e841ed0e708b5960f5ae7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c3ea4507176f8c9dcfa4eab49197d8b18e30c2f8119fd395097d479234ecf110"
+        },
+        "nonce": {
+          "hex": "3b89ae126aa9ff4d128326e5b5b24972188d2d70aad8cb7f95189fdfa5c654b71264d2269e63a252b51a70515a58a933cb4a21261afe28f1f43a2bb3f64051e01faab54053ab627eca0c29385fddb77565967c7baa1270e66d6f0d89c8025159b259a22cb1c07e3ae5efd2f6fbc617edd5d7aa3c09480cc1ffb243a6e7d1e3d9"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "cb05a9908ae1baafc613b02918d0799f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "03dffc9ba88ad825805181c64f2b5d92"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2642724b0df453519200926428d187f0"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b58133f2aacafa6f70246302b5e4248035002e94be81674d9676f07b9ae7607c"
+        },
+        "nonce": {
+          "hex": "a8e832c7968b5514474eb570c6d05855fc2631094eff688f16614519ddd41211e695aa861e52b8e862425e42db8d3f5c72ade541a1ed73946a69ef99bd96245709fbed7d54fe64032460a58a31ba535284d5eacd8e53dc1c24cb720b7d039c7fd39c8289e11dde0a9ed47456288783f2ab1c7901fcca188cd7c7381a246aaab2"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "1e50e0c4bcd145737a390fe01942c2d1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d8605e5ad0add257083198b3b3a3655"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7f31e553ef45ae0078d1c4429644f6c202581fc7370822f3cd258f6cc382606b"
+        },
+        "nonce": {
+          "hex": "95cca2294436b87cc42b9da112cbdf95c80952dc2a499c65345730730c8ed9264688e55cf52d95579d43c62123e846154a312d5a8e71d3474b3cabb033efb4cb2d5b1da526bfd7bcad8a5e09390b6704e435c6b810793c911db4fe0359304d6d6a999043b5a6a931af0e42ae00d9d2a50fc1864986579e8c5dd10bf539491ee8"
+        },
+        "aad": {
+          "hex": "62cf135bff8e2152058a8a07cb62ca87"
+        },
+        "tag": {
+          "hex": "ee8323cc029a676fdfe7d65c8e2c6e30"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f2e5b48c15b2574e629cd7624df3a5b2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "50db1b1d95a21d501a837029b1cfc97f"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "476fc75972d1e0f34f59d8fbe53efd133bdd0a963b65c75858d428f31f8a63b7"
+        },
+        "nonce": {
+          "hex": "76f0a61cce9b0b4a7c05efeab2882cb24d41fa2c1b3f7e82eb2ec5c1c07df2f425d38bb11e27e0e473b5278b055e74a3395222aa0c54411a15ee69fc6dfb073e9f7033734f7cb627de89386e2e6ff7c05ee1b2b8c1eaf309b9df45dfcb2f57dba8a789a1b5187c5131789545db234a895a004b763ea9fb9295da8f3b2b89d33f"
+        },
+        "aad": {
+          "hex": "309dc4703ba641427428778b67c1adbc"
+        },
+        "tag": {
+          "hex": "dec92bde83d4e8761e4a59c619e22f88"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0820fb4423f5a84c54e6f7c053c4cef7"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a2f35d1f987369c69b195ba34bc06fe560935d3501de61f0778ca2ee754b23c9"
+        },
+        "nonce": {
+          "hex": "ef5a30a64314a79627659ed40d9f3de54047739e9a07b098b8a492ec5ad1ac3e09edecfd512bf0b593142eea287e663568bca6551ad8583b2a08a780f68c6eee5ff331bf415d3dca547fe9493cdcee0186550bb2c8614e16ebd81694d39702df09d7e31c927d17d4c79633c566f06ea1ea59e07aaec4becd206de480adedb8bd"
+        },
+        "aad": {
+          "hex": "e105fe7a4ead5ef5b28ae19f123e3e2543a8c82d"
+        },
+        "tag": {
+          "hex": "51327b208dcf074e0f52a00029f1c603"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6e888304b8d6085abbcb8e9083b71e89"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fc78205affd4fddf01f02e6778148b6d2093908bb832c030951372f3e3a62d1e"
+        },
+        "nonce": {
+          "hex": "a73b40fd5fdcae270138ce6a22412c6c91ae0d569600b4df5f53f8ef17d6a3608d00ff180b7cd1c64c2b8f575c18da06b3f49a36ca1ee57be1ef83945e376fe4f28eb56ea1a193315b02989fad30c5f2f2129014e74717786e035a817eeaf0b04602bf6aa7bd77a3bd561777953bf9b036b53ad921dbd382b8689a21495b39de"
+        },
+        "aad": {
+          "hex": "8aafc24035ac71956e828aa4f2f1f99639ee3157"
+        },
+        "tag": {
+          "hex": "668556ad48cd88a8fe579af58ed71d92"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b83ac782b4645f24a76347173b950b8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90526e0908b8b7a20bd2b06b87fbff58"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "25bcd4df3049e12170bf07326f61c9a6230b7958fb6f737dbb495ec85de00151"
+        },
+        "nonce": {
+          "hex": "4022c2ee57b2128ba6e320fba8abfc0c6d3f3c5cb036d883dcfdedfeeeb85bd4eb005395c950eee243703da5e77b61d193c91acc0008ee8b8b523e94953d8555a9446593b7eb69765445432f5ea17b09897467182d2cdb6ebbb81ec16449f191bbe4331a06d092f5d52ebecfce01f44c3789b75faf981f89c269e1cc0f630d0d"
+        },
+        "aad": {
+          "hex": "f9ee95bd39bca702cd9f46ecc6a13ed2473daf7cde4dd99d5cf5b27d7757f41f662c62cc4b29197f8e5eb7d1b101d4cb"
+        },
+        "tag": {
+          "hex": "75a950d2ace2fc4784fc80c13cf1c8b3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "369b77882afb12aaae1a50b98d91a80e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7865f4a7081f0dde80fe04abb8db85fa"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 1 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ebdc76fb79d33e35f3968fe9b73f7b35ee84d37c33e0dcd4be3466a9d4e928ea"
+        },
+        "nonce": {
+          "hex": "1fc6db4c5c1fb11a319f44706ca53168a0b7e248fa4b86a624bb6527a636f9238c4d7ac0133f2b74e69ab12b2b9d77d8fc58b0d2df474c26c7706a69f5b991156b67194a7f5ccc6a40b02143d7d73942c204c0a862e1dab8bd8a326f7414467fab4662636c761756fd4d2d2fe4a8eafbf933187856bab20009c82be8c508e788"
+        },
+        "aad": {
+          "hex": "73d4fb67fb7d278ee4150c6f09559abd5004bad28329139cc432e081428759cdee4b28039283dd95c6044c7b3ba0c64a"
+        },
+        "tag": {
+          "hex": "02553265f8fd1ce22c5d99214be3bc64"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "63ef0305f23a16d2572e57fd0999ce29"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "65de4d2e98e976b7d484f7f9b2f6785db900cf053fb52e72759b6ecad2ed3d4f"
+        },
+        "nonce": {
+          "hex": "915a1d498502eab5e1ede6ca32a48d430ed67423e0a9b3d9b8603c2dc9db58decb997b4b305b3b9dc8f22d5bcee8988b72f6f26f9ef954b63d4236d1dfc0538752fff2495c97e3190a7b73be2cb81588949358ba11d686e5e03e3e8f09c7fd5053f4514b1bbbf537307d683e3046d1be06b337e5465ea88573002735db8b702e"
+        },
+        "aad": {
+          "hex": "1d61ced815778e16c48123b3ab6ed08dc682c1188810b4a6ab9711096cf3c2fbeefd2d744ffcc66505279a1b417fdc540f4994fc0ee904f35dcccce878c5b9f530b72169fb1adbbff7534a606a2a3b34b28358b764a8ab092cd6"
+        },
+        "tag": {
+          "hex": "36c123ae7a1a8456d2e2f984ba07e3a3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "19866565588618b3447e2ef334af9f58"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bb09390285a9eb8bc315269cb0cb7d81c0e817cd63f85956fce5891dc23bfe0d"
+        },
+        "nonce": {
+          "hex": "61e9145a1f0586f779d880cc179a31990f3ba7caa2a4ee4b4f4481ef5438f0cd70839e2fbc70dd23ff535af73fbe832cee15966b85a9a4fc3df925bdbb84d11eef0f8e6fd028be4a2b4905830a4033e0208df273b3ed408ff00fbda9a823afa09b31842e052a53accb62e1551fefec5205756fe619098a184dbf63d8fe0e7e32"
+        },
+        "aad": {
+          "hex": "1e7ef0d5fb9552a674fda47ba8749b5505ddd8e59cb1031b04ec99f2d14b40769b3a2181582a48cad151961ec40c904ceec56f95a9ede8e06606dca6039a247e4da9b6154f32fe4f371d6c84d95da4edcbb85cd39cd6735972e1"
+        },
+        "tag": {
+          "hex": "494b21ff1889fb6e87d24fe4df2cb106"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0540fc797eebd679eff15ce0f9716041"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bd0996091b61ad54222ed01e80356c7c"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "437b8739a582f162f558a947a30b0f0964cc742462e4d54d9fc3188f524f2e1a"
+        },
+        "nonce": {
+          "hex": "c6916d0b98c5b036be2d26ecccee4f83698ea188bb9addc0909f0eaa1362de71afe6f0dbb2e830bdd5ceaf3506fd7997622a702896a815d842a1e38c47d8e7efda283921f96dcbbf593cfaeda4adf76fbdd9a9c1c181406da7c8bf64196b2f24a5587bc81303eeabcea54e1205c0899c7fbd80249afb86a788f11797d45b770a"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "1be4dd6c4b0dc496f5b520066ac092ef"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "806f04fde04c24eeffcca79db7"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "18e245eabe69dfc6c17319442015bb6320b2d92c69901b38e14ea16cdc2e0d4e"
+        },
+        "nonce": {
+          "hex": "608ba138ba9ddadceb87034265c1ca30d7ee26945c73333cb685f800945c45a73fcc2602c6c0d966672806e0372806e5b4793a7ae7fadb2217ad84734caebccbfc3d94433402fd914814883551a6449a3f204c3071992d55c45ad4cbe3758c8fac2ad3893be8a8239552a3f913c76e17b203d6ba9f22e7d0e6f8d40d6d5668e3"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "dd283fa4195a03a523ae1d220ecd0edb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0208292985084a662c293dab1b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2f82d1bcd384687f60e5f058c3"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "66fea45a67ca648b0cf967f75b20ddafef43f0ab7aa2617fb857b1411695fe10"
+        },
+        "nonce": {
+          "hex": "c03dd8683f351df1df1773b5537d3fd037fbfe95d21e26d8dc004660cb12e7f1a35d2425298912b99c8a9d6f160434180f4a2d82e73e9351dc5ad8efee55286b177374ec3d8ca56185d8d32cfbf130b58b127af1f61693bcc19f9ece8d0bcf674603d342b794eb64ae614dadb64925fecd0db72638069e99b0b3abc5a2d1f2ec"
+        },
+        "aad": {
+          "hex": "35f99e86dc5256b84115f2ff254daf56"
+        },
+        "tag": {
+          "hex": "eb3d4cb23b2f544034c96b0359ba12c1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "73d24d90fe15a50512af46f0b6"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "839c2061046ca3cafe6699add966cd5827f64e4656e4f6a3e32bb90d7f2e1149"
+        },
+        "nonce": {
+          "hex": "1b25750f129c5c6c7ec85cef6d43e8783e130ca3b0194166097e85167adcdd37012efe5c26228698f177a8f2f987394f9af157835bf455b42c51a371018ef82136f1e512d3a99a9f1545735d68a7a59732665caeea08388e70d54b68a046434c93095f1d18fa309a9404317077684897d2f164c380d104f445bb7291d616f7f7"
+        },
+        "aad": {
+          "hex": "6cc7d280eda85b2236164e2054615817"
+        },
+        "tag": {
+          "hex": "ba4ca502063b33fb1648a2fe760cb739"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "dfcc00086af21ed21e3c887be2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dbc7ab8b1143cac988c00ba3d0"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "926f089e8f153841224a01fa6af838ddeef13f404fd32cac5c39dee74e431515"
+        },
+        "nonce": {
+          "hex": "cb66c273c530b10b3e435a7ec6a08a32911b4ca64ceaee05cd9b47dae9c594976d0a08eaf9bb669f5cead526a94664bd363815e371db9e507ea146381eea7f7327d18edc8803f744aadf589279655982276745717a196953db3594b477fc3e2145a15b7d8b3fd0cb4a456bd1585b1c9fb504836b08c9ab3ce225ffc3db6bfad6"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6ea41f8573151d90f1d8320778c081ad"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5e0b74fcad0f337bc05ef8ab050547f6ce4e26d7e9a7656d52b842ab70929d6f"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 3",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "91177075b4b95522cb8a215f8053ec3e22e468e0e5fd6ac0a1cd7160a4316d27"
+        },
+        "nonce": {
+          "hex": "f86710b730a68565ca804d5de8885d32d691fe1adb4b5cbc14b6457dd2a1ee34460ca962f61cd41aca5d9180150b5798cecb710fbcba50d9249660d0516b67551786631c8b2f1922f92b1c537d11d817419576b141bbd54c05ec2be6da067dbd4db5c39c3b4032493ed07dfa9f47054b106eccfb2cf3ae1edd525cc2d79e031b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "e1a58fb4ffb3a42adf88f48478688495"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "121b68e9c3f400d2bce3bca1b1c345b824afd003976e1bd23f15c6888aaa44ec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "675965a524280f0abf2dd9e708655717f20fdf171a89fa72bfb23c47afce3e3c"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e5cd2e0d28138cde24c19c3cfaa3c05bef24f170d9417322e06e577322e46da6"
+        },
+        "nonce": {
+          "hex": "f00859ca2b26895f524fcd9baabfb88f62f7be751bf70b9735ed78349dc42a1e4aca5415dd6cc0cc8032a6ff7761894c5aec2cf0422d38fd764d09f0e84aa26a01478d49c04a03f0fee65fcde0d929df1c4b159c53facc22a59bdf428bfaa83b80fc6fd1c87e09f2c72359d48002aeae19e22bbcf071901d9b62ad3847d5a967"
+        },
+        "aad": {
+          "hex": "f102bff9093384d33a4a6ba0902afd6c"
+        },
+        "tag": {
+          "hex": "4ada425fb181f21c78e1ea6060c0a847"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3021fd9c28cc3df0084cf2b307c633dc109b2f13fcac545147ea1a34741e66a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "79d697356f53e560bc6d9142d45038614c7ac882d391bee91cf56956aecb04c2"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 2 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "68ae0411c162ab1008848fc375485a8dafe1429a910161aa5bc5cdb1fa4ab278"
+        },
+        "nonce": {
+          "hex": "c15787f3c578af09ef9fca7f022ac11173b6f87e7546edae78c0a6292d43f58d7ed0ac1c3a6399b4e2ea69e76e19f069ee406fc0bf70f546691bd5ad5dc151f23ea9b261889543fb6d53e568d78d584fe74a1ef1a2f8dd37bdd3e8a66275c14ffe2cb28f1ebcc99f71f4ca61d98d58b313475d0ac49b8bc710ad4854f563c9ab"
+        },
+        "aad": {
+          "hex": "59cae0553ce98ce023a2d6bc1bec9d67"
+        },
+        "tag": {
+          "hex": "0400addfee12d2ad54deef6861d8bac6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "dad109da5eb1359349a51d1e93b0aefbd5c76ee256d740509347f30cf9e2cbba"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ab2e6a474f948e0f80de2b2342d89c39518f05308c4b4b5e87cd9c6642153773"
+        },
+        "nonce": {
+          "hex": "01be55437efa82c9036c797978b747469ef6b4abd5b495ca5aa817d76c7f55f4bf360a11042a3d17e8624cd48d9ef6bc9b2db3034fbcc2b6bb208dc6876c9afc2119b8d346d38ce3fe61cd1d119c25cac8173a1cc4053456420a8a56f9c1a752a0fb23b386b8267d411603568dfb7e254244b5b901b84cc212a0d4a79d95fb53"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "4ff61cb030c0af3a2415ba5da07c0fcc"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "97ce2f1d4e450d791a30d36e9f9df190d5cf9714b01c3d0562edbc35d7a6cff2f8758260426fc993fe58bd3b92d2040f187331"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 1",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "94ccf0279dd20f5a292f0aa1ac58e4821c408bfe5d362d81bbe42ba4d586aeb5"
+        },
+        "nonce": {
+          "hex": "3b76749d090d983ac602a56a7b845e755b2e7713f8bea102921c3d5644105dcdd4c44d6d7fd4118555ca25dfc4516a9a43a33edc309d8c3a94c6e2014780daae6ab4be4208f2d86bdad3d533d07bae383073be27f235e624fc75ea9ea38868390ae9775254d9a6a3e7e82c7f7f945c3820c696c08ea7155845630a751d2757d1"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "7854686148d36addbbfe24b752aca26a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "141251168ec7cc64a84816eb390c436cf54a9fb1958436077f3ca58695041c28a32c51cd0099a2b59159645e319cf8b2a3a348"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0f7962ee0b74fd2f759be781dd399845ff7337dc690286d86d5d80f66261aaf9bafce9e86012f49ec44b20f3bca064247d1d03"
+        }
+      }
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 0 FAIL",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3d3ea146f139546bfef9aa41b108cfdcb5115c9c554bfdb9a53ffbce63799a52"
+        },
+        "nonce": {
+          "hex": "076535e854df9ce35c466ba8dc4d322087f5c2b0af384d6cfd2a07d7d7105bfb16e4a67f4180cd50d68d42a1b0f083296e7b9733d2579c78030dfb9a8c790a8e15016bbc954ffb5e9d2e133b988e5aec278ebc7faa9835b9dd31f66a71b751f8758ae6efdc97f67361b543b326a88fb7e3c16dd2e1fe709d5556c393505ae8ea"
+        },
+        "aad": {
+          "hex": "42c7ac2aa42730e2ab0ec12b15ebc0fb"
+        },
+        "tag": {
+          "hex": "f29793f6f184cc7ab3e47c5ed72058c6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1b56b915e4232f41a9b48ae9d2f2dba97c51947bb6d4bead20ad1aab87c8c73145905f387f4f0e8578cfafd8c49a1b9a85a6c2"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "gcmDecrypt256.rsp Keylen 256 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 2",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f2c33d7f62e56dab113e73d6fccbc4a17cb8d3a4be6aa202c71a474baff0e2b8"
+        },
+        "nonce": {
+          "hex": "fc37dad9f232e0f2e171a3a403dac605ada81f4e3f90f86e140cbe10d8bf45500218517d0c173d8e19909cb6ec90f5b636c80b25fabde93cb512313321f67bc4803926605692247bbd3f31517891b2503b580d36e873092b2c7ecfb8f306fad57bd58173aace8b3a334934c05de2071a57ef6b7dafeeb791336c2cea7de41784"
+        },
+        "aad": {
+          "hex": "2555609eab6a2de712962f3cff73cb7b"
+        },
+        "tag": {
+          "hex": "3a479841037af2b02a1eecd2b36b07f2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "01c374f750737e63b0e1809657160135c646b5e4be8aa719084b6b015d96675f47d5a22d9664e3303df28ba8be6cc205e98495"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "76f31584a61bfc36a82c1997826223c560bbc70a05eb41caf5c5c0a7b1696cd741349110865155f435d01e33771851ae7e70db"
+        }
+      }
+    }
+  ]
+}

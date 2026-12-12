@@ -1,0 +1,30 @@
+#pragma once
+// Parse media's moov reader (ISO/IEC 14496-12, 2022, its movie and track boxes, and
+// 14496-14's esds): its own module on isobmff.h's box reader, for M4A, MP4, MOV and 3GP. It reads
+// moov's mvhd, every trak (tkhd, mdia's mdhd with its language, hdlr, minf/stbl/stsd's sample
+// entries), and udta's or moov's meta/ilst (iTunes' items) and chpl. A sound ('soun') or video
+// ('vide') track's sample entry is read; another handler's track is listed with its sample
+// entry's FourCC only. mdat is never read.
+#include "media/internal.h"
+#include "media/isobmff.h"
+
+#include <cstdint>
+#include <string>
+
+namespace bineye::media::mp4 {
+
+// What moov says, for the caller (the record's own parts are written as it's read)
+struct Movie {
+    bool audioOnly = true; // every track's handler is 'soun'
+    bool video = false;    // a track's handler is 'vide'
+    uint64_t tracks = 0;
+};
+
+// Reads moov `b` into the record: details' mvhd and tracks, streams, tags.itunes, pictures,
+// chapters, the duration (mvhd's, else the first audio track's mdhd)
+Movie readMoov(Ctx& c, const isobmff::Box& b);
+
+// The names of the sample entries' FourCCs this reader knows, or nullptr
+const char* codecName(const std::string& fourcc);
+
+} // namespace bineye::media::mp4

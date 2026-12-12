@@ -52,7 +52,7 @@ When a mapper connection is established:
 ## Visual Specifications
 
 - **Mapper connection points** must be diamond-shaped (◆) instead of circular to distinguish them from regular connections
-- **Connection color:** Use `tools.words.sheets.calculator.connections.mapper` color
+- **Connection color:** Use `nodeCanvas.connections.mapper` color
 - **Node color:** Mapper nodes use `tools.words.sheets.calculator.nodes.mapper` colors
 
 ## Technical Notes

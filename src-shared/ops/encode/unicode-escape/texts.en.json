@@ -1,0 +1,46 @@
+{
+  "title": "Escape Unicode",
+  "description": "Writes characters as code point escapes, the rest of the text as it is: é as \\u00E9, U+00E9, %u00E9 or &#xE9;. Non-ASCII only escapes every character past U+007F; Everything escapes them all. Hex is upper case unless Lower case is on. The text is read as UTF-8.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text, as UTF-8 bytes"
+    },
+    "out": {
+      "label": "Escaped",
+      "tooltip": "The text with its characters escaped"
+    }
+  },
+  "params": {
+    "style": {
+      "label": "Style",
+      "tooltip": "\\u: \\uXXXX, a character past U+FFFF as a surrogate pair. U+: four hex digits, five or six past U+FFFF; U+ has no end mark, so before a hex digit kept as it is the escape has six, U+0000E9. %u: as \\u, with %. HTML/XML: a hex character reference, &#xE9;",
+      "values": {
+        "backslash": "\\u",
+        "uPlus": "U+",
+        "percent": "%u",
+        "html": "HTML/XML"
+      }
+    },
+    "what": {
+      "label": "Escape",
+      "tooltip": "Non-ASCII only: every character past U+007F. Everything: every character, letters and spaces too",
+      "values": {
+        "nonAscii": "Non-ASCII only",
+        "everything": "Everything"
+      }
+    },
+    "lowerCase": {
+      "label": "Lower case",
+      "tooltip": "Hex digits in lower case: \\u00e9 rather than \\u00E9"
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. Escape Unicode reads UTF-8: Decode text can read another encoding first"
+  },
+  "examples": {
+    "backslash-u": "é as a \\u escape",
+    "u-plus": "é in the Unicode Standard's U+ notation",
+    "html-reference": "é as an HTML or XML character reference"
+  }
+}

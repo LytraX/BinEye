@@ -1,5 +1,5 @@
-/* Same block layout as master (fix round 2, F5): on a node without options the body is
-   pixel-identical, the value centered as on every other node */
+/* The same block layout as every other node: on a node without options the body is the
+   same, pixel for pixel, the value centered */
 .valueContainer {
   margin-inline: 20px;
   margin-block: 10px;
@@ -30,7 +30,7 @@
   pointer-events: none;
 }
 
-/* The options under the value (OPERATION.md, "The node body", fix round 2 F7): one row per
+/* The options under the value (OPERATION.md, "The node body"): one row per
    option, normal node-control size, in one right-aligned column (text, then box) so a flag's box
    sits beside its dot and nothing reaches the A / B labels on the left */
 .optionRows {
@@ -53,7 +53,7 @@
    tokens the option rows' own texts resolve to (measured live on the canvas):
    --joy-palette-text-primary is what a Checkbox label's text resolves to, and
    --joy-palette-text-tertiary is the Number node's quiet `Mapper` label - never
-   --calculator-node-text-color, which is the node header's text */
+   --node-text-color, which is the node header's text */
 .amountRow {
   display: flex;
   align-items: center;
@@ -70,22 +70,6 @@
 
 /* The number is the amount in use: full contrast on the body also while the port has the
    buttons disabled; unset renders a legible em dash in the same text */
-.amountNumber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  padding-inline: 4px;
-  color: var(--joy-palette-text-primary);
-  font-size: 0.875rem;
-}
-
-/* Unset (a 2.0 shift with no stored amount): the dash in the quiet range tone, so it reads as
-   "not set" and not as a third button beside the minus */
-.amountUnset {
-  color: var(--joy-palette-text-tertiary);
-}
-
 /* The range the control offers: as quiet as the Number node's `Mapper` label and still clearly
    readable on the body - the palette's own tertiary text, not a faked opacity */
 .amountRange {
@@ -110,8 +94,8 @@
 
 /* The gate or shift icon in the body's top-right corner (GATES.md, "Gate icons"). The kind's
    container stays static, so the containing block is BaseNode's `.container`, which does not
-   clip (the opposite of task 73's F4). The outline is the secondary text and the body is tinted
-   with the node's accent; the whole icon is quiet, a mark beside the value */
+   clip, so the icon is never cut at the kind's edge. The outline is the secondary text and the
+   body is tinted with the node's accent; the whole icon is quiet, a mark beside the value */
 .cornerIcon {
   position: absolute;
   top: 6px;
@@ -120,5 +104,5 @@
   opacity: 0.6;
   pointer-events: none;
   color: var(--joy-palette-text-secondary);
-  fill: var(--calculator-node-accent-color);
+  fill: var(--node-accent-color);
 }

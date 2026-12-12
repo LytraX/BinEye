@@ -1,0 +1,1771 @@
+{
+  "source": "Python slices of the selected ranges and their complement.",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "0 bytes, take 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f0"
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "ac4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ac"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "ac4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4e"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "efaa3d33407c93ee5029507f54dcbe47531e0f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ef3d4093505054be530f"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "efaa3d33407c93ee5029507f54dcbe47531e0f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aa337cee297fdc471e"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "0dc7681163e7b57c1067e60d27d3ca58104ba0450a658799243cd2946e9a85106304200849fd0ce334"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0d6863b510e627ca10a00a8724d26e856320490c34"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 1 per 2 from 0",
+      "params": {
+        "offset": 0,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "0dc7681163e7b57c1067e60d27d3ca58104ba0450a658799243cd2946e9a85106304200849fd0ce334"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c711e77c670dd3584b4565993c949a100408fde3"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "dbae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "dbae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "fc0a7f0f0afbc44054992fd0b916d0760df0d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0a0ffb4099d01676f0"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "fc0a7f0f0afbc44054992fd0b916d0760df0d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc7f0ac4542fb9d00dd0"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "f96822bc6278ea772813484e83313abbf9cca8c10a5a0447f37bbf1ffda14a4fcbbfd5bd8adcef0b17"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68bc7877134e31bbccc15a477b1fa14fbfbddc0b"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 1 per 2 from 1",
+      "params": {
+        "offset": 1,
+        "n": 2,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "f96822bc6278ea772813484e83313abbf9cca8c10a5a0447f37bbf1ffda14a4fcbbfd5bd8adcef0b17"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f92262ea2848833af9a80a04f3bffd4acbd58aef17"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "6492"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "6492"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6492"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "3faadc72e43c8660659a3eebcbdabf0bfc99b5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dc7286603eebbf0bb5"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "3faadc72e43c8660659a3eebcbdabf0bfc99b5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3faae43c659acbdafc99"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "ff491af8ead253b0fb63d9dc68b8859d909cbd4588bc84f1071ca6141587df75b39b1b5681b3528978"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1af853b0d9dc859dbd4584f1a614df751b565289"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 2 per 4 from 2",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "ff491af8ead253b0fb63d9dc68b8859d909cbd4588bc84f1071ca6141587df75b39b1b5681b3528978"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff49ead2fb6368b8909c88bc071c1587b39b81b378"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "6d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "6d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6d"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "f393"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "f393"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f393"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "3987a0b9a821a98970ad85905c44282e9b6e3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21a98970905c44286e3f"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "3987a0b9a821a98970ad85905c44282e9b6e3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3987a0b9a8ad852e9b"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "d2bd0bc28f0c582f365322a41d3e54d9a21455bce7a4805562095242e667e0e35365ae89748d568a6d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c582f36a41d3e541455bce75562095267e0e35389748d56"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 4 per 6 from 5",
+      "params": {
+        "offset": 5,
+        "n": 6,
+        "length": 4,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "d2bd0bc28f0c582f365322a41d3e54d9a21455bce7a4805562095242e667e0e35365ae89748d568a6d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d2bd0bc28f5322d9a2a48042e665ae8a6d"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3f"
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "ffab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffab"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "ffab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "b3a53afc9527d69383efa963fd414d9aa22311"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b3a53afc9527d69383efa963fd414d9aa22311"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "b3a53afc9527d69383efa963fd414d9aa22311"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "8b4b089740f62248544416084973b205b0e25be2f91333ea627b837a686d4d33fd84a9617f08a7e204"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8b4b089740f62248544416084973b205b0e25be2f91333ea627b837a686d4d33fd84a9617f08a7e204"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 1 per 1 from 0",
+      "params": {
+        "offset": 0,
+        "n": 1,
+        "length": 1,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "8b4b089740f62248544416084973b205b0e25be2f91333ea627b837a686d4d33fd84a9617f08a7e204"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c6"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "5d35"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "5d35"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5d35"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "0cb61f2127e9f8fa7d603f5fc6be5cea170d0d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "0cb61f2127e9f8fa7d603f5fc6be5cea170d0d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0cb61f2127e9f8fa7d603f5fc6be5cea170d0d"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "016542913f0bccd08cf85217e5c8a834ac325077d216b8208bdb68144cf5464da6006178a781bea153"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 0 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 0,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "016542913f0bccd08cf85217e5c8a834ac325077d216b8208bdb68144cf5464da6006178a781bea153"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "016542913f0bccd08cf85217e5c8a834ac325077d216b8208bdb68144cf5464da6006178a781bea153"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "b991"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "b991"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b991"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "560debc64d80f4ebd84c29005f3d4a2035773a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c64d80f4ebd84c29005f3d4a2035773a"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "560debc64d80f4ebd84c29005f3d4a2035773a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "560deb"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "e5ee51049c2222e786694fa1e8036d99d0ffe16e7fd3514bf2ca76bb3d98ea4dee08210e6c430d4735"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "049c2222e786694fa1e8036d99d0ffe16e7fd3514bf2ca76bb3d98ea4dee08210e6c430d4735"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 5 per 5 from 3",
+      "params": {
+        "offset": 3,
+        "n": 5,
+        "length": 5,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "e5ee51049c2222e786694fa1e8036d99d0ffe16e7fd3514bf2ca76bb3d98ea4dee08210e6c430d4735"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e5ee51"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "8a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "8a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8a"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "037a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "037a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "037a"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "3614b0eb3b289f7db6bfd996acfb8f1855c90b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "3614b0eb3b289f7db6bfd996acfb8f1855c90b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3614b0eb3b289f7db6bfd996acfb8f1855c90b"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "e11b919b6876054a804bd76fc8b0a502d7f90cdb3be3ecc2b95614e2aeee8f24a88fa18b19af8a8b23"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 2 per 4 from 100",
+      "params": {
+        "offset": 100,
+        "n": 4,
+        "length": 2,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "e11b919b6876054a804bd76fc8b0a502d7f90cdb3be3ecc2b95614e2aeee8f24a88fa18b19af8a8b23"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e11b919b6876054a804bd76fc8b0a502d7f90cdb3be3ecc2b95614e2aeee8f24a88fa18b19af8a8b23"
+        }
+      }
+    },
+    {
+      "name": "0 bytes, take 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "0 bytes, drop 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, take 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "1 bytes, drop 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, take 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "e915"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "15"
+        }
+      }
+    },
+    {
+      "name": "2 bytes, drop 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "e915"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e9"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, take 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "9b7e748002fda7ca95ab6d408039776e0e5c4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7e748002fda7ca95ab6d408039776e0e5c4e"
+        }
+      }
+    },
+    {
+      "name": "19 bytes, drop 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "9b7e748002fda7ca95ab6d408039776e0e5c4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9b"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, take 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "take"
+      },
+      "in": {
+        "in": {
+          "hex": "1594755eee3d1267a3566275e1893ea1e994da37ced5c0a91c900c77f1d9531687849acf98c87cdec4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "94755eee3d1267a3566275e1893ea1e994da37ced5c0a91c900c77f1d9531687849acf98c87cdec4"
+        }
+      }
+    },
+    {
+      "name": "41 bytes, drop 9007199254740990 per 9007199254740991 from 1",
+      "params": {
+        "offset": 1,
+        "n": 9007199254740991,
+        "length": 9007199254740990,
+        "mode": "drop"
+      },
+      "in": {
+        "in": {
+          "hex": "1594755eee3d1267a3566275e1893ea1e994da37ced5c0a91c900c77f1d9531687849acf98c87cdec4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "15"
+        }
+      }
+    },
+    {
+      "name": "Zero stride",
+      "params": {
+        "n": 0
+      },
+      "in": {
+        "in": {
+          "hex": "78"
+        }
+      },
+      "error": {
+        "key": "bytes.range.stride.errors.zeroStride",
+        "values": {}
+      }
+    },
+    {
+      "name": "Selection longer than stride",
+      "params": {
+        "length": 3
+      },
+      "in": {
+        "in": {
+          "hex": "78"
+        }
+      },
+      "error": {
+        "key": "bytes.range.stride.errors.longLength",
+        "values": {
+          "n": "2",
+          "length": "3"
+        }
+      }
+    },
+    {
+      "name": "A generated counter across storage chunks",
+      "params": {
+        "offset": 2,
+        "n": 4,
+        "length": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "size": 1048581,
+            "pattern": "counter"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "58efb67dc083cbf998008735c043a7a11c826b844047e65c41e33e6439026f3f"
+        }
+      }
+    }
+  ]
+}

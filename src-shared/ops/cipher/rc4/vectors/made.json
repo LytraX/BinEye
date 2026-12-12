@@ -1,0 +1,73 @@
+{
+  "source": "Made; every output is from Node's crypto, RC4 from OpenSSL's legacy provider (scripts/bitsmixer/op-oracle.mjs), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "a 5-byte key over 10,007 bytes, across 4 KiB pieces",
+      "params": { "key": { "hex": "0102030405" } },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 164 } } },
+      "out": {
+        "out": { "sha256": "d22baeaaef3eb8e4deff166410c97e7b625834e6966d940f2e25cf0011be31f1" }
+      }
+    },
+    {
+      "name": "a 256-byte key",
+      "params": { "key": { "generate": { "pattern": "random", "size": 256, "seed": 165 } } },
+      "in": { "in": { "generate": { "pattern": "random", "size": 5000, "seed": 166 } } },
+      "out": {
+        "out": { "sha256": "d6e48b6f83c4b1bd1ea84f6196af0ad85c5f673af09bbdaa2e954d495caee91e" }
+      }
+    },
+    {
+      "name": "a 1-byte key",
+      "params": { "key": { "hex": "ff" } },
+      "in": { "in": { "text": "Attack at dawn" } },
+      "out": {
+        "out": { "sha256": "2675c0f76654d12d4d9a582a92e91ea2f19498564f76b3ac03fdac3249739893" }
+      }
+    },
+    {
+      "name": "RC4-drop[1536], RFC 4345's",
+      "params": { "key": { "hex": "000102030405060708090a0b0c0d0e0f" }, "drop": 1536 },
+      "in": { "in": { "generate": { "pattern": "random", "size": 4097, "seed": 167 } } },
+      "out": {
+        "out": { "sha256": "c4090776fc1f6e411f48146817402579de5051b52a52a68b46870253304d6032" }
+      }
+    },
+    {
+      "name": "a wired 16-byte key over 3 MiB and 1 byte, across chunks",
+      "params": {},
+      "in": {
+        "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 168 } },
+        "key": { "generate": { "pattern": "random", "size": 16, "seed": 169 } }
+      },
+      "out": {
+        "out": { "sha256": "e3eaf4328f8fe8b62ecaa425d374f03d2580d855d105e3bc7a1847693d1fcd4b" }
+      }
+    },
+    {
+      "name": "nothing",
+      "params": { "key": { "hex": "01" } },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "a key of no bytes",
+      "params": { "key": { "hex": "" } },
+      "in": { "in": { "text": "a" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "key", "actual": "0", "expected": "1 to 256" }
+      }
+    },
+    {
+      "name": "a key of 257 bytes",
+      "params": { "key": { "generate": { "pattern": "random", "size": 257, "seed": 170 } } },
+      "in": { "in": { "text": "a" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "key", "actual": "257", "expected": "1 to 256" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5173 @@
+#include "evaluator.h"
+
+#include "group.h"
+
+#include "chain.h"
+#include "list.h"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <set>
+#include <thread>
+#include <unordered_map>
+
+namespace bineye::bitsmixer {
+
+const char* nodeStateName(NodeState s) {
+    switch (s) {
+    case NodeState::Idle:
+        return "idle";
+    case NodeState::Running:
+        return "running";
+    case NodeState::Waiting:
+        return "waiting";
+    case NodeState::Partial:
+        return "partial";
+    case NodeState::Done:
+        return "done";
+    case NodeState::Cut:
+        return "cut";
+    case NodeState::Error:
+        return "error";
+    case NodeState::Cancelled:
+        return "cancelled";
+    case NodeState::Stale:
+        return "stale";
+    case NodeState::Bypassed:
+        return "bypassed";
+    case NodeState::Opaque:
+        return "opaque";
+    }
+    return "?";
+}
+
+namespace {
+
+constexpr uint64_t kAll = UINT64_MAX;
+using Clock = std::chrono::steady_clock;
+
+struct Failure {
+    std::string key;
+    std::vector<ErrorValue> values;
+    NodeId node; // where it came from
+
+    Failure() = default;
+    // Its values capped as an OpError's are (errors.h), however it is made
+    Failure(std::string k, std::vector<ErrorValue> v, NodeId n)
+        : key(std::move(k)), values(cappedErrorValues(std::move(v))), node(std::move(n)) {}
+};
+
+struct Job;
+
+// One value being made, or made with an error: an op's output (or an input's value)
+struct Run {
+    uint64_t serial = 0; // for describe()
+    ValueKey key;
+    NodeId node; // the node it was planned for
+    size_t port = 0;
+    Rope produced;
+    std::shared_ptr<FormatMemo> formats;
+    bool complete = false;
+    bool input = false; // an input's value: its key is already its identity
+    bool cut = false;
+    std::string cutLimit, cutValue;
+    // Held until the run ends ("holdOutput"): what the op writes waits here, and
+    // `produced` gets it all when the run finishes; a failed run drops it unseen
+    bool held = false;
+    Rope heldBack;
+    bool failed = false;
+    bool outputBudgetFailed = false;
+    Failure failure;
+    uint64_t want = 0; // output bytes asked for (kAll: everything)
+    std::shared_ptr<Job> job;
+    std::vector<std::weak_ptr<Job>> waiters;
+    std::vector<uint64_t> tickets;
+};
+using RunPtr = std::shared_ptr<Run>;
+
+// One node of a job: an op, its inputs and outputs, and, once begun, the op itself
+struct Stage {
+    NodeId node;
+    const OpSpec* spec = nullptr;
+    RawParams params;
+    EffectiveLimits limits;
+    ValueKey runKey;
+    std::vector<RunPtr> outs;            // per output port
+    RunPtr main;                         // the main input's run (stage 0 only)
+    RunPtr feeder;                       // stages after the first: the stage before's output
+    uint64_t mainSize = kAll;            // the main input's size once it's finished (read under mu)
+    int mainIndex = -1;                  // the main input's port (-1: none)
+    std::map<std::string, RunPtr> sides; // other inputs and wired parameters, by id
+    uint64_t inputBound = kAll;          // the main input's size, or a bound on it
+    // Once begun
+    std::unique_ptr<Op> op;
+    std::unique_ptr<PreparedRun> pr;
+    std::vector<ChunkSink> sinks;
+    std::unique_ptr<OpContext> ctx;
+    Progress progress;
+    // Written by the slice that runs the stage, outside the lock; read under it by the debug
+    // dump (describeLocked), so atomic, as the progress is
+    std::atomic<bool> begun{false}, ended{false};
+    uint64_t consumed = 0;
+    // The stage before's output, sealed and not pushed in yet: a slice pushes only up to its
+    // budget, and the rest waits here, in order (ENGINE.md, "Slices")
+    Rope inbox;
+    // Its main input not taken yet by an op that bounds its push by its output (a
+    // decompressor's pushSome stopped at its room): taken in later slices, before anything after it
+    Rope rest;
+    // Its first chunk, held between the slices as the head's input chunk is (`headPin`): a short
+    // chunk (a whole small compressed input) evicted and read back from the spill every slice
+    // would carve the web worker's pooled buffers into fragments until no chunk fits
+    ChunkPin restPin;
+    // A repeating node's pass: its runs and hits count for the node too, by its key
+    std::optional<ValueKey> alsoCount;
+    // Its outputs' types in this graph: a list's item type follows the graph; for a
+    // node run per item, one item's run's
+    std::vector<VType> outTypes;
+    std::vector<ValueType> inTypes; // each input's type in one run
+    // The wired parameters that take a list whole (Typing::listParams)
+    std::vector<std::string> listParams;
+};
+
+// A repeating node's passes: its job runs one pass after another, each a job of its
+// own (or a cache hit) keyed by the op, its parameters and the pass before's output
+struct RepeatJob {
+    RepeatMode mode;
+    int from = -1, to = -1; // the pair
+    bool textRule = false;  // mode.text, on a bytes or text pair
+    bool begun = false;
+    uint64_t pass = 0;                     // the pass under way, from 1
+    RunPtr input;                          // pass 1's main input
+    std::vector<RunPtr> prev, cur, chosen; // the pass before's outputs, this pass's, `pass`'s
+    std::chrono::steady_clock::time_point started;
+    RepeatStatus facts;      // so far
+    uint64_t knownLimit = 0; // the size limit a run before used (the passes' memo), else 0
+    bool list = false;       // the pair is a list: its passes run per item
+};
+
+// A run per item's keys: each item's key from the last run of a recipe, and where its
+// result is in that run's outputs, so the next run with one item changed runs that item only
+struct LiftMemo {
+    std::vector<ValueKey> outs;  // the outputs' value keys of that run
+    std::vector<ValueKey> items; // each item's key, in order
+    std::vector<uint32_t> at;    // each item's index in the outputs (UINT32_MAX: skipped)
+};
+// A list past this many items keeps no keys of its items (16 bytes and 4 an item)
+inline constexpr uint64_t kLiftMemoItems = uint64_t{4} << 20;
+inline constexpr size_t kLiftMemos = 64; // the recipes remembered
+inline constexpr uint64_t kLiftItemCost =
+    256; // an item's cost in a slice's budget, its bytes aside
+
+// A node run per item (bitsmixer-lists.md 2.1-2.3): its op once per item of its lists,
+// the single values the same for every item, each output a list. Its job reads its lists whole,
+// then runs the items in slices, an item's op kept across slices when it's long.
+// An item's error that stops the node (it names the item)
+struct LiftFailure {
+    Failure failure;
+};
+
+struct LiftJob {
+    // Published under the evaluator mutex between slices for status readers.
+    LiftStatus status;
+    std::vector<std::string> ports;  // the lifted ports, by id
+    std::vector<ValueType> outItems; // each output list's item type
+    bool begun = false;
+    std::vector<list::Reader> lists; // their lists, in `ports`' order
+    uint64_t count = 0, next = 0;    // the items, and the next one to run
+    ValueKey base;                   // the recipe: the op's key without its lists' contents
+    bool keyed = false;              // each item's key kept (count <= kLiftMemoItems)
+    // The last run of the recipe, and its outputs from the cache
+    std::shared_ptr<const LiftMemo> prev;
+    std::vector<list::Reader> prevLists;
+    std::unordered_map<ValueKey, uint32_t, ValueKeyHash> prevIndex; // built at the first miss
+    bool indexed = false;
+    std::shared_ptr<LiftMemo> memo; // this run's
+    // The outputs: every item's bytes back to back, then the index and the trailer
+    std::vector<ChunkSink> sinks;
+    std::vector<std::unique_ptr<list::Builder>> builders;
+    // Items found by their key, side by side in the run before: appended as one slice
+    bool pending = false;
+    std::vector<uint64_t> pendFrom, pendTo;
+    // The item under way
+    bool inItem = false;
+    bool budgetDropped = false;
+    SourceChunkWalk inputChunks{SourceChunkWalk::Use::Stage};
+    struct KeyWalk {
+        explicit KeyWalk(const ValueKey& base) { hash.add(std::string("bm.item")).add(base); }
+
+        KeyHasher hash;
+        size_t port = 0, piece = 0;
+        std::optional<Rope> item;
+    };
+    std::optional<KeyWalk> keyWalk;
+    bool keyReady = false;
+    ValueKey itemKey;
+    std::unique_ptr<Op> op;
+    std::unique_ptr<PreparedRun> pr;
+    std::unique_ptr<OpContext> ctx;
+    Progress progress;
+    std::vector<uint64_t> starts; // each output's bytes when the item began
+    uint64_t fed = 0;             // a streaming op's main input pushed in
+    // Skip (Items that don't fit: Skip): the items left out
+    bool skip = false;
+    uint64_t skipped = 0, reused = 0, ran = 0;
+    std::vector<LiftSkip> skippedList;
+};
+
+// A chain instance run per item or repeating (group.h): its definition's program, run once per
+// item (the items' lists and keys in the job's LiftJob) or once (a pass, or a run on single values)
+struct GroupJob {
+    std::shared_ptr<const GroupProgram> program;
+    bool begun = false;
+    std::map<std::string, Rope> singles; // the ports that aren't run per item
+    std::unique_ptr<GroupRunner> runner; // the item (or the run) under way
+    SourceChunkWalk inputChunks{SourceChunkWalk::Use::Stage};
+    NodeId at; // its inner node running, for the status (under mu)
+    // A request on an inner node: one item's (or pass's) run, its values kept
+    bool probe = false;
+    NodeId probeNode;
+    size_t probePort = 0;
+    std::string probePortName;
+    ValueKey probeGroupKey;
+    ProbeRecipes probeRecipes;
+    uint64_t item = 0;               // from 0
+    uint64_t pass = 0;               // from 1; 0 for none
+    std::optional<ValueKey> passKey; // the pass's input's value key (pass > 1)
+    RunPtr passInput;
+    bool waitedRepeat = false;
+};
+
+struct Job {
+    enum class Kind : uint8_t { Fused, Whole, Seek, Repeat, Lift, Group } kind = Kind::Fused;
+    enum class Phase : uint8_t {
+        Ready,
+        Running,
+        Waiting,
+        Suspended,
+        Finished
+    } phase = Phase::Ready;
+    int priority = 0;
+    uint64_t order = 0;
+    CancelToken cancel;
+    std::vector<std::unique_ptr<Stage>> stages;
+    uint64_t fed = 0; // bytes of stage 0's main input pushed in
+    RunPtr waitingOn;
+    bool waitingMain = false; // on the main input's next chunk (else on a whole input)
+    size_t keep = SIZE_MAX;   // an edit dropped the stages from here on (applied between slices)
+    // A fused run's flush (a preview's prefix out) and its end go one stage a step, each once the
+    // stages before it have taken their queued input: the stage they're at, SIZE_MAX for none
+    size_t flushAt = SIZE_MAX, endAt = SIZE_MAX;
+    bool flushed = false; // nothing was fed since the last whole flush
+    // Slices of pieces smaller than a chunk: the head's input chunk, held between them while the
+    // job runs. An input's chunk is dropped once nothing pins it (the OS caches the file), and on
+    // the web every read of it is a FileReaderSync read: 4 pieces would read it 4 times.
+    ChunkPin headPin;
+    // A seek: one window of stage 0's first output, for one ticket
+    uint64_t ticket = 0;
+    uint64_t offset = 0, length = 0;
+    // A repeating node's job: its passes
+    std::unique_ptr<RepeatJob> repeat;
+    // A node run per item: its items
+    std::unique_ptr<LiftJob> lift;
+    // A chain instance run per item or repeating
+    std::unique_ptr<GroupJob> group;
+};
+using JobPtr = std::shared_ptr<Job>;
+
+// An error of stage `index` of a job
+struct StageError {
+    size_t index;
+    Failure failure;
+    bool limit;       // a LimitError
+    bool cancelled;   // Cancelled
+    std::string what; // its limit's name, for a cut
+    std::string value;
+};
+
+enum class StepResult : uint8_t { Ready, Waiting, Suspended, Finished };
+
+} // namespace
+
+struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
+    EvalCore(Store& s, Executor& e) : store(s), exec(e), cache(s) {}
+
+    Store& store;
+    Executor& exec;
+    Cache cache;
+    mutable std::mutex mu;
+    std::condition_variable cv; // tickets and idleness
+
+    // The graph as it was given (`doc`: instances and their definitions) and as it runs (`graph`:
+    // expanded, chain.h); the instances by their path ids
+    Graph doc;
+    Graph graph;
+    std::map<NodeId, ChainInstance> instances;
+    uint64_t gen = 0;
+    // This generation's keys: a node's op run key, its outputs' value keys (bypass followed)
+    std::map<NodeId, ValueKey> runKeys;
+    std::map<std::pair<NodeId, size_t>, ValueKey> outKeys;
+    std::unordered_map<ValueKey, std::vector<NodeId>, ValueKeyHash> keyNodes; // output 0's key
+    std::map<NodeId, ValueKey> lastValue; // a node's output 0 key when it last had a value
+
+    std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
+    std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
+    // Values whose seekable whole op declined a window (readWindow false: Extract file's
+    // compressed entry): their windows come from a run, not a seek
+    std::unordered_map<ValueKey, bool, ValueKeyHash> declinedSeeks;
+    std::unordered_map<ValueKey, bool, ValueKeyHash> exactSeeks;
+    // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
+    std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
+    std::vector<JobPtr> jobs;
+    std::map<uint64_t, std::weak_ptr<Ticket>> tickets;
+    std::map<uint64_t, RunPtr> ticketRuns;
+    std::map<uint64_t, std::pair<NodeId, size_t>> requested; // node outputs live tickets name
+    uint64_t nextTicket = 1, nextOrder = 1, nextRun = 1;
+    size_t running = 0;
+    bool closing = false;
+    EvaluatorHooks hooks;           // tests only
+    std::function<void()> onChange; // the host's listener (Evaluator::setListener)
+
+    std::unordered_map<ValueKey, EvaluatorCounters, ValueKeyHash> counts; // by op run key
+    EvaluatorCounters total;
+
+    // Repeat: a repeating node's run's facts, by its run key (kept like cutInfo, so a
+    // value from the cache has them); a base run key per node (the op's own, without repeat);
+    // whether a value is readable text, by its key
+    std::unordered_map<ValueKey, RepeatStatus, ValueKeyHash> repeatFacts;
+    // A repeating node's passes by their recipe (the op's key with until, max and text, not
+    // `pass`): which pass is the last and why, so another `pass` reads its value from the cache
+    struct PassesMemo {
+        RepeatStatus facts;
+        bool cut = false;
+        uint64_t sizeLimit = 0; // the size limit it ran under
+    };
+    std::unordered_map<ValueKey, PassesMemo, ValueKeyHash> passMemos;
+    std::map<NodeId, ValueKey> baseKeys;
+    std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
+
+    // Lists: a node run per item's facts by its run key (kept like repeatFacts, so a
+    // value from the cache has them), and each item's key from the last run of a recipe (the
+    // op's key without its lists' contents), so a list with one item changed runs that item only
+    std::unordered_map<ValueKey, LiftStatus, ValueKeyHash> liftFacts;
+    std::unordered_map<ValueKey, std::shared_ptr<const LiftMemo>, ValueKeyHash> liftMemos;
+    std::vector<ValueKey> liftMemoOrder; // oldest first
+
+    // Group nodes' programs (group.h), compiled when first asked for in a generation
+    std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
+
+    // A failure made by another node's run of the same value (equal keys are shared: two chain
+    // instances on the same inputs): its inner path, under the node asking
+    static Failure relocated(Failure f, const NodeId& ranAs, const NodeId& as) {
+        if (ranAs != as && f.node.compare(0, ranAs.size() + 1, ranAs + "/") == 0)
+            f.node = as + f.node.substr(ranAs.size());
+        return f;
+    }
+
+    // Tickets or the jobs changed: wakes the waiters, and tells the host's listener
+    void notifyAll() {
+        cv.notify_all();
+        if (onChange) onChange();
+    }
+
+    // ---- keys ---------------------------------------------------------------------------------
+
+    void rebuildKeys() {
+        runKeys.clear();
+        outKeys.clear();
+        keyNodes.clear();
+        baseKeys.clear();
+        programs.clear();
+        for (auto& [id, n] : graph.nodes()) {
+            if (n.kind == Node::Kind::Op && n.spec) {
+                for (size_t p = 0; p < n.spec->outputs.size(); ++p) valueKey(id, p);
+            } else if (n.kind == Node::Kind::Input) {
+                valueKey(id, 0);
+            } else if (keptChain(n)) {
+                for (size_t p = 0; p < n.def->outputs.size(); ++p) valueKey(id, p);
+            }
+        }
+        for (auto& [np, k] : outKeys) {
+            if (np.second == 0) keyNodes[k].push_back(np.first);
+        }
+    }
+
+    // Where a node's output really comes from, through bypassed nodes; false if it gives no value
+    bool resolve(NodeId& node, size_t& port, Failure* why) const {
+        for (int guard = 0; guard < 10000; ++guard) {
+            const Node* n = graph.node(node);
+            if (!n) {
+                if (why) *why = {"engine.errors.graphUnknownNode", {{"node", node}}, node};
+                return false;
+            }
+            if (n->kind == Node::Kind::Input) return true;
+            if (keptChain(*n) && !n->bypass) return true; // a group node: its job makes it
+            if (keptChain(*n)) {
+                // Bypassed: the pair's output is its input's value; the others give none
+                const ChainDef& d = *n->def;
+                if (d.outputs.size() <= port || d.outputs[port].port != d.pairTo) {
+                    if (why) {
+                        std::string out = port < d.outputs.size() ? d.outputs[port].port : "";
+                        *why = {"engine.errors.bypassNoValue", {{"port", out}}, node};
+                    }
+                    return false;
+                }
+                const Wire* w = graph.wireInto(node, d.pairFrom);
+                if (!w) {
+                    if (why) *why = {"engine.errors.inputMissing", {{"name", d.pairFrom}}, node};
+                    return false;
+                }
+                node = w->from.node;
+                port = portIndex(*graph.node(node), w->from.port);
+                continue;
+            }
+            if (n->kind == Node::Kind::Chain) {
+                // An instance whose expansion was refused: no value, and why
+                if (why) {
+                    if (n->failure) {
+                        *why = {std::string("engine.errors.") + n->failure->error.name,
+                                n->failure->values, node};
+                    } else {
+                        *why = {"engine.errors.chainUnknown", {{"chain", n->chain}}, node};
+                    }
+                }
+                return false;
+            }
+            if (!n->spec) {
+                if (why) {
+                    *why = {"engine.errors.opUnknown",
+                            {{"op", n->op}, {"version", std::to_string(n->opVersion)}},
+                            node};
+                }
+                return false;
+            }
+            if (!n->bypass) {
+                int f, t;
+                if (n->repeat && !n->spec->repeatPair(f, t)) {
+                    // A graph loaded repeating an op that can't: no value, and why
+                    if (why) {
+                        *why = {"engine.errors.repeatNoPair",
+                                {{"node", node}, {"op", n->spec->id}},
+                                node};
+                    }
+                    return false;
+                }
+                if (n->repeat && !neverFailsOk(*n)) {
+                    // `until: fails` on an op that never fails: it would run to its limit
+                    if (why) {
+                        *why = {"engine.errors.repeatNeverFails",
+                                {{"node", node}, {"op", n->spec->id}},
+                                node};
+                    }
+                    return false;
+                }
+                return true;
+            }
+            int from, to;
+            if (!n->spec->bypassPair(from, to)) {
+                // A graph loaded bypassing an op that can't be: no value, and why
+                if (why) {
+                    *why = {
+                        "engine.errors.bypassNoPair", {{"node", node}, {"op", n->spec->id}}, node};
+                }
+                return false;
+            }
+            if (static_cast<int>(port) != to) {
+                if (why) {
+                    *why = {
+                        "engine.errors.bypassNoValue", {{"port", n->spec->outputs[port].id}}, node};
+                }
+                return false;
+            }
+            const Wire* w = graph.wireInto(node, n->spec->inputs[static_cast<size_t>(from)].id);
+            if (!w) {
+                if (why) {
+                    *why = {"engine.errors.inputMissing",
+                            {{"name", n->spec->inputs[static_cast<size_t>(from)].id}},
+                            node};
+                }
+                return false;
+            }
+            node = w->from.node;
+            port = portIndex(*graph.node(node), w->from.port);
+        }
+        return false;
+    }
+
+    // A chain instance kept as one node of the expanded graph: a group node or a bypassed one
+    static bool keptChain(const Node& n) {
+        return n.kind == Node::Kind::Chain && n.def && !n.failure;
+    }
+
+    size_t portIndex(const Node& n, const std::string& port) const {
+        if (keptChain(n)) {
+            for (size_t i = 0; i < n.def->outputs.size(); ++i) {
+                if (n.def->outputs[i].port == port) return i;
+            }
+            return 0;
+        }
+        if (n.kind == Node::Kind::Input || !n.spec) return 0;
+        int i = n.spec->outputIndex(port);
+        return i < 0 ? 0 : static_cast<size_t>(i);
+    }
+
+    // The value key of a node's output, or nullopt when it gives none
+    std::optional<ValueKey> valueKey(const NodeId& id, size_t port) {
+        auto memo = outKeys.find({id, port});
+        if (memo != outKeys.end()) return memo->second;
+        NodeId node = id;
+        size_t p = port;
+        if (!resolve(node, p, nullptr)) return std::nullopt;
+        const Node& n = *graph.node(node);
+        std::optional<ValueKey> k;
+        if (n.kind == Node::Kind::Input) {
+            if (!n.value) return std::nullopt;
+            k = n.value->key;
+        } else {
+            auto rk = runKey(node);
+            if (!rk) return std::nullopt;
+            k = outputKey(*rk, p);
+        }
+        outKeys[{id, port}] = *k;
+        return k;
+    }
+
+    // A node that repeats: an op with a repeat pair, repeat on, not bypassed (bypass
+    // wins)
+    static bool repeating(const Node& n) {
+        // A repeating instance: the expansion refused it without a pair, or until it fails with
+        // nothing inside that fails
+        if (keptChain(n)) return !n.bypass && n.repeat;
+        int from, to;
+        return n.kind == Node::Kind::Op && n.spec && !n.bypass && n.repeat &&
+               n.spec->repeatPair(from, to) && neverFailsOk(n);
+    }
+
+    // A node run per item: an op whose single-value ports get a list, not bypassed
+    bool lifted(const Node& n) const {
+        if (keptChain(n) && !n.bypass) {
+            const Typing& t = graph.typing(n);
+            return t.ok && t.lifted;
+        }
+        if (n.kind != Node::Kind::Op || !n.spec || n.bypass) return false;
+        const Typing& t = graph.typing(n);
+        return t.ok && t.lifted;
+    }
+    bool liftedPort(const Node& n, const std::string& port) const {
+        if (!lifted(n)) return false;
+        const Typing& t = graph.typing(n);
+        return std::find(t.liftedPorts.begin(), t.liftedPorts.end(), port) != t.liftedPorts.end();
+    }
+
+    // `until: fails` needs an op some inputs fail
+    static bool neverFailsOk(const Node& n) {
+        return !n.repeat || n.kind != Node::Kind::Op ||
+               n.repeat->until != RepeatMode::Until::Fails || !n.spec || n.spec->failsOnInput;
+    }
+
+    // A node's run key: its op's, or, for a repeating node, its passes' recipe: the
+    // op's own key (pass 1's) with the mode, so a change of the mode or of `pass` is a new value
+    std::optional<ValueKey> runKey(const NodeId& id) {
+        auto memo = runKeys.find(id);
+        if (memo != runKeys.end()) return memo->second;
+        const Node& n = *graph.node(id);
+        ValueKey k = baseRunKey(id);
+        if (repeating(n)) {
+            const RepeatMode& m = *n.repeat;
+            KeyHasher h;
+            h.add(std::string("bm.repeat")).add(k);
+            h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
+            h.add(m.pass).add(m.maxSize);
+            k = h.finish();
+        }
+        runKeys[id] = k;
+        return k;
+    }
+
+    // The op's own run key (without repeat): pass 1's for a repeating node
+    ValueKey baseRunKey(const NodeId& id) {
+        auto memo = baseKeys.find(id);
+        if (memo != baseKeys.end()) return memo->second;
+        ValueKey k = opKey(id, nullptr);
+        baseKeys[id] = k;
+        return k;
+    }
+
+    // The op's run key with its inputs from the graph; `main`, when given, is the key of the
+    // value in its repeat pair's input instead (a pass after the first)
+    ValueKey opKey(const NodeId& id, const ValueKey* main) {
+        const Node& n = *graph.node(id);
+        if (keptChain(n)) return groupKey(id, main);
+        int pairIn = -1, pairOut = -1;
+        if (main) n.spec->repeatPair(pairIn, pairOut);
+        std::vector<KeyInput> inputs;
+        auto add = [&](const std::string& port) {
+            KeyInput in;
+            in.id = port;
+            if (main && pairIn >= 0 && port == n.spec->inputs[static_cast<size_t>(pairIn)].id) {
+                in.present = true;
+                in.key = *main;
+            } else if (const Wire* w = graph.wireInto(id, port)) {
+                const Node* from = graph.node(w->from.node);
+                auto k = valueKey(w->from.node, portIndex(*from, w->from.port));
+                in.present = true;
+                if (k) {
+                    in.key = *k;
+                } else {
+                    // An input that gives no value: the node can't run; key it apart anyway
+                    KeyHasher h;
+                    h.add(std::string("bm.novalue")).add(w->from.node).add(w->from.port);
+                    in.key = h.finish();
+                }
+            }
+            inputs.push_back(in);
+        };
+        for (auto& port : n.spec->inputs) add(port.id);
+        for (auto& p : n.spec->params) {
+            if (p.wirable) add(p.id);
+        }
+        return opRunKey(*n.spec, store.hasher().algo(), n.params, inputs,
+                        effectiveLimits(*n.spec, n.limits));
+    }
+
+    // ---- planning -----------------------------------------------------------------------------
+
+    RunPtr failedRun(const ValueKey& key, const NodeId& node, Failure f) {
+        auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
+        r->key = key;
+        r->node = node;
+        r->failed = true;
+        r->failure = std::move(f);
+        return r;
+    }
+
+    RunPtr completeRun(const ValueKey& key, const NodeId& node, size_t port, Rope value) {
+        auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
+        r->key = key;
+        r->node = node;
+        r->port = port;
+        r->produced = std::move(value);
+        r->complete = true;
+        return r;
+    }
+
+    RunPtr waitingInput(const ValueKey& key, const NodeId& node) {
+        if (auto it = runs.find(key); it != runs.end()) return it->second;
+        auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
+        r->key = key;
+        r->node = node;
+        r->input = true;
+        runs.emplace(key, r);
+        return r;
+    }
+
+    // Generated inputs must be ready before starting a group. Its Repeat or Skip rules apply
+    // to failures computing an item, so handle a page that cannot be generated before those rules.
+    template <class Match>
+    const GroupProgram::Slot* groupSlot(const GroupProgram& program, int output,
+                                        Match match) const {
+        std::vector<char> seen(program.slots.size());
+        std::vector<int> work{output};
+        while (!work.empty()) {
+            const int index = work.back();
+            work.pop_back();
+            if (index < 0 || seen[static_cast<size_t>(index)]) continue;
+            seen[static_cast<size_t>(index)] = 1;
+            const auto& slot = program.slots[static_cast<size_t>(index)];
+            if (match(slot)) return &slot;
+            if (slot.kind != GroupProgram::Slot::Kind::Out) continue;
+            const auto& step = program.steps[slot.step];
+            if (step.sub && slot.out < step.sub->outputs.size())
+                if (auto* inner = groupSlot(*step.sub, step.sub->outputs[slot.out].second, match))
+                    return inner;
+            for (const auto& [port, dependency] : step.ins) work.push_back(dependency);
+        }
+        return nullptr;
+    }
+
+    template <class Match>
+    const GroupProgram::Slot* groupProbeSlot(const GroupProgram& program, const NodeId& path,
+                                             size_t port, Match match) const {
+        if (auto found = program.probeOutputs.find(path); found != program.probeOutputs.end())
+            return port < found->second.size()
+                       ? groupSlot(program, found->second[port].second, match)
+                       : nullptr;
+        for (const auto& step : program.steps)
+            if (step.sub)
+                if (auto* inner = groupProbeSlot(*step.sub, path, port, match)) return inner;
+        return nullptr;
+    }
+
+    static bool pendingInput(const GroupProgram::Slot& slot) {
+        return slot.kind == GroupProgram::Slot::Kind::Const && slot.value->pending;
+    }
+
+    static bool groupedReport(const GroupProgram::Slot& slot) {
+        return slot.kind == GroupProgram::Slot::Kind::Fail &&
+               slot.failure->key == "engine.errors.reportGrouped";
+    }
+
+    // An op output's size before anything runs, when its spec says it up front (1.4)
+    std::optional<uint64_t> staticSize(const NodeId& id, size_t port, int depth = 0) {
+        if (depth > 64) return std::nullopt;
+        NodeId node = id;
+        size_t p = port;
+        if (!resolve(node, p, nullptr)) return std::nullopt;
+        const Node& n = *graph.node(node);
+        if (n.kind == Node::Kind::Input) {
+            if (!n.value || n.value->pending) return std::nullopt;
+            return n.value->rope.size();
+        }
+        if (n.kind == Node::Kind::Chain) return std::nullopt; // a group node's value is whole
+        if (repeating(n)) return std::nullopt; // its passes' sizes aren't known up front
+        if (lifted(n)) return std::nullopt;    // a list's size isn't known up front
+        // outputSize is the first output's (an AEAD's tag isn't its ciphertext's size)
+        if (p != 0) return std::nullopt;
+        const OutputSize& os = n.spec->outputSize;
+        if (!os.exact) return std::nullopt;
+        if (os.kind == OutputSize::Kind::Fixed) return os.fixed;
+        if (n.spec->inputs.empty()) return std::nullopt;
+        const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
+        if (!w) return std::nullopt;
+        auto in =
+            staticSize(w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1);
+        if (!in) return std::nullopt;
+        int64_t out = os.forInput(*in);
+        if (out < 0) return std::nullopt;
+        return static_cast<uint64_t>(out);
+    }
+
+    // The bytes the node's output is bounded by, for an output budget in a fused run
+    uint64_t sizeBound(const NodeId& id, size_t port, int depth = 0) {
+        if (auto s = staticSize(id, port)) return *s;
+        if (depth > 64) return kAll;
+        NodeId node = id;
+        size_t p = port;
+        if (!resolve(node, p, nullptr)) return kAll;
+        const Node& n = *graph.node(node);
+        if (n.kind == Node::Kind::Input || n.kind == Node::Kind::Chain || n.spec->inputs.empty() ||
+            repeating(n) || lifted(n))
+            return kAll;
+        const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
+        if (!w) return kAll;
+        uint64_t in =
+            sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1);
+        if (in == kAll) return kAll;
+        uint64_t bound = kAll;
+        int64_t os = n.spec->outputSize.forInput(in);
+        if (os >= 0) bound = static_cast<uint64_t>(os);
+        uint64_t budget = outputBudget(effectiveLimits(*n.spec, n.limits), in);
+        return std::min(bound, budget);
+    }
+
+    // The number of readers of a node's output, through bypassed nodes
+    size_t effectiveReaders(const NodeId& id, const std::string& port, int depth = 0) const {
+        if (depth > 64) return 2;
+        size_t count = 0;
+        for (const Wire* w : graph.readers(id, port)) {
+            const Node* to = graph.node(w->to.node);
+            int from, out;
+            if (to && to->kind == Node::Kind::Op && to->spec && to->bypass &&
+                to->spec->bypassPair(from, out) &&
+                to->spec->inputs[static_cast<size_t>(from)].id == w->to.port) {
+                count += effectiveReaders(to->id, to->spec->outputs[static_cast<size_t>(out)].id,
+                                          depth + 1);
+            } else {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    // The run of a node's output: in progress, from the cache, a new job's, or failed
+    RunPtr plan(const NodeId& id, size_t port, bool* cacheHit = nullptr) {
+        NodeId node = id;
+        size_t p = port;
+        Failure why;
+        auto vk = valueKey(id, port);
+        if (!resolve(node, p, &why)) {
+            KeyHasher h;
+            h.add(std::string("bm.failed")).add(id).add(static_cast<uint64_t>(port));
+            return failedRun(vk ? *vk : h.finish(), id, why);
+        }
+        const Node& n = *graph.node(node);
+        if (n.kind == Node::Kind::Input) {
+            if (!n.value) {
+                KeyHasher h;
+                h.add(std::string("bm.novalue")).add(node);
+                return failedRun(h.finish(), node,
+                                 {"engine.errors.inputMissing", {{"name", node}}, node});
+            }
+            if (n.value->pending) return waitingInput(*vk, node);
+            if (n.value->reportGrouped)
+                return failedRun(*vk, node, {"engine.errors.reportGrouped", {}, node});
+            auto r = completeRun(*vk, node, 0, n.value->rope);
+            r->input = true;
+            r->formats = n.value->formats;
+            return r;
+        }
+        if (keptChain(n)) {
+            auto program = programOf(node);
+            if (p < program->outputs.size()) {
+                const int output = program->outputs[p].second;
+                if (auto* failed = groupSlot(*program, output, groupedReport)) {
+                    const auto& cause = *failed->failure;
+                    return failedRun(*vk, node, {cause.key, cause.values, cause.node});
+                }
+                if (groupSlot(*program, output, pendingInput)) return waitingInput(*vk, node);
+            }
+        }
+        if (auto it = runs.find(*vk); it != runs.end()) {
+            // A run whose job is cancelled, but still in its slice, ends without a value: a new
+            // job makes it instead (the cancelled one leaves the new run in the table)
+            const RunPtr& r = it->second;
+            if (!r->job || !r->job->cancel.cancelled()) return r;
+        }
+        // From the cache (a value cut at a limit is cached under its key, which has the limits)
+        Rope value;
+        if (cache.get(*vk, value)) {
+            countHit(*runKey(node));
+            if (cacheHit) *cacheHit = true;
+            auto r = completeRun(*vk, node, p, std::move(value));
+            if (auto c = cutInfo.find(*vk); c != cutInfo.end()) {
+                r->cut = true;
+                r->cutLimit = c->second.first;
+                r->cutValue = c->second.second;
+            }
+            return r;
+        }
+        cancelledKeys.erase(*vk);
+        return newJob(node, p);
+        // newJob registers the node's outputs in `runs`
+    }
+
+    void countHit(const ValueKey& runKey) {
+        counts[runKey].hits++;
+        total.hits++;
+    }
+
+    // Can `up` (streaming, not run yet) be fused in front of `down`, which reads its output 0?
+    bool fusable(const NodeId& up, size_t upPort) {
+        const Node* n = graph.node(up);
+        if (!n || n->kind != Node::Kind::Op || !n->spec || n->bypass) return false;
+        if (repeating(*n)) return false; // its value comes from its passes, whole
+        if (lifted(*n)) return false;    // its value comes from its items, whole
+        if (n->spec->shape != Shape::Streaming || upPort != 0) return false;
+        // Its output is held until it ends: no stage may read it before
+        if (n->spec->holdsFor(n->params)) return false;
+        // Several readers: the output is shared, so it ends its own run (the fusion policy)
+        if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
+        for (size_t p = 1; p < n->spec->outputs.size(); ++p) {
+            if (graph.readerCount(up, n->spec->outputs[p].id)) return false;
+        }
+        // A request names it: its value must exist on its own
+        for (auto& [tid, rq] : requested) {
+            NodeId rnode = rq.first;
+            size_t rport = rq.second;
+            if (resolve(rnode, rport, nullptr) && rnode == up) return false;
+        }
+        auto vk = valueKey(up, 0);
+        if (!vk || runs.count(*vk) || cache.contains(*vk)) return false;
+        return true;
+    }
+
+    // The main input's port of an op: the bypass pair's input, else its first input
+    static int mainInput(const OpSpec& s) {
+        int from, to;
+        if (s.bypassPair(from, to)) return from;
+        return s.inputs.empty() ? -1 : 0;
+    }
+
+    std::unique_ptr<Stage> makeStage(const NodeId& id) {
+        const Node& n = *graph.node(id);
+        auto st = std::make_unique<Stage>();
+        st->node = id;
+        st->spec = n.spec;
+        st->params = n.params;
+        st->limits = effectiveLimits(*n.spec, n.limits);
+        st->runKey = *runKey(id);
+        st->mainIndex = mainInput(*n.spec);
+        st->outTypes = stageTypes(n);
+        st->inTypes = graph.typing(n).inputs;
+        st->listParams = graph.typing(n).listParams;
+        for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
+            auto r = std::make_shared<Run>();
+            r->serial = nextRun++;
+            r->key = *valueKey(id, p);
+            r->node = id;
+            r->port = p;
+            r->held = n.spec->holdsFor(n.params);
+            st->outs.push_back(r);
+        }
+        return st;
+    }
+
+    // A stage's outputs' types: the graph's, or one item's run's when it runs per item
+    std::vector<VType> stageTypes(const Node& n) const {
+        std::vector<VType> out;
+        const Typing& ty = graph.typing(n);
+        if (!ty.ok) return out;
+        for (auto& t : ty.outputs) out.push_back(ty.lifted ? VType(t.base) : t);
+        return out;
+    }
+
+    // The runs a stage reads besides its main input: other inputs and wired parameters
+    void planSides(Stage& st, bool includeMain) {
+        const Node& n = *graph.node(st.node);
+        auto plug = [&](const std::string& port) {
+            const Wire* w = graph.wireInto(st.node, port);
+            if (!w) return;
+            const Node* from = graph.node(w->from.node);
+            st.sides[port] = plan(w->from.node, portIndex(*from, w->from.port));
+        };
+        for (size_t i = 0; i < n.spec->inputs.size(); ++i) {
+            if (static_cast<int>(i) == st.mainIndex && !includeMain) continue;
+            plug(n.spec->inputs[i].id);
+        }
+        for (auto& p : n.spec->params) {
+            if (p.wirable) plug(p.id);
+        }
+    }
+
+    // A port constraint broken by a size known before anything runs (1.4): the node's error
+    std::optional<Failure> staticConstraint(const NodeId& id) {
+        const Node& n = *graph.node(id);
+        auto check = [&](const std::string& port, const Constraint& c) -> std::optional<Failure> {
+            const Wire* w = graph.wireInto(id, port);
+            if (!w || !c.any()) return std::nullopt;
+            if (liftedPort(n, port)) return std::nullopt; // per item, as it runs
+            auto size =
+                staticSize(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            if (!size) return std::nullopt;
+            try {
+                checkLength(port, c, *size);
+            } catch (const OpError& e) {
+                return Failure{e.key(n.spec->id), e.values(), id};
+            }
+            return std::nullopt;
+        };
+        for (auto& p : n.spec->inputs) {
+            if (auto f = check(p.id, p.constraint)) return f;
+        }
+        for (auto& p : n.spec->params) {
+            if (p.wirable) {
+                if (auto f = check(p.id, p.portConstraint)) return f;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // A job that makes `id`'s outputs, with the streaming nodes before it fused in
+    // A job for a node's run; returns the run of its output `port` (every output is registered:
+    // an op with two outputs, Query's matches and count, makes both in one run)
+    RunPtr newJob(const NodeId& id, size_t port) {
+        const Node& n = *graph.node(id);
+        auto vk = *valueKey(id, port);
+        if (keptChain(n)) {
+            const Typing& ty = graph.typing(n);
+            if (!ty.ok) {
+                auto r = failedRun(vk, id,
+                                   {std::string("engine.errors.") + ty.error->name, ty.values, id});
+                runs[vk] = r;
+                return r;
+            }
+            if (repeating(n)) return newRepeatJob(id, port);
+            auto outs = newGroupJob(id, *runKey(id), nullptr, std::nullopt, 0);
+            return outs.at(port);
+        }
+        // Types that don't hold (a wire whose type changed upstream after it was made: an item
+        // type set, a wire taken away): the node's error, with no run
+        if (n.kind == Node::Kind::Op && n.spec && !n.bypass) {
+            const Typing& ty = graph.typing(n);
+            if (!ty.ok) {
+                auto r = failedRun(vk, id,
+                                   {std::string("engine.errors.") + ty.error->name, ty.values, id});
+                runs[vk] = r;
+                return r;
+            }
+        }
+        if (repeating(n)) return newRepeatJob(id, port);
+        if (lifted(n)) return newLiftJob(id, port);
+        if (auto f = staticConstraint(id)) {
+            auto r = failedRun(vk, id, *f);
+            runs[vk] = r;
+            return r;
+        }
+        auto job = std::make_shared<Job>();
+        job->order = nextOrder++;
+        std::vector<std::unique_ptr<Stage>> row;
+        row.push_back(makeStage(id));
+        if (n.spec->shape == Shape::Streaming) {
+            job->kind = Job::Kind::Fused;
+            // Walk upstream along the main inputs while the fusion policy allows
+            for (;;) {
+                Stage& head = *row.front();
+                if (head.mainIndex < 0) break;
+                const Wire* w = graph.wireInto(head.node, head.spec->inputs[head.mainIndex].id);
+                if (!w) break;
+                NodeId up = w->from.node;
+                size_t upPort = portIndex(*graph.node(up), w->from.port);
+                if (!resolve(up, upPort, nullptr) || !fusable(up, upPort)) break;
+                if (staticConstraint(up)) break;
+                row.insert(row.begin(), makeStage(up));
+            }
+        } else {
+            job->kind = Job::Kind::Whole;
+        }
+        // Register the outputs first: planning upstream can't come back here (no cycles)
+        for (auto& st : row) {
+            for (auto& r : st->outs) {
+                r->job = job;
+                runs[r->key] = r;
+            }
+        }
+        // The head's main input, and every stage's other inputs
+        for (size_t i = 0; i < row.size(); ++i) {
+            Stage& st = *row[i];
+            bool whole = job->kind == Job::Kind::Whole;
+            planSides(st, whole);
+            if (i == 0 && !whole && st.mainIndex >= 0) {
+                const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
+                if (w)
+                    st.main =
+                        plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            }
+            if (st.mainIndex >= 0) {
+                const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
+                if (w)
+                    st.inputBound =
+                        sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            }
+        }
+        for (size_t i = 1; i < row.size(); ++i) row[i]->feeder = row[i - 1]->outs[0];
+        job->stages = std::move(row);
+        jobs.push_back(job);
+        return runs[vk];
+    }
+
+    // ---- lists ----------------------------------------------------------------------------------
+
+    // A node run per item's job: one stage, every input (its lists too) read whole before it
+    // starts. The items run in stepLift.
+    RunPtr newLiftJob(const NodeId& id, size_t port) {
+        const Node& n = *graph.node(id);
+        auto vk = *valueKey(id, port);
+        if (auto f = staticConstraint(id)) {
+            auto r = failedRun(vk, id, *f);
+            runs[vk] = r;
+            return r;
+        }
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Lift;
+        job->order = nextOrder++;
+        job->lift = std::make_unique<LiftJob>();
+        prepareLift(*job->lift, n);
+        auto st = makeStage(id);
+        for (auto& r : st->outs) {
+            r->job = job;
+            runs[r->key] = r;
+        }
+        planSides(*st, true);
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return runs[vk];
+    }
+
+    // Under mu. Remembers a run's item keys for its recipe, the oldest recipe going first
+    void keepMemo(const ValueKey& base, std::shared_ptr<const LiftMemo> memo) {
+        auto it = liftMemos.find(base);
+        if (it == liftMemos.end()) liftMemoOrder.push_back(base);
+        liftMemos[base] = std::move(memo);
+        while (liftMemoOrder.size() > kLiftMemos) {
+            liftMemos.erase(liftMemoOrder.front());
+            liftMemoOrder.erase(liftMemoOrder.begin());
+        }
+    }
+
+    // ---- repeat ---------------------------------------------------------------------------------
+
+    // A repeating node's job: one stage, its outputs, made from its passes when it ends. Nothing
+    // is planned until something asks for the value (stepRepeat).
+    RunPtr newRepeatJob(const NodeId& id, size_t port) {
+        const Node& n = *graph.node(id);
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Repeat;
+        job->order = nextOrder++;
+        job->repeat = std::make_unique<RepeatJob>();
+        RepeatJob& rr = *job->repeat;
+        rr.mode = *n.repeat;
+        std::unique_ptr<Stage> st;
+        if (keptChain(n)) {
+            // A chain's pair: its main input's port, its main output's index
+            auto prog = programOf(id);
+            rr.from = 0;
+            rr.to = prog->pairTo;
+            VType t = n.def->outputs[static_cast<size_t>(rr.to)].valueType;
+            rr.list = lifted(n) || t.list;
+            rr.textRule = rr.mode.text && (t.base == ValueType::Bytes || t.base == ValueType::Text);
+            st = std::make_unique<Stage>();
+            st->node = id;
+            st->runKey = *runKey(id);
+            st->limits = prog->limits;
+            for (size_t p = 0; p < n.def->outputs.size(); ++p) {
+                auto r = std::make_shared<Run>();
+                r->serial = nextRun++;
+                r->key = *valueKey(id, p);
+                r->node = id;
+                r->port = p;
+                st->outs.push_back(r);
+            }
+        } else {
+            n.spec->repeatPair(rr.from, rr.to);
+            ValueType t = n.spec->outputs[static_cast<size_t>(rr.to)].type;
+            rr.textRule = rr.mode.text && (t == ValueType::Bytes || t == ValueType::Text);
+            rr.list = lifted(n); // a list's passes: the text rule and `same` look at its items
+            st = makeStage(id);
+        }
+        rr.facts.on = true;
+        st->mainIndex = rr.from;
+        for (auto& r : st->outs) {
+            r->job = job;
+            runs[r->key] = r;
+        }
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return runs[*valueKey(id, port)];
+    }
+
+    // Under mu. The outputs of the pass under way (rr.pass): in progress, from the cache, or a
+    // new job's. Pass 1 is the op's own run on the node's input; pass k reads pass k-1's output.
+    std::vector<RunPtr> planPass(Job& j) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        const Node& n = *graph.node(head.node);
+        RunPtr mainRun;
+        ValueKey rk;
+        if (rr.pass == 1) {
+            rk = baseRunKey(head.node);
+            const std::string port = pairInPort(n, rr);
+            if (const Wire* w = graph.wireInto(head.node, port)) {
+                mainRun = plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            } else if (keptChain(n)) {
+                // Nothing wired into a chain's main input: its default, else no input
+                auto prog = programOf(head.node);
+                if (prog->pairDefault) {
+                    mainRun =
+                        completeRun(prog->pairDefault->key, head.node, 0, prog->pairDefault->rope);
+                    mainRun->input = true;
+                }
+            }
+            rr.input = mainRun;
+        } else {
+            mainRun = rr.prev[static_cast<size_t>(rr.to)];
+            rk = opKey(head.node, &mainRun->key);
+        }
+        size_t outs = outCount(n);
+        std::vector<RunPtr> found(outs);
+        bool hits = true, all = true;
+        for (size_t p = 0; p < outs; ++p) {
+            ValueKey vk = outputKey(rk, p);
+            if (auto it = runs.find(vk);
+                it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
+                found[p] = it->second;
+                hits = hits && it->second->complete;
+                continue;
+            }
+            Rope v;
+            if (cache.get(vk, v)) {
+                found[p] = completeRun(vk, head.node, p, std::move(v));
+                if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
+                    found[p]->cut = true;
+                    found[p]->cutLimit = c->second.first;
+                    found[p]->cutValue = c->second.second;
+                }
+                continue;
+            }
+            all = false;
+        }
+        if (all) {
+            if (hits) {
+                countHit(rk);
+                counts[head.runKey].hits++;
+            }
+            return found;
+        }
+        return newPassJob(j, rk, mainRun);
+    }
+
+    // Under mu. A pass's own job: the node's op on the pass before's output (or the node's input),
+    // the other inputs as the graph wires them. Never fused: the pass needs its whole input.
+    // A repeat's pair input port: the op's, or the chain's main input
+    std::string pairInPort(const Node& n, const RepeatJob& rr) {
+        if (keptChain(n)) return programOf(n.id)->pairFrom;
+        return n.spec->inputs[static_cast<size_t>(rr.from)].id;
+    }
+
+    static size_t outCount(const Node& n) {
+        if (keptChain(n)) return n.def->outputs.size();
+        return n.spec ? n.spec->outputs.size() : 0;
+    }
+
+    std::vector<RunPtr> newPassJob(Job& coord, const ValueKey& rk, const RunPtr& mainRun) {
+        Stage& head = *coord.stages[0];
+        const RepeatJob& rr = *coord.repeat;
+        const Node& n = *graph.node(head.node);
+        // A chain's pass: a group job's run of its definition on the pass before's output
+        if (keptChain(n)) return newGroupJob(head.node, rk, mainRun, head.runKey, coord.priority);
+        auto job = std::make_shared<Job>();
+        job->order = nextOrder++;
+        job->priority = coord.priority;
+        job->kind = n.spec->shape == Shape::Streaming ? Job::Kind::Fused : Job::Kind::Whole;
+        if (lifted(n)) {
+            // Repeat on a list: each pass runs on the whole list, item by item
+            job->kind = Job::Kind::Lift;
+            job->lift = std::make_unique<LiftJob>();
+            prepareLift(*job->lift, n);
+        }
+        auto st = std::make_unique<Stage>();
+        st->node = head.node;
+        st->spec = n.spec;
+        st->params = n.params;
+        st->limits = effectiveLimits(*n.spec, n.limits);
+        st->runKey = rk;
+        st->mainIndex = rr.from;
+        st->alsoCount = head.runKey;
+        st->outTypes = stageTypes(n);
+        st->inTypes = graph.typing(n).inputs;
+        st->listParams = graph.typing(n).listParams;
+        std::vector<RunPtr> outs;
+        for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
+            auto r = std::make_shared<Run>();
+            r->serial = nextRun++;
+            r->key = outputKey(rk, p);
+            r->node = head.node;
+            r->port = p;
+            r->job = job;
+            runs[r->key] = r;
+            st->outs.push_back(r);
+            outs.push_back(r);
+        }
+        planSides(*st, false);
+        st->main = mainRun;
+        if (mainRun && mainRun->complete) {
+            st->inputBound = mainRun->produced.size();
+        } else if (rr.pass == 1) {
+            const std::string& port = n.spec->inputs[static_cast<size_t>(rr.from)].id;
+            if (const Wire* w = graph.wireInto(head.node, port))
+                st->inputBound =
+                    sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+        }
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return outs;
+    }
+
+    // The passes, one after another. A pass found done (the cache) is looked at at once; one
+    // being made is waited on. After each pass: its facts, then the stop rules, in this order: a
+    // failure, the text rule, `same`, `count`, the pass limit, the time limit.
+    StepResult stepRepeat(Job& j, size_t& used) {
+        used = 1;
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        auto to = static_cast<size_t>(rr.to);
+        for (int round = 0; round < 16; ++round) {
+            std::vector<RunPtr> outs;
+            RunPtr input;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (j.cancel.cancelled()) {
+                    abandon(j, 0, true);
+                    return StepResult::Finished;
+                }
+                if (!rr.begun) {
+                    if (wantsMet(j)) return StepResult::Suspended;
+                    rr.begun = true;
+                    rr.started = Clock::now();
+                    if (auto done = fromPasses(j)) return *done;
+                    rr.pass = 1;
+                    rr.cur = planPass(j);
+                }
+                // A pass whose job gave it up (a cancel): planned again
+                if (givenUp(*rr.cur[to])) rr.cur = planPass(j);
+                head.main = rr.cur[to];
+                for (auto& r : rr.cur) {
+                    if (r->failed && !r->outputBudgetFailed)
+                        return passFailed(j, relocated(r->failure, r->node, head.node));
+                }
+                // The size limit: a pass after the first past it isn't kept, and one being
+                // made stops there, not at its end
+                if (rr.pass > 1 && rr.cur[to]->produced.size() > sizeLimit(rr)) {
+                    if (auto pj = rr.cur[to]->job) cancelJob(pj);
+                    rr.facts.passes = rr.pass;
+                    return finishRepeat(j, rr.prev, rr.pass - 1, "size", true);
+                }
+                for (auto& r : rr.cur) raiseWant(r, kAll, j.priority);
+                for (auto& r : rr.cur) {
+                    if (r->complete || r->failed) continue;
+                    j.waitingOn = r;
+                    // The pass's output, chunk by chunk, so the size limit is seen as it's crossed
+                    j.waitingMain = rr.pass > 1 && r == rr.cur[to];
+                    j.fed = r->produced.size();
+                    r->waiters.push_back(jobOf(j));
+                    return StepResult::Waiting;
+                }
+                if (rr.cur[to]->outputBudgetFailed) {
+                    const auto& failure = rr.cur[to]->failure;
+                    if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1)
+                        return passFailed(j, failure);
+                    rr.facts.passes = rr.pass;
+                    rr.facts.errorKey = failure.key;
+                    rr.facts.errorValues = failure.values;
+                    return finishRepeat(j, rr.cur, rr.pass, "error", false);
+                }
+                outs = rr.cur;
+                input = rr.pass == 1 ? rr.input : rr.prev[to];
+            }
+            // The pass's value is complete: what the rules need, outside the lock
+            const Rope& v = outs[to]->produced;
+            RepeatPass fact;
+            fact.size = v.size();
+            fact.head.resize(static_cast<size_t>(std::min<uint64_t>(kRepeatHead, v.size())));
+            if (!fact.head.empty()) v.read(0, fact.head.size(), fact.head.data());
+            std::optional<bool> text;
+            if (rr.textRule) {
+                std::lock_guard<std::mutex> l(mu);
+                if (auto it = textMemo.find(outs[to]->key); it != textMemo.end()) text = it->second;
+            }
+            if (rr.textRule && !text) text = rr.list ? readableItems(v) : readableText(v);
+            Rope before = input && input->complete ? input->produced : Rope();
+            bool same = rr.mode.until == RepeatMode::Until::Same &&
+                        (rr.list ? sameItems(before, v) : sameBytes(before, v));
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            if (text) textMemo[outs[to]->key] = *text;
+            uint64_t k = rr.pass;
+            RepeatStatus& f = rr.facts;
+            f.passes = k;
+            if (f.list.size() < kRepeatListMax) f.list.push_back(std::move(fact));
+            if (rr.mode.pass == k) rr.chosen = outs;
+            if (outs[to]->cut) return finishRepeat(j, outs, k, outs[to]->cutLimit, true);
+            if (text && !*text) {
+                // Stopped before this pass: the one before is the last (pass 1 is kept)
+                if (k > 1) return finishRepeat(j, rr.prev, k - 1, "text", false);
+                return finishRepeat(j, outs, 1, "text", false);
+            }
+            if (same) {
+                if (k > 1) return finishRepeat(j, rr.prev, k - 1, "same", false);
+                return finishRepeat(j, outs, 1, "same", false);
+            }
+            if (rr.mode.until == RepeatMode::Until::Count && k >= rr.mode.max)
+                return finishRepeat(j, outs, k, "count", false);
+            if (k >= rr.mode.max) return finishRepeat(j, outs, k, "max", true);
+            if (head.limits.timeMs >= 0 &&
+                Clock::now() - rr.started >= std::chrono::milliseconds(head.limits.timeMs)) {
+                return finishRepeat(j, outs, k, "time", true);
+            }
+            rr.prev = std::move(outs);
+            rr.pass = k + 1;
+            rr.cur = planPass(j);
+            head.main = rr.cur[to];
+        }
+        return StepResult::Ready;
+    }
+
+    // The size limit: the mode's, or the larger of 64 MiB and 4 times pass 1's
+    // input
+    static uint64_t sizeLimit(const RepeatJob& rr) {
+        if (rr.mode.maxSize) return rr.mode.maxSize;
+        if (rr.knownLimit) return rr.knownLimit;
+        uint64_t in = rr.input && rr.input->complete ? rr.input->produced.size() : 0;
+        return std::max<uint64_t>(kRepeatDefaultSize, in > UINT64_MAX / 4 ? UINT64_MAX : in * 4);
+    }
+
+    // The passes' key: the op's own (pass 1's) with the stop rules, without `pass`
+    ValueKey passesKey(const NodeId& id, const RepeatMode& m) {
+        KeyHasher h;
+        h.add(std::string("bm.repeat.chain")).add(baseRunKey(id));
+        h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
+        h.add(m.maxSize);
+        return h.finish();
+    }
+
+    // Under mu. Passes run before (another `pass`): the pass asked for, from the cache, keyed
+    // through the passes before it (their recipes, no values). Nothing when it isn't there.
+    std::optional<StepResult> fromPasses(Job& j) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        auto memo = passMemos.find(passesKey(head.node, rr.mode));
+        if (memo == passMemos.end() || memo->second.facts.last == 0) return std::nullopt;
+        const RepeatStatus& known = memo->second.facts;
+        if (known.stop == "time") return std::nullopt; // the machine's: run again
+        uint64_t want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
+        const Node& n = *graph.node(head.node);
+        ValueKey rk = baseRunKey(head.node);
+        for (uint64_t k = 1; k < want; ++k) {
+            ValueKey out = outputKey(rk, static_cast<size_t>(rr.to));
+            rk = opKey(head.node, &out);
+        }
+        std::vector<RunPtr> outs;
+        for (size_t p = 0; p < outCount(n); ++p) {
+            ValueKey vk = outputKey(rk, p);
+            Rope v;
+            if (!cache.get(vk, v)) return std::nullopt;
+            outs.push_back(completeRun(vk, head.node, p, std::move(v)));
+            if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
+                outs.back()->cut = true;
+                outs.back()->cutLimit = c->second.first;
+                outs.back()->cutValue = c->second.second;
+            }
+        }
+        countHit(rk);
+        counts[head.runKey].hits++;
+        rr.facts = known;
+        rr.chosen = outs;
+        rr.knownLimit = memo->second.sizeLimit;
+        return finishRepeat(j, outs, known.last, known.stop, memo->second.cut);
+    }
+
+    // Under mu. The run ends: the node gives pass `pass`'s outputs (or the last's, `last`), with
+    // its facts. A stop at the pass limit or the time limit keeps the value, marked cut.
+    StepResult finishRepeat(Job& j, const std::vector<RunPtr>& last, uint64_t lastPass,
+                            const std::string& stop, bool cut) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        RepeatStatus& f = rr.facts;
+        f.last = lastPass;
+        f.stop = stop;
+        f.past = rr.mode.pass > lastPass;
+        f.output = rr.mode.pass == 0 || f.past ? lastPass : rr.mode.pass;
+        const std::vector<RunPtr>& from = f.output == lastPass ? last : rr.chosen;
+        std::string limit = stop, value;
+        if (stop == "max") {
+            limit = "passes";
+            value = std::to_string(rr.mode.max);
+        } else if (stop == "time") {
+            value = std::to_string(head.limits.timeMs);
+        } else if (stop == "size") {
+            limit = "passSize";
+            value = std::to_string(sizeLimit(rr));
+        } else if (cut) {
+            value = last[static_cast<size_t>(rr.to)]->cutValue;
+        }
+        repeatFacts[head.runKey] = f;
+        passMemos[passesKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
+        head.main.reset();
+        for (size_t p = 0; p < head.outs.size(); ++p) {
+            const RunPtr& r = head.outs[p];
+            if (r->complete || r->failed) continue;
+            const RunPtr& src = from[p];
+            if (src->failed) {
+                r->outputBudgetFailed = src->outputBudgetFailed;
+                failRun(r, src->failure);
+                continue;
+            }
+            r->produced = src->produced;
+            if (cut) {
+                r->cut = true;
+                r->cutLimit = limit;
+                r->cutValue = value;
+            }
+            finishRun(r, nullptr);
+        }
+        return StepResult::Finished;
+    }
+
+    // Under mu. A pass failed. Under `fails`, a pass after the first ends the run on the pass
+    // before; otherwise (pass 1, or `same` and `count`) it's the node's error.
+    StepResult passFailed(Job& j, const Failure& failure) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        RepeatStatus& f = rr.facts;
+        f.passes = rr.pass;
+        f.errorKey = failure.key;
+        f.errorValues = failure.values;
+        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1)
+            return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
+        if (const Node* n = graph.node(head.node); n && keptChain(*n)) {
+            // A chain's pass failing: the inner node's error, with the pass
+            Failure named = failure;
+            named.values.push_back({"pass", std::to_string(rr.pass)});
+            named.values.push_back({"passes", std::to_string(rr.pass)});
+            f.stop = rr.mode.until == RepeatMode::Until::Fails ? "fails" : "error";
+            f.last = rr.pass - 1;
+            repeatFacts[head.runKey] = f;
+            head.main.reset();
+            for (auto& r : head.outs) {
+                if (!r->complete && !r->failed) failRun(r, named);
+            }
+            return StepResult::Finished;
+        }
+        f.stop = rr.mode.until == RepeatMode::Until::Fails ? "fails" : "error";
+        f.last = rr.pass - 1;
+        repeatFacts[head.runKey] = f;
+        head.main.reset();
+        for (auto& r : head.outs) {
+            if (!r->complete && !r->failed) failRun(r, failure);
+        }
+        return StepResult::Finished;
+    }
+
+    // Under mu. A repeating node's facts for a run of its value, when `key` is the value's key
+    std::optional<RepeatStatus> factsFor(const Run& r) {
+        const Node* n = graph.node(r.node);
+        if (!n || !repeating(*n)) return std::nullopt;
+        auto vk = valueKey(r.node, r.port);
+        if (!vk || *vk != r.key) return std::nullopt;
+        auto it = repeatFacts.find(*runKey(r.node));
+        if (it == repeatFacts.end()) return std::nullopt;
+        return it->second;
+    }
+
+    // Under mu. A node run per item's facts for a run of its value
+    std::optional<LiftStatus> liftFactsFor(const Run& r) {
+        const Node* n = graph.node(r.node);
+        if (!n || !lifted(*n)) return std::nullopt;
+        auto vk = valueKey(r.node, r.port);
+        if (!vk || *vk != r.key) return std::nullopt;
+        auto it = liftFacts.find(*runKey(r.node));
+        if (it == liftFacts.end()) return std::nullopt;
+        return it->second;
+    }
+
+    // ---- chains run per item or repeating: the group job ---------------------------------------
+
+    // A group node's program, compiled once a generation (its wires and its definition decide it)
+    std::shared_ptr<const GroupProgram> programOf(const NodeId& id) {
+        auto it = programs.find(id);
+        if (it != programs.end()) return it->second;
+        auto p = compileGroup(graph, id, doc.chains(), id);
+        programs[id] = p;
+        return p;
+    }
+
+    // The key of what a group node's port reads: what's wired into it, or the main input's default
+    std::optional<ValueKey> portKey(const NodeId& id, const std::string& port,
+                                    const GroupProgram& p) {
+        if (const Wire* w = graph.wireInto(id, port)) {
+            const Node* from = graph.node(w->from.node);
+            if (auto k = valueKey(w->from.node, portIndex(*from, w->from.port))) return k;
+            KeyHasher h;
+            h.add(std::string("bm.novalue")).add(w->from.node).add(w->from.port);
+            return h.finish();
+        }
+        if (port == p.pairFrom && p.pairDefault) return p.pairDefault->key;
+        return std::nullopt;
+    }
+
+    static bool liftedPortOf(const GroupProgram& p, const std::string& port) {
+        return std::find(p.liftedPorts.begin(), p.liftedPorts.end(), port) != p.liftedPorts.end();
+    }
+
+    // The recipe an item's key starts from: the definition's engine form with the single inputs'
+    // keys put in and the items as placeholders, and the instance's limits
+    ValueKey groupBase(const GroupProgram& p, const std::map<std::string, ValueKey>& singles) {
+        KeyHasher h;
+        h.add(std::string("bm.group.base")).add(recipeKey(p, store.hasher().algo(), singles));
+        h.add(static_cast<uint64_t>(p.limits.outputAbsolute));
+        h.add(static_cast<uint64_t>(p.limits.timeMs));
+        return h.finish();
+    }
+
+    // A group node's run key: its recipe with its lists' keys; `main`, when given, is the key of
+    // its pair input's value instead (a pass after the first)
+    ValueKey groupKey(const NodeId& id, const ValueKey* main) {
+        auto p = programOf(id);
+        std::map<std::string, ValueKey> singles;
+        KeyHasher h;
+        h.add(std::string("bm.group.run"));
+        for (auto& port : p->ports) {
+            std::optional<ValueKey> k = main && port == p->pairFrom ? std::optional<ValueKey>(*main)
+                                                                    : portKey(id, port, *p);
+            if (!k) continue;
+            if (liftedPortOf(*p, port))
+                h.add(port).add(*k);
+            else
+                singles[port] = *k;
+        }
+        h.add(groupBase(*p, singles));
+        return h.finish();
+    }
+
+    // Under mu. A group node's job, for its value (`rk` its run key) or for a pass of its repeat
+    // (`rk` the pass's key, `mainRun` the pass before's output in its main input). Every input is
+    // read whole before it starts; the items run in stepGroup.
+    std::vector<RunPtr> newGroupJob(const NodeId& id, const ValueKey& rk, RunPtr mainRun,
+                                    std::optional<ValueKey> alsoCount, int priority) {
+        const Node& n = *graph.node(id);
+        auto prog = programOf(id);
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Group;
+        job->order = nextOrder++;
+        job->priority = priority;
+        job->group = std::make_unique<GroupJob>();
+        job->group->program = prog;
+        auto st = std::make_unique<Stage>();
+        st->node = id;
+        st->runKey = rk;
+        st->alsoCount = alsoCount;
+        st->limits = prog->limits;
+        std::vector<RunPtr> outs;
+        for (size_t p = 0; p < n.def->outputs.size(); ++p) {
+            auto key = outputKey(rk, p);
+            if (auto old = runs.find(key); old != runs.end() && old->second->outputBudgetFailed) {
+                st->outs.push_back(old->second);
+                outs.push_back(old->second);
+                continue;
+            }
+            auto r = std::make_shared<Run>();
+            r->serial = nextRun++;
+            r->key = key;
+            r->node = id;
+            r->port = p;
+            r->job = job;
+            runs[r->key] = r;
+            st->outs.push_back(r);
+            outs.push_back(r);
+        }
+        planGroupSides(*st, *prog, mainRun, false);
+        if (!prog->liftedPorts.empty()) {
+            job->lift = std::make_unique<LiftJob>();
+            job->lift->ports = prog->liftedPorts;
+            for (auto& t : prog->outTypes) job->lift->outItems.push_back(t.base);
+        }
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return outs;
+    }
+
+    // The runs a group node's ports read: what's wired, the pass before's output in the main
+    // input (`mainRun`), or the main input's default; `skipPair`: the main input comes later
+    void planGroupSides(Stage& st, const GroupProgram& prog, const RunPtr& mainRun, bool skipPair) {
+        for (auto& port : prog.ports) {
+            if (port == prog.pairFrom && (mainRun || skipPair)) {
+                if (mainRun) st.sides[port] = mainRun;
+                continue;
+            }
+            if (const Wire* w = graph.wireInto(st.node, port)) {
+                st.sides[port] =
+                    plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            } else if (port == prog.pairFrom && prog.pairDefault) {
+                auto r = completeRun(prog.pairDefault->key, st.node, 0, prog.pairDefault->rope);
+                r->input = true;
+                st.sides[port] = r;
+            }
+        }
+    }
+
+    // The ports' values for one item's run: the single ones, and item `i` of each list
+    std::map<std::string, Rope> itemPorts(const GroupJob& gj, const LiftJob& lj, uint64_t i) {
+        std::map<std::string, Rope> ports = gj.singles;
+        for (size_t k = 0; k < lj.ports.size(); ++k) ports[lj.ports[k]] = lj.lists[k].itemRope(i);
+        return ports;
+    }
+
+    // Reads the inputs, pairs the lists, finds the recipe's run before (as a node run per item)
+    void beginGroup(Job& j) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        const GroupProgram& prog = *gj.program;
+        std::map<std::string, ValueKey> singleKeys;
+        for (auto& [port, r] : st.sides) {
+            if (liftedPortOf(prog, port)) continue;
+            gj.singles[port] = r->produced;
+            singleKeys[port] = r->key;
+        }
+        // A probe of a pass after the first: its main input is the pass before's output
+        bool passIn = gj.probe && gj.passInput;
+        if (passIn && !liftedPortOf(prog, prog.pairFrom))
+            gj.singles[prog.pairFrom] = gj.passInput->produced;
+        gj.begun = true;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            st.begun = true;
+        }
+        if (!j.lift) {
+            st.progress.set(0, 0);
+            if (!gj.probe) countRun(st);
+            return;
+        }
+        LiftJob& lj = *j.lift;
+        for (auto& port : lj.ports) {
+            lj.lists.emplace_back(passIn && port == prog.pairFrom ? gj.passInput->produced
+                                                                  : st.sides.at(port)->produced);
+        }
+        for (size_t k = 1; k < lj.lists.size(); ++k) {
+            if (lj.lists[k].count() != lj.lists[0].count()) {
+                throw LiftFailure{{"engine.errors.listLengths",
+                                   {{"a", lj.ports[0]},
+                                    {"aCount", std::to_string(lj.lists[0].count())},
+                                    {"b", lj.ports[k]},
+                                    {"bCount", std::to_string(lj.lists[k].count())}},
+                                   st.node}};
+            }
+        }
+        lj.count = lj.lists.empty() ? 0 : lj.lists[0].count();
+        lj.begun = true;
+        if (gj.probe) {
+            std::lock_guard<std::mutex> l(mu);
+            if (!j.cancel.cancelled()) {
+                auto& facts = liftFacts[gj.probeGroupKey];
+                facts.on = true;
+                facts.items = lj.count;
+            }
+            return;
+        }
+        lj.base = groupBase(prog, singleKeys);
+        lj.keyed = lj.count <= kLiftMemoItems;
+        size_t outs = st.outs.size();
+        if (lj.keyed) {
+            std::shared_ptr<const LiftMemo> prev;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (auto it = liftMemos.find(lj.base); it != liftMemos.end()) prev = it->second;
+            }
+            if (prev && prev->outs.size() == outs) {
+                std::vector<list::Reader> found;
+                for (size_t p = 0; p < outs && prev; ++p) {
+                    Rope v;
+                    if (!cache.get(prev->outs[p], v)) {
+                        prev.reset();
+                        break;
+                    }
+                    found.emplace_back(v);
+                }
+                if (prev) {
+                    lj.prev = prev;
+                    lj.prevLists = std::move(found);
+                }
+            }
+            lj.memo = std::make_shared<LiftMemo>();
+            lj.memo->items.reserve(static_cast<size_t>(lj.count));
+            lj.memo->at.reserve(static_cast<size_t>(lj.count));
+        }
+        // Each output's whole list counts against the instance's budget, including shared bytes,
+        // the index and the trailer.
+        lj.sinks.reserve(outs);
+        for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store);
+        for (size_t p = 0; p < outs; ++p) {
+            lj.builders.push_back(
+                std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p)));
+        }
+        lj.starts.assign(outs, 0);
+        lj.pendFrom.assign(outs, 0);
+        lj.pendTo.assign(outs, 0);
+        st.progress.set(0, lj.count);
+        countRun(st);
+    }
+
+    static bool groupOutputFits(const GroupProgram& prog, uint64_t payload, uint64_t metadata) {
+        if (prog.limits.outputAbsolute < 0) return true;
+        const auto budget = static_cast<uint64_t>(prog.limits.outputAbsolute);
+        return payload <= budget && metadata <= budget - payload;
+    }
+
+    static void dropGroupOutput(LiftJob& lj, size_t p) {
+        lj.builders[p].reset();
+        lj.sinks[p].finish();
+        lj.sinks[p].setWholeBudget(lj.sinks[p].written(), true);
+        lj.memo.reset();
+        lj.budgetDropped = true;
+    }
+
+    static bool addGroupItem(const GroupProgram& prog, LiftJob& lj, size_t p, uint64_t at,
+                             uint64_t length) {
+        if (!lj.builders[p]) return false;
+        if (prog.outputs[p].second >= 0 &&
+            !groupOutputFits(prog, at + length, lj.builders[p]->metadataSizeAfter(at, length))) {
+            dropGroupOutput(lj, p);
+            return false;
+        }
+        lj.builders[p]->add(at, length);
+        return true;
+    }
+
+    static Failure groupOutputLimit(const GroupProgram& prog, const NodeId& node) {
+        return {
+            "engine.errors.limitOutput", {{"budget", byteCount(prog.limits.outputAbsolute)}}, node};
+    }
+
+    void groupItemBudgets(Job& j) {
+        const auto limit = j.group->program->limits.outputAbsolute;
+        if (limit < 0) return;
+        auto& lj = *j.lift;
+        const auto budget = static_cast<uint64_t>(limit);
+        for (size_t p = 0; p < lj.builders.size(); ++p) {
+            if (!lj.builders[p]) continue;
+            auto& sink = lj.sinks[p];
+            const auto at = sink.written();
+            const auto remaining = budget - std::min(budget, at);
+            const auto bytes = lj.builders[p]->itemCapacity(at, remaining);
+            sink.setWholeBudget(at + bytes, lj.sinks.size() > 1);
+        }
+    }
+
+    void groupLiftFacts(const Stage& st, const LiftJob& lj, uint64_t done) {
+        LiftStatus f;
+        f.on = true;
+        f.items = lj.count;
+        f.done = done;
+        f.reused = lj.reused;
+        liftFacts[st.runKey] = f;
+    }
+
+    bool failUnavailableGroupOutput(Stage& st, const GroupProgram& prog, const LiftJob& lj,
+                                    size_t p) {
+        const auto& out = st.outs[p];
+        if (out->failed || out->complete) return true;
+        if (prog.outputs[p].second < 0) {
+            failRun(out, unwiredOutput(prog, st, p));
+        } else if (!lj.builders[p]) {
+            out->outputBudgetFailed = true;
+            failRun(out, groupOutputLimit(prog, st.node));
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    // Budget failures are terminal even when a sibling needs more items.
+    bool stopAfterGroupBudget(Job& j, uint64_t done) {
+        auto& lj = *j.lift;
+        if (!lj.budgetDropped) return false;
+        lj.budgetDropped = false;
+        Stage& st = *j.stages[0];
+        const auto& prog = *j.group->program;
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return true;
+        }
+        groupLiftFacts(st, lj, done);
+        bool wanted = false;
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (!failUnavailableGroupOutput(st, prog, lj, p))
+                wanted = wanted || st.outs[p]->want != 0;
+        }
+        if (!wanted) abandon(j, 0, false);
+        return !wanted;
+    }
+
+    static void dropExceededGroupOutputs(LiftJob& lj) {
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (lj.builders[p] && lj.sinks[p].wholeBudgetExceeded()) dropGroupOutput(lj, p);
+        }
+    }
+
+    // An item's run is done: its outputs into the lists, or its failure, naming the item
+    bool groupItemDone(Job& j) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        LiftJob& lj = *j.lift;
+        GroupRunner& r = *gj.runner;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (lj.builders[p]) lj.sinks[p].setWholeBudget(UINT64_MAX, false);
+        }
+        if (const auto& f = r.failure()) {
+            Failure fl{f->key, f->values, f->node};
+            for (auto it = fl.values.begin(); it != fl.values.end();) {
+                it =
+                    it->name == "item" || it->name == "items" ? fl.values.erase(it) : std::next(it);
+            }
+            if (j.cancel.cancelled()) throw Cancelled();
+            checkStageSources(st);
+            gj.runner.reset();
+            throw LiftFailure{withItem(lj, std::move(fl))};
+        }
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            uint64_t at = 0, n = 0;
+            if (!lj.builders[p]) continue;
+            if (r.written(p, at, n)) {
+                addGroupItem(*gj.program, lj, p, at, n);
+                continue;
+            }
+            const Rope& value = r.outputs()[p];
+            if (addGroupItem(*gj.program, lj, p, lj.sinks[p].written(), value.size()))
+                appendListItem(lj.sinks[p], value);
+        }
+        remember(lj, static_cast<uint32_t>(lj.next));
+        ++lj.ran;
+        gj.runner.reset();
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
+        return stopAfterGroupBudget(j, lj.next);
+    }
+
+    // An output the definition leaves unwired gives no value
+    Failure unwiredOutput(const GroupProgram& prog, const Stage& st, size_t p) {
+        return {"engine.errors.inputMissing", {{"name", prog.outputs.at(p).first}}, st.node};
+    }
+
+    void beforeGroupFinish(const NodeId& node, bool probe, bool lifted) {
+        decltype(hooks.groupFinish) hook;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            hook = hooks.groupFinish;
+        }
+        if (hook) hook(node, probe, lifted);
+    }
+
+    StepResult finishGroupItems(Job& j, size_t& used, uint64_t spent, size_t feed) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        const GroupProgram& prog = *j.group->program;
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        flushPending(lj);
+        std::vector<Rope> outs(lj.sinks.size());
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (!lj.builders[p]) continue;
+            if (prog.outputs[p].second >= 0 &&
+                !groupOutputFits(prog, lj.sinks[p].written(), lj.builders[p]->metadataSize())) {
+                dropGroupOutput(lj, p);
+                continue;
+            }
+            lj.builders[p]->finish();
+            outs[p] = lj.sinks[p].finish();
+        }
+        beforeGroupFinish(st.node, false, true);
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
+        groupLiftFacts(st, lj, lj.next);
+        if (lj.memo) {
+            for (size_t p = 0; p < st.outs.size(); ++p) {
+                const auto& r = st.outs[p];
+                if (prog.outputs[p].second < 0) {
+                    KeyHasher h;
+                    h.add(std::string("bm.group.unwired")).add(r->key);
+                    auto key = h.finish();
+                    cache.put(key, outs[p]);
+                    lj.memo->outs.push_back(key);
+                } else {
+                    lj.memo->outs.push_back(r->key);
+                }
+            }
+            keepMemo(lj.base, lj.memo);
+        }
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (failUnavailableGroupOutput(st, prog, lj, p)) continue;
+            st.outs[p]->produced = std::move(outs[p]);
+            finishRun(st.outs[p], nullptr);
+        }
+        lj.inputChunks.clear();
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    StepResult finishGroupOnce(Job& j, size_t& used, uint64_t spent, size_t feed) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        const GroupProgram& prog = *gj.program;
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        beforeGroupFinish(st.node, false, false);
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
+        GroupRunner& r = *gj.runner;
+        if (const auto& f = r.failure()) {
+            failFrom(j, 0, {f->key, f->values, f->node}, false);
+            used = slicesUsed(spent, feed);
+            return StepResult::Finished;
+        }
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (prog.outputs.at(p).second < 0) {
+                failRun(st.outs[p], unwiredOutput(prog, st, p));
+                continue;
+            }
+            const Rope& v = r.outputs()[p];
+            if (prog.limits.outputAbsolute >= 0 &&
+                v.size() > static_cast<uint64_t>(prog.limits.outputAbsolute)) {
+                // The instance's output budget: its value is whole, so past it is an error
+                st.outs[p]->outputBudgetFailed = true;
+                failRun(st.outs[p], groupOutputLimit(prog, st.node));
+                continue;
+            }
+            st.outs[p]->produced = v;
+            finishRun(st.outs[p], nullptr);
+        }
+        gj.runner.reset();
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    void noteAt(Job& j) {
+        GroupJob& gj = *j.group;
+        NodeId at = gj.runner ? gj.runner->at() : NodeId();
+        std::lock_guard<std::mutex> l(mu);
+        gj.at = std::move(at);
+    }
+
+    // Under mu. A probe for pass `pass` > 1 needs that pass's input: the pass before's output,
+    // which the node's repeat made. Nothing when it's there; else waits on the repeat, once.
+    std::optional<StepResult> probePassInput(Job& j) {
+        GroupJob& gj = *j.group;
+        Stage& st = *j.stages[0];
+        if (gj.pass <= 1 || gj.passInput) return std::nullopt;
+        RunPtr found;
+        if (auto it = runs.find(*gj.passKey); it != runs.end() && it->second->complete)
+            found = it->second;
+        Rope v;
+        if (!found && cache.get(*gj.passKey, v)) found = completeRun(*gj.passKey, st.node, 0, v);
+        if (found) {
+            gj.passInput = found;
+            return std::nullopt;
+        }
+        RunPtr node = plan(st.node, 0);
+        if (!gj.waitedRepeat && !node->complete && !node->failed) {
+            gj.waitedRepeat = true;
+            raiseWant(node, kAll, j.priority);
+            j.waitingOn = node;
+            j.waitingMain = false;
+            node->waiters.push_back(jobOf(j));
+            return StepResult::Waiting;
+        }
+        if (!gj.waitedRepeat) {
+            gj.waitedRepeat = true;
+            return probePassInput(j);
+        }
+        uint64_t ran = 0;
+        if (auto it = repeatFacts.find(*runKey(st.node)); it != repeatFacts.end())
+            ran = it->second.last;
+        failFrom(j, 0,
+                 {"engine.errors.chainNoPass",
+                  {{"node", st.node},
+                   {"pass", std::to_string(gj.pass)},
+                   {"passes", std::to_string(ran)}},
+                  st.node},
+                 false);
+        return StepResult::Finished;
+    }
+
+    // A chain instance's group job (group.h): its definition's program once per item, about a
+    // slice's budget of work a slice, so a cancel or an edit lands within an item; an item found
+    // by its own key (unchanged since the recipe's run before) isn't run. An item's failure stops
+    // the instance, naming the item and the inner node.
+    StepResult stepGroup(Job& j, size_t maxChunks, size_t& used) {
+        used = 1;
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            if (!gj.begun) {
+                for (auto& [port, r] : st.sides) {
+                    if (!refresh(r)) {
+                        abandon(j, 0, true);
+                        return StepResult::Finished;
+                    }
+                }
+                for (auto& [port, r] : st.sides) {
+                    if (r->failed) {
+                        failFrom(j, 0, r->failure, true);
+                        return StepResult::Finished;
+                    }
+                }
+                for (auto& [port, r] : st.sides) {
+                    if (r->complete) continue;
+                    raiseWant(r, kAll, j.priority);
+                    j.waitingOn = r;
+                    j.waitingMain = false;
+                    r->waiters.push_back(jobOf(j));
+                    return StepResult::Waiting;
+                }
+                if (gj.probe) {
+                    if (auto res = probePassInput(j)) return *res;
+                } else if (wantsMet(j)) {
+                    return StepResult::Suspended;
+                }
+                // The instance's time is over the whole job (all its items)
+                if (st.limits.timeMs >= 0) j.cancel.setDeadline(st.limits.timeMs);
+            }
+        }
+        size_t chunk = store.config().chunkSize;
+        size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+        uint64_t budget = static_cast<uint64_t>(std::max<size_t>(maxChunks, 1)) * feed;
+        uint64_t spent = 0;
+        try {
+            if (!gj.begun) beginGroup(j);
+            if (gj.probe) return stepProbe(j, budget, used, feed);
+            if (!j.lift) {
+                SourceChunkWalk::Scope inputScope(gj.inputChunks, &spent);
+                if (!gj.runner)
+                    gj.runner =
+                        std::make_unique<GroupRunner>(store, gj.program, gj.singles, j.cancel);
+                if (!gj.runner->advance(budget, spent)) {
+                    noteAt(j);
+                    used = slicesUsed(spent, feed);
+                    return StepResult::Ready;
+                }
+                return finishGroupOnce(j, used, spent, feed);
+            }
+            LiftJob& lj = *j.lift;
+            SourceChunkWalk::Scope inputScope(lj.inputChunks, &spent);
+            while (spent < budget) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                if (!gj.runner) {
+                    if (lj.next == lj.count) return finishGroupItems(j, used, spent, feed);
+                    if (!keyItem(lj, st.node, j.cancel, budget, spent)) break;
+                    if (reuseItem(j)) {
+                        spent += 64;
+                        if (stopAfterGroupBudget(j, lj.next)) {
+                            used = slicesUsed(spent, feed);
+                            return StepResult::Finished;
+                        }
+                        continue;
+                    }
+                    flushPending(lj);
+                    gj.runner = std::make_unique<GroupRunner>(store, gj.program,
+                                                              itemPorts(gj, lj, lj.next), j.cancel);
+                    groupItemBudgets(j);
+                    gj.runner->writeOutputsTo(&lj.sinks);
+                }
+                const bool done = gj.runner->advance(budget - spent, spent);
+                if (gj.program->limits.outputAbsolute >= 0) {
+                    dropExceededGroupOutputs(lj);
+                    if (stopAfterGroupBudget(j, lj.next + 1)) {
+                        gj.runner.reset();
+                        used = slicesUsed(spent, feed);
+                        return StepResult::Finished;
+                    }
+                }
+                if (!done) break;
+                lj.keyReady = false;
+                if (groupItemDone(j)) {
+                    used = slicesUsed(spent, feed);
+                    return StepResult::Finished;
+                }
+            }
+            noteAt(j);
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        } catch (const Cancelled&) {
+            std::lock_guard<std::mutex> l(mu);
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const LiftFailure& f) {
+            std::lock_guard<std::mutex> l(mu);
+            failFrom(j, 0, f.failure, false);
+            return StepResult::Finished;
+        } catch (const OpError& e) {
+            // The group job's deadline or an error preparing or building its lists.
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled() || e.kind() == OpError::Kind::Cancelled)
+                abandon(j, 0, true);
+            else
+                failFrom(j, 0, {e.key(""), e.values(), sourceErrorNode(e, st.node)}, false);
+            return StepResult::Finished;
+        }
+    }
+
+    // A probe's run: its item (or pass), every inner value kept; the one asked for is its value,
+    // and the others are cached under their own probe keys for the monitors beside it
+    StepResult stepProbe(Job& j, uint64_t budget, size_t& used, size_t feed) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        uint64_t spent = 0;
+        auto withWhere = [&](std::vector<ErrorValue> values) {
+            for (auto it = values.begin(); it != values.end();) {
+                it = it->name == "item" || it->name == "items" ? values.erase(it) : std::next(it);
+            }
+            if (j.lift) {
+                values.push_back({"item", std::to_string(gj.item + 1)});
+                values.push_back({"items", std::to_string(j.lift->count)});
+            }
+            if (gj.pass) values.push_back({"pass", std::to_string(gj.pass)});
+            return values;
+        };
+        if (!gj.runner) {
+            std::map<std::string, Rope> ports = gj.singles;
+            if (j.lift) {
+                if (gj.item >= j.lift->count) {
+                    std::lock_guard<std::mutex> l(mu);
+                    failFrom(j, 0,
+                             {"engine.errors.chainNoItem",
+                              {{"node", st.node},
+                               {"item", std::to_string(gj.item + 1)},
+                               {"items", std::to_string(j.lift->count)}},
+                              st.node},
+                             false);
+                    return StepResult::Finished;
+                }
+                ports = itemPorts(gj, *j.lift, gj.item);
+            }
+            gj.runner = std::make_unique<GroupRunner>(store, gj.program, ports, j.cancel, true);
+            gj.singles = std::move(ports);
+        }
+        if (!gj.runner->advance(budget, spent)) {
+            noteAt(j);
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        }
+        const GroupProgram& prog = *gj.program;
+        GroupRunner& r = *gj.runner;
+        beforeGroupFinish(st.node, true, j.lift != nullptr);
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        if (gj.passInput) gj.passInput->produced.checkSources();
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
+        // The values beside it, for the other monitors of this item
+        for (const auto& step : prog.steps) {
+            for (size_t p = 0; p < step.outs.size(); ++p) {
+                Rope v;
+                std::shared_ptr<const GroupFailure> bad;
+                if (step.path == gj.probeNode && p == gj.probePort) continue;
+                if (r.value(step.path, p, v, bad) && !bad)
+                    cache.put(probeKey(st.runKey, gj.item, step.path, p,
+                                       gj.probeRecipes.at(step.path).at(p)),
+                              v);
+            }
+        }
+        const RunPtr& out = st.outs[0];
+        Rope v;
+        std::shared_ptr<const GroupFailure> bad;
+        bool have = r.value(gj.probeNode, gj.probePort, v, bad);
+        if (bad) {
+            failRun(out, {bad->key, withWhere(bad->values), bad->node});
+        } else if (!have) {
+            failRun(out, {"engine.errors.inputMissing", {{"name", gj.probeNode}}, gj.probeNode});
+        } else {
+            out->produced = v;
+            finishRun(out, nullptr);
+        }
+        gj.runner.reset();
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    ProbeRecipes groupProbeRecipes(const NodeId& id, const GroupProgram& prog,
+                                   const std::optional<ValueKey>& passInput) {
+        std::map<std::string, ValueKey> singles;
+        for (const auto& port : prog.ports) {
+            if (liftedPortOf(prog, port)) continue;
+            auto key = passInput && port == prog.pairFrom ? passInput : portKey(id, port, prog);
+            if (key) singles.emplace(port, *key);
+        }
+        ProbeRecipes recipes;
+        probeRecipes(prog, store.hasher().algo(), singles, recipes);
+        return recipes;
+    }
+
+    ValueKey probeKey(const ValueKey& runKey, uint64_t item, const NodeId& path, size_t port,
+                      const ValueKey& recipe) {
+        KeyHasher h;
+        h.add(std::string("bm.group.probe")).add(runKey).add(item).add(path);
+        h.add(static_cast<uint64_t>(port)).add(recipe);
+        return h.finish();
+    }
+
+    // Under mu. A request on a node inside group node `g`: the run of its item (or pass) gives its
+    // value. The pass's key is worked out through the passes before it (their recipes, no values).
+    void probeRequest(const TicketPtr& t, const NodeId& g) {
+        const Request& rq = t->req_;
+        const Node& gn = *graph.node(g);
+        auto prog = programOf(g);
+        auto fail = [&](Failure f) {
+            t->outcome_ = Ticket::Outcome::Error;
+            t->status_.state = NodeState::Error;
+            t->status_.errorKey = f.key;
+            t->status_.errorValues = f.values;
+            t->status_.errorNode = f.node;
+        };
+        auto resolvedPort = prog->probePort(rq.node, rq.port);
+        if (!resolvedPort) {
+            if (prog->probePort(rq.node, "")) {
+                fail({"engine.errors.graphUnknownPort",
+                      {{"node", rq.node}, {"port", rq.port}},
+                      rq.node});
+            } else {
+                fail({"engine.errors.graphUnknownNode", {{"node", rq.node}}, rq.node});
+            }
+            return;
+        }
+        size_t port = *resolvedPort;
+        uint64_t item = rq.item ? rq.item - 1 : 0;
+        uint64_t pass = repeating(gn) ? std::max<uint64_t>(rq.pass, 1) : 0;
+        // The pass's run key, through the passes before it
+        ValueKey rk = repeating(gn) ? baseRunKey(g) : *runKey(g);
+        std::optional<ValueKey> passKey;
+        for (uint64_t k = 1; k < pass; ++k) {
+            ValueKey out = outputKey(rk, static_cast<size_t>(prog->pairTo));
+            passKey = out;
+            rk = opKey(g, &out);
+        }
+        auto recipes = groupProbeRecipes(g, *prog, passKey);
+        ValueKey key = probeKey(rk, item, rq.node, port, recipes.at(rq.node).at(port));
+        if (auto* failed = groupProbeSlot(*prog, rq.node, port, groupedReport)) {
+            const auto& why = *failed->failure;
+            fail({why.key, why.values, why.node});
+            return;
+        }
+        if (groupProbeSlot(*prog, rq.node, port, pendingInput)) {
+            attachRun(t, waitingInput(key, rq.node));
+            return;
+        }
+        RunPtr run;
+        if (auto it = runs.find(key);
+            it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
+            run = it->second;
+        }
+        Rope v;
+        if (!run && cache.get(key, v)) run = completeRun(key, rq.node, port, std::move(v));
+        if (!run) {
+            auto job = std::make_shared<Job>();
+            job->kind = Job::Kind::Group;
+            job->order = nextOrder++;
+            job->priority = rq.priority;
+            job->group = std::make_unique<GroupJob>();
+            GroupJob& gj = *job->group;
+            gj.program = prog;
+            gj.probe = true;
+            gj.probeNode = rq.node;
+            gj.probePort = port;
+            gj.probePortName = rq.port;
+            gj.probeGroupKey = *runKey(g);
+            gj.probeRecipes = std::move(recipes);
+            gj.item = item;
+            gj.pass = pass;
+            gj.passKey = passKey;
+            auto st = std::make_unique<Stage>();
+            st->node = g;
+            st->runKey = rk;
+            st->limits = prog->limits;
+            run = std::make_shared<Run>();
+            run->serial = nextRun++;
+            run->key = key;
+            run->node = rq.node;
+            run->port = port;
+            run->job = job;
+            runs[key] = run;
+            st->outs.push_back(run);
+            planGroupSides(*st, *prog, nullptr, pass > 1);
+            if (!prog->liftedPorts.empty()) {
+                job->lift = std::make_unique<LiftJob>();
+                job->lift->ports = prog->liftedPorts;
+            }
+            job->stages.push_back(std::move(st));
+            jobs.push_back(job);
+        }
+        requested[t->id_] = {rq.node, port};
+        attachRun(t, run);
+    }
+
+    // An instance run per item or repeating: its own node's state, with its items or passes, and
+    // the inner node it follows (the one that runs, or the one that failed)
+    NodeStatus groupStatus(const NodeId& id) {
+        const Node* n = graph.node(id);
+        if (!n) return {};
+        NodeStatus s = statusOf(id, *n);
+        auto prog = programOf(id);
+        const GroupJob* live = nullptr;
+        // A job runs this value now: its status is its own, empty until its first slice says
+        // more, never the facts an earlier run of the same key left
+        bool ownJob = false;
+        if (auto k = valueKey(id, 0)) {
+            if (auto it = runs.find(*k); it != runs.end() && it->second->job) {
+                const Job& j = *it->second->job;
+                ownJob = true;
+                if (j.kind == Job::Kind::Group) {
+                    live = j.group.get();
+                    if (j.lift) s.lift = j.lift->status;
+                } else if (j.kind == Job::Kind::Repeat && !j.repeat->cur.empty()) {
+                    const RunPtr& cur = j.repeat->cur[static_cast<size_t>(j.repeat->to)];
+                    if (cur && cur->job && cur->job->kind == Job::Kind::Group) {
+                        live = cur->job->group.get();
+                        if (const auto& lift = cur->job->lift; lift && lift->status.on) {
+                            s.lift.on = true;
+                            s.lift.items = lift->status.items;
+                            s.lift.done = lift->status.done;
+                        }
+                    }
+                }
+            }
+        }
+        if (repeating(*n)) {
+            s.repeat.on = true;
+            if (s.repeat.passes == 0) {
+                if (auto it = repeatFacts.find(*runKey(id)); it != repeatFacts.end())
+                    s.repeat = it->second;
+            }
+        }
+        if (lifted(*n) && !s.lift.on && !ownJob) {
+            if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end()) s.lift = it->second;
+        }
+        if (s.state == NodeState::Error) {
+            if (auto k = valueKey(id, 0)) {
+                if (auto it = runs.find(*k); it != runs.end() && it->second->failed)
+                    s.errorNode = relocated(it->second->failure, it->second->node, id).node;
+            }
+        }
+        if (s.state == NodeState::Error && s.errorNode != id && !s.errorNode.empty()) {
+            s.inner = s.errorNode;
+            s.innerOp = prog->opOf(s.inner);
+        } else if (live && !live->at.empty() &&
+                   (s.state == NodeState::Running || s.state == NodeState::Waiting)) {
+            s.inner = live->at;
+            s.innerOp = prog->opOf(s.inner);
+        }
+        return s;
+    }
+
+    // ---- demand -------------------------------------------------------------------------------
+
+    void raiseWant(const RunPtr& r, uint64_t want, int priority) {
+        if (!r || r->complete || r->failed) return;
+        if (want > r->want) r->want = want;
+        if (auto j = r->job) {
+            bumpPriority(j, priority);
+            if (j->phase == Job::Phase::Suspended) j->phase = Job::Phase::Ready;
+        }
+    }
+
+    void bumpPriority(const JobPtr& j, int priority, int depth = 0) {
+        if (depth > 256 || j->priority >= priority) return;
+        j->priority = priority;
+        for (auto& st : j->stages) {
+            if (st->main && st->main->job) bumpPriority(st->main->job, priority, depth + 1);
+            for (auto& [_, s] : st->sides) {
+                if (s->job) bumpPriority(s->job, priority, depth + 1);
+            }
+        }
+    }
+
+    // Jobs waiting on this run: on more of it (a main input's next chunk), or, when `ended`, on
+    // all of it (a whole input), which only its end or its failure answers
+    void wakeWaiters(Run& r, bool ended = true) {
+        std::vector<std::weak_ptr<Job>> still;
+        for (auto& w : r.waiters) {
+            auto j = w.lock();
+            if (!j || j->waitingOn.get() != &r) continue;
+            if (j->phase == Job::Phase::Running) {
+                // Still in the slice that began the wait: runSlice looks at the run again as the
+                // slice ends, and the job stays a waiter for what comes after
+                still.push_back(w);
+                continue;
+            }
+            if (j->phase != Job::Phase::Waiting) continue;
+            if (!ended && !j->waitingMain) {
+                still.push_back(w);
+                continue;
+            }
+            j->phase = Job::Phase::Ready;
+            j->waitingOn.reset();
+        }
+        r.waiters.swap(still);
+    }
+
+    // A run its job gave up (a cancel, a truncation, or a fused run's failure after it), no longer
+    // in the table: nothing will finish it. A job that reads it plans it again (refresh).
+    static bool givenUp(const Run& r) { return !r.complete && !r.failed && !r.job && !r.input; }
+
+    // Under mu. Replaces a given-up input run with the run that makes its value now: in progress,
+    // from the cache, or a new job's. False if no node in the graph gives its key any more.
+    bool refresh(RunPtr& r) {
+        if (!r || !givenUp(*r)) return true;
+        RunPtr again;
+        if (graph.node(r->node)) {
+            auto k = valueKey(r->node, r->port);
+            if (k && *k == r->key) again = plan(r->node, r->port);
+        }
+        for (auto it = outKeys.begin(); !again && it != outKeys.end(); ++it) {
+            if (it->second == r->key) again = plan(it->first.first, it->first.second);
+        }
+        if (!again) return false;
+        r = again;
+        return true;
+    }
+
+    // The runs live tickets still need, through the jobs that make them
+    std::set<const Run*> needed() {
+        std::set<const Run*> out;
+        std::vector<RunPtr> stack;
+        for (auto& [id, r] : ticketRuns) stack.push_back(r);
+        for (auto& j : jobs) {
+            if (j->kind == Job::Kind::Seek && tickets.count(j->ticket)) {
+                for (auto& st : j->stages) {
+                    for (auto& [_, s] : st->sides) stack.push_back(s);
+                }
+            }
+        }
+        while (!stack.empty()) {
+            RunPtr r = stack.back();
+            stack.pop_back();
+            if (!r || !out.insert(r.get()).second) continue;
+            if (auto j = r->job) {
+                for (auto& st : j->stages) {
+                    if (st->main) stack.push_back(st->main);
+                    for (auto& [_, s] : st->sides) stack.push_back(s);
+                }
+            }
+        }
+        return out;
+    }
+
+    // Cancels the jobs nothing needs any more
+    void dropUnneeded() {
+        auto need = needed();
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Finished) continue;
+            // A paused prefix run (its wants met, nothing running) stays: its key is still in the
+            // graph (setGraph cancels it otherwise), and the next window of it goes on from where
+            // it stopped. Without this a host that drops each ticket once it has answered (the
+            // desktop's engine process) lost the prefix, and every later window of the
+            // value computed it again from its start.
+            if (j->phase == Job::Phase::Suspended && j->kind != Job::Kind::Seek) continue;
+            // So does one about to pause: its slice published the prefix (which answered the
+            // ticket) and returns, but the phase is set only after it, under the lock again. A
+            // ticket dropped between the two would cancel the prefix it has just made. Only a
+            // running job that has made something asked of it: one planned but never asked (an
+            // upstream job, a side input before its consumer's first slice) is cancelled.
+            if (j->phase == Job::Phase::Running && j->kind == Job::Kind::Fused &&
+                prefixPublished(*j))
+                continue;
+            bool wanted = false;
+            if (j->kind == Job::Kind::Seek) {
+                wanted = tickets.count(j->ticket) != 0;
+            } else {
+                for (auto& st : j->stages) {
+                    for (auto& r : st->outs) wanted = wanted || need.count(r.get());
+                }
+            }
+            if (!wanted) cancelJob(j);
+        }
+        reapJobs();
+    }
+
+    void cancelJob(const JobPtr& j) {
+        j->cancel.cancel();
+        if (j->phase == Job::Phase::Running) return; // the worker ends it at its next check
+        abandon(*j, 0, true);
+        j->phase = Job::Phase::Finished;
+    }
+
+    // The job stops making the outputs of stages [from, end): they leave the run table
+    void abandon(Job& j, size_t from, bool cancelled) {
+        for (size_t i = from; i < j.stages.size(); ++i) {
+            for (auto& r : j.stages[i]->outs) {
+                if (r->complete || r->failed) continue;
+                r->job.reset();
+                auto it = runs.find(r->key);
+                bool current = it != runs.end() && it->second == r;
+                if (current) runs.erase(it);
+                // A newer run of the key (planned after this job's cancel) goes on: not cancelled
+                if (cancelled && (current || it == runs.end())) cancelledKeys[r->key] = true;
+                wakeWaiters(*r);
+                failTickets(*r, nullptr, cancelled);
+            }
+        }
+    }
+
+    void reapJobs() {
+        jobs.erase(std::remove_if(jobs.begin(), jobs.end(),
+                                  [](const JobPtr& j) { return j->phase == Job::Phase::Finished; }),
+                   jobs.end());
+    }
+
+    // ---- publishing ---------------------------------------------------------------------------
+
+    void publish(const RunPtr& r, const Rope& piece) {
+        if (piece.empty()) return;
+        if (r->held) {
+            r->heldBack.append(piece);
+            return;
+        }
+        r->produced.append(piece);
+        wakeWaiters(*r, false);
+        deliverAll(*r);
+    }
+
+    void finishRun(const RunPtr& r, const Stage* st) {
+        if (r->held) {
+            // The op has checked all of its input: what it wrote is seen now, whole
+            r->produced.append(r->heldBack);
+            r->heldBack = Rope();
+            r->held = false;
+        }
+        r->complete = true;
+        r->job.reset();
+        // A cut at the time limit depends on the machine: kept for this run only, not cached
+        bool timeCut = r->cut && r->cutLimit == "time";
+        if (!timeCut) cache.put(r->key, r->produced);
+        if (r->cut && !timeCut) cutInfo[r->key] = {r->cutLimit, r->cutValue};
+        // Early cutoff: the same value under the key of its inputs' contents
+        if (st && !r->cut) {
+            if (auto ck = contentRunKey(*st)) cache.put(outputKey(*ck, r->port), r->produced);
+        }
+        if (auto kn = keyNodes.find(r->key); kn != keyNodes.end()) {
+            for (auto& node : kn->second) lastValue[node] = r->key;
+        }
+        auto it = runs.find(r->key);
+        if (!timeCut && it != runs.end() && it->second == r) runs.erase(it);
+        wakeWaiters(*r);
+        deliverAll(*r);
+    }
+
+    void failRun(const RunPtr& r, const Failure& f) {
+        r->failed = true;
+        r->failure = f;
+        r->produced = Rope();
+        r->heldBack = Rope();
+        r->job.reset();
+        // The failure stays in the table for later requests, unless a newer run of the key (planned
+        // after this job's cancel) is going on
+        auto it = runs.find(r->key);
+        if (it == runs.end())
+            runs.emplace(r->key, r);
+        else if (!it->second->job || it->second->job->cancel.cancelled())
+            it->second = r;
+        wakeWaiters(*r);
+        failTickets(*r, &f, false);
+    }
+
+    // A stage's key by its inputs' contents, when all its inputs are finished
+    std::optional<ValueKey> contentRunKey(const Stage& st) {
+        std::vector<KeyInput> inputs;
+        const OpSpec& s = *st.spec;
+        auto add = [&](const std::string& port, RunPtr r) -> bool {
+            KeyInput in;
+            in.id = port;
+            if (r && r->failed && absentWhenFailed(st, port)) r = nullptr; // as if unwired
+            if (r) {
+                if (!r->complete || r->cut) return false;
+                in.present = true;
+                // An input's key is already its content or identity: hashing a 2 GB file's chunks
+                // here would read all of it before the first preview
+                in.key = r->input ? r->key : contentKey(r->produced);
+            }
+            inputs.push_back(in);
+            return true;
+        };
+        for (size_t i = 0; i < s.inputs.size(); ++i) {
+            RunPtr r;
+            if (static_cast<int>(i) == st.mainIndex && (st.main || st.feeder))
+                r = st.main ? st.main : st.feeder;
+            else if (auto it = st.sides.find(s.inputs[i].id); it != st.sides.end())
+                r = it->second;
+            else if (static_cast<int>(i) == st.mainIndex)
+                return std::nullopt; // fed by a stage
+            if (!add(s.inputs[i].id, r)) return std::nullopt;
+        }
+        for (auto& p : s.params) {
+            if (!p.wirable) continue;
+            auto it = st.sides.find(p.id);
+            if (!add(p.id, it == st.sides.end() ? nullptr : it->second)) return std::nullopt;
+        }
+        KeyHasher h;
+        h.add(std::string("bm.bycontent"))
+            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits));
+        return h.finish();
+    }
+
+    // ---- tickets ------------------------------------------------------------------------------
+
+    void deliverAll(Run& r) {
+        auto ids = r.tickets;
+        for (auto id : ids) deliver(id);
+    }
+
+    void failTickets(Run& r, const Failure* f, bool cancelled) {
+        auto ids = r.tickets;
+        r.tickets.clear();
+        for (auto id : ids) {
+            auto t = tickets[id].lock();
+            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            if (f) {
+                t->outcome_ = Ticket::Outcome::Error;
+                t->status_.state = NodeState::Error;
+                t->status_.errorKey = f->key;
+                t->status_.errorValues = f->values;
+                t->status_.errorNode = relocated(*f, r.node, t->req_.node).node;
+                if (auto facts = factsFor(r)) t->status_.repeat = *facts;
+                if (auto facts = liftFactsFor(r)) t->status_.lift = *facts;
+            } else {
+                t->outcome_ = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
+                t->status_.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
+            }
+            closeTicket(id);
+        }
+        notifyAll();
+    }
+
+    void closeTicket(uint64_t id) {
+        auto it = ticketRuns.find(id);
+        if (it != ticketRuns.end()) {
+            auto& v = it->second->tickets;
+            v.erase(std::remove(v.begin(), v.end(), id), v.end());
+            ticketRuns.erase(it);
+        }
+        requested.erase(id);
+    }
+
+    size_t portOf(const Request& rq) const {
+        const Node* n = graph.node(rq.node);
+        if (!n || rq.port.empty()) return 0;
+        return portIndex(*n, rq.port);
+    }
+
+    void deliver(uint64_t id) {
+        auto t = tickets[id].lock();
+        auto rit = ticketRuns.find(id);
+        if (!t || rit == ticketRuns.end() || t->outcome_ != Ticket::Outcome::Pending) return;
+        Run& r = *rit->second;
+        if (r.failed) {
+            failTickets(r, &r.failure, false);
+            return;
+        }
+        uint64_t have = r.produced.size();
+        uint64_t end = t->req_.length == kAll ? kAll : t->req_.offset + t->req_.length;
+        if (!r.complete && have < end) return;
+        t->window_ = r.produced.slice(t->req_.offset, std::min(end, have));
+        t->size_ = r.complete ? static_cast<int64_t>(have) : -1;
+        if (t->req_.format) {
+            if (!r.formats || r.formats->complete() != r.complete) {
+                r.formats =
+                    r.complete ? cache.pool().formats(r.key) : std::make_shared<FormatMemo>(false);
+            }
+            t->format_ = r.formats;
+            t->formatValue_ = r.produced;
+        }
+        t->outcome_ = Ticket::Outcome::Value;
+        t->status_.state =
+            r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
+        t->status_.cutLimit = r.cutLimit;
+        t->status_.cutValue = r.cutValue;
+        if (r.complete) {
+            if (auto f = factsFor(r)) t->status_.repeat = *f;
+            if (auto f = liftFactsFor(r)) t->status_.lift = *f;
+        }
+        if (t->req_.pin) {
+            for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
+                t->pins_.emplace_back(t->window_.piece(k).chunk);
+            }
+            if (r.complete && !r.cut) {
+                cache.hold(r.key);
+                t->held_ = true;
+                t->heldKey_ = r.key;
+            }
+        }
+        closeTicket(id);
+        notifyAll();
+    }
+
+    // ---- running ------------------------------------------------------------------------------
+
+    size_t runSlice(size_t maxChunks) override {
+        JobPtr job;
+        EvaluatorHooks hooked;
+        std::vector<NodeId> nodes;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (closing) return 0;
+            for (auto& j : jobs) {
+                if (j->phase != Job::Phase::Ready) continue;
+                if (!job || j->priority > job->priority ||
+                    (j->priority == job->priority && j->order < job->order)) {
+                    job = j;
+                }
+            }
+            if (!job) return 0;
+            job->phase = Job::Phase::Running;
+            ++running;
+            if (hooks.sliceStart || hooks.sliceEnd) {
+                hooked = hooks;
+                for (auto& st : job->stages) nodes.push_back(st->node);
+            }
+        }
+        if (hooked.sliceStart) hooked.sliceStart(nodes);
+        size_t used = 0;
+        StepResult res = StepResult::Finished;
+        try {
+            res = step(*job, std::max<size_t>(maxChunks, 1), used);
+        } catch (...) {
+            // A bug in the engine (an op's typed errors are handled in step): end the job
+            std::lock_guard<std::mutex> l(mu);
+            Failure f{"engine.errors.ioError",
+                      {{"what", "the engine"}},
+                      job->stages.empty() ? "" : job->stages.front()->node};
+            for (auto& st : job->stages) {
+                for (auto& r : st->outs) {
+                    if (!r->complete && !r->failed) failRun(r, f);
+                }
+            }
+            res = StepResult::Finished;
+        }
+        if (hooked.sliceEnd) hooked.sliceEnd(nodes);
+        {
+            std::lock_guard<std::mutex> l(mu);
+            --running;
+            if (job->cancel.cancelled() && res != StepResult::Finished) {
+                abandon(*job, 0, true);
+                res = StepResult::Finished;
+            }
+            if (job->keep < job->stages.size() && res != StepResult::Finished) truncate(*job);
+            switch (res) {
+            case StepResult::Ready:
+                if (job->lift && job->lift->begun) {
+                    const LiftJob& lj = *job->lift;
+                    auto& status = job->lift->status;
+                    status.on = true;
+                    status.items = lj.count;
+                    status.done = lj.next;
+                    status.reused = lj.reused;
+                    status.skipped = lj.skipped;
+                    if (status.skippedList.size() != lj.skippedList.size())
+                        status.skippedList = lj.skippedList;
+                }
+                job->phase = Job::Phase::Ready;
+                break;
+            case StepResult::Waiting:
+                // What it waits for may have come meanwhile
+                if (job->waitingOn &&
+                    (job->waitingOn->complete || job->waitingOn->failed ||
+                     (job->waitingMain && job->waitingOn->produced.size() > job->fed) ||
+                     job->waitingOn->job == nullptr)) {
+                    job->phase = Job::Phase::Ready;
+                    job->waitingOn.reset();
+                } else {
+                    job->phase = Job::Phase::Waiting;
+                }
+                break;
+            case StepResult::Suspended:
+                job->phase = wantsMet(*job) ? Job::Phase::Suspended : Job::Phase::Ready;
+                break;
+            case StepResult::Finished:
+                job->phase = Job::Phase::Finished;
+                break;
+            }
+            reapJobs();
+            notifyAll();
+        }
+        exec.wake();
+        return std::max<size_t>(used, 1);
+    }
+
+    void truncate(Job& j) {
+        for (size_t i = j.keep; i < j.stages.size(); ++i) {
+            for (auto& r : j.stages[i]->outs) {
+                auto it = runs.find(r->key);
+                if (it != runs.end() && it->second == r) runs.erase(it);
+                r->job.reset();
+            }
+        }
+        j.stages.resize(j.keep);
+        j.keep = SIZE_MAX;
+        if (j.flushAt >= j.stages.size()) j.flushAt = SIZE_MAX;
+        if (j.endAt != SIZE_MAX && j.endAt > j.stages.size()) j.endAt = j.stages.size();
+    }
+
+    // A fused run with nothing half done: not begun, or flushed with nothing queued
+    static bool settled(const Job& j) {
+        if (j.kind != Job::Kind::Fused || j.stages.empty() || !j.stages[0]->begun) return true;
+        return j.flushed && j.flushAt == SIZE_MAX && j.endAt == SIZE_MAX && !lastQueued(j);
+    }
+
+    // Under mu, from any thread: every unfinished output of a fused job has published what's
+    // wanted of it, and at least one was wanted at all (the runs' produced pieces, which only
+    // publishing changes, under mu; not the sinks a running slice writes)
+    bool prefixPublished(const Job& j) const {
+        bool any = false;
+        for (auto& st : j.stages) {
+            for (auto& out : st->outs) {
+                const Run& r = *out;
+                if (r.complete || r.failed) continue;
+                if (r.held || r.want == kAll || r.produced.size() < r.want) return false;
+                if (r.want > 0) any = true;
+            }
+        }
+        return any;
+    }
+
+    bool wantsMet(const Job& j) const {
+        // A whole op's output is published only when it ends: once begun, it runs to its end
+        if (j.kind == Job::Kind::Whole && !j.stages.empty() && j.stages[0]->begun) return false;
+        // So is a repeating node's run, once its first pass is planned
+        if (j.kind == Job::Kind::Repeat && j.repeat->begun) return false;
+        // And a node run per item's, once its items are read; and a chain's group job, once begun
+        if (j.kind == Job::Kind::Lift && j.lift->begun) return false;
+        if (j.kind == Job::Kind::Group && j.group->begun) return false;
+        for (auto& st : j.stages) {
+            for (size_t p = 0; p < st->outs.size(); ++p) {
+                const Run& r = *st->outs[p];
+                if (r.complete || r.failed) continue;
+                // A held output is seen only at its end: it runs to it, as a whole op
+                if (r.held) return false;
+                uint64_t written = st->begun ? st->sinks[p].written() : r.produced.size();
+                if (r.want == kAll || written < r.want) return false;
+            }
+        }
+        return true;
+    }
+
+    // A failure of a run a stage reads, or nullopt; and the first unfinished one it needs whole
+    struct Need {
+        RunPtr wait;
+        std::optional<Failure> failure;
+    };
+    Need sidesReady(Stage& st, bool withMain) {
+        Need n;
+        auto look = [&](const RunPtr& r, const std::string& port) {
+            if (n.failure || n.wait) return;
+            if (r->failed) {
+                // An input that takes a failure as absence is ready
+                if (!absentWhenFailed(st, port)) n.failure = r->failure;
+            } else if (!r->complete) {
+                n.wait = r;
+            }
+        };
+        for (auto& [port, r] : st.sides) look(r, port);
+        if (withMain && st.main) look(st.main, mainPort(st));
+        return n;
+    }
+
+    static std::string mainPort(const Stage& st) {
+        return st.mainIndex >= 0 ? st.spec->inputs[static_cast<size_t>(st.mainIndex)].id
+                                 : std::string();
+    }
+
+    // An optional input whose source fails arrives absent (the spec's absentWhenFailed)
+    static bool absentWhenFailed(const Stage& st, const std::string& port) {
+        for (const PortSpec& p : st.spec->inputs) {
+            if (p.id == port) return p.absentWhenFailed;
+        }
+        return false;
+    }
+
+    StepResult step(Job& j, size_t maxChunks, size_t& used) {
+        if (j.kind == Job::Kind::Group) return stepGroup(j, maxChunks, used);
+        if (j.kind == Job::Kind::Seek) return stepSeek(j, used);
+        if (j.kind == Job::Kind::Repeat) return stepRepeat(j, used);
+        // A node run per item reads its lists and every other input whole
+        bool whole = j.kind == Job::Kind::Whole || j.kind == Job::Kind::Lift;
+        // Inputs: the other inputs (and, for a whole op, the main one) must be finished
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            // Inputs another job gave up are planned again: waiting on them would never end
+            for (size_t i = 0; i < j.stages.size(); ++i) {
+                Stage& st = *j.stages[i];
+                bool ok = i != 0 || refresh(st.main);
+                for (auto& [_, r] : st.sides) ok = ok && (st.begun || refresh(r));
+                if (!ok) {
+                    abandon(j, 0, true); // its input left the graph: so has it, by its key
+                    return StepResult::Finished;
+                }
+            }
+            for (size_t i = 0; i < j.stages.size(); ++i) {
+                Stage& st = *j.stages[i];
+                if (st.begun) continue;
+                Need need = sidesReady(st, whole || (i == 0 && st.main && st.main->failed));
+                if (need.failure) {
+                    Failure f = *need.failure;
+                    failFrom(j, i, f, true);
+                    return StepResult::Finished;
+                }
+                if (need.wait) {
+                    raiseWant(need.wait, kAll, j.priority);
+                    j.waitingOn = need.wait;
+                    j.waitingMain = false;
+                    need.wait->waiters.push_back(jobOf(j));
+                    return StepResult::Waiting;
+                }
+            }
+            if (!whole && !j.stages.empty() && j.stages[0]->main && j.stages[0]->main->failed) {
+                failFrom(j, 0, j.stages[0]->main->failure, true);
+                return StepResult::Finished;
+            }
+            // Early cutoff: a head whose inputs are all finished is looked up by their contents
+            while (!j.stages.empty() && !j.stages[0]->begun) {
+                Stage& head = *j.stages[0];
+                if (!whole && head.main && !head.main->complete) break;
+                auto ck = contentRunKey(head);
+                if (!ck) break;
+                std::vector<Rope> values;
+                for (size_t p = 0; p < head.outs.size(); ++p) {
+                    Rope v;
+                    if (!cache.get(outputKey(*ck, p), v)) break;
+                    values.push_back(std::move(v));
+                }
+                if (values.size() != head.outs.size()) break;
+                countHit(head.runKey);
+                if (head.alsoCount) counts[*head.alsoCount].hits++;
+                for (size_t p = 0; p < head.outs.size(); ++p) {
+                    head.outs[p]->produced = values[p];
+                    finishRun(head.outs[p], nullptr);
+                }
+                RunPtr out0 = head.outs.empty() ? nullptr : head.outs[0];
+                j.stages.erase(j.stages.begin());
+                if (j.stages.empty()) return StepResult::Finished;
+                j.stages[0]->main = out0; // the next node reads the found value
+            }
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            // Nothing asked for yet (a job planned for a value nobody wants all of): don't run. A
+            // begun run first gets its prefix out (stepFused flushes it), then pauses there.
+            if (wantsMet(j) && settled(j)) return StepResult::Suspended;
+            int64_t timeMs = -1;
+            for (auto& st : j.stages) {
+                if (st->main && st->main->complete) st->mainSize = st->main->produced.size();
+                if (!st->begun && st->limits.timeMs >= 0 &&
+                    (timeMs < 0 || st->limits.timeMs < timeMs)) {
+                    timeMs = st->limits.timeMs;
+                }
+            }
+            // A fused run's time limit is the smallest of its nodes' (one token for the run)
+            if (timeMs >= 0 && !j.stages[0]->begun) j.cancel.setDeadline(timeMs);
+        }
+        if (j.kind == Job::Kind::Lift) return stepLift(j, maxChunks, used);
+        if (whole) return stepWhole(j, maxChunks, used);
+        return stepFused(j, maxChunks, used);
+    }
+
+    std::weak_ptr<Job> jobOf(Job& j) {
+        for (auto& p : jobs) {
+            if (p.get() == &j) return p;
+        }
+        return {};
+    }
+
+    // Stage i failed: its outputs get the failure, the stages after it get it from upstream
+    void failFrom(Job& j, size_t i, const Failure& f, bool upstream) {
+        (void)upstream;
+        for (size_t k = i; k < j.stages.size(); ++k) {
+            for (auto& r : j.stages[k]->outs) {
+                if (!r->complete && !r->failed) failRun(r, f);
+            }
+        }
+        abandon(j, 0, false); // the stages before it: unfinished, made again when asked for
+    }
+
+    void begin(Stage& st, bool streamedMain, const CancelToken& token) {
+        RunInputs given;
+        for (auto& [port, r] : st.sides) {
+            if (r->failed) continue; // absentWhenFailed (sidesReady let nothing else through)
+            given[port] = r->produced;
+        }
+        StreamedInput streamed;
+        if (st.mainIndex >= 0) {
+            if (streamedMain) {
+                streamed.index = st.mainIndex;
+                streamed.sizeBound = st.mainSize != kAll ? st.mainSize : st.inputBound;
+            } else if (st.main && !st.main->failed) {
+                given[st.spec->inputs[st.mainIndex].id] = st.main->produced;
+            }
+        }
+        st.pr = std::make_unique<PreparedRun>(
+            prepareRun(*st.spec, st.params, given, st.limits, streamed, st.listParams));
+        // A streamed main input that's already finished is checked now, before running (1.4)
+        if (streamedMain && st.mainSize != kAll) {
+            const PortSpec& port = st.spec->inputs[st.mainIndex];
+            checkLength(port.id, port.constraint, st.mainSize);
+            checkMaxInput(st, st.mainSize);
+        }
+        st.sinks = makeSinks(store, *st.spec, st.pr->limits);
+        st.op = st.spec->make();
+        st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
+                                             st.progress, token, st.pr->limits, &store, st.outTypes,
+                                             st.inTypes);
+        st.begun = true;
+    }
+
+    void checkMaxInput(const Stage& st, uint64_t n) {
+        if (st.limits.maxInput >= 0 && n > static_cast<uint64_t>(st.limits.maxInput)) {
+            throw LimitError(engine_errors::limitInput,
+                             {{"size", byteCount(n)}, {"max", byteCount(st.limits.maxInput)}});
+        }
+    }
+
+    StageError stageError(size_t i, const Stage& st, const OpError& e) {
+        StageError se;
+        se.index = i;
+        se.failure = {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)};
+        se.limit = e.kind() == OpError::Kind::Limit;
+        se.cancelled = e.kind() == OpError::Kind::Cancelled;
+        if (e.id().name == std::string("limitOutput")) {
+            se.what = "outputBudget";
+            se.value = e.value("budget");
+        } else if (e.id().name == std::string("limitTime")) {
+            se.what = "time";
+            se.value = e.value("limit");
+        } else if (e.id().name == std::string("limitInput")) {
+            se.what = "maxInput";
+            se.value = e.value("max");
+        }
+        return se;
+    }
+
+    void countRun(const Stage& st) {
+        std::lock_guard<std::mutex> l(mu);
+        counts[st.runKey].runs++;
+        if (st.alsoCount) counts[*st.alsoCount].runs++;
+        total.runs++;
+    }
+
+    // ---- a node run per item --------------------------------------------------------------------
+
+    // Under mu, as the job is made: what the run needs from the graph (it runs outside the lock)
+    void prepareLift(LiftJob& lj, const Node& n) {
+        const Typing& ty = graph.typing(n);
+        lj.ports = ty.liftedPorts;
+        lj.outItems.clear();
+        for (auto& t : ty.outputs) lj.outItems.push_back(t.base);
+        const OpSpec& s = *n.spec;
+        if (s.skipParam >= 0) {
+            const ParamSpec& p = s.params[static_cast<size_t>(s.skipParam)];
+            std::string v = p.type == ParamType::Bool ? (p.defaultValue.b ? "true" : "false")
+                                                      : p.defaultValue.s;
+            if (auto it = n.params.find(p.id); it != n.params.end()) {
+                if (it->second.kind == RawParam::Kind::String) v = it->second.s;
+                if (it->second.kind == RawParam::Kind::Bool) v = it->second.b ? "true" : "false";
+            }
+            lj.skip = v == s.skipEquals;
+        }
+    }
+
+    // The run a lifted port reads: the pass before's output for a repeating node's pair, else
+    // what's wired into it
+    static const RunPtr& liftInput(const Stage& st, const std::string& port) {
+        if (st.main && st.mainIndex >= 0 &&
+            st.spec->inputs[static_cast<size_t>(st.mainIndex)].id == port)
+            return st.main;
+        return st.sides.at(port);
+    }
+
+    bool isLiftedPort(const LiftJob& lj, const std::string& port) const {
+        return std::find(lj.ports.begin(), lj.ports.end(), port) != lj.ports.end();
+    }
+
+    // The recipe: the op's key with every lifted port keyed as "a list", so two runs of a node
+    // whose lists changed share it, and an item's key is the recipe's with the item's bytes
+    ValueKey liftBase(const Stage& st, const LiftJob& lj) {
+        static const ValueKey marker = [] {
+            KeyHasher h;
+            h.add(std::string("bm.lifted"));
+            return h.finish();
+        }();
+        std::vector<KeyInput> inputs;
+        const OpSpec& s = *st.spec;
+        auto add = [&](const std::string& port) {
+            KeyInput in;
+            in.id = port;
+            if (isLiftedPort(lj, port)) {
+                in.present = true;
+                in.key = marker;
+            } else if (st.main && st.mainIndex >= 0 &&
+                       s.inputs[static_cast<size_t>(st.mainIndex)].id == port) {
+                in.present = true;
+                in.key = st.main->key;
+            } else if (auto it = st.sides.find(port); it != st.sides.end()) {
+                in.present = true;
+                in.key = it->second->key;
+            }
+            inputs.push_back(in);
+        };
+        for (auto& p : s.inputs) add(p.id);
+        for (auto& p : s.params) {
+            if (p.wirable) add(p.id);
+        }
+        KeyHasher h;
+        h.add(std::string("bm.lift"))
+            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits));
+        return h.finish();
+    }
+
+    // Hashes at most a slice of the item so a large item can yield between source reads.
+    bool keyItem(LiftJob& lj, const NodeId& node, const CancelToken& cancel, uint64_t budget,
+                 uint64_t& spent) {
+        if (!lj.keyed || lj.keyReady) return true;
+        if (!lj.keyWalk) lj.keyWalk.emplace(lj.base);
+        auto& key = *lj.keyWalk;
+        for (; key.port < lj.lists.size(); ++key.port) {
+            if (!key.item) {
+                key.item.emplace(lj.lists[key.port].itemRope(lj.next));
+                key.hash.add(key.item->size());
+            }
+            for (; key.piece < key.item->pieceCount(); ++key.piece) {
+                if (spent >= budget) return false;
+                try {
+                    cancel.check();
+                } catch (const LimitError& e) {
+                    throw LiftFailure{withItem(lj, {e.key(""), e.values(), node})};
+                }
+                const Piece& pc = key.item->piece(key.piece);
+                ChunkPin pin(pc.chunk);
+                key.hash.add(pin.data() + pc.offset, pc.length);
+                spent += pc.length;
+            }
+            key.item.reset();
+            key.piece = 0;
+        }
+        lj.itemKey = key.hash.finish();
+        lj.keyWalk.reset();
+        lj.keyReady = true;
+        return spent < budget;
+    }
+
+    // Reads the lists, pairs them, finds the recipe's run before; nullopt when it can go on
+    std::optional<StepResult> beginLift(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        for (auto& port : lj.ports) lj.lists.emplace_back(liftInput(st, port)->produced);
+        for (size_t k = 1; k < lj.lists.size(); ++k) {
+            if (lj.lists[k].count() != lj.lists[0].count()) {
+                // Two lists pair by position: their lengths must match (2.1)
+                throw LiftFailure{{"engine.errors.listLengths",
+                                   {{"a", lj.ports[0]},
+                                    {"aCount", std::to_string(lj.lists[0].count())},
+                                    {"b", lj.ports[k]},
+                                    {"bCount", std::to_string(lj.lists[k].count())}},
+                                   st.node}};
+            }
+        }
+        lj.count = lj.lists.empty() ? 0 : lj.lists[0].count();
+        lj.base = liftBase(st, lj);
+        lj.keyed = lj.count <= kLiftMemoItems;
+        size_t outs = st.spec->outputs.size();
+        if (lj.keyed) {
+            std::shared_ptr<const LiftMemo> prev;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (auto it = liftMemos.find(lj.base); it != liftMemos.end()) prev = it->second;
+            }
+            if (prev && prev->outs.size() == outs) {
+                // Its outputs must still be in the cache: an item found is shared from them
+                std::vector<list::Reader> found;
+                for (size_t p = 0; p < outs && prev; ++p) {
+                    Rope v;
+                    if (!cache.get(prev->outs[p], v)) {
+                        prev.reset();
+                        break;
+                    }
+                    found.emplace_back(v);
+                }
+                if (prev) {
+                    lj.prev = prev;
+                    lj.prevLists = std::move(found);
+                }
+            }
+            lj.memo = std::make_shared<LiftMemo>();
+            lj.memo->items.reserve(static_cast<size_t>(lj.count));
+            lj.memo->at.reserve(static_cast<size_t>(lj.count));
+        }
+        lj.sinks.reserve(outs);
+        for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store, UINT64_MAX);
+        for (size_t p = 0; p < outs; ++p) {
+            lj.builders.push_back(
+                std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p)));
+        }
+        lj.starts.assign(outs, 0);
+        lj.pendFrom.assign(outs, 0);
+        lj.pendTo.assign(outs, 0);
+        lj.begun = true;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            st.begun = true;
+        }
+        st.progress.set(0, lj.count);
+        countRun(st);
+        return std::nullopt;
+    }
+
+    void flushPending(LiftJob& lj) {
+        if (!lj.pending) return;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (lj.builders[p])
+                lj.sinks[p].appendShared(
+                    lj.prevLists[p].value().slice(lj.pendFrom[p], lj.pendTo[p]));
+        }
+        lj.pending = false;
+    }
+
+    void remember(LiftJob& lj, uint32_t at) {
+        if (!lj.memo) return;
+        lj.memo->items.push_back(lj.itemKey);
+        lj.memo->at.push_back(at);
+    }
+
+    // The next item, when the recipe's run before had it (by its own key): its results shared
+    bool reuseItem(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        uint64_t i = lj.next;
+        if (!lj.prev) return false;
+        const LiftMemo& prev = *lj.prev;
+        uint32_t at = UINT32_MAX;
+        bool found = false;
+        if (i < prev.items.size() && prev.items[static_cast<size_t>(i)] == lj.itemKey) {
+            at = prev.at[static_cast<size_t>(i)];
+            found = true;
+        } else {
+            if (!lj.indexed) {
+                lj.prevIndex.reserve(prev.items.size());
+                for (size_t k = 0; k < prev.items.size(); ++k)
+                    lj.prevIndex.emplace(prev.items[k], prev.at[k]);
+                lj.indexed = true;
+            }
+            if (auto it = lj.prevIndex.find(lj.itemKey); it != lj.prevIndex.end()) {
+                at = it->second;
+                found = true;
+            }
+        }
+        if (!found || at == UINT32_MAX) return false; // a skipped item runs again
+        size_t outs = lj.sinks.size();
+        std::vector<list::Item> items(outs);
+        bool next = lj.pending;
+        for (size_t p = 0; p < outs; ++p) {
+            if (!lj.builders[p]) continue;
+            items[p] = lj.prevLists[p].item(at);
+            next = next && lj.pendTo[p] == items[p].offset;
+        }
+        if (!next) flushPending(lj);
+        for (size_t p = 0; p < outs; ++p) {
+            if (!lj.builders[p]) continue;
+            uint64_t base =
+                lj.sinks[p].written() + (lj.pending ? lj.pendTo[p] - lj.pendFrom[p] : 0);
+            if (j.group) {
+                if (!addGroupItem(*j.group->program, lj, p, base, items[p].length)) continue;
+            } else {
+                lj.builders[p]->add(base, items[p].length);
+            }
+            if (!lj.pending) lj.pendFrom[p] = items[p].offset, lj.pendTo[p] = items[p].offset;
+            lj.pendTo[p] += items[p].length;
+        }
+        lj.pending = true;
+        remember(lj, static_cast<uint32_t>(j.group ? lj.next : lj.builders[0]->count() - 1));
+        lj.keyReady = false;
+        ++lj.reused;
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
+        return true;
+    }
+
+    // An item's op, set up: the item in each lifted port, the other inputs as they are
+    void beginItem(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        flushPending(lj);
+        uint64_t i = lj.next;
+        RunInputs given;
+        for (auto& [port, r] : st.sides) {
+            if (!isLiftedPort(lj, port)) given[port] = r->produced;
+        }
+        if (st.main && st.mainIndex >= 0) {
+            const std::string& id = st.spec->inputs[static_cast<size_t>(st.mainIndex)].id;
+            if (!isLiftedPort(lj, id)) given[id] = st.main->produced;
+        }
+        for (size_t k = 0; k < lj.ports.size(); ++k) given[lj.ports[k]] = lj.lists[k].itemRope(i);
+        try {
+            lj.pr = std::make_unique<PreparedRun>(
+                prepareRun(*st.spec, st.params, given, st.limits, {}, st.listParams));
+            for (size_t p = 0; p < lj.sinks.size(); ++p) {
+                lj.starts[p] = lj.sinks[p].written();
+                uint64_t own = lj.sinks[p].ownBytes(), b = lj.pr->limits.outputBudget;
+                lj.sinks[p].setBudget(b > UINT64_MAX - own ? UINT64_MAX : own + b);
+            }
+            lj.ctx = std::make_unique<OpContext>(*st.spec, lj.pr->params, lj.pr->inputs, lj.sinks,
+                                                 lj.progress, j.cancel, lj.pr->limits, &store,
+                                                 st.outTypes, st.inTypes);
+            lj.op = st.spec->make();
+            lj.fed = 0;
+            lj.inItem = true;
+            if (st.spec->shape == Shape::Streaming)
+                static_cast<StreamingOp*>(lj.op.get())->begin(*lj.ctx);
+        } catch (const OpError& e) {
+            itemError(j, e);
+        }
+    }
+
+    // Feeds the item under way up to the slice's budget, including source loads.
+    void advanceItem(Job& j, uint64_t budget, uint64_t& spent) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        spent += kLiftItemCost;
+        try {
+            if (st.spec->shape == Shape::Streaming) {
+                auto* op = static_cast<StreamingOp*>(lj.op.get());
+                const Rope* main =
+                    st.mainIndex >= 0 && static_cast<size_t>(st.mainIndex) < lj.pr->inputs.size()
+                        ? &lj.pr->inputs[static_cast<size_t>(st.mainIndex)].rope()
+                        : nullptr;
+                if (main) {
+                    for (size_t k = main->findPiece(lj.fed); k < main->pieceCount(); ++k) {
+                        if (spent >= budget) return;
+                        lj.ctx->checkCancel();
+                        const Piece& pc = main->piece(k);
+                        auto skip = static_cast<size_t>(lj.fed - main->pieceStart(k));
+                        ChunkPin pin(pc.chunk);
+                        op->push(*lj.ctx,
+                                 ByteSpan{pin.data() + pc.offset + skip, pc.length - skip});
+                        lj.fed += pc.length - skip;
+                        spent += pc.length - skip;
+                    }
+                }
+                lj.ctx->checkCancel();
+                op->end(*lj.ctx);
+            } else {
+                auto* op = dynamic_cast<WholeOp*>(lj.op.get());
+                if (!op) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
+                lj.ctx->checkCancel();
+                uint64_t in = 0;
+                for (auto& v : lj.pr->inputs) in += v.size();
+                bool done = op->stepWithSourceCache(
+                    *lj.ctx, std::max<uint64_t>(budget - std::min(budget, spent), 1));
+                if (!done) {
+                    spent = std::max(spent, budget);
+                    return;
+                }
+                spent += in;
+            }
+        } catch (const OpError& e) {
+            itemError(j, e);
+            return;
+        }
+        // An output's own error stops the node as an item's error does
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (auto* f = lj.ctx->outputFailure(p)) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                checkStageSources(st);
+                Failure fl{f->key, f->values, st.node};
+                endItem(lj);
+                throw LiftFailure{withItem(lj, std::move(fl))};
+            }
+        }
+        // The item's results: a range of each output's payload
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            lj.builders[p]->add(lj.starts[p], lj.sinks[p].written() - lj.starts[p]);
+        }
+        remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        ++lj.ran;
+        endItem(lj);
+        lj.keyReady = false;
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
+    }
+
+    void endItem(LiftJob& lj) {
+        lj.ctx.reset();
+        lj.op.reset();
+        lj.pr.reset();
+        lj.inItem = false;
+    }
+
+    // An item's error: left out under Skip (the op's own errors only), else the node's error,
+    // naming the item, and where its bytes are when they're a range of a source
+    void itemError(Job& j, const OpError& e) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        if (e.kind() == OpError::Kind::Cancelled) throw Cancelled();
+        endItem(lj);
+        uint64_t i = lj.next;
+        bool own = !e.id().engine && e.kind() == OpError::Kind::Input;
+        if (lj.skip && own) {
+            ++lj.skipped;
+            if (lj.skippedList.size() < kLiftSkipListMax)
+                lj.skippedList.push_back({i + 1, e.key(st.spec->id), e.values()});
+            remember(lj, UINT32_MAX);
+            lj.keyReady = false;
+            ++lj.next;
+            st.progress.set(lj.next, lj.count);
+            return;
+        }
+        throw LiftFailure{
+            withItem(lj, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)})};
+    }
+
+    // An item's failure: the op's error with the item's number, the count, and where the item's
+    // bytes are when its list is a range of a source (Split's: in its input)
+    static Failure withItem(const LiftJob& lj, Failure f) {
+        uint64_t i = lj.next;
+        f.values.push_back({"item", std::to_string(i + 1)});
+        f.values.push_back({"items", std::to_string(lj.count)});
+        for (size_t k = 0; k < lj.lists.size(); ++k) {
+            if (!(lj.lists[k].info().flags & list::kSource)) continue;
+            list::Item it = lj.lists[k].item(i);
+            f.values.push_back({"itemPort", lj.ports[k]});
+            f.values.push_back({"itemOffset", std::to_string(it.offset)});
+            f.values.push_back({"itemLength", std::to_string(it.length)});
+            break;
+        }
+        return f;
+    }
+
+    StepResult finishLift(Job& j, size_t& used, uint64_t spent, size_t feed) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        flushPending(lj);
+        std::vector<Rope> outs;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            lj.sinks[p].setBudget(UINT64_MAX);
+            lj.builders[p]->setSkipped(lj.skipped,
+                                       lj.skippedList.empty() ? 0 : lj.skippedList.front().item);
+            lj.builders[p]->finish();
+            outs.push_back(lj.sinks[p].finish());
+        }
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
+        LiftStatus f;
+        f.on = true;
+        f.items = lj.count;
+        f.done = lj.count;
+        f.reused = lj.reused;
+        f.skipped = lj.skipped;
+        f.skippedList = lj.skippedList;
+        liftFacts[st.runKey] = f;
+        if (lj.memo) {
+            for (auto& r : st.outs) lj.memo->outs.push_back(r->key);
+            keepMemo(lj.base, lj.memo);
+        }
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            st.outs[p]->produced = std::move(outs[p]);
+            finishRun(st.outs[p], &st);
+        }
+        lj.inputChunks.clear();
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    // A node run per item (bitsmixer-lists.md 2.1-2.3): its lists' items one after
+    // another, each the op's own run with the item in its port and the single values as they are,
+    // about a slice's budget of items a slice, so a cancel or an edit lands between items. An item
+    // found by its own key (unchanged since the recipe's run before) isn't run: its results are
+    // shared from that run's outputs. An item's error stops the node, naming the item ("Item 7 of
+    // 12: ..."), unless Skip leaves it out.
+    StepResult stepLift(Job& j, size_t maxChunks, size_t& used) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        size_t chunk = store.config().chunkSize;
+        size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+        uint64_t budget = static_cast<uint64_t>(std::max<size_t>(maxChunks, 1)) * feed;
+        uint64_t spent = 0;
+        try {
+            if (!lj.begun) {
+                if (auto r = beginLift(j)) return *r;
+            }
+            SourceChunkWalk::Scope inputScope(lj.inputChunks, &spent);
+            while (spent < budget) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                if (!lj.inItem) {
+                    if (lj.next == lj.count) return finishLift(j, used, spent, feed);
+                    if (!keyItem(lj, st.node, j.cancel, budget, spent)) break;
+                    if (reuseItem(j)) {
+                        spent += 64;
+                        continue;
+                    }
+                    beginItem(j);
+                    if (!lj.inItem) {
+                        spent += kLiftItemCost; // it failed as it began: skipped
+                        continue;
+                    }
+                    if (spent >= budget) break;
+                }
+                advanceItem(j, budget, spent);
+            }
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        } catch (const Cancelled&) {
+            std::lock_guard<std::mutex> l(mu);
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const LiftFailure& f) {
+            std::lock_guard<std::mutex> l(mu);
+            failFrom(j, 0, f.failure, false);
+            return StepResult::Finished;
+        } catch (const OpError& e) {
+            // Around the items: a list that can't be read, the store's budget
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled() || e.kind() == OpError::Kind::Cancelled)
+                abandon(j, 0, true);
+            else
+                failFrom(j, 0, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)},
+                         false);
+            return StepResult::Finished;
+        }
+    }
+
+    // A whole op runs in steps of about the slice's chunks (WholeOp::step), so a slice stays short
+    // even on a large input: between them the job goes back to the scheduler, Ready, as a fused
+    // run's does between its slices (ENGINE.md, "Slices")
+    StepResult stepWhole(Job& j, size_t maxChunks, size_t& used) {
+        Stage& st = *j.stages[0];
+        size_t chunk = store.config().chunkSize;
+        size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+        bool resumed = st.begun;
+        uint64_t stepped = 0;
+        try {
+            if (!st.begun) {
+                begin(st, false, j.cancel);
+                countRun(st);
+            }
+            auto* op = dynamic_cast<WholeOp*>(st.op.get());
+            if (!op) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
+            st.ctx->checkCancel();
+            uint64_t before = 0;
+            for (auto& s : st.sinks) before += s.written();
+            bool done = op->stepWithSourceCache(*st.ctx, static_cast<uint64_t>(maxChunks) * feed);
+            uint64_t wrote = 0;
+            for (auto& s : st.sinks) wrote += s.written();
+            stepped = wrote - before;
+            if (!done) {
+                used = slicesUsed(stepped, feed);
+                return StepResult::Ready;
+            }
+        } catch (const OpError& e) {
+            StageError se = stageError(0, st, e);
+            std::lock_guard<std::mutex> l(mu);
+            if (se.cancelled)
+                abandon(j, 0, true);
+            else
+                failFrom(j, 0, se.failure, false); // a whole op's output is no prefix: no cut
+            return StepResult::Finished;
+        }
+        std::vector<Rope> outs;
+        for (auto& s : st.sinks) outs.push_back(s.finish());
+        if (resumed) {
+            used = slicesUsed(stepped, feed);
+        } else { // run in one step: it used its whole input
+            uint64_t in = 0;
+            for (auto& v : st.pr->inputs) in += v.size();
+            used = static_cast<size_t>(in / chunk) + 1;
+        }
+        std::lock_guard<std::mutex> l(mu);
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            // An output's own error: it fails, the others keep their values
+            if (auto* f = st.ctx->outputFailure(p)) {
+                failRun(st.outs[p], {f->key, f->values, st.node});
+                continue;
+            }
+            st.outs[p]->produced = std::move(outs[p]);
+            finishRun(st.outs[p], &st);
+        }
+        return StepResult::Finished;
+    }
+
+    // The pieces each stage sealed since the last look: published, and queued for the next stage
+    struct Pending {
+        RunPtr run;
+        Rope piece;
+    };
+
+    // Stage i's sealed output (all of it, flushed first if asked): out to be published, and its
+    // first output queued for the next stage
+    void collect(Job& j, size_t i, bool flush, std::vector<Pending>& out) {
+        Stage& st = *j.stages[i];
+        for (size_t p = 0; p < st.sinks.size(); ++p) {
+            if (flush && !st.ended) st.sinks[p].flush();
+            Rope sealed = st.sinks[p].takeSealed();
+            if (sealed.empty()) continue;
+            out.push_back({st.outs[p], sealed});
+            if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(sealed);
+        }
+    }
+
+    // A slice's chunks, as the executor counts them: its bytes in pieces, at least 1
+    static size_t slicesUsed(uint64_t spent, size_t feed) {
+        return std::max<size_t>(1, static_cast<size_t>((spent + feed - 1) / feed));
+    }
+
+    // The last stage with queued input, 0 if none (the head has no inbox: it reads its input)
+    static size_t lastQueued(const Job& j) {
+        for (size_t k = j.stages.size(); k-- > 1;) {
+            if (!j.stages[k]->inbox.empty()) return k;
+        }
+        return 0;
+    }
+
+    // Pushes up to `room` bytes of the last queued stage's input into it: the bytes pushed. The
+    // last stage first, so a run's queues stay short.
+    uint64_t drainOne(Job& j, uint64_t room, std::vector<Pending>& pend) {
+        size_t k = lastQueued(j);
+        if (!k) return 0;
+        Stage& st = *j.stages[k];
+        uint64_t n = std::min<uint64_t>(std::max<uint64_t>(room, 1), st.inbox.size());
+        Rope part = st.inbox.slice(0, n);
+        st.inbox = st.inbox.slice(n, st.inbox.size());
+        uint64_t made = push(j, k, part, std::max<uint64_t>(room, 1));
+        collect(j, k, false, pend);
+        return std::max(n, made);
+    }
+
+    // Whether stage i has input it hasn't taken, or output it owes
+    static bool owing(const Stage& st) {
+        return !st.ended && st.begun &&
+               (!st.rest.empty() || static_cast<const StreamingOp*>(st.op.get())->owes());
+    }
+
+    // The last stage that owes (owing), SIZE_MAX if none
+    static size_t lastOwing(const Job& j) {
+        for (size_t k = j.stages.size(); k-- > 0;) {
+            if (owing(*j.stages[k])) return k;
+        }
+        return SIZE_MAX;
+    }
+
+    // Keeps the rest's first chunk pinned, or nothing once the rest is gone
+    static void pinRest(Stage& st) {
+        if (st.rest.empty()) {
+            st.restPin.reset();
+            return;
+        }
+        const ChunkPtr& c = st.rest.piece(0).chunk;
+        if (!st.restPin || st.restPin.chunk() != c) st.restPin = ChunkPin(c);
+    }
+
+    // Stage i's own output so far, every port (what a bounded push counts)
+    static uint64_t ownOutput(const Stage& st) {
+        uint64_t n = 0;
+        for (auto& s : st.sinks) n += s.ownBytes();
+        return n;
+    }
+
+    // Feeds a rope into stage i (its main input). An op that bounds its push by its output
+    // (pushSome) may stop once it has written `room` bytes: what it didn't take waits in
+    // the stage's `rest`, ahead of anything pushed later, for owe() in a later slice. Without a
+    // room (the run's end, a cut's stages after it) everything is taken now. Returns the output
+    // bytes written, which a slice counts against its budget.
+    uint64_t push(Job& j, size_t i, const Rope& data, uint64_t room = UINT64_MAX) {
+        Stage& st = *j.stages[i];
+        if (st.ended) return 0;
+        auto* op = static_cast<StreamingOp*>(st.op.get());
+        uint64_t before = ownOutput(st);
+        if (owing(st)) {
+            if (room != UINT64_MAX) {
+                st.rest.append(data);
+                pinRest(st);
+                return 0;
+            }
+            // No room limit: what's owed first, then the new input
+            owe(j, i, UINT64_MAX);
+        }
+        try {
+            for (size_t k = 0; k < data.pieceCount(); ++k) {
+                // Per piece: a cancel, and the run's time limit
+                st.ctx->checkCancel();
+                const Piece& pc = data.piece(k);
+                ChunkPin pin(pc.chunk);
+                uint64_t made = ownOutput(st) - before;
+                uint64_t left = room == UINT64_MAX ? UINT64_MAX : room - std::min(room, made);
+                size_t took = op->pushSome(*st.ctx, ByteSpan{pin.data() + pc.offset, pc.length},
+                                           std::max<uint64_t>(left, 1));
+                took = std::min<size_t>(took, pc.length);
+                st.consumed += took;
+                checkMaxInput(st, st.consumed);
+                uint64_t of = st.mainSize != kAll     ? st.mainSize
+                              : st.inputBound != kAll ? st.inputBound
+                                                      : 0;
+                st.progress.set(st.consumed, of);
+                if (took < pc.length || op->owes()) {
+                    uint64_t at = data.pieceStart(k) + took;
+                    if (at < data.size()) st.rest = data.slice(at, data.size());
+                    pinRest(st);
+                    if (room == UINT64_MAX) owe(j, i, UINT64_MAX);
+                    break;
+                }
+            }
+        } catch (const OpError& e) {
+            throw stageError(i, st, e);
+        }
+        return ownOutput(st) - before;
+    }
+
+    // Stage i's owed work, up to `room` bytes of output (UINT64_MAX: all of it): the output it owes
+    // for input it took, then its rest. Returns the output bytes written.
+    uint64_t owe(Job& j, size_t i, uint64_t room) {
+        Stage& st = *j.stages[i];
+        auto* op = static_cast<StreamingOp*>(st.op.get());
+        uint64_t before = ownOutput(st);
+        for (;;) {
+            try {
+                while (op->owes()) {
+                    st.ctx->checkCancel();
+                    uint64_t made = ownOutput(st) - before;
+                    if (room != UINT64_MAX && made >= room) return made;
+                    op->pushSome(
+                        *st.ctx, ByteSpan{},
+                        room == UINT64_MAX ? UINT64_MAX : std::max<uint64_t>(room - made, 1));
+                }
+            } catch (const OpError& e) {
+                throw stageError(i, st, e);
+            }
+            uint64_t made = ownOutput(st) - before;
+            if (st.rest.empty() || (room != UINT64_MAX && made >= room)) return made;
+            Rope rest = std::move(st.rest);
+            st.rest = Rope();
+            push(j, i, rest, room == UINT64_MAX ? room : room - made);
+            pinRest(st);
+            if (room != UINT64_MAX || !owing(st)) return ownOutput(st) - before;
+        }
+    }
+
+    void publishAll(std::vector<Pending>& pend) {
+        for (auto& p : pend) publish(p.run, p.piece);
+        pend.clear();
+    }
+
+    // A group or lift has complete inputs, and publishes only after all of its items finish.
+    static void checkStageSources(const Stage& st) {
+        if (st.main) st.main->produced.checkSources();
+        for (const auto& [port, run] : st.sides) run->produced.checkSources();
+    }
+
+    // Ends stage i: its op's end, then its last output, published and queued for the next
+    void endStage(Job& j, size_t i, std::vector<Pending>& pend) {
+        Stage& st = *j.stages[i];
+        if (!st.ended) {
+            auto* op = static_cast<StreamingOp*>(st.op.get());
+            // What it still owes first: a slice's end has none left; a cut's stages
+            // after it may
+            if (owing(st)) owe(j, i, UINT64_MAX);
+            try {
+                st.ctx->checkCancel();
+                // The head's main input was streamed into the op and is now complete.
+                if (i == 0 && st.main) st.main->produced.checkSources();
+                st.ctx->checkInputSources();
+                op->end(*st.ctx);
+                if (st.mainIndex >= 0) {
+                    const PortSpec& port = st.spec->inputs[st.mainIndex];
+                    checkLength(port.id, port.constraint, st.consumed);
+                }
+            } catch (const OpError& e) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                throw stageError(i, st, e);
+            }
+            st.ended = true;
+        }
+        for (size_t p = 0; p < st.sinks.size(); ++p) {
+            Rope last = st.sinks[p].finish();
+            if (last.empty()) continue;
+            pend.push_back({st.outs[p], last});
+            if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(last);
+        }
+    }
+
+    // Ends stages [from, n) at once, each after its queued input (a cut's stages after it)
+    void endFrom(Job& j, size_t from, std::vector<Pending>& pend) {
+        for (size_t i = from; i < j.stages.size(); ++i) {
+            Stage& st = *j.stages[i];
+            if (!st.inbox.empty()) {
+                Rope in = std::move(st.inbox);
+                st.inbox = Rope();
+                push(j, i, in);
+                collect(j, i, false, pend);
+            }
+            endStage(j, i, pend);
+        }
+    }
+
+    // A fused run, one slice. Its budget is in bytes pushed into any stage: the slice's chunks at
+    // the executor's piece size (pieceBytes: 256 KiB on the web, a chunk natively), so a slice of
+    // a slow fused run stays short (ENGINE.md, "Slices"). What a stage seals waits in the next
+    // stage's inbox; queued input goes first, the last stage first, and the head takes new input
+    // only when nothing is queued. A preview's flush and the run's end go one stage at a time.
+    StepResult stepFused(Job& j, size_t maxChunks, size_t& used) {
+        std::vector<Pending> pend;
+        try {
+            for (size_t i = 0; i < j.stages.size(); ++i) {
+                Stage& st = *j.stages[i];
+                if (st.begun) continue;
+                try {
+                    begin(st, true, j.cancel);
+                    static_cast<StreamingOp*>(st.op.get())->begin(*st.ctx);
+                } catch (const OpError& e) {
+                    throw stageError(i, st, e);
+                }
+                countRun(st);
+                if (j.stages.size() > 1) {
+                    std::lock_guard<std::mutex> l(mu);
+                    counts[st.runKey].fused++;
+                    total.fused++;
+                }
+            }
+            size_t chunk = store.config().chunkSize;
+            size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+            uint64_t budget = static_cast<uint64_t>(std::max<size_t>(maxChunks, 1)) * feed;
+            uint64_t spent = 0;
+            size_t n = j.stages.size();
+            for (;;) {
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    publishAll(pend);
+                    if (j.cancel.cancelled()) throw Cancelled();
+                }
+                if (spent >= budget) break;
+                // Owed work first: a stage's output bounded by the slice, the last
+                // stage first, as queued input is
+                if (size_t k = lastOwing(j); k != SIZE_MAX) {
+                    spent += std::max<uint64_t>(owe(j, k, budget - spent), 1);
+                    collect(j, k, false, pend);
+                    continue;
+                }
+                // Queued input
+                if (lastQueued(j)) {
+                    spent += drainOne(j, budget - spent, pend);
+                    continue;
+                }
+                // A flush under way: the next stage's partial chunk out, once the ones before it
+                // have taken their input
+                if (j.flushAt != SIZE_MAX) {
+                    collect(j, j.flushAt, true, pend);
+                    if (++j.flushAt >= n) {
+                        j.flushAt = SIZE_MAX;
+                        j.flushed = true;
+                    }
+                    continue;
+                }
+                // The end under way: the next stage ends, after its queued input
+                if (j.endAt != SIZE_MAX) {
+                    if (j.endAt < n) {
+                        endStage(j, j.endAt++, pend);
+                        continue;
+                    }
+                    std::lock_guard<std::mutex> l(mu);
+                    publishAll(pend);
+                    for (auto& st : j.stages) {
+                        for (auto& r : st->outs) finishRun(r, st.get());
+                    }
+                    j.headPin.reset();
+                    used = slicesUsed(spent, feed);
+                    return StepResult::Finished;
+                }
+                Rope piece;
+                bool preview = false, whole = false;
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    preview = j.stages.back()->outs[0]->want != kAll;
+                    if (wantsMet(j)) {
+                        // Out with the prefix asked for, then pause
+                        if (!j.flushed) {
+                            j.flushAt = 0;
+                            continue;
+                        }
+                        publishAll(pend);
+                        j.headPin.reset();
+                        used = slicesUsed(spent, feed);
+                        return StepResult::Suspended;
+                    }
+                    Stage& head = *j.stages[0];
+                    RunPtr src = head.main;
+                    if (!src) {
+                        // No main input wired (an optional one): end at once
+                        piece = Rope();
+                    } else if (j.fed < src->produced.size()) {
+                        size_t k = src->produced.findPiece(j.fed);
+                        uint64_t end =
+                            std::min(src->produced.pieceStart(k) + src->produced.piece(k).length,
+                                     j.fed + chunk);
+                        // Cut at what's left of the budget; a preview's flush comes where the
+                        // whole piece ends, as it did with a chunk a slice
+                        uint64_t cut = j.fed + std::min<uint64_t>(feed, budget - spent);
+                        whole = end <= cut;
+                        piece = src->produced.slice(j.fed, std::min(end, cut));
+                    } else if (!src->complete) {
+                        // Ask upstream for the next chunk, with what's done so far out first
+                        if (preview && !j.flushed) {
+                            j.flushAt = 0;
+                            continue;
+                        }
+                        publishAll(pend);
+                        raiseWant(src, j.fed + chunk, j.priority);
+                        j.waitingOn = src;
+                        j.waitingMain = true;
+                        src->waiters.push_back(jobOf(j));
+                        j.headPin.reset();
+                        used = slicesUsed(spent, feed);
+                        return StepResult::Waiting;
+                    }
+                    if (piece.empty()) {
+                        // The input has ended: so does every stage, in order
+                        j.endAt = 0;
+                    }
+                }
+                if (piece.empty()) continue;
+                if (feed < chunk && piece.pieceCount() &&
+                    (!j.headPin || j.headPin.chunk() != piece.piece(0).chunk)) {
+                    j.headPin = ChunkPin(piece.piece(0).chunk);
+                }
+                j.fed += piece.size();
+                j.flushed = false;
+                uint64_t made = push(j, 0, piece, std::max<uint64_t>(budget - spent, 1));
+                spent += std::max<uint64_t>(piece.size(), made);
+                collect(j, 0, false, pend);
+                if (preview && whole) j.flushAt = 0;
+            }
+            std::lock_guard<std::mutex> l(mu);
+            publishAll(pend);
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        } catch (const Cancelled&) {
+            std::lock_guard<std::mutex> l(mu);
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const StageError& se) {
+            std::lock_guard<std::mutex> l(mu);
+            publishAll(pend);
+            return stageFailed(j, se);
+        } catch (const OpError& e) {
+            // From the engine around the stages (the store's budget): the head's error
+            std::lock_guard<std::mutex> l(mu);
+            return stageFailed(j, stageError(0, *j.stages[0], e));
+        }
+    }
+
+    // Under mu. A stage's error: a cut at a limit where its output is a prefix, else a failure.
+    StepResult stageFailed(Job& j, const StageError& se) {
+        if (se.cancelled) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
+        Stage& st = *j.stages[se.index];
+        // A held output is never cut: its prefix wasn't checked
+        bool cut = se.limit && (se.what == "outputBudget" || se.what == "time") &&
+                   st.spec->shape == Shape::Streaming && st.begun && !st.spec->holdsFor(st.params);
+        if (!cut) {
+            failFrom(j, se.index, se.failure, false);
+            return StepResult::Finished;
+        }
+        // The prefix stays, marked cut; the stages after it end on it
+        st.ended = true;
+        std::vector<Pending> pend;
+        for (size_t p = 0; p < st.sinks.size(); ++p) {
+            Rope last = st.sinks[p].finish();
+            if (!last.empty()) publish(st.outs[p], last);
+            // After what it sealed before: endFrom pushes each stage's queue first
+            if (p == 0 && se.index + 1 < j.stages.size())
+                j.stages[se.index + 1]->inbox.append(last);
+        }
+        for (auto& r : st.outs) {
+            r->cut = true;
+            r->cutLimit = se.what;
+            r->cutValue = se.value;
+            finishRun(r, &st);
+        }
+        try {
+            endFrom(j, se.index + 1, pend);
+        } catch (const StageError& next) {
+            publishAll(pend);
+            return stageFailedAfterCut(j, se, next);
+        }
+        publishAll(pend);
+        for (size_t i = se.index + 1; i < j.stages.size(); ++i) {
+            for (auto& r : j.stages[i]->outs) finishRun(r, j.stages[i].get());
+        }
+        abandon(j, 0, false); // the stages before the cut: unfinished
+        return StepResult::Finished;
+    }
+
+    StepResult stageFailedAfterCut(Job& j, const StageError& cut, const StageError& next) {
+        Stage& st = *j.stages[cut.index];
+        for (auto& r : st.outs) {
+            if (r->complete) continue;
+            r->cut = true;
+            r->cutLimit = cut.what;
+            r->cutValue = cut.value;
+            finishRun(r, &st);
+        }
+        return stageFailed(j, next);
+    }
+
+    StepResult stepSeek(Job& j, size_t& used) {
+        Stage& st = *j.stages[0];
+        Rope window;
+        int64_t exactSize = -1;
+        uint64_t budget = UINT64_MAX;
+        std::optional<Failure> failure;
+        bool cancelled = false, declined = false, overLimit = false;
+        // Where the window starts in the value: a whole op's offset is clamped to the value's size
+        uint64_t start = j.offset;
+        try {
+            RunInputs given;
+            for (auto& [port, r] : st.sides) given[port] = r->produced;
+            PreparedRun pr = prepareRun(*st.spec, st.params, given, st.limits, {}, st.listParams);
+            budget = pr.limits.outputBudget;
+            std::vector<ChunkSink> sinks = makeSinks(store, *st.spec, pr.limits);
+            Progress progress;
+            OpContext ctx(*st.spec, pr.params, pr.inputs, sinks, progress, j.cancel, pr.limits,
+                          &store, st.outTypes, st.inTypes);
+            std::unique_ptr<Op> op = st.spec->make();
+            {
+                std::lock_guard<std::mutex> l(mu);
+                counts[st.runKey].seeks++;
+                total.seeks++;
+            }
+            if (st.spec->shape == Shape::Streaming) {
+                auto* s = static_cast<StreamingOp*>(op.get());
+                SeekPoint sp = s->seek(ctx, j.offset);
+                s->beginAt(ctx, sp.input);
+                const Rope& in = pr.inputs[static_cast<size_t>(st.mainIndex)].rope();
+                uint64_t need = sp.skip + j.length;
+                bool ended = true;
+                for (size_t k = in.findPiece(sp.input); k < in.pieceCount(); ++k) {
+                    ctx.checkCancel();
+                    if (sinks[0].written() >= need) {
+                        ended = false;
+                        break;
+                    }
+                    const Piece& pc = in.piece(k);
+                    uint64_t pieceStart = in.pieceStart(k);
+                    auto skip =
+                        static_cast<size_t>(sp.input > pieceStart ? sp.input - pieceStart : 0);
+                    ChunkPin pin(pc.chunk);
+                    s->push(ctx, ByteSpan{pin.data() + pc.offset + skip, pc.length - skip});
+                    ++used;
+                }
+                if (ended) {
+                    ctx.checkCancel();
+                    ctx.checkInputSources();
+                    s->end(ctx);
+                }
+                window = sinks[0].finish().slice(sp.skip, need);
+            } else {
+                auto* w = static_cast<WholeOp*>(op.get());
+                withSourceCache(ctx, [&] {
+                    // The op's own size, else outputSize of the main input (exact for a whole op
+                    // without windowSize: the runner's seek check holds it to that)
+                    int64_t known = w->windowSize(ctx);
+                    if (known < 0 && st.mainIndex >= 0) {
+                        known = st.spec->outputSize.forInput(
+                            pr.inputs[static_cast<size_t>(st.mainIndex)].size());
+                    }
+                    uint64_t size = static_cast<uint64_t>(std::max<int64_t>(0, known));
+                    uint64_t off = std::min(j.offset, size);
+                    start = off;
+                    uint64_t n = std::min(j.length, size - off);
+                    std::vector<uint8_t> buf(static_cast<size_t>(n));
+                    // An op may decline a window for this run: the value is run instead.
+                    if (w->readWindow(ctx, off, buf.size(), buf.data())) {
+                        sinks[0].write(buf.data(), buf.size());
+                        window = sinks[0].finish();
+                        exactSize = known;
+                    } else {
+                        declined = true;
+                    }
+                    used = static_cast<size_t>(n / store.config().chunkSize) + 1;
+                });
+            }
+            // The sink counts only the window's bytes: a window that ends past the output limit
+            // is one a run never gives, so it fails on the limit as the run does. The test is on
+            // the window's real end. A streaming op's empty window lies past the value's end,
+            // whose size the seek doesn't learn: it is an empty window, not a failure. An op that
+            // holds its output fails a run over the limit rather than cutting it, so its window is
+            // tested as a whole op's
+            bool past = window.size() == 0 && st.spec->shape == Shape::Streaming &&
+                        !st.spec->holdsFor(st.params);
+            if (!declined && !past && start + window.size() > budget)
+                throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget)}});
+        } catch (const Cancelled&) {
+            cancelled = true;
+        } catch (const OpError& e) {
+            failure = Failure{e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)};
+            overLimit = e.kind() == OpError::Kind::Limit;
+            // A streaming op's run keeps its prefix at the output limit, cut: the window comes
+            // from that run, as a declined window does
+            if (overLimit && e.id().name == std::string("limitOutput") &&
+                st.spec->shape == Shape::Streaming && !st.spec->holdsFor(st.params)) {
+                failure.reset();
+                overLimit = false;
+                declined = true;
+            }
+        }
+        std::lock_guard<std::mutex> l(mu);
+        // A limit's failure is the value's, as a run's is: the node's state says it, and later
+        // requests get it without running
+        if (failure && overLimit) {
+            if (auto vk = valueKey(st.node, 0); vk && !runs.count(*vk))
+                runs.emplace(*vk, failedRun(*vk, st.node, *failure));
+        }
+        auto t = tickets[j.ticket].lock();
+        if (t && t->outcome_ == Ticket::Outcome::Pending && declined && !cancelled && !failure) {
+            // Declined: the ticket joins a run of the value, as a request that can't seek does,
+            // and the value's later windows don't seek
+            size_t port = portOf(t->req_);
+            if (auto vk = valueKey(st.node, 0)) declinedSeeks[*vk] = true;
+            requested[t->id_] = {t->req_.node, port};
+            attach(t, port);
+            notifyAll();
+            return StepResult::Finished;
+        }
+        if (t && t->outcome_ == Ticket::Outcome::Pending) {
+            if (cancelled) {
+                t->outcome_ = Ticket::Outcome::Cancelled;
+                t->status_.state = NodeState::Cancelled;
+            } else if (failure) {
+                t->outcome_ = Ticket::Outcome::Error;
+                t->status_.state = NodeState::Error;
+                t->status_.errorKey = failure->key;
+                t->status_.errorValues = failure->values;
+                t->status_.errorNode = failure->node;
+            } else {
+                t->window_ = window;
+                if (exactSize < 0) {
+                    if (auto size = staticSize(st.node, 0)) exactSize = static_cast<int64_t>(*size);
+                }
+                // The size a run would give: an op that can fail on its input may fail past the
+                // window, and a size over the node's output limit is cut. Both are known only from
+                // a run, so the size stays a lower bound
+                if (st.spec->failsOnInput || static_cast<uint64_t>(exactSize) > budget)
+                    exactSize = -1;
+                t->size_ = exactSize;
+                if (exactSize >= 0) {
+                    if (auto key = valueKey(st.node, 0)) exactSeeks[*key] = true;
+                }
+                if (t->req_.format && t->req_.offset == 0) {
+                    t->format_ = std::make_shared<FormatMemo>(false);
+                    t->formatValue_ = window;
+                }
+                t->outcome_ = Ticket::Outcome::Value;
+                t->status_.state = NodeState::Done;
+                if (t->req_.pin) {
+                    for (size_t k = 0; k < window.pieceCount(); ++k) {
+                        t->pins_.emplace_back(window.piece(k).chunk);
+                    }
+                }
+            }
+            closeTicket(j.ticket);
+            notifyAll();
+        }
+        return StepResult::Finished;
+    }
+
+    // ---- requests -----------------------------------------------------------------------------
+
+    // A window computed alone: a seekable op whose inputs are all finished now (14.5.2)
+    bool trySeek(const TicketPtr& t, const NodeId& node, size_t port, const RunPtr& run) {
+        const Node& n = *graph.node(node);
+        const OpSpec& s = *n.spec;
+        if (!s.seekableFor(n.params) || port != 0 || t->req_.length == kAll) return false;
+        if (repeating(n)) return false; // a window of one pass isn't the value
+        if (lifted(n)) return false;    // nor is one item's
+        // A streaming op seeks along its main input; a whole op with none (a generator) reads
+        // its window from its parameters alone
+        if (mainInput(s) < 0 && s.shape != Shape::Whole) return false;
+        if (run && (run->complete || run->failed)) return false;
+        if (auto vk = valueKey(node, port); vk && declinedSeeks.count(*vk)) return false;
+        uint64_t have = run ? run->produced.size() : 0;
+        if (have >= t->req_.offset + t->req_.length) return false;
+        // A streaming op seeks only past what a prefix run would reach soon
+        if (s.shape == Shape::Streaming &&
+            t->req_.offset < have + 4 * static_cast<uint64_t>(store.config().chunkSize)) {
+            return false;
+        }
+        auto st = makeStage(node);
+        planSides(*st, true);
+        for (auto& [_, r] : st->sides) {
+            if (!r->complete || r->failed) return false;
+        }
+        if (staticConstraint(node)) return false;
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Seek;
+        job->order = nextOrder++;
+        job->priority = t->req_.priority;
+        job->ticket = t->id_;
+        job->offset = t->req_.offset;
+        job->length = t->req_.length;
+        st->outs.clear(); // a window isn't a value: nothing is registered or cached
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return true;
+    }
+
+    // A request on an instance's output is one on its inner source (the expanded graph's); false
+    // with the ticket's error when the port is unknown or gives nothing
+    bool instanceRequest(Request& rq, Ticket& t) {
+        auto it = instances.find(rq.node);
+        if (it == instances.end()) return true;
+        const ChainInstance& ci = it->second;
+        if (ci.failure) return true; // its kept node answers with the reason
+        const ChainDef* def = doc.chain(ci.chain);
+        std::string port = rq.port;
+        if (port.empty() && def && !def->outputs.empty()) port = def->outputs[0].port;
+        auto o = ci.outputs.find(port);
+        if (o != ci.outputs.end()) {
+            rq.node = o->second.node;
+            rq.port = o->second.port;
+            return true;
+        }
+        t.outcome_ = Ticket::Outcome::Error;
+        t.status_.state = NodeState::Error;
+        t.status_.errorNode = it->first;
+        if (def && def->output(port)) {
+            // An unwired output or a pass through an input without a value
+            const ChainOutput* out = def->output(port);
+            t.status_.errorKey = "engine.errors.inputMissing";
+            t.status_.errorValues = {{"name", out->from.node.empty() ? port : out->from.node}};
+        } else {
+            t.status_.errorKey = "engine.errors.graphUnknownPort";
+            t.status_.errorValues = {{"node", it->first}, {"port", port}};
+        }
+        return false;
+    }
+
+    TicketPtr request(const Request& asked) {
+        TicketPtr t(new Ticket());
+        std::lock_guard<std::mutex> l(mu);
+        t->core_ = weak_from_this();
+        t->id_ = nextTicket++;
+        t->cv_ = &cv;
+        tickets[t->id_] = t;
+        Request rq = asked;
+        bool known = instanceRequest(rq, *t);
+        t->req_ = rq;
+        if (!known) return t;
+        const Node* n = graph.node(rq.node);
+        if (!n) {
+            // Inside a group node: one item's (or pass's) run gives it
+            NodeId g = groupOf(instances, rq.node);
+            if (!g.empty() && graph.node(g)) {
+                probeRequest(t, g);
+                return t;
+            }
+        }
+        size_t port = 0;
+        bool badPort = false;
+        if (n && !rq.port.empty()) {
+            badPort = (n->kind == Node::Kind::Op && n->spec && n->spec->outputIndex(rq.port) < 0) ||
+                      (n->kind == Node::Kind::Input && rq.port != kInputPort) ||
+                      (keptChain(*n) && !n->def->output(rq.port));
+            if (!badPort) port = portIndex(*n, rq.port);
+        }
+        if (!n || badPort) {
+            t->outcome_ = Ticket::Outcome::Error;
+            t->status_.state = NodeState::Error;
+            t->status_.errorNode = rq.node;
+            if (!n) {
+                t->status_.errorKey = "engine.errors.graphUnknownNode";
+                t->status_.errorValues = {{"node", rq.node}};
+            } else {
+                t->status_.errorKey = "engine.errors.graphUnknownPort";
+                t->status_.errorValues = {{"node", rq.node}, {"port", rq.port}};
+            }
+            return t;
+        }
+        requested[t->id_] = {rq.node, port};
+        // A window a seekable op computes alone, without a run of the value
+        {
+            NodeId producer = rq.node;
+            size_t pport = port;
+            if (resolve(producer, pport, nullptr) && graph.node(producer)->kind == Node::Kind::Op) {
+                auto vk = valueKey(producer, pport);
+                RunPtr existing;
+                if (vk) {
+                    if (auto it = runs.find(*vk); it != runs.end()) existing = it->second;
+                }
+                if (vk && !cache.contains(*vk) && trySeek(t, producer, pport, existing)) {
+                    requested.erase(t->id_);
+                    exec.wake();
+                    return t;
+                }
+            }
+        }
+        attach(t, port);
+        return t;
+    }
+
+    // A ticket on a run of its value: planned (in progress, cached, or a new job), and its window
+    // wanted from it
+    void attach(const TicketPtr& t, size_t port) { attachRun(t, plan(t->req_.node, port)); }
+
+    void attachRun(const TicketPtr& t, RunPtr run) {
+        const Request& rq = t->req_;
+        ticketRuns[t->id_] = run;
+        run->tickets.push_back(t->id_);
+        if (run->input && !run->complete) {
+            t->status_.state = NodeState::Waiting;
+            t->status_.waitingOn = run->node;
+        }
+        if (run->failed) {
+            failTickets(*run, &run->failure, false);
+            return;
+        }
+        deliver(t->id_);
+        if (t->outcome_ != Ticket::Outcome::Pending) return;
+        uint64_t end = rq.length == kAll ? kAll : rq.offset + rq.length;
+        raiseWant(run, end, rq.priority);
+        if (run->job && run->job->phase == Job::Phase::Suspended)
+            run->job->phase = Job::Phase::Ready;
+        exec.wake();
+    }
+
+    void dropTicket(uint64_t id, bool cancel) {
+        std::lock_guard<std::mutex> l(mu);
+        auto t = tickets[id].lock();
+        if (t && cancel && t->outcome_ == Ticket::Outcome::Pending) {
+            t->outcome_ = Ticket::Outcome::Cancelled;
+            t->status_.state = NodeState::Cancelled;
+        }
+        closeTicket(id);
+        tickets.erase(id);
+        for (auto& j : jobs) {
+            if (j->kind == Job::Kind::Seek && j->ticket == id) cancelJob(j);
+        }
+        dropUnneeded();
+        notifyAll();
+    }
+
+    // ---- generations --------------------------------------------------------------------------
+
+    uint64_t setGraph(Graph g) {
+        graph = std::move(g);
+        ++gen;
+        rebuildKeys();
+        std::unordered_map<ValueKey, bool, ValueKeyHash> live;
+        for (auto& [np, k] : outKeys) live[k] = true;
+        for (auto it = declinedSeeks.begin(); it != declinedSeeks.end();)
+            it = live.count(it->first) ? std::next(it) : declinedSeeks.erase(it);
+        for (auto it = exactSeeks.begin(); it != exactSeeks.end();)
+            it = live.count(it->first) ? std::next(it) : exactSeeks.erase(it);
+        // A repeating node's passes live while its value does: an edit elsewhere
+        // doesn't stop them
+        for (auto& j : jobs) {
+            if (j->kind != Job::Kind::Repeat || j->phase == Job::Phase::Finished) continue;
+            bool alive = false;
+            for (auto& r : j->stages[0]->outs) alive = alive || live.count(r->key);
+            if (!alive) continue;
+            for (auto* v : {&j->repeat->cur, &j->repeat->prev, &j->repeat->chosen}) {
+                for (auto& r : *v) live[r->key] = true;
+            }
+        }
+        for (auto& j : jobs) {
+            if (!j->group || !j->group->probe || j->phase == Job::Phase::Finished) continue;
+            const auto& st = *j->stages[0];
+            const auto& gj = *j->group;
+            const Node* node = graph.node(st.node);
+            if (!node || !keptChain(*node) || node->bypass ||
+                groupOf(instances, gj.probeNode) != st.node)
+                continue;
+            auto current = programOf(st.node);
+            auto port = current->probePort(gj.probeNode, gj.probePortName);
+            if (!port || (gj.pass != 0) != repeating(*node)) continue;
+            auto key = runKey(st.node);
+            if (!key) continue;
+            std::optional<ValueKey> passInput;
+            ValueKey passRun = gj.pass ? baseRunKey(st.node) : *key;
+            for (uint64_t k = 1; k < gj.pass; ++k) {
+                passInput = outputKey(passRun, static_cast<size_t>(current->pairTo));
+                passRun = opKey(st.node, &*passInput);
+            }
+            if (passRun != st.runKey) continue;
+            auto recipes = groupProbeRecipes(st.node, *current, passInput);
+            auto candidate =
+                probeKey(passRun, gj.item, gj.probeNode, *port, recipes.at(gj.probeNode).at(*port));
+            if (candidate == st.outs[0]->key) live[candidate] = true;
+        }
+        // Tickets on values that left the graph are stale (before their work is cancelled, which
+        // would answer them as cancelled)
+        std::vector<uint64_t> stale;
+        for (auto& [id, r] : ticketRuns) {
+            if (!live.count(r->key) && !r->complete) stale.push_back(id);
+        }
+        for (auto& j : jobs) {
+            if (j->kind != Job::Kind::Seek || j->phase == Job::Phase::Finished) continue;
+            auto t = tickets[j->ticket].lock();
+            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            auto k = valueKey(t->req_.node, portOf(t->req_));
+            if (!k || !live.count(*k)) stale.push_back(j->ticket);
+        }
+        for (auto id : stale) {
+            if (auto t = tickets[id].lock()) {
+                if (t->outcome_ == Ticket::Outcome::Pending) {
+                    t->outcome_ = Ticket::Outcome::Stale;
+                    t->status_.state = NodeState::Stale;
+                }
+            }
+            closeTicket(id);
+        }
+        // Work whose key left the graph is stale: cancelled by its token. A fused run whose first
+        // nodes are still in the graph keeps them and drops the rest.
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Finished) continue;
+            if (j->kind == Job::Kind::Seek) {
+                auto t = tickets[j->ticket].lock();
+                if (!t || t->outcome_ != Ticket::Outcome::Pending) cancelJob(j);
+                continue;
+            }
+            size_t keep = 0;
+            while (keep < j->stages.size()) {
+                bool any = false;
+                for (auto& r : j->stages[keep]->outs) any = any || live.count(r->key);
+                if (!any) break;
+                ++keep;
+            }
+            if (keep == 0) {
+                cancelJob(j);
+            } else if (keep < j->stages.size()) {
+                j->keep = keep;
+                if (j->phase != Job::Phase::Running) truncate(*j);
+            }
+        }
+        for (auto it = runs.begin(); it != runs.end();) {
+            if (!live.count(it->first)) {
+                failTickets(*it->second, nullptr, false);
+                it = runs.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        reapJobs();
+        notifyAll();
+        exec.wake();
+        return gen;
+    }
+
+    std::string opOf(const NodeId& id) const {
+        const Node* n = graph.node(id);
+        return n && n->kind == Node::Kind::Op ? n->op : std::string();
+    }
+
+    // An instance's state: its reason when it gives no value; else an output's error, the inner
+    // node that runs (or waits), or its outputs' states together
+    NodeStatus instanceStatus(const NodeId& id, const ChainInstance& ci) {
+        NodeStatus s;
+        if (ci.failure) {
+            s.state = NodeState::Error;
+            s.errorKey = std::string("engine.errors.") + ci.failure->error.name;
+            s.errorValues = ci.failure->values;
+            s.errorNode = id;
+            return s;
+        }
+        if (ci.mode == ChainInstance::Mode::Bypassed) {
+            s.state = NodeState::Bypassed;
+            return s;
+        }
+        if (ci.mode == ChainInstance::Mode::Group) return groupStatus(id);
+        std::vector<NodeStatus> outs;
+        for (auto& [port, src] : ci.outputs) {
+            NodeStatus out = status(src.node);
+            const Node* node = graph.node(src.node);
+            // A value an exact seek served is done while nothing ran it: a run's own state (a
+            // cancel, an error, a cut) is what a run says
+            if (node && out.state == NodeState::Idle) {
+                auto key = valueKey(src.node, portIndex(*node, src.port));
+                if (key && exactSeeks.count(*key)) out.state = NodeState::Done;
+            }
+            outs.push_back(std::move(out));
+        }
+        for (auto& o : outs) {
+            if (o.state != NodeState::Error) continue;
+            s = o;
+            s.repeat = {};
+            s.lift = {};
+            s.inner = o.errorNode;
+            s.innerOp = opOf(s.inner);
+            return s;
+        }
+        // The inner node that runs: a stage of a job, under the instance's path
+        std::string prefix = id + "/";
+        std::optional<NodeStatus> waiting;
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Finished) continue;
+            for (auto& st : j->stages) {
+                if (st->node.compare(0, prefix.size(), prefix) != 0) continue;
+                NodeStatus in = status(st->node);
+                in.inner = st->node;
+                in.innerOp = opOf(st->node);
+                if (in.state == NodeState::Running) return in;
+                if (in.state == NodeState::Waiting && !waiting) waiting = in;
+            }
+        }
+        if (waiting) return *waiting;
+        bool all = !outs.empty(), cut = false;
+        for (auto& o : outs) {
+            all = all && (o.state == NodeState::Done || o.state == NodeState::Cut);
+            cut = cut || o.state == NodeState::Cut;
+        }
+        if (all) {
+            s.state = cut ? NodeState::Cut : NodeState::Done;
+            return s;
+        }
+        for (NodeState st : {NodeState::Running, NodeState::Waiting, NodeState::Partial,
+                             NodeState::Cancelled, NodeState::Stale}) {
+            for (auto& o : outs) {
+                if (o.state == st) {
+                    s.state = st;
+                    return s;
+                }
+            }
+        }
+        return s;
+    }
+
+    NodeStatus status(const NodeId& id) {
+        NodeStatus s;
+        if (auto it = instances.find(id); it != instances.end())
+            return instanceStatus(id, it->second);
+        const Node* n = graph.node(id);
+        if (!n) return s;
+        if (n->kind == Node::Kind::Op && !n->spec) {
+            s.state = NodeState::Opaque;
+            return s;
+        }
+        if (n->kind == Node::Kind::Op && n->bypass) {
+            int from, to;
+            if (!n->spec->bypassPair(from, to)) {
+                // Loaded bypassing an op that can't be: the node's error
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.bypassNoPair";
+                s.errorValues = {{"node", id}, {"op", n->spec->id}};
+                s.errorNode = id;
+                return s;
+            }
+            s.state = NodeState::Bypassed;
+            return s;
+        }
+        if (n->kind == Node::Kind::Op && n->repeat) {
+            int from, to;
+            if (!n->spec->repeatPair(from, to)) {
+                // Loaded repeating an op that can't: the node's error
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.repeatNoPair";
+                s.errorValues = {{"node", id}, {"op", n->spec->id}};
+                s.errorNode = id;
+                return s;
+            }
+            if (!neverFailsOk(*n)) {
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.repeatNeverFails";
+                s.errorValues = {{"node", id}, {"op", n->spec->id}};
+                s.errorNode = id;
+                return s;
+            }
+            s = statusOf(id, *n);
+            s.repeat.on = true;
+            // A value from the cache, or an error: the facts of the run that made it
+            if (s.repeat.passes == 0) {
+                if (auto it = repeatFacts.find(*runKey(id)); it != repeatFacts.end())
+                    s.repeat = it->second;
+            }
+            return s;
+        }
+        NodeStatus st = statusOf(id, *n);
+        if (lifted(*n)) {
+            // Run per item: its items, and how far it is
+            st.lift.on = true;
+            auto k = valueKey(id, 0);
+            bool live = false;
+            if (k) {
+                if (auto it = runs.find(*k); it != runs.end() && it->second->job &&
+                                             it->second->job->kind == Job::Kind::Lift) {
+                    st.lift = it->second->job->lift->status;
+                    st.lift.on = true;
+                    live = true;
+                }
+            }
+            if (!live) {
+                if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end())
+                    st.lift = it->second;
+                st.lift.on = true;
+            }
+        }
+        return st;
+    }
+
+    NodeStatus statusOf(const NodeId& id, const Node& nd) {
+        NodeStatus s;
+        const Node* n = &nd;
+        auto k = valueKey(id, 0);
+        if (!k) return s;
+        if (n->kind == Node::Kind::Input) {
+            s.state = n->value && n->value->pending ? NodeState::Waiting : NodeState::Done;
+            if (n->value && n->value->reportGrouped) {
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.reportGrouped";
+                s.errorNode = id;
+            }
+            return s;
+        }
+        if (keptChain(*n)) {
+            auto program = programOf(id);
+            for (const auto& [port, output] : program->outputs) {
+                if (auto* failed = groupSlot(*program, output, groupedReport)) {
+                    s.state = NodeState::Error;
+                    s.errorKey = failed->failure->key;
+                    s.errorValues = failed->failure->values;
+                    s.errorNode = failed->failure->node;
+                    return s;
+                }
+            }
+            if (!program->outputs.empty() &&
+                groupSlot(*program, program->outputs.front().second, pendingInput)) {
+                s.state = NodeState::Waiting;
+                return s;
+            }
+        }
+        if (auto it = runs.find(*k); it != runs.end()) {
+            Run& r = *it->second;
+            if (r.failed) {
+                s.state = NodeState::Error;
+                s.errorKey = r.failure.key;
+                s.errorValues = r.failure.values;
+                s.errorNode = r.failure.node;
+                return s;
+            }
+            if (r.complete) {
+                s.state = r.cut ? NodeState::Cut : NodeState::Done;
+                s.cutLimit = r.cutLimit;
+                s.cutValue = r.cutValue;
+                return s;
+            }
+            if (auto j = r.job; j && j->kind == Job::Kind::Repeat) {
+                // A repeating node's run: "pass 3", with that pass's progress
+                const RepeatJob& rr = *j->repeat;
+                s.repeat = rr.facts;
+                s.repeat.passes = rr.pass;
+                if (!rr.begun) {
+                    s.state = NodeState::Partial;
+                    return s;
+                }
+                s.state = NodeState::Running;
+                RunPtr cur = rr.cur.empty() ? nullptr : rr.cur[static_cast<size_t>(rr.to)];
+                if (auto pj = cur ? cur->job : nullptr) {
+                    for (auto& st : pj->stages) {
+                        s.done = st->progress.done();
+                        s.total = st->progress.total();
+                    }
+                    if (pj->phase == Job::Phase::Waiting && pj->waitingOn &&
+                        pj->waitingOn->node != id) {
+                        s.state = NodeState::Waiting;
+                        s.waitingOn = pj->waitingOn->node;
+                    }
+                }
+                return s;
+            }
+            if (auto j = r.job) {
+                for (auto& st : j->stages) {
+                    if (st->node == id) {
+                        s.done = st->progress.done();
+                        s.total = st->progress.total();
+                    }
+                }
+                if (j->phase == Job::Phase::Waiting) {
+                    s.state = NodeState::Waiting;
+                    if (j->waitingOn) s.waitingOn = j->waitingOn->node;
+                } else if (j->phase == Job::Phase::Suspended) {
+                    s.state = NodeState::Partial;
+                } else {
+                    s.state = NodeState::Running;
+                }
+                return s;
+            }
+        }
+        if (cache.contains(*k)) {
+            s.state = NodeState::Done;
+            if (auto c = cutInfo.find(*k); c != cutInfo.end()) {
+                s.state = NodeState::Cut;
+                s.cutLimit = c->second.first;
+                s.cutValue = c->second.second;
+            }
+            return s;
+        }
+        if (cancelledKeys.count(*k)) {
+            s.state = NodeState::Cancelled;
+            return s;
+        }
+        auto last = lastValue.find(id);
+        if (last != lastValue.end() && last->second != *k) s.state = NodeState::Stale;
+        return s;
+    }
+
+    bool idleLocked() const {
+        if (running) return false;
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Ready || j->phase == Job::Phase::Running) return false;
+        }
+        return true;
+    }
+
+    // ---- describe -----------------------------------------------------------------------------
+
+    static const char* phaseName(Job::Phase p) {
+        switch (p) {
+        case Job::Phase::Ready:
+            return "ready";
+        case Job::Phase::Running:
+            return "running";
+        case Job::Phase::Waiting:
+            return "waiting";
+        case Job::Phase::Suspended:
+            return "suspended";
+        case Job::Phase::Finished:
+            return "finished";
+        }
+        return "?";
+    }
+
+    static std::string runName(const Run* r) {
+        if (!r) return "-";
+        return "r" + std::to_string(r->serial) + " " + r->node + ":" + std::to_string(r->port);
+    }
+
+    static std::string jobName(const Job* j) {
+        return j ? "j" + std::to_string(j->order) : std::string("-");
+    }
+
+    // Under mu: every job, every run a job, a ticket or the run table holds, and the tickets
+    std::string describeLocked() const {
+        std::string s;
+        auto line = [&](const std::string& l) { s += l + "\n"; };
+        size_t pending = 0;
+        for (auto& [id, w] : tickets) {
+            auto t = w.lock();
+            if (t && t->outcome_ == Ticket::Outcome::Pending) ++pending;
+        }
+        line("evaluator: generation " + std::to_string(gen) + "; " + std::to_string(jobs.size()) +
+             " jobs, " + std::to_string(running) + " slices running; " +
+             std::to_string(runs.size()) + " runs in the run table; " + std::to_string(pending) +
+             " tickets pending" + (closing ? "; closing" : ""));
+        // Every run reachable from the jobs, the run table and the tickets, and who reads it
+        std::map<uint64_t, RunPtr> all;
+        std::map<const Run*, std::vector<std::string>> readers;
+        auto note = [&](const RunPtr& r) {
+            if (r) all[r->serial] = r;
+        };
+        for (auto& j : jobs) {
+            std::string stages;
+            for (auto& st : j->stages) {
+                if (!stages.empty()) stages += " > ";
+                stages += st->node;
+                if (st->begun) stages += st->ended ? " (ended)" : " (begun)";
+                for (auto& r : st->outs) note(r);
+                if (st->main) {
+                    note(st->main);
+                    readers[st->main.get()].push_back(jobName(j.get()) + " main");
+                }
+                for (auto& [port, r] : st->sides) {
+                    note(r);
+                    readers[r.get()].push_back(jobName(j.get()) + " " + port);
+                }
+            }
+            const char* kind = j->kind == Job::Kind::Fused    ? "fused"
+                               : j->kind == Job::Kind::Whole  ? "whole"
+                               : j->kind == Job::Kind::Repeat ? "repeat"
+                               : j->kind == Job::Kind::Lift   ? "lift"
+                               : j->kind == Job::Kind::Group  ? "group"
+                                                              : "seek";
+            std::string l =
+                "  job " + jobName(j.get()) + " " + kind + " [" + stages +
+                "]: " + phaseName(j->phase) + ", priority " + std::to_string(j->priority) +
+                (j->cancel.cancelled() ? ", cancelled" : "") + ", fed " + std::to_string(j->fed);
+            if (j->waitingOn) {
+                l += ", waiting on " + runName(j->waitingOn.get()) +
+                     (j->waitingMain ? " (its next chunk)" : " (all of it)");
+            }
+            if (j->keep != SIZE_MAX) l += ", keeps " + std::to_string(j->keep) + " stages";
+            if (j->kind == Job::Kind::Seek) l += ", for ticket " + std::to_string(j->ticket);
+            line(l);
+        }
+        for (auto& [k, r] : runs) note(r);
+        for (auto& [id, r] : ticketRuns) note(r);
+        for (auto& [serial, r] : all) {
+            const char* state = r->failed ? "failed" : r->complete ? "complete" : "in progress";
+            std::string l = "  run " + runName(r.get()) + ": " + state +
+                            (r->cut ? ", cut at " + r->cutLimit : "") + ", " +
+                            std::to_string(r->produced.size()) + " bytes, want " +
+                            (r->want == kAll ? std::string("all") : std::to_string(r->want)) +
+                            "; job " + jobName(r->job.get());
+            if (r->job) l += std::string(" (") + phaseName(r->job->phase) + ")";
+            auto it = runs.find(r->key);
+            l += it == runs.end() ? "; not in the run table"
+                 : it->second.get() != r.get()
+                     ? "; the run table has r" + std::to_string(it->second->serial)
+                     : "";
+            auto rd = readers.find(r.get());
+            if (rd != readers.end()) {
+                l += "; read by";
+                for (auto& x : rd->second) l += " " + x;
+            }
+            if (!r->waiters.empty()) {
+                // The same waiter many times in a row: once, with its count; the first 8 of them
+                l += "; " + std::to_string(r->waiters.size()) + " waiters";
+                std::string last;
+                size_t times = 0, groups = 0;
+                auto flush = [&] {
+                    if (times && ++groups <= 8)
+                        l += " " + last + (times > 1 ? " x" + std::to_string(times) : "");
+                };
+                for (auto& w : r->waiters) {
+                    auto j = w.lock();
+                    std::string name = j ? jobName(j.get()) + "(" + phaseName(j->phase) + ")"
+                                         : std::string("gone");
+                    if (name == last) {
+                        ++times;
+                        continue;
+                    }
+                    flush();
+                    last = name;
+                    times = 1;
+                }
+                flush();
+                if (groups > 8) l += " ...";
+            }
+            if (!r->tickets.empty()) {
+                l += "; tickets";
+                for (auto id : r->tickets) l += " " + std::to_string(id);
+            }
+            line(l);
+        }
+        for (auto& [id, w] : tickets) {
+            auto t = w.lock();
+            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            auto r = ticketRuns.find(id);
+            line("  ticket " + std::to_string(id) + ": " + t->req_.node + " [" +
+                 std::to_string(t->req_.offset) + ", +" +
+                 (t->req_.length == kAll ? std::string("all") : std::to_string(t->req_.length)) +
+                 "), priority " + std::to_string(t->req_.priority) + ", on " +
+                 (r == ticketRuns.end() ? std::string("a seek") : runName(r->second.get())));
+        }
+        return s;
+    }
+};
+
+// ---- Ticket -------------------------------------------------------------------------------------
+
+Ticket::~Ticket() {
+    pins_.clear();
+    if (auto core = core_.lock()) {
+        if (held_) core->cache.release(heldKey_);
+        core->dropTicket(id_, false);
+    }
+}
+
+Ticket::Outcome Ticket::outcome() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return outcome_;
+    }
+    return outcome_;
+}
+
+Rope Ticket::window() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return window_;
+    }
+    return window_;
+}
+
+std::shared_ptr<const detect::Result> Ticket::formats() const {
+    auto core = core_.lock();
+    if (!core) return {};
+    std::shared_ptr<FormatMemo> memo;
+    {
+        std::lock_guard<std::mutex> l(core->mu);
+        if (outcome_ != Outcome::Value) return {};
+        memo = format_;
+    }
+    return memo ? memo->get(formatValue_) : nullptr;
+}
+
+int64_t Ticket::valueSize() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return size_;
+    }
+    return size_;
+}
+
+NodeStatus Ticket::status() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return status_;
+    }
+    return status_;
+}
+
+void Ticket::cancel() {
+    if (auto core = core_.lock()) core->dropTicket(id_, true);
+}
+
+bool Ticket::wait(uint64_t ms) {
+    auto core = core_.lock();
+    if (!core) return done();
+    auto deadline = Clock::now() + std::chrono::milliseconds(ms);
+    if (!core->exec.threaded()) {
+        auto* sliced = dynamic_cast<SlicedExecutor*>(&core->exec);
+        while (!done() && Clock::now() < deadline) {
+            if (!sliced || sliced->pump(16) == 0) break;
+        }
+        return done();
+    }
+    std::unique_lock<std::mutex> l(core->mu);
+    return core->cv.wait_until(l, deadline, [this] { return outcome_ != Outcome::Pending; });
+}
+
+// ---- Evaluator ----------------------------------------------------------------------------------
+
+Evaluator::Evaluator(Store& store, Executor& executor)
+    : core_(std::make_shared<EvalCore>(store, executor)) {
+    executor.bind(core_.get());
+}
+
+Evaluator::~Evaluator() {
+    {
+        std::lock_guard<std::mutex> l(core_->mu);
+        core_->closing = true;
+        for (auto& j : core_->jobs) j->cancel.cancel();
+    }
+    core_->exec.unbind();
+    std::lock_guard<std::mutex> l(core_->mu);
+    for (auto& j : core_->jobs) core_->abandon(*j, 0, true);
+    core_->jobs.clear();
+    core_->runs.clear();
+}
+
+uint64_t Evaluator::load(const Graph& graph) {
+    Graph g = graph;
+    g.validate();
+    Expansion x = expand(g);
+    std::lock_guard<std::mutex> l(core_->mu);
+    core_->doc = std::move(g);
+    core_->instances = std::move(x.instances);
+    return core_->setGraph(std::move(x.graph));
+}
+
+uint64_t Evaluator::edit(const Edit& edit) {
+    std::lock_guard<std::mutex> l(core_->mu);
+    Graph g = core_->doc.applied(edit); // throws with the graph unchanged
+    // Every instance expanded again: one generation, and an inner node whose recipe didn't
+    // change keeps its key, so its value
+    Expansion x = expand(g);
+    if (edit.kind == Edit::Kind::SetLimits) {
+        // maxInput isn't in the key (it never changes a value, only refuses one): forget the
+        // node's failed runs, which a limit may have decided; an instance's, its inner nodes'
+        auto& c = *core_;
+        std::vector<NodeId> nodes{edit.nodeId};
+        if (auto it = c.instances.find(edit.nodeId);
+            it != c.instances.end() && it->second.mode == ChainInstance::Mode::Inlined)
+            nodes = it->second.inner;
+        for (auto& id : nodes) {
+            const Node* n = c.graph.node(id);
+            if (!n || (!n->spec && !EvalCore::keptChain(*n))) continue;
+            for (size_t p = 0; p < EvalCore::outCount(*n); ++p) {
+                if (auto k = c.valueKey(id, p)) {
+                    auto it = c.runs.find(*k);
+                    if (it != c.runs.end() && (it->second->failed || it->second->cut))
+                        c.runs.erase(it);
+                }
+            }
+        }
+    }
+    core_->doc = std::move(g);
+    core_->instances = std::move(x.instances);
+    return core_->setGraph(std::move(x.graph));
+}
+
+uint64_t Evaluator::generation() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->gen;
+}
+
+Graph Evaluator::graph() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->doc;
+}
+
+Graph Evaluator::runGraph() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->graph;
+}
+
+std::optional<ChainInstance> Evaluator::instance(const NodeId& path) const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    auto it = core_->instances.find(path);
+    if (it == core_->instances.end()) return std::nullopt;
+    return it->second;
+}
+
+TicketPtr Evaluator::request(const Request& request) {
+    return core_->request(request);
+}
+
+NodeStatus Evaluator::status(const NodeId& node) const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->status(node);
+}
+
+EvaluatorCounters Evaluator::counters(const NodeId& node) const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    auto it = core_->runKeys.find(node);
+    if (it == core_->runKeys.end()) return {};
+    auto c = core_->counts.find(it->second);
+    return c == core_->counts.end() ? EvaluatorCounters{} : c->second;
+}
+
+EvaluatorCounters Evaluator::totals() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->total;
+}
+
+bool Evaluator::idle() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->idleLocked();
+}
+
+bool Evaluator::waitIdle(uint64_t ms) {
+    auto deadline = Clock::now() + std::chrono::milliseconds(ms);
+    if (!core_->exec.threaded()) {
+        auto* sliced = dynamic_cast<SlicedExecutor*>(&core_->exec);
+        while (Clock::now() < deadline) {
+            if (!sliced || sliced->pump(64) == 0) return idle();
+        }
+        return idle();
+    }
+    std::unique_lock<std::mutex> l(core_->mu);
+    return core_->cv.wait_until(l, deadline, [this] { return core_->idleLocked(); });
+}
+
+std::string Evaluator::describe(uint64_t ms) const {
+    // A stuck slice may hold the lock: try for a while rather than hang the report
+    auto deadline = Clock::now() + std::chrono::milliseconds(ms);
+    std::unique_lock<std::mutex> l(core_->mu, std::defer_lock);
+    while (!l.try_lock()) {
+        if (Clock::now() >= deadline)
+            return "evaluator: its lock is held (" + std::to_string(ms) + " ms): no description\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return core_->describeLocked();
+}
+
+void Evaluator::setHooks(EvaluatorHooks hooks) {
+    std::lock_guard<std::mutex> l(core_->mu);
+    core_->hooks = std::move(hooks);
+}
+
+void Evaluator::setListener(std::function<void()> onChange) {
+    std::lock_guard<std::mutex> l(core_->mu);
+    core_->onChange = std::move(onChange);
+}
+
+Cache& Evaluator::cache() {
+    return core_->cache;
+}
+
+Store& Evaluator::store() {
+    return core_->store;
+}
+
+} // namespace bineye::bitsmixer

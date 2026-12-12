@@ -1,11 +1,14 @@
 import * as vscode from 'vscode';
-import { createEmptyDocument } from '@shared/format/document/new-document';
-import { serializeDocument } from '@shared/format/document/serialize';
+import { createEmptyDocument } from '@shared/format/words/new-document';
+import { serializeDocument } from '@shared/format/words/serialize';
 import { enableLogging, logger } from './utils/logger';
 import { LEGACY_BACKUPS_KEY, LegacyBackups } from './editors/legacy-backups';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';
 import { EDITOR_VIEW_TYPE } from './view/documents';
 import { registerBinEyeView } from './view/documents-view';
+import { BM_VIEW_TYPE, BmEditorProvider } from './bitsmixer/bm-editor-provider';
+import { newBitsMixerSheet } from './bitsmixer/new-sheet';
+import { createSettingsSync, registerSettingsCommand } from './settings/settings-vscode';
 
 /** The language of `*.words.bineye` (package.json); its extension names the file Save suggests */
 const WORDS_LANGUAGE_ID = 'bineye-words-session';
@@ -24,7 +27,12 @@ export function activate(context: vscode.ExtensionContext) {
       void context.workspaceState.update(LEGACY_BACKUPS_KEY, undefined);
     }
 
-    const editorProvider = new BinEyeWordsEditorProvider(context, legacyBackups);
+    // The app's settings: VS Code's configuration and globalState, kept in step with every
+    // webview; BinEye: Settings opens them in VS Code's Settings editor (docs/en/architecture/SETTINGS.md)
+    const settings = createSettingsSync(context);
+    registerSettingsCommand(context);
+
+    const editorProvider = new BinEyeWordsEditorProvider(context, legacyBackups, settings);
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(EDITOR_VIEW_TYPE, editorProvider, {
         webviewOptions: {
@@ -34,8 +42,42 @@ export function activate(context: vscode.ExtensionContext) {
       })
     );
 
+    // BitsMixer's editor for *.bitsmixer.bineye (docs/en/architecture/bitsmixer/VSCODE.md): a
+    // binary custom editor; the only part of the extension that uses Node's fs
+    const bitsMixer = new BmEditorProvider(context, settings);
+    context.subscriptions.push(
+      vscode.window.registerCustomEditorProvider(BM_VIEW_TYPE, bitsMixer, {
+        webviewOptions: { retainContextWhenHidden: true },
+        supportsMultipleEditorsPerDocument: false,
+      }),
+      // Ctrl+G (Cmd+G) in a BitsMixer editor: Collapse; elsewhere it stays Go to Line
+      vscode.commands.registerCommand('bineye.bitsmixer.collapse', () =>
+        bitsMixer.pageCommand('collapse')
+      ),
+      vscode.commands.registerCommand('bineye.bitsmixer.newSheet', async () => {
+        try {
+          await newBitsMixerSheet();
+        } catch (error) {
+          logger.error('New BitsMixer Sheet failed:', error);
+          void vscode.window.showErrorMessage(
+            `Failed to create a new BitsMixer sheet: ${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+      })
+    );
+
     // The BinEye view: the workspace's documents, the New/Open commands (docs/en/architecture/HOST.md)
     registerBinEyeView(context);
+
+    // BitsMixer's web self-test (docs/en/architecture/bitsmixer/WEB.md): test only, in an
+    // extension development host, when BINEYE_BM_SELFTEST names its page's folder. Its module is
+    // a file of its own that the .vsix leaves out.
+    const bmSelftest = process.env.BINEYE_BM_SELFTEST;
+    if (context.extensionMode === vscode.ExtensionMode.Development && bmSelftest) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const m = require('./bm-selftest.js') as typeof import('./bm-selftest');
+      m.openBmSelftest(bmSelftest);
+    }
 
     context.subscriptions.push(
       vscode.commands.registerCommand('bineye.words.newDocument', async () => {

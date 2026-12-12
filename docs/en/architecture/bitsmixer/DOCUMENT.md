@@ -1,0 +1,1229 @@
+# BitsMixer's document (`*.bitsmixer.bineye`)
+
+A BitsMixer sheet is a document: saved, opened, and never lost, with its inputs linked to files or
+embedded in it. This page is the format and how each host saves it: the container, the manifest
+and its versioning, the sources and their states, saving per host, the working copy, and security.
+Task 112 built it, from the design of task 104 (`bitsmixer-sources.md` in the plans folder, all
+twelve decisions as recommended).
+
+The engine is [ENGINE.md](ENGINE.md), the desktop host [HOST.md](HOST.md), the web worker
+[WEB.md](WEB.md), VS Code's editor [VSCODE.md](VSCODE.md) (task 113), the UI [UI.md](UI.md). Not
+here yet: Words links, the `url` and `clipboard` kinds, *Freeze output*, `auto-reload` and file
+watchers, the commit slots (decision 1b), undo.
+
+## The layout
+
+```
+src-shared/cpp/bitsmixer/engine/container.*   the container: reader, appended saves, recovery, compaction
+src-shared/cpp/bineye/core/mask.h, crc32.*     the mask's keystream, CRC-32 (BinEye's shared code)
+src-shared/cpp/bitsmixer/session/session_docs.cpp   the session's document commands, embedded inputs
+src-shared/cpp/bitsmixer/tests/container_tests.cpp  the container suite; fuzz_container.cpp its fuzz target
+src-shared/typescript/format/bitsmixer/     the manifest's schema, reading, writing, a new document
+src-shared/typescript/format/common/detect.ts   the type detection (which tool a file is for)
+src-bin/bitsmixer/EngineHost.*, Links.*     the desktop's document files, working copies, links, approvals
+src-app/features/tools/bitsmixer/features/document/  the document: the working copy, Open, Save, links, the toolbar
+src-app/features/tools/bitsmixer/open-request.ts   the app's Open, for BitsMixer
+```
+
+## The container
+
+A ZIP file of **stored** entries (method 0: random access is offset arithmetic), **saved by
+appending**. Every entry but `mimetype` is ZIP64, whatever its size.
+
+| Entry | Content |
+| --- | --- |
+| `mimetype` | first, stored, no extra field: `application/x-bineye-bitsmixer`, at byte 38, so the first bytes name the type (as EPUB and ODF do) |
+| `manifest.json` | the document (below); the directory at the file's end names the latest copy |
+| `sources/<source id>/<n>.bin` | an embedded source's bytes, masked; written once (a re-embed is a new `<n>`) |
+| anything else | kept: a save lists it again, a compaction copies it as it is (its method, CRC and bytes) |
+
+**A save** writes, after the last commit:
+
+1. the new entries (their local header with a placeholder CRC, the bytes, then the CRC into the
+   header), and the new manifest;
+2. a flush;
+3. a new central directory naming every live entry (the kept ones at their old offsets), the ZIP64
+   end record, its locator and the end record;
+4. a flush. The save counts once its end record is complete.
+
+The old manifest and directory stay behind as dead space. An outside tool reads the file as a ZIP:
+it finds the last end record at the end.
+
+**Recovery.** A save killed half way leaves bytes past the last complete end record. Opening scans
+backwards from the end for the end-record signature, and takes the first candidate whose records
+hold together: the locator just before it, the ZIP64 record where it points, the directory ending
+where they begin, every entry inside the file and not overlapping, `mimetype` first, a
+`manifest.json`. A writable open cuts the torn tail off. At most 16 candidates are checked in full.
+Measured (task 112): a save killed 2.5 s into embedding 2 GiB (the working copy at 556,800,812
+bytes) came back at its last commit, 6,887 bytes, at the next start.
+
+**Compaction** writes the live entries, less the embedded ones no source refers to, into another,
+empty file: on every Save As, and when the web saves into the user's file. The dead space's rule
+(compact when it passes 25 % of the file or 256 MiB) needs the user's file written into a temp file
+renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
+
+**Bounded against a hostile file** (7.3). Each refusal is a code (the engine's `ContainerError`; the
+hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
+
+| Code | When |
+| --- | --- |
+| `notContainer` | no ZIP local header at 0, or too short |
+| `notBitsMixer` | the first entry isn't `mimetype` with BitsMixer's type, or the directory doesn't start with it |
+| `noDirectory` | no end record anywhere |
+| `badDirectory` | an end record whose directory doesn't end where its records start; a multi-disk archive; a comment past the end |
+| `badZip64` | the locator or the ZIP64 record outside the file or inconsistent; an entry's ZIP64 field missing or short |
+| `directoryTooLarge` | a directory over 64 MiB |
+| `tooManyEntries` | over 100,000 entries |
+| `badName` | an empty name or part, an absolute name, `.` or `..`, a backslash, a colon, a control byte, not UTF-8, over 1,024 bytes |
+| `duplicateName` | two entries of one name |
+| `badEntry` | no local header at an entry's offset, or one naming another entry |
+| `entryOutside` | an entry's header or bytes past the directory (ZIP64 sizes are checked against the file) |
+| `entriesOverlap` | two entries' bytes overlapping |
+| `manifestMissing`, `manifestUnreadable`, `manifestTooLarge`, `manifestDamaged`, `manifestTooDeep` | no manifest; a compressed one; over 16 MiB; failing its CRC; nested past 64 (counted before any parsing) |
+| `entryMissing`, `entryUnreadable` | an input names an entry that isn't there, or isn't stored |
+| `readOnly`, `ioError` | a save into a read-only container; a read or write that failed |
+
+Entries are byte ranges, never extracted by name: there is no zip-slip.
+
+**Tests.** The engine's container suite (`--container`, in the default run): the mask and the CRC;
+a round trip; appended saves (a manifest edit writes under 1 KB, the entries stay where they
+were); a torn save at eight points (1, 4, 30 and 1,000 bytes in, half way, before and inside the
+end record, one byte short), each back to its last commit and saved again; junk with end-record
+signatures after the end; compaction (no dead space, every entry as stored, a dropped source
+gone, an unknown one kept); an unknown compressed entry kept by a save and a compaction; 23 hostile
+files, each refused with its code; and the session's commands. 66 checks, the same natively and in
+WebAssembly (`compare-reports.mjs`: 0 differences, the bytes written included). The reader's fuzz
+target is `bm-fuzz-container` (`fuzz.mjs --op container`).
+
+**Outside tools** (task 112, `results.txt` in its evidence): 7-Zip, Windows `tar` and Python's
+`zipfile` list, test and extract a saved file and an appended one (Python's `testzip`: every CRC
+fine). An embedded entry comes out masked; unmasked with the keystream below, written from this
+page's definition alone, it is the original. A torn file: Python refuses it ("File is not a zip
+file"), 7-Zip warns ("Tail Size = 70000") and lists the last commit, `tar` lists the first save's
+entries (it reads the local headers from the start), until BinEye opens it once.
+
+### Masking
+
+Embedded entries are masked by default, so an antivirus doesn't take a sheet for the sample it
+holds (8.1: Defender removed a ZIP entry and kept the file's time). **This is masking, not
+encryption:** the seed sits in the manifest next to the entry.
+
+The keystream, `splitmix64-xor-v1`: a 128-bit seed `(s0, s1)`, written as 32 hex digits (`s0` then
+`s1`, each big-endian). The 8 bytes at offset `8 × i` of the entry are XORed with, little-endian,
+
+```
+mix(s0 + (i + 1) × 0x9E3779B97F4A7C15) XOR s1
+mix(z) = z ← (z XOR z >> 30) × 0xBF58476D1CE4E5B9; z ← (z XOR z >> 27) × 0x94D049BB133111EB; z XOR z >> 31
+```
+
+(64-bit wrapping arithmetic). A byte's key depends only on its offset: any window unmasks alone.
+The entry's CRC is of the stored (masked) bytes, as outside tools check it; the manifest's
+`content` hash is of the original bytes. The manifest's `masking.embedded: false` stores new
+entries as they are (each source's own `masking` says which it is).
+
+**Spill is masked too** (task 112): the store draws a key per launch and XORs every spill write;
+the key never leaves the engine (ENGINE.md, "The core").
+
+## The manifest
+
+`manifest.json`, JSON with a 2-space indent (readable and diffable: `unzip -p sheet manifest.json`).
+Schema and codec: `src-shared/typescript/format/bitsmixer/` (`schema.ts`, `parse.ts`,
+`serialize.ts`, `new-document.ts`; zod/mini, no app imports).
+
+**Its integers** (an op's `opVersion` and a converter's, a size, a patch's `at` and `delete`, a
+Check's `index` and `n`) are read by the documents' common reader (task 152:
+`format/common/int-schema.ts`'s `SafeIntSchema`, on `readInt`): a safe JSON integer, or a decimal,
+0x, 0b or 0o string, as a number to ±(2^53 − 1). They are written as JSON numbers, as always, so
+no stored form changed. `version` is read before the schema, as Words reads its own; an Entropy
+view's `blockSize` is any number, which the app rounds and clamps (task 140). An op's `params` are
+the op's (below).
+
+```jsonc
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-7f2c…",                    // "doc-" and 32 random hex digits: keys the working copy, web handles, approvals
+  "sheets": [{
+    "id": "sheet-1", "displayName": "Sheet 1", "zoom": 1, "pan": { "x": 0, "y": 0 },
+    "hideSpeedNotes": false,
+    "nodes": [
+      { "id": "n1", "type": "source", "x": 40, "y": 80, "source": "src-1" },          // a File node
+      { "id": "n2", "type": "op", "x": 420, "y": 60, "op": "encode.base64.decode", "opVersion": 1,
+        "params": { "alphabet": "standard" }, "forms": {}, "advanced": false },
+      { "id": "n3", "type": "input", "x": 420, "y": 330, "source": "src-2",           // an Input node
+        "width": 600, "height": 240 },                                                 // (task 114; optional)
+      { "id": "n4", "type": "monitor", "monitorType": "hex", "x": 800, "y": 60, "width": 560, "height": 320 }
+    ],
+    "edges": [{ "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" } }]
+  }],
+  "sources": [
+    { "id": "src-1", "kind": "file", "kindVersion": 1, "mode": "linked", "name": "capture.pcap",
+      "path": { "relative": "data/capture.pcap", "absolute": "D:\\cases\\x\\data\\capture.pcap", "platform": "windows" },
+      "fingerprint": { "size": 2147483648, "mtime": "2026-11-16T17:02:11.000Z", "quick": "blake3:…", "content": null },
+      "follow": "snapshot" },
+    { "id": "src-2", "kind": "data", "kindVersion": 1, "mode": "inline", "form": "hex", "value": "603deb10…" },
+    { "id": "src-4", "kind": "data", "kindVersion": 2, "mode": "inline", "form": "text",
+      "encoding": "utf-16le", "value": "Καλημέρα" },                                     // text in UTF-16 LE
+    { "id": "src-3", "kind": "file", "kindVersion": 1, "mode": "embedded", "name": "key.bin", "size": 32,
+      "entry": "sources/src-3/1.bin", "masking": { "seed": "…32 hex…" }, "content": "blake3:…",
+      "origin": { "name": "key.bin", "path": { … }, "fingerprint": { … } } }
+  ],
+  "masking": { "algorithm": "splitmix64-xor-v1", "embedded": true }
+}
+```
+
+- **The sheets** (task 119): `sheets` holds every sheet of the document, in the tabs' order; each
+  has its own `id` (`sheet-<n>`), `displayName`, viewport (`zoom`, `pan`), nodes and edges. Node
+  ids are a sheet's own: two sheets may both have an `n1`. No edge goes from one sheet to another.
+  The app reads and writes every sheet; a sheet closed is gone from the next write. Each sheet's
+  unknown fields are kept from the sheet of the same id. A document from before task 119 has one
+  sheet and opens as it did; it needs no migration.
+- **`activeSheet`** (task 119, optional): the id of the sheet shown when the document opens.
+
+  ```jsonc
+  { "tool": "bitsmixer", "version": 1, "id": "doc-7f2c…",
+    "sheets": [{ "id": "sheet-1", "displayName": "AES", … }, { "id": "sheet-2", "displayName": "Greek", … }],
+    "activeSheet": "sheet-2", "sources": [ … ] }
+  ```
+
+  - **Written** when the sheet shown isn't the first, or the file had the field: a document
+    showing its first sheet is written as before 119. Showing another tab, like a pan or a zoom,
+    is a view change. It is kept in the working copy for unsaved documents or in the session for
+    saved ones. Save stays available with the current unsaved indicator (UI.md, "Looking around
+    isn't an edit").
+  - **Read:** a string naming one of the sheets; anything else (absent, another type, an id no
+    sheet has) shows the first sheet. It isn't checked by the schema, so a wrong value never fails
+    a document.
+  - **An older reader** (before 119) keeps it as an unknown field, writes it back as it was, and
+    shows the first sheet; it keeps the sheets after the first too (below, "Versioning").
+- **Sources are the document's**, and a sheet's nodes name them by id: one source may be read by
+  nodes of several sheets, and it's stored once. **Closing a sheet** drops only the sources no
+  other sheet's node reads; a source another sheet uses stays, with its entry. A source no node of
+  any sheet reads goes from the next write, as a source whose last node is removed does.
+- **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
+  `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
+  height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`, and (task 118)
+  `monitor` with `monitorType: "text"`, the text monitor:
+
+  ```jsonc
+  { "id": "n7", "type": "monitor", "monitorType": "text", "x": 600, "y": 300,
+    "width": 560, "height": 320, "encoding": "windows-1253" }
+  ```
+
+  `width` and `height` are its size in CSS px, as the hex monitor's; `encoding` is how it shows a
+  `bytes` value (an id of the encodings' table, written only when it isn't UTF-8; absent, UTF-8), or
+  `"auto"` (task 144: the engine's Detect encoding names it, UI.md "The Text view's Auto"). A new view
+  is on `"auto"`; a view saved with an encoding, or with none (UTF-8), keeps it, so no document reads
+  differently. A `text` value shows as UTF-8 whatever it says.
+  - **An older build** (873023e5, tried in Chrome Beta) reads `"auto"` as an encoding it doesn't
+    have: the view shows the bytes as UTF-8 and its picker says `UTF-8`, and the node keeps
+    `"auto"`, so a save writes it back. It never fails the open. No `kindVersion`: the field's shape
+    is the same, a string, and an older build's fallback for an unknown id is the one wanted. It's the monitor's view, never the value's. A build
+  before task 118 doesn't know `monitorType: "text"`: it keeps the node as an opaque frame and writes
+  it back unchanged (below). The monitor's line index (UI.md) is the engine's, never saved.
+- **`width`, `height`** (optional, on an `op` node): a resizable op node's size in CSS px, absent
+  for its default; only the Template node has one (its width, and its text editor's height). A
+  build that doesn't know them keeps them as unknown members and writes them back.
+- **A Template's wires** end at the port `slot:<name>`, the slot's name after the prefix, so a
+  slot may be named as any port of the op. A wire saved with the bare name reads as
+  `slot:<name>`.
+- **`bypass`** (task 122, optional, on an `op` node): `true` when the node is bypassed
+  (`bitsmixer-nodes.md` 2.10): it doesn't run, its main input passes to its main output, and its
+  parameters are kept as they are for when it's turned on.
+
+  ```jsonc
+  { "id": "n5", "type": "op", "x": 420, "y": 60, "op": "bits.logic.xor", "opVersion": 1,
+    "params": { "key": { "hex": "" } }, "bypass": true }
+  ```
+
+  - **Written** only when on; off is the field's absence, so a document without bypass is written
+    as before 122.
+  - **Read:** only `true` bypasses. Anything else (`false`, another type) reads as off and isn't
+    written back. The schema doesn't check it, so a wrong value never fails a document.
+  - **An op that can't be bypassed** (no pair: Parse JSON, bytes in, record out), bypassed by a
+    hand edit or a later spec: the document opens, the node marked by the engine's error with
+    *Turn on* (UI.md, "Bypass"); it isn't refused.
+  - **An older reader** (before 122) keeps it as an unknown field and writes it back; it runs the
+    node as if it weren't bypassed.
+- **`repeat`** (task 123, optional, on an `op` node): the node repeats (`bitsmixer-nodes.md` 2.7,
+  ENGINE.md "Repeat"): its op runs again on its own output.
+
+  ```jsonc
+  { "id": "n2", "type": "op", "x": 20, "y": 250, "op": "encode.base64.decode", "opVersion": 1,
+    "params": { "strict": true },
+    "repeat": { "until": "fails", "max": 64, "text": false, "pass": "last" } }
+  ```
+
+  - `until`: `fails` (until a pass gives an error; the last good pass is the output), `same` (until
+    a pass's output equals its input) or `count` (exactly `max` passes);
+  - `max`: the pass limit, a whole number from 1 to 1,000,000;
+  - `text`: also stop before a pass whose output isn't readable text;
+  - `pass`: the pass the node gives, `"last"` or a number from 1 (a number past the last gives the
+    last). Choosing a pass is a change of the document: it's the recipe's output.
+  - `maxSize` (123 fix 1, optional): the size limit, in bytes, a whole number from 1 to 2^50;
+    absent, the engine's default (the larger of 64 MiB and 4 times the input). The engine reads it.
+  - `sizeForm` (123 fix 3, optional, only with `maxSize`): how the Repeat popover shows the size
+    limit, as it was typed: `"dec"`, `"hex"`, or a unit (`"B"`, `"KiB"`, `"MiB"`, `"GiB"`,
+    `"TiB"`, `"PiB"`); absent, its largest unit. It's the page's alone: the engine never gets it,
+    so changing it runs nothing. It isn't in `forms`: that map's schema takes only its forms
+    (`"hex"`, `"text"`, and since task 150 `"bin"` and `"oct"`), so a unit there would make an
+    older build refuse the document. A build from 123 fix
+    1 or 2 drops it on save (it reads `repeat` field by field), and the limit itself is kept.
+  - **Written** with every field when on; off is the field's absence, so a document without repeat
+    is written as before 123.
+  - **Read:** an object turns repeat on, each field checked and its default taken where it's wrong
+    (`until` fails, `max` 64, `text` false, `pass` last); anything that isn't an object reads as off.
+    The schema doesn't check it, so a wrong value never fails a document.
+  - **An op that can't repeat** (no pair, or not pure), repeated by a hand edit or a later spec: the
+    document opens, the node marked by the engine's `repeatNoPair` with *Turn off* (UI.md,
+    "Repeat").
+  - **Bypass wins:** a node with both is bypassed; its repeat is kept for when it's turned on.
+  - **An older reader** (before 123) keeps it as an unknown field and writes it back; it runs the
+    node once.
+- **The Number input** (task 133), `numberInput`: one number as the user typed it, kept as text,
+  and an integer's width and reading. The value isn't saved: the page makes it from these.
+
+  ```jsonc
+  { "id": "n7", "type": "numberInput", "x": 20, "y": 40, "text": "200", "bits": 8, "signed": false }
+  ```
+
+  - `text`: an integer, or a float as JavaScript writes it shortest, a whole one with `.0` (`0.1`,
+    `2.0`, `1e+300`), so it reads back to the same float. The node writes an integer in decimal by
+    its reading (`-1`, `255`); a reader takes every integer form a number constant takes (decimal,
+    `0x`, `0b`, `0o`, a sign, `+`: `0x1F`, `-0o7`) as an integer, its sign apart from its digits.
+    Only a text that isn't such an integer is a float;
+  - `bits`: 8, 16, 32, 64, 128, 256, 512 or 1024 (an integer's width; a float's is 64 whatever it
+    says); `signed`: the integer's reading; `widthChosen`: true when the width was set by hand.
+    An absent flag means the width adapts to the number typed;
+  - **an older reader** (before 133) doesn't know `numberInput`: an opaque frame, kept and written
+    back as it is (below, "Versioning"), its wires kept.
+- **The List input** (task 133), `listInput`: items typed or pasted, one a line, in a `data`
+  source's text (as an Input's bytes: in the manifest up to 4 KiB, an entry above, masked), and how
+  they're read.
+
+  ```jsonc
+  { "id": "n8", "type": "listInput", "x": 20, "y": 200, "source": "src-9", "itemType": "number",
+    "mark": "comma", "group": "dot" }
+  ```
+
+  - `itemType`: `text`, `number`, `bool` or `bytes` (hex);
+  - `mark`, `group`, `as`: the number reader's parameters, written only when they aren't the
+    defaults (`dot`, `none`, `automatic`);
+  - `width`, `height`: as an Input's;
+  - an older reader keeps it as an opaque frame, as above; its source is kept with the document's.
+- **Change case's new choices** (task 133): `to` takes `upperFirst` and `lowerFirst`, and the op's
+  version stays 1 (the old choices give the same outputs). A build before 133 reading a document
+  with one: the node is kept, and the engine refuses the value as an unknown parameter value, the
+  node's error, until it's set to one that build knows.
+- **Item at** is version 2 (task 133: a wired float is refused, whatever its fraction). A document
+  saved with version 1 opens as before; one saved with 2 in a build before 133 is an op of a newer
+  version there (opaque, D7).
+- **The Tree monitor** (task 120), `monitor` with `monitorType: "tree"`, its size and its pins in
+  their order:
+
+  ```jsonc
+  { "id": "n4", "type": "monitor", "monitorType": "tree", "kindVersion": 1, "x": 700, "y": 10,
+    "width": 460, "height": 360,
+    "pins": [
+      { "id": "p1", "name": "name", "path": "$.users[?@.id==42].name", "type": "text" },
+      { "id": "p2", "name": "count", "path": "$.count", "type": "number" },
+      { "id": "p3", "name": "profile", "path": "$.users[?@.id==41].profile", "type": "record",
+        "first": true }
+    ] }
+  ```
+
+  - **A pin** is its `id` (its port's id: a wire from it is `{ "node": "n4", "port": "p1" }`), its
+    `name`, its `path` (an RFC 9535 JSONPath, the last one the engine's parser accepted), its
+    `type` (`text`, `number`, `bool`, `record` or `bytes`; task 131: `list<text>`, `list<number>`,
+    `list<bool>` or `list<bytes>`, an array's items as a list) and `first` (several matches give the
+    first; absent, they give no value). The port's id is never the path, so editing a path keeps
+    its wires (UI.md, "Pins"). `pins` is left out when there are none. A pin's own unknown fields
+    aren't kept.
+  - **`kindVersion` 1, or 2 when a pin has a list type** (task 131), so a build before lists keeps
+    that monitor as the opaque frame below instead of misreading its pins; 1 otherwise, so every
+    other document reads as before.
+  - **Another `kindVersion`.** A Tree monitor of another `kindVersion` is a newer BinEye's: this build
+    keeps it as an opaque frame, saying so in words, and writes it back unchanged. A build before
+    task 120 doesn't know `monitorType: "tree"` at all: the same opaque frame ("This version of
+    BinEye doesn't know this node (monitor.tree): it's kept as it is"), its wires kept with it.
+  - **Not saved:** what's open in the tree, its selection, its scroll, and which row a pin was
+    made on (the tree's mark).
+- **The Check monitor** (task 134), `monitor` with `monitorType: "check"`: its size, its inputs'
+  letters and its rows, in their order:
+
+  ```jsonc
+  { "id": "n6", "type": "monitor", "monitorType": "check", "kindVersion": 1, "checkVersion": 1,
+    "x": 700, "y": 20, "width": 560, "height": 380,
+    "inputs": ["a", "b"],
+    "rows": [
+      { "id": "r1", "name": "PNG signature", "what": { "input": "a", "prop": "value" },
+        "test": "starts", "against": { "kind": "typed", "text": "89 50 4E 47", "form": "hex" } },
+      { "id": "r2", "what": { "input": "b", "prop": "path", "path": "$.items[*].price",
+        "itemType": "number" }, "test": "gt", "against": { "kind": "typed", "text": "0" },
+        "quant": "all" },
+      { "id": "r3", "disabled": true, "what": { "input": "b", "prop": "value" }, "test": "within",
+        "against": { "kind": "input", "operand": { "input": "a", "prop": "path", "path": "$.total",
+        "itemType": "number" } }, "tolerance": "0.005" }
+    ] }
+  ```
+
+  - **`inputs`:** the letters the node keeps, in the order they came: every letter that's wired or
+    that a row uses (a wire removed keeps its letter while a row uses it). An input port is the
+    letter (`{ "node": "n6", "port": "a" }`); the empty port at the end isn't saved. Left out when
+    empty; a reader adds the letters the rows use.
+  - **A row:** `id` (`r1`, `r2`, … never reused in the node), `name` (optional: a label on its
+    own line above the row's chips, task 134 fix 1), `disabled` (optional: kept, not counted), `what` (an operand: `input` a
+    letter, `prop` one of `value`, `size`, `length`, `count`, `first`, `last`, `item` (with
+    `index`), `items` (each item), `path` (with `path`, the expression, `''` the record's root, and
+    `itemType`: `text`, `number`, `bool` or `bytes`, as Query's Values), `matches` (the match count,
+    with `path`)), `test` (`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `within`, `contains`, `starts`,
+    `ends`, `matches`, `isNumber`, `empty`, `exists`, `missing`, `ofType`, `utf8`), `against` (a
+    typed value `{ "kind": "typed", "text", "form"?, "bool"? }`, `form` `hex` or `text` for bytes;
+    or another operand `{ "kind": "input", "operand" }`), `quant` (`all` when absent, `any`, `none`,
+    `exactly` with `n`) and the test's options: `ignoreCase`, `multiLine`, `dotAll`, `reader`
+    (`{ "mark", "group", "as" }`, Text to number's, for a typed number and *is number*) and
+    `tolerance` (a text the number reader reads). `rows` is left out when there are none.
+  - **Results are never saved:** they're recomputed (the rows' hidden ops, ENGINE.md, "The Check
+    monitor's ops").
+  - **`checkVersion` 1 is the rows' shape.** A later one (a test, a property or an option this
+    build doesn't know) keeps the whole node as an opaque frame, written back unchanged, as another
+    `kindVersion` does; a build before task 134 doesn't know `monitorType: "check"` at all, and
+    keeps it the same way, its wires with it.
+- **The Entropy view** (task 140), `monitor` with `monitorType: "entropy"`: its size, its Block size
+  and its mode, each left out at its default (4,096 bytes; `entropy`):
+
+  ```jsonc
+  { "id": "n8", "type": "monitor", "monitorType": "entropy", "kindVersion": 1,
+    "x": 380, "y": 20, "width": 560, "height": 260, "blockSize": 65536, "mode": "frequency" }
+  ```
+
+  - **`blockSize`** is in bytes, 16 to 16,777,216; another value reads as 4,096. **`mode`** is
+    `entropy` or `frequency`.
+  - **Its numbers are never saved:** they're its hidden ops' (UI.md, "The Entropy view").
+  - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
+    before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
+    it.
+- **The Diff monitor** (task 206), `monitor` with `monitorType: "diff"`: its size, its mode when
+  it was picked, and each option that's on (the rest left out):
+
+  ```jsonc
+  { "id": "n11", "type": "monitor", "monitorType": "diff", "kindVersion": 1,
+    "x": 380, "y": 20, "width": 840, "height": 380, "mode": "lines", "compareLineEndings": true }
+  ```
+
+  - **`mode`** is `lines` or `bytes`; absent (or another value), the monitor chooses it (Lines when
+    both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`compareLineEndings`**:
+    `true` when on; line endings are ignored unless `compareLineEndings` is. An
+    **`ignoreLineEndings`** written by a build before it (unreleased) is read and dropped: ignoring
+    is the default. Its wires go to its ports `a` and `b`, and from `same` and `changes`.
+  - **The diff is never saved:** it's its hidden ops' (UI.md, "The Diff monitor").
+  - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
+    build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A
+    document without a Diff opens and saves as before.
+- **The Image view**, `monitor` with `monitorType: "image"`: its size and its zoom, left out at
+  Fit:
+
+  ```jsonc
+  { "id": "n10", "type": "monitor", "monitorType": "image", "kindVersion": 1,
+    "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3 }
+  ```
+
+  - **`zoom`** is a whole number, 1 to 16 (screen pixels per image pixel); another value reads as
+    Fit. **The picture is never saved:** it's decoded again from the value wired in.
+  - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
+    build doesn't know `monitorType: "image"`, and keeps it the same way, its wires with it.
+- **The Reroute**, `reroute`, stores its position and its two outward socket angles.
+
+  ```jsonc
+  { "id": "n9", "type": "reroute", "x": 300, "y": 240, "angleIn": 270, "angleOut": 45 }
+  ```
+
+  - `angleIn` and `angleOut` are clockwise degrees from the right. Each field is written only
+    when it differs from its default of 180° (input left) or 0° (output right).
+  - Sheets with `sideIn` or `sideOut` map right, bottom, left and top to 0?, 90?, 180° and 270°.
+    A stored angle takes precedence for that socket. If the pair overlaps, the input keeps
+    its direction and the output moves to the nearest 45° separation, clockwise on a tie.
+    The next save writes angles.
+  - BinEye versions that predate the reroute kind show an opaque frame. Saving preserves its
+    fields and wires. Versions that support reroutes with named sides can retain angle fields
+    as extra data and display their own default sides. The document format remains version 1.
+- **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as Words'
+  documents hold one (task 150; the documents' common `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
+  to ±(2^53 − 1), and past it `"0x"` and lowercase hex of its 64 bits (`intToHex`; a negative as its
+  two's complement, `"0x8000000000000000"` −2^63). Read with `readInt` (a JSON number, decimal, 0x,
+  0b, 0o strings), so a document from before task 150 (JSON numbers only, and 149's decimal seed
+  `"18446744073709551615"`) reads unchanged; no migration. A build before task 150 reads a value
+  past 2^53 as a string it doesn't take: its field shows 0 and its engine refuses the string
+  (`paramType`), until the field is edited. `forms` holds how a parameter is shown, by its id:
+  - a `bytes` parameter: `"hex"` or `"text"` (hex when absent);
+  - a `number` parameter's base (task 116 fix 1): `"hex"` for base 16, `"bin"` for 2 and `"oct"`
+    for 8 (task 150: a prefix typed sets them), absent for decimal.
+
+  It's how the parameter is shown, never its value: a number parameter's value is the same in
+  any base. `"bin"` and `"oct"` are new in the schema's `forms` (task 150): a build before it
+  refuses a document that has one, as any value its schema doesn't know; BitsMixer's documents
+  haven't shipped yet (4.3.0).
+- **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
+  up to 4 KiB, else `embedded`; a file loaded into it is copied, never linked: its `name`, and
+  since task 114 fix 1 its `origin`).
+- **`origin`** (optional on an embedded `file`, and on `data` since task 114 fix 1): where the
+  bytes were loaded from. An embedded file keeps the link it was embedded from (`name`, `path`,
+  `fingerprint`, `follow`: *Link again*). A file copied in (an Input's *Load file…*, a File node's
+  file within the automatic embedding setting) keeps `{ "name", "path"?, "size", "loadedAt" }`.
+  The `path` is `{ "absolute",
+  "platform" }` when the host gave one (the desktop's dialog, VS Code's), and absent on the web,
+  which never gives the page a path. Edits keep it (the value still came from that file), *Clear*
+  drops it. A sheet without it is as valid as before; a reader that doesn't know it keeps it
+  (unknown fields are kept). The source's popover shows it (UI.md, "The file node").
+
+  Since task 126 a file copied in also keeps the `fingerprint` it was read with, `{ "size",
+  "mtime", "quick" }` (2.2's, `mtime` null where the host gave none), which *Update from the file*
+  compares ("Embedded data read again", below). No version change: the field is optional, and an
+  origin without it reads as one whose file can't be told unchanged.
+
+  ```jsonc
+  { "id": "src-5", "kind": "data", "kindVersion": 1, "mode": "inline", "form": "hex", "value": "603deb10…",
+    "name": "key.bin",
+    "origin": { "name": "key.bin", "path": { "absolute": "D:\\cases\\key.bin", "platform": "windows" },
+                "size": 32, "loadedAt": "2026-11-19T20:00:00.000Z" } }
+  ```
+- **An Input node's value** (`data`, task 114). Its editor's mode (Hex or Text) and its text's
+  encoding are the source's:
+  - `inline`: `form` says how `value` is written: `"hex"` (hex digits) or `"text"` (the text).
+    `encoding` is the text's encoding, an id of the encodings' table (task 118: 40 of them, 48
+    since task 135, `src-shared/encodings/encodings.json`, such as `utf-8`, `utf-16le`,
+    `utf-32be`, `iso-8859-1`, `windows-1253`, `x-mac-greek`, `ibm737`, `koi8-u`, `shift_jis`,
+    `gb18030`, `euc-kr`); absent, UTF-8. The ids are stored, so they
+    are never renamed. In Text mode the bytes are written as the text when
+    they are exactly a text in the encoding (it gives the same bytes back), else as hex with
+    `"view": "text"` (the editor still in Text). In Hex mode they're hex, with `encoding` kept
+    when it isn't UTF-8.
+  - **`kindVersion` 2:** an inline text in another encoding than UTF-8. A version 1 reader takes a
+    text as UTF-8 and would get other bytes; it shows a version 2 source as needing a newer
+    BinEye instead. Everything else is written as version 1, so a sheet whose Input nodes are hex
+    or UTF-8 text opens in task 112's and 113's builds as before.
+  - `embedded`: `form` is the editor's mode and `encoding` its encoding; the bytes are in the
+    entry, so these never change them.
+  - **`enter`** (task 218, on both): the line end Enter types in the editor's Text mode, `"lf"`,
+    `"crlf"` or `"cr"`, written only when the user chose one that isn't the text's own (UI.md,
+    "Line ends in Text mode"). Absent, Enter types the text's own kind (LF when it has none). It
+    never changes the bytes, so it needs no new `kindVersion`: an older BinEye ignores it, and an
+    unknown value reads as absent.
+  - **`patch`** (task 115, on `embedded` only): a large value's edits since its entry was written,
+    as a patch over the entry ("The patch", below). Such a source is **`kindVersion` 2**: a reader
+    without patches (task 114's) shows it as needing a newer BinEye rather than read the entry
+    without its edits; a patch on version 1 fails the document (`invalidValue`). `size` is the
+    patched value's. Without a patch the source is written as version 1. A saved file never has
+    one (the fold, below); a working copy may.
+
+    ```jsonc
+    { "id": "src-6", "kind": "data", "kindVersion": 2, "mode": "embedded", "form": "hex",
+      "size": 10485761, "entry": "sources/src-6/1.bin", "masking": { "seed": "…" },
+      "patch": [ { "at": 10, "delete": 2, "hex": "" },
+                 { "at": 5218501, "delete": 1, "hex": "a5" },
+                 { "at": 10485664, "delete": 0, "hex": "c0ffee" } ] }
+    ```
+  - An encoding this build doesn't have (a newer BinEye's code page, as `shift_jis` was before
+    task 135) leaves the source `unsupported-here` with the detail `encoding`, written back as
+    it was. Its status says so in words, with the id: "This text is in shift_jis, an encoding this
+    BinEye doesn't have: a newer BinEye reads it". An embedded value in such an encoding still
+    reads (its bytes are the entry); its editor's chip shows the id as itself. An op's `encoding`
+    parameter with such an id is refused by the engine (`engine.errors.paramValue`).
+  - **An op's `encoding` parameter** holds a table id or one of its spec's own `values` (task 135):
+    Decode text's `"detect"` (the encoding from the bytes; an older document's ids mean what they
+    meant), Fix mojibake's `"auto"` (its *Wrong
+    encoding*'s list). An older BinEye refuses `"detect"` as an id it doesn't have.
+- **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
+- **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
+  keeps its first edge.
+- **The wire's converter** (task 136; UI.md, "The converter on a wire"): a wire with a converter is
+  written in the sheet's **`convertedEdges`**, not in `edges`, with its op, the op's version and
+  every parameter:
+
+  ```jsonc
+  "edges": [{ "from": { "node": "n3", "port": "out" }, "to": { "node": "n4", "port": "in" } }],
+  "convertedEdges": [
+    { "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" },
+      "converter": { "op": "text.encoding.decode", "opVersion": 1,
+                     "params": { "encoding": "windows-1252", "invalid": "error", "bom": "use" } } }
+  ]
+  ```
+
+  - **Which wires:** every Decode text converter (bytes into a text port), its defaults included,
+    and an Encode text converter that isn't the pass-through (another encoding, or a BOM). Text
+    into a bytes port at UTF-8 without a BOM is a plain edge in `edges`, as it was before task 136,
+    and nothing is written for it; a document from before reads as that chip.
+  - **Why apart:** an older BinEye keeps an unknown field and writes it back (the rule below), and
+    reads `edges` as plain wires. In `edges`, a converted wire would be misread: text written in
+    UTF-8 where it was Windows-1252, or bytes into a text port, which its engine refuses. Apart, it
+    reads the document and shows the port unwired, the field kept. Wired again there, the receiver
+    keeps its first edge: the plain `edges` come first, then `convertedEdges`, under one rule.
+  - **Read back,** the parameters that equal the converter's defaults are dropped (the app keeps
+    only what differs). A converter of an op this build doesn't know, or with a field it doesn't
+    know, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
+    what it feeds waits as for an unplugged input, never a guess. Its `opVersion` isn't compared:
+    like an op node's, a converter saved at a higher version runs the op this build has, and is
+    written with this build's version at the next save. A version rises with any fix of an op, so
+    refusing a higher one would stop most converters of a newer BinEye's documents.
+  - **When the types stop differing** (the wire's start now gives text into a text port), the
+    converter is gone from the sheet, and the wire is written in `edges`.
+  - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,
+    read back, a newer converter kept, an older document, a receiver wired again).
+- **Twin sockets** (task 165; UI.md, "Twin sockets"): the wires that use a port's twin socket are
+  named in the sheet's **`twinSockets`**, one entry per wire, by its two ports, with the ends that
+  use a twin:
+
+  ```jsonc
+  "edges": [{ "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" } }],
+  "twinSockets": [
+    { "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" },
+      "fromTwin": true, "toTwin": true }
+  ]
+  ```
+
+  - **Which wires:** only those with a twin end; a sheet without one has no field. The wire itself
+    stays in `edges` (or `convertedEdges`) as before.
+  - **Why apart:** an older BinEye reads `edges` and `convertedEdges` into its own wires by their
+    ports only and writes them back that way (f98a7e77 `manifest-glue.ts`, `sheetFromDoc` and
+    `edgesToDoc`), so a field on an edge would be lost at its first save. An unknown field of the
+    sheet it keeps and writes back (`sheetToDoc` spreads the sheet read). There it draws every wire
+    on the side sockets and loses nothing.
+  - **Read back,** an entry for a wire the sheet doesn't have is dropped: a wire deleted, or wired
+    again from another source, by a BinEye that kept the field without knowing it. A wire that goes
+    takes its entry with it at the next save.
+  - **The round trip** (task 165's proof, the f98a7e77 build): it opens a document with twin wires
+    and shows every wire on its side sockets; its save writes `twinSockets` back unchanged and
+    `version` stays 1; this build opens that save with every twin as it was. A twin wire the older
+    build rewired from another source comes back on its side sockets, and the next save drops the
+    stale entry.
+  - Jest: `stores/twin-sockets.test.ts`.
+
+### Chains
+
+An optional `chains` array holds a document's embedded definitions, including built-in chains.
+An instance on a sheet or inside a definition names its chain id and exact version hash.
+Wires use stable port ids such as `i1` and `o1` on the instance.
+
+```jsonc
+{ "id": "n5", "type": "chain", "x": 360, "y": 80,
+  "chain": "encode.pem.strip-decode", "hash": "sha256:<64 lowercase hex digits>",
+  "params": { "p1": "url" }, "forms": {} }
+```
+
+- A user chain id is `ch-` and 32 lowercase hex digits. A built-in id has the same
+  `category.family.name` shape as an op id and its card supplies a category. A built-in chain's
+  entry is its folder's `definition.json` with the id, hash and history of its `chain.json` and
+  the card from `chain.json` and its English texts, its colour `null` (its category's): ENGINE.md,
+  "How to add a built-in chain".
+- A definition has `id`, `defVersion` (1), `hash`, `history`, `card`, `inputs`, `outputs`,
+  `params`, `pair`, `sheet`, `sources` and `view`, and optionally `lastPorts` and `keptHere`. Its sheet holds `nodes`, `edges` and optional
+  `convertedEdges` and `twinSockets`. The viewport is `view: { zoom, pan: { x, y } }`.
+- `inputs` and `outputs` map each `port` to its `node`. A `chainInput` or `chainOutput` has
+  `port`, `name`, `order` and `valueType` alongside its node id and position. An input may
+  have an inline `default` and `test`, for example `{ "form": "text", "value": "PEM" }`.
+  Byte values can use paired hex digits, bools use a JSON boolean, and list values use
+  one item per line. An optional `numberReading: { bits, signed }` carries a Number input's
+  integer width (8, 16, 32, 64, 128, 256, 512 or 1024) and signedness. Without it, number
+  text uses the engine's default reading. An optional `listReading: { mark, group, as }`
+  on a numeric list gives it the List input's reader options, with `dot`, `none` and
+  `automatic` as defaults for missing options. Each line is validated with that reading.
+  These fields are part of the stored constant and enter the definition hash when present.
+  Existing constants without them keep their hashes. Records take wires.
+  `pair` is `null` or `{ from, to }` naming an input and an output of the same type.
+- Promoted parameters have `id` (`p1`, `p2`, … never reused in the chain), `name`, an optional
+  `order` (their place among the instance's rows; a new one one more than the highest) and
+  `targets: [{ node, param }]`, each target an op's parameter that takes a value the same way as the
+  first: the same spec type, control and port, the same choices in the same order, the same range,
+  alphabet and constraint. The instance's `params` and `forms` use those ids; its value wins over
+  the inner one. The default is the first target's inner value; a target joined later takes that
+  value as its own inner value. No wire inside goes into a target's port: the edit step refuses
+  it, as the engine does. A parameter taken off the chain takes
+  the instances' values for it with it (and the wires on its port). An instance can also carry
+  `bypass`, `repeat` and `limits`.
+- Each definition has its own inline `data` sources. A sheet or another definition can use the
+  same source id independently. On write, the format keeps what the sheets reference through
+  nested instances, what unreadable entries reference, and **each chain's latest versions even
+  when nothing uses them** (a *New chain* is saved): among one id's readable versions, a version
+  whose hash is in no other version's `history` of that id. Two that diverged are both kept. Older
+  versions nothing uses are dropped, at the write and from what the page holds (one rule,
+  `keptChainEntries`, for both). **A chain leaves the document only by *Delete chain*** (the
+  picker's entry menu, UI.md): every version of its id goes from what the page holds, through the
+  chains store's one path that drops versions (`keepOnly`), so the next write leaves them out;
+  it's refused while an instance on a sheet or a use inside another chain remains, or while it's
+  open, and never offered for a built-in chain this BinEye ships. Repeated references
+  share one saved entry for the same id and hash. A copy under another chain id keeps its own
+  card and lineage, even when its canonical content has the same hash.
+
+**Canonical form.** The version is `sha256:<hex>` over UTF-8 JSON with sorted keys and no
+whitespace between tokens. The JSON holds the computed nodes and settings, the interface by
+port id (including types, defaults and tests), the promoted parameter ids and their targets,
+`pair`, the inline data and the full wire endpoints. Nodes and sources sort by id, interface
+references by port, promoted parameters by id, targets by node and parameter, and wires by
+their canonical JSON. Each wire starts at the upstream port reached through the reroutes.
+A converter travels with the receiving segment. Nested instances contribute their chain ids
+and hashes. The hash excludes layout, node sizes, reroutes, twin sockets, the viewport,
+port and promoted parameter names and order, the card, lineage, `keptHere` and the inner op
+versions (including converters' versions).
+
+**Lineage.** `history` holds up to 64 hashes, newest first. When hashes differ, the document has
+an update available if its hash is in the source history. It has changed here if the source
+hash is in the document history. Otherwise both have changed. A hash mismatch on read
+recomputes the hash, records the old hash at the front of `history`, updates readable
+references, and supplies the notice “Its definition was changed outside BinEye.”
+
+**History of an edit** (task 172). An edit in a document records the chain's **base**, never the
+steps between: the version the document had when it was opened, or when it last came from a source
+(*Use a copy here*, an update, *Revert*, *Add to library*). Each new version's `history` is
+`[base, ...base.history]`, deduplicated, the last 64. A definition that holds the edited version gets
+a new version by the same rule. So any number of edits leave the source's hash in the history, and a
+document saved and opened again has its saved version as the base. A change of layout only (a node
+moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's hash and history.
+*Use a copy here* gives the copy a new `ch-` id, its name with " (copy)", and the history
+`[copied hash, ...its history]`.
+
+**A version from a source** (task 174): an update to the library's or BinEye's version, *Revert*,
+*Keep both* and *Use that one* take the source's version whole, its hash, history and layout as the
+source has them, through the same edit step (`commitDefinition` with `take`); it's its own base,
+so a later edit records it. *Update this node* moves the selected instance on the sheet or
+definition where the dialog opened. *Update all* moves the matching uses on the tabs.
+Both versions are embedded while used. A taken version is its chain's latest over the version it
+replaced: a version replaced in this session hides its ancestors (the bytes can't tell it's no
+longer current) except the one that replaced it, so a reverted version remains the latest even
+after its instances are deleted, and an ancestor of a version another take replaced for some of
+its instances goes once nothing uses it. A version's view (a Text view's item, its encoding) is
+shared by every instance of its hash: each version a take replaces copies its view to the
+version taken when instances stay on it, and moves it when none do (a version left with no
+instances keeps no view, whether or not the version taken has a view of its own, which it keeps).
+A take forgets the *Keep it here* that the session's edits pruned of the version it replaces and
+of the versions in its history, so an edit back to one is a change here again; another lineage of
+the chain keeps its own. A built-in definition is read-only. A built-in instance can take the
+version shipped under its id. The
+versions it holds come with it where the document hasn't them. The wires on its removed ports and
+the instances' values of its removed parameters go. *Add to library* makes the document's version
+its own base once the write succeeds. Nested rows select one version per id by lineage or by
+an explicit choice. When a nested row takes a copy, the outer is committed with a reference to
+the copy, and its library file embeds that copy. Copies receive the first free numbered name
+in the library and document, with room reserved for the suffix.
+
+**`keptHere`** (optional, `true`): *Keep it here* on a version that changed here from its
+source's. The "changed here" mark isn't shown for it; a later change at the source still shows "both
+changed". Outside the hash, as the card is: it's kept by a change of presentation (a name, the
+layout). An edit returning to the same hash restores it. It's a change to the document. Never written
+to the library. An older reader keeps it as any field it doesn't know (Jest: the archived codec's
+round trip carries it).
+
+**`editedOutside`** (optional, `true`): a repaired definition carries this flag when its
+recorded hash differs from its content. The flag is outside the hash and survives a save and
+reopen. A built-in version with this flag and the shipped hash in its history is classified as
+changed here, with *Revert to BinEye's*. The notice "Its definition was changed outside BinEye" is
+said by the read that repairs the hash, once; after a save the flag alone drives the mark and its
+hover. Taking a version or making a copy clears the flag from the new entry.
+
+**`lastPorts`** (optional, `{ "i": 3, "o": 1, "p": 2 }`): the highest input, output and promoted
+parameter numbers the chain has given, so a port or a promoted parameter removed is never given
+again (`i1`, `i2`, … `p1`, `p2`, … never reused). Layout: kept with the definition, outside the
+hash. Without it, the next is past the ones there are; `p` is left out while the chain has given
+none.
+
+**A new chain from a Collapse** is the document's (a `ch-` id, "Chain N"): its first version, its
+`history` empty, its own base. What changes the hash among the chain's properties: the card and the
+interface order (the ports' and promoted parameters' `order`) don't, so a name, a colour or a new
+order makes no version (the document is still changed); `pair` does.
+
+**Unreadable definitions.** The format retains the entry as read and supplies an opaque
+instance with its wires and a reason. An opaque reference retains its recorded target if
+that dependency's hash is repaired for readable uses. The rest of the document opens.
+Messages below use “Example” as the definition name.
+
+| Check | Message |
+| --- | --- |
+| Newer `defVersion` | “Example was made by a newer BinEye. It's kept as it is, and computes nothing here.” |
+| Invalid schema | “Example's definition can't be read (node n4, op: Invalid input). It's kept as it is, and computes nothing.” |
+| File node | “Example contains a File node (n4). It's kept as it is, and computes nothing.” |
+| Effect | “Example uses an effect (bridge.words.send). It's kept as it is, and computes nothing.” |
+| Non-inline constant | “Example contains a constant (src-1) that isn't inline. It's kept as it is, and computes nothing.” |
+| Constant past 64 KiB | “Example has a constant (src-1) of 65537 bytes, past 64 KiB. It's kept as it is, and computes nothing.” |
+| All constants past 1 MiB | “Example holds 1114112 bytes of constants, past 1 MiB. It's kept as it is, and computes nothing.” |
+| Missing local constant | “Example's node n4 names a constant (src-1) its definition doesn't have.” |
+| Missing nested version | “Example uses Inner at a version this document doesn't have. It computes nothing.” |
+| Unreadable nested version | “Example uses Inner, whose definition can't be read. It computes nothing.” |
+| Repeated chain id on a path | “Example contains itself or a nested chain contains itself (through Inner).” |
+| A path deeper than 16 definitions | “Example is nested deeper than 16.” |
+
+The constant limits count decoded hex bytes and the UTF-8 bytes of stored text.
+
+The manifest stays at version 1. An older reader keeps `chains` as an unknown field, preserves
+the instances as opaque nodes and writes their wires back. Jest archives the codec at
+`8cbb8deb`, passes it a document with a nested built-in definition and reopens its save
+with the current codec. Old documents open without an upgrade.
+
+### An export of chains (bitsmixer-chains.md 2.7)
+
+**An export is an ordinary document**: a `.bitsmixer.bineye` whose `chains` hold the exported
+versions and every version they hold (flat, as any document's), and whose one sheet, "Chains", has
+one unwired instance of each, in a row 360 apart. The format builds it
+(`format/bitsmixer/new-document.ts` `chainsDocument`), the document's own writer writes it
+(`serializeManifest`, then the engine's `docCreate` and `docSave` of a container holding only the
+manifest), and the host's save dialog says where. The document's own flags (`keptHere`,
+`editedOutside`) are left out. A BinEye that doesn't know chains opens it with opaque frames and
+writes it back as read (the archived `8cbb8deb` codec's round trip, `chains.test.ts`). An import
+reads any document the same way (`parseManifest`, the engine's `docOpen`), and offers its user chains
+to the library (UI.md, "The picker's chains, the library's place, export and import").
+
+### Versioning (as `DOCUMENT_V2.md`)
+
+- `version` is an integer; above 1 the document is refused (`newerVersion`: "made with a newer
+  version of BinEye"); missing, not an integer or ≤ 0: `invalidStructure`. `tool` other than
+  `bitsmixer`: `invalidStructure`. Task 160's `reroute` kind is a node kind, not a version: `version`
+  stays 1, because an older BinEye keeps the dot as an opaque frame with its wires (above, and the
+  kind's own bullet). Task 165's `twinSockets` doesn't change it either: an older BinEye keeps the
+  sheet's field and draws those wires on the side sockets.
+- **Unknown node kinds** (a `type` this build doesn't know, or a monitor's `monitorType`) are opaque
+  frames (D7): only `id`, `type`, `x`, `y` are required; drawn as the library's unknown node; moved
+  and deleted, written back unchanged. An op node of an op the build doesn't know stays an op node
+  (the engine keeps it opaque).
+- **Unknown source kinds**, a newer `kindVersion`, or an unknown `mode` are opaque sources
+  (bitsmixer-sources.md 1.4): only `id` and `kind` are required; shown `unsupported-here` ("This
+  needs a newer BinEye"); written back unchanged.
+- **Unknown fields are kept everywhere** (unlike Words): every object is read loose and written
+  back with its fields. Before task 119 the app showed only the first sheet and wrote the others
+  back as read; since 119 it shows and writes them all (`activeSheet`, above).
+- Invalid fields on a known node or source fail the document (`invalidValue`, naming it).
+  Unreadable chain definitions and instances are kept opaque as described above.
+- **Ops that went** (task 139) are read as the op that replaced them, with the parameters that make
+  it do what the old one did (`manifest-glue.ts`, `REPLACED_OPS`), and saved as that op at its own
+  version. One so far: **AES-CBC decrypt** (`cipher.aes.cbc-decrypt`, versions 1 and 2) opens as
+  **AES decrypt** (`cipher.aes.decrypt`, version 1) with `mode: "cbc"`; its parameters (`key`,
+  `iv`, `padding`) and its ports (`in`, `out`, `key`, `iv`) are the same, so its wires stay and its
+  bytes are the same (AES decrypt's vectors hold NIST SP 800-38A F.2's and the old op's padding
+  cases). BitsMixer hadn't shipped, so only sheets made before task 139 have it. A build before 139
+  reading a document saved after has no `cipher.aes.decrypt`: an op it doesn't know (opaque, D7).
+  Jest: `manifest-glue.test.ts` (a sheet with the old op and a wired IV; 117's file).
+- The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.
+
+Jest: `format/bitsmixer/schema.test.ts` (every kind, the opaque ones, a round trip with unknown
+fields, the newer version, the refusals, ids, edges; task 114: an Input's text in
+UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; fix 1: an Input's
+`origin`, with and without a path, an old sheet without one, one that isn't an object; task 115: a
+patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque;
+task 152: the integers in readInt's forms, written back as numbers, and the refusals)
+and the app's
+`features/document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept),
+`features/document/manifest-reroute.test.ts` (task 160: the Reroute to the manifest and back, its
+sides written only off their defaults, and what an older BinEye does with the kind — its opaque
+frame keeps every field and wire) and
+`features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
+
+### Detecting the type on Open
+
+`detectFileKind(firstBytes)` (`format/common/detect.ts`): `PK\x03\x04` with an 8-byte name
+`mimetype`, no extra field, and BitsMixer's type at byte 38 is BitsMixer; `{` after whitespace or
+a UTF-8 BOM is Words; anything else is neither (Words' reader then answers as before). The app's
+Open (Words' toolbar, the desktop's command line and the macOS Finder's open-file event) reads the
+first bytes first (the desktop's host `head`, the web's `File.slice`) and hands a BitsMixer file to
+BitsMixer, which reads it in place; nothing reads it whole as text. Jest:
+`format/common/detect.test.ts`.
+
+## Sources
+
+### Linked or embedded (2.1)
+
+**Embed added files up to** sets when a newly picked File node embeds its file. The default is
+16 MiB, the maximum is 256 MiB, and 0 always makes a link. Files above the setting are linked.
+Existing sources keep their mode. An Input node's *Load file…* and *Update from the file* copy data
+into the document and accept up to the greater of 16 MiB and the setting. A setting of 0, 1 or 4 MiB
+still lets an Input load up to 16 MiB. Firefox and Safari can use a picked link in the current
+session. After reopening, *Pick again…* supplies the file because the browser has no saved handle.
+
+The File node's popover offers *Embed in the sheet* and shows the size it adds. Above 256 MiB the
+dialog explains that every save and copy carries those bytes. *Keep the link* has focus by default.
+Above 4 GiB embedding from a link is disabled to keep save and compaction times manageable. The
+popover points to keeping the link and to *Save the data as a file…* on a connected view. Embedding
+keeps the previous link as `origin`. *Link to a file instead* saves embedded data outside the sheet
+and links to that file on the desktop and in VS Code.
+
+### Embedded data read again (task 126; 2.1)
+
+An embedded source keeps its file as `origin`, so the popover offers it back
+(`features/document/origin.ts`):
+
+- ***Update from the file***: the origin read again and embedded as a **new entry** (the old one
+  goes at the next compaction); the origin is kept, with the new size, time and fingerprint; what
+  reads the source runs again. **The same fingerprint** (size and quick hash, and above 192 KiB,
+  where the quick hash's three 64 KiB samples miss bytes, the same time too) says "The file
+  hasn't changed" and changes nothing. An Input keeps its editor's look; its edits went with the
+  old bytes. An Input accepts the replacement up to the greater of 16 MiB and the setting above.
+- ***Link to this file*** (a File node's data, the desktop and VS Code): the origin becomes the
+  source's link (*Reload*, `changed`, *Always reload*). When the file's bytes differ from the
+  embedded ones, the popover says so first ("The file changed since it was embedded: link to it
+  and use its current data?").
+- **Reading the origin is reading a path from the sheet:** the host resolves it as a link
+  (`resolve`), with the same approvals, the same refused paths, and network paths that always ask
+  ("Security", below). A path not approved for this document answers `awaiting-approval` and
+  nothing is touched; the popover asks with the links' *Allow* ("This data came from … Read it
+  again?"), then reads. A file the user picks to embed is approved for the document as it's
+  picked (`linkCreated`), as a link is when it's made: so the user's own sheets never ask, and a
+  sheet copied or moved elsewhere asks once (its owner is another file).
+- **Per host:** the desktop and VS Code read the path through their hosts. **The web** has no
+  paths: a Chromium pick keeps its handle in IndexedDB under (document, source), as a link's, and
+  *Update from the file* asks the browser's permission on the click when it's `prompt`. Without
+  a handle (Firefox and Safari, an Input's file input, a sheet from another browser or the
+  desktop) the action is ***Pick <name> again…***, the file chosen again.
+- **No action** without an origin: bytes typed or pasted into an Input never were a file; an
+  origin without a path (a sheet made in a browser) has nothing for the desktop or VS Code to
+  follow.
+
+**Embedded bytes never cross to the page:** the engine copies them from the file the host opened
+(or another container's entry) into the container (`docSave`'s `add`), and reads them back in place
+(an input `{ entry: { doc, name, mask } }`, with a `patch` over it when a large Input value has
+edits: "The patch"). Only typed bytes come from the page (they were typed there). Until its entry
+is written, a new embedded source reads from the picked file.
+
+### The linked reference (2.2)
+
+`name`, `path` (`relative` to the sheet's folder with `/`, `absolute`, `platform`), and the
+fingerprint: `size`, `mtime`, `quick` (BLAKE3 of the size as 8 little-endian bytes and the first,
+middle and last 64 KiB; the engine's `fileQuick`), `content` (`null`: not computed lazily yet; an
+embedded entry's is written with it). **Resolution order:** the relative path, the absolute path,
+then a file of the same name in the sheet's folder (only when approved: it never asks on its own).
+A reference is written back as it was read; it changes only when the user accepts new data
+(*Reload*, *Locate…*, *Embed*, a pick), and at Save As, where `relative` follows the new folder.
+
+### The states (1.3, 3.2)
+
+| State | When | Glyph | Actions |
+| --- | --- | --- | --- |
+| `ready`, linked | resolved; its fingerprint matches | none (the node says "linked") | *Embed in the sheet*, *Remove the link* |
+| `ready`, embedded | its entry is in a container | none ("in the sheet") | with an origin: *Update from the file* (web: or *Pick <name> again…*), *Link to this file* (a File node's, desktop and VS Code); then *Save the data as a file…*, *Link to a file instead* (desktop and VS Code, a File node's) |
+| `changed` | resolved, but its size, time or quick hash differ; a read failed in a run (the web) | a dot | *Reload*, *Remove the link* |
+| `missing` | not at any candidate | a broken link | *Locate…* (desktop), *Pick again…* (web), *Remove the link* |
+| `needs-permission` | Chromium: a kept handle whose permission is `prompt` | a lock | *Grant* (the click is the gesture) |
+| `awaiting-approval` | a link not approved here; nothing read, not even stat'ed | a shield | *Allow*, *Allow all links of this sheet*, *Don't read* |
+| `unsupported-here` | a refused path (device, stream, system); the web without a handle; another platform's path; a newer kind | a dimmed link | *Pick again…* (web), *Remove the link* |
+| `blocked` | the OS refused the read: antivirus (error 225), locked, access denied | a warning | *Retry* |
+| `error` | anything else; an embedded entry missing from the file ("an antivirus may have removed it") | a warning | *Retry*, *Remove the link* |
+
+The glyph sits in the File node's header; its popover has the state's line and actions. A ready
+source's popover opens from the node's mode label. **A broken link never stops a sheet from
+opening** (3.3): the node says why in its own body (the popover's first line, task 141 fix 2), its
+strip says "no value: see above", and the nodes after it say "no input", quietly. The sheet shows one line at its top
+left while sources need the user: "This sheet links to N files. Review…" (a list of their paths
+with *Allow*, *Don't read*, *Allow all*), else "N linked files need your permission" with *Grant*,
+else "N linked files need attention", or "N inputs need attention" when some of them are embedded
+(an embedded file, an Input node's data).
+
+**Change detection** (3.1 (b)): focus and visibility checks use the host's `stat` (desktop and
+VS Code) or `getFile()` (Chromium). A different size or modification time is `changed`. A touch
+with identical bytes counts. Gone is `missing`, and a missing link that's back is ready again.
+Whole-op steps and finished streaming reads also check their sources. Desktop reads check the
+open handle against its size and modification time at open. Chromium and Safari check the File
+snapshot with an uncached read. A snapshot read error names the File node and carries the file's
+stamp identity, including when the node has Hex edits. Every ready link to the same snapshot or
+resolved path goes to Changed and offers Reload. The stamp still identifies the snapshot when
+the supplying node was deleted. VS Code's worker reads a private copy and the editor checks
+the original through the extension before showing the finished result. Firefox's private copy
+continues to serve the session's snapshot until the user picks the file again.
+
+Reload opens a fresh desktop handle, takes a fresh Chromium File, or makes a fresh VS Code copy.
+Without a browser handle, Reload asks the user to pick the file again. The new fingerprint keys
+the next run. `snapshot` is the only `follow`; `auto-reload` and watchers wait.
+
+**The web's files** (2.4, 6): Chromium keeps each link's `FileSystemFileHandle` in IndexedDB
+(`bineye-bitsmixer`, keyed by document id and source id), never in the file. After a reload the
+permission is `prompt` (`needs-permission`). Firefox and Safari have no handles: a link there reads
+the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
+reload. Firefox copies a picked linked file into the origin's private file system at once (its
+`File` reads changed bytes under stale metadata); Safari doesn't need to.
+
+### A node whose source is missing (task 141 fix 2)
+
+A typed value is never dropped while a node of any sheet reads it (`dropUnread`, `dropSourcesOf`),
+so a node that names a source the document doesn't hold can only come from a fault. Task 141 fix
+2's was a dev server's hot update: the page ran two documents, and the older one wrote its sheets
+with the sources the newer one had emptied (UI.md, "The build"). Two rules keep such a fault out of
+the files, and a third keeps it from spreading:
+
+- **The save's guard** (`features/document/lost-values.ts`). Before a manifest is written, to the
+  user's file (Save, Save As, the web's and VS Code's saves) or to the working copy, every node
+  that reads a source (Input, File, List) must name one the manifest holds. Otherwise nothing is
+  written, not even an empty working copy, and the toolbar says which node and sheet:
+  - a save: "Input on sheet “Sheet 2” has lost its value: not saved, so the last file stays as it
+    was";
+  - the working copy: "…: changes aren’t kept until it has one, and the last file stays as it was".
+  - With more than one: "Input on sheet “Sheet 2” and 3 more have lost their values: …".
+- **A document opened with such a node** (a file saved before the guard, like the user's in task
+  141 fix 2) opens as it is. Those nodes are recorded at the open (`absentAtOpen`) and written back
+  as they were read, so the rest of the document can still be saved; any other node that loses its
+  source stops the write. The node says so in words and is typed into at once (UI.md, "The Input
+  node's states"). Typing gives it a new, empty inline source; nothing is guessed or recovered.
+- **A new source id never takes one a node names** (`setSourceIdNamed`, read by `newId`). Before,
+  the next id only skipped the store's own, so a file loaded after the loss took `src-1` while
+  another sheet's Input still named `src-1`: that Input showed the file.
+
+## The patch (task 115)
+
+A large Input value is edited as a **patch over its entry** (UI.md, "The value the editor holds"):
+an edit sends a few bytes to the engine, never the value again. The engine reads the patched value
+in place (`engine/patch.h`: `PatchedSource` over the base, no copy). The same patch is the manifest's
+`patch` (above), the engine's input value and a document write's source. **These rules are the one
+text both languages follow:** the engine's `session.cpp` `patchOf` and `engine/patch.cpp`
+`patchProblem`, and the page's `features/input-editor/patched-bytes.ts` `patchProblem`, refuse with
+the same words, and both run `src-shared/cpp/bitsmixer/tests/patch-vectors.json` (32 cases: results and
+refusals, word for word).
+
+- **The form:** an array of pieces `{ "at", "delete", "hex" }`, in the base's offsets:
+  - `at`: where, in the base (a whole number, at most the base's size);
+  - `delete`: how many base bytes are removed there (a whole number; 0 for an insert);
+  - `hex`: the bytes put there, as hex digits, either case (empty for a pure delete).
+
+  The patched value is the base with each piece applied: the base's bytes up to `at`, the piece's
+  bytes, then the base again from `at + delete`.
+- **The rules,** checked in this order, the first broken one naming the piece (`patch: piece 3:
+  …`):
+  1. the form, piece by piece: an object with all three fields (`not { at, delete, hex }`), `at`
+     and `delete` whole numbers, `hex` a string; the bytes so far at most 1 MiB (`the patch's
+     bytes pass 1 MiB`), counted before they're decoded; `hex` an even number of hex digits;
+  2. then each piece against the base and the one before it: `at` within the base (`at is past the
+     base's end`), `at + delete` too (`delete goes past the base's end`), something changed
+     (`delete` > 0 or bytes; else `changes nothing`), and after the piece before it: not at the
+     same `at` (`at the same offset as the one before`: two pieces at one place are merged by the
+     page), not before it (`unsorted`), not inside what it deletes (`overlaps the one before`).
+     Back to back (`at` = the one before's `at + delete`) is fine.
+  3. An empty patch is the base itself (the same cache key).
+- **Limits:** at most 1 MiB of bytes in all (`kPatchMaxBytes`), so the commands stay well under
+  the protocol's 16 MiB frame. The page folds long before (4 KiB), and folds a larger patch (a
+  paste of MiBs) in steps.
+- **As an input:** `{ entry: { doc, name, mask? }, patch }` or `{ file, patch }`. A patch over
+  anything else (`{ hex }`, `{ text }`) is refused. Its cache key is the base's (the entry's token,
+  the file's stamp) and BLAKE3 of the patch's canonical form (per piece: `at`, `delete` and the byte
+  count as 8-byte little-endian numbers, then the bytes): the same base and patch, however the JSON
+  wrote them, hit the cache; another patch misses it.
+- **As a document write** (`docSave` and `docCompact`'s `add`): `from: { doc, entry, mask?, patch }`
+  or `from: { file, patch }`. The engine copies the base's unchanged stretches and the patch's bytes
+  into the new entry; the page never reads the value. A masked base entry is read through its
+  `mask`, and the new entry is written under its own (`add`'s `mask`), as `{ file }` is.
+- **The fold** (`document.ts` `fold`): the patched value written into a new entry by the engine
+  (`from: { doc, entry, mask, patch }`, or `{ file, patch }` while the loaded file isn't copied
+  yet), and the source then names it with no patch (version 1). It happens:
+  - at the document's write (300 ms after a change) when the patch passes **4 KiB of bytes** (the
+    line of inline typed bytes) **or 1024 pieces** (deletes add no bytes, but each piece is manifest
+    text);
+  - at every **Save** and **Save As**, and before *Save the data as a file*: a saved file never has
+    a patch. The Input editors commit what waits on their delay first;
+  - **in steps** for a patch past 1 MiB: its first MiB (`splitPatch`, a piece cut where the MiB
+    ends), the rest kept as a patch over the new entry, folded at the next write.
+
+  An edit made while a fold is written keeps the source as the edit left it: the new entry isn't
+  used, and the next write folds again.
+- **Proven** (task 115): the engine's tests, native and WebAssembly (the vectors as inputs over a
+  file and a masked entry and as document writes, with sizes and CRCs; every window size from 1 to
+  72 bytes and more across the pieces' edges; the refusals; the cache; a run through Reverse and
+  Base64 decode), Python's `zipfile` `testzip` on the containers written, and the app on the web,
+  the desktop and VS Code (the task 115 report).
+
+## Saving per host (5.4)
+
+### The working copy
+
+Edits are written 300 ms after the last edit to the document's **working copy**, a container of the
+app's own. Each write appends a few KB plus any new entries. On desktop and web, view changes
+settle one second after the last committed gesture. For unsaved documents the view goes into the
+working copy. The desktop flushes the pending viewport and writes when the window is asked to close.
+
+A saved document's view differences are kept in one `bineye.bitsmixer.sessionView` record beside
+the session, in the desktop's storage file or the browser's local storage. The record carries sheet
+and chain-version viewports and the selected sheet. It applies to the session's file path (the
+browser's slot) and manifest revision. The browser validates against its cached file and also
+checks the source file's size and modification time when the handle is readable. Reloading a
+matching file applies the view and offers Save while the document stays clean. A different file or
+revision, New, Open, or a successful Save drops the record. Save writes the view into the file and
+the web keeps it in its cached copy as well. A browser page that is being closed or reloaded can
+flush this record synchronously through `pagehide`.
+
+| | The working copy | The user's file |
+| --- | --- | --- |
+| the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>-<file>.bitsmixer.bineye`, `<file>` 16 hex digits of the file's real path (task 143; the id alone for a document with no file yet), with a note beside it (`<same name>.json`: the id, the name and the file). A copy of the file has the same id and a working copy of its own | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
+| the web | the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.bineye`, one slot per (document id, file) (task 143 fix 1, below), **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
+| VS Code | the webview's private file system, in the editor's own folder (`bitsmixer/vscode/<key>/work-<generation>`): the manifest and what was embedded since the save, as the desktop's; it is also VS Code's backup (its record and side file, VSCODE.md) | **the extension reads** the file with Node `fs`, and the page **copies** it into its folder as the **base**, read in place. **Save** and **Save As**: the page **compacts** the base and the working copy into a file the extension **writes** to a temp file in the target's folder, flushes and renames over the target (no appended save: the container's code runs in the webview's worker). **Revert** copies the file in again. VS Code owns dirty state, the dialogs and hot exit |
+
+- The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
+  lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
+  When live embedded entries exceed 256 MiB, the status shows their total size. For a clean
+  document with a known saved file size, it shows that file's size. A browser session restored
+  from its working copy uses the live total because the copy can also contain replaced entries.
+- **The session** keeps only the document's id, name and file (the desktop's storage file, the
+  browser's `localStorage`), and whether there was a working copy when it was written (`work`,
+  task 129 fix 1: `features/document/session-record.ts`). Reopening the app opens the working
+  copy when there is one (a torn save cut back, and the toolbar says so), else (the desktop) the
+  file the note names. A launch of the desktop or the installed web app without a file goes
+  straight to BitsMixer when it was the last tool shown and its record names a file or a working
+  copy ([State management: The last tool](../STATE_MANAGEMENT.md)).
+- **A file that doesn't reopen forgets nothing** (the desktop, task 112 fix 1). When the
+  session's file can't be opened at start (gone, held by another program, denied, damaged, or
+  another document), the sheet says why in words and waits
+  (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`). The session's record and the working copy
+  stay, and nothing is written meanwhile. The choices:
+  - *Retry*, once the cause is undone;
+  - *Locate…*, the file where it went (a file holding another document leaves the record as it
+    was);
+  - *Open the unsaved edits* (when the working copy has any), without the file: Save then asks
+    where;
+  - *New sheet*, which alone drops the record and the working copy, asking first when unsaved
+    edits would go.
+- Leaving a document from the toolbar (New, Open) asks first when it has changes; its working
+  copy then goes. A file handed over (the command line, a double-click, Words' Open, macOS's open
+  event) asks nothing, so on the desktop the document left keeps its working copy (task 143).
+- **A working copy is its file's** (the desktop, task 143). Every byte copy of a file (the
+  Explorer's or the Finder's, a file sent and sent back, Save As) has the same id, since the id is
+  in the manifest. Keyed by the id alone, opening the copy deleted the original's working copy,
+  with no question when another instance had the original open or the copy came from the
+  command line. Now:
+  - the name is the id and a hash of the file's real path, compared as the approvals compare
+    paths (`WorkCopies.h`); the note names the id and the file. A document with no file yet
+    keeps the id alone;
+  - the host finds the name from the file the page names (`docPath`). A file whose real path
+    can't be found (gone, or a junction moved) is matched by the note that names it;
+  - the restore opens the session's file's working copy, a remove touches only its file's, and an
+    Open shows the opened file's own working copy (its changes kept from before: another
+    instance's, a document left with no question, a crash). One the engine can't open, because
+    another instance writes it or it's damaged, stays as it is, and the file is shown alone;
+  - Save As: the working copy this session wrote goes, under the old file's name (or the id's),
+    and the note follows the new file. The old file's note stays; a document with no file had
+    only this session's, and it goes. The id doesn't change;
+  - *Locate…* moves the working copy and its note to the file picked (`workMove`), and back when
+    that file holds another document; *Open the unsaved edits* moves them to the id's name.
+  - **Old names** (`<doc id>.*`, every build before task 143) are moved at the first
+    working-copy op of a run. A note without an id that names a file makes its working copy and
+    note that file's; a note with no file stays the id's. Nothing is deleted or overwritten: a
+    working copy with no note, or one whose new name is taken, stays as it is.
+  - **The web: a slot per file** (task 143 fix 1; `web-storage.ts`, "slots"). A browser gives no
+    path, but it tells whether two handles are one file (`isSameEntry`). A slot is one file's
+    working copy (`<slot>.bitsmixer.bineye`), its handle (`<slot>\n$doc` in IndexedDB) and whether
+    its working copy has changes the file doesn't (`<slot>\n$dirty`). A document's first slot is
+    its id; another file of the same id gets `<doc id>-<n>`.
+    - An Open with a handle takes the slot whose handle is the same file (one with changes
+      first), else a free one; a file without a handle (a drop, Firefox's input) always gets a
+      free one, so it never takes another slot's working copy. Nothing of another slot is touched.
+    - A slot that keeps changes shows them, as the restore does; any other gets the file
+      compacted into it. When another slot of the document keeps changes, the toolbar says
+      "Unsaved changes of another file of this document are kept", with no dialog.
+    - The slot's working copy is taken before the open document is left: another tab that has
+      the file open refuses it ("This document is open in another BinEye tab"), and nothing is
+      left behind.
+    - The session's record names the slot (`slot`); a record from before names none, read as the
+      id's. An old `<doc id>` working copy with a handle kept under the id is that handle's file's
+      slot already, so nothing moves; one without a handle stays the id's.
+    - Nothing sweeps the working copies: a slot goes only when its own document is left after the
+      toolbar's question (its working copy; its handle stays, so its file's next Open reuses it).
+      Leftovers of files opened without a handle stay until the user opens that file again.
+  - **VS Code's are per editor** (`<key>/work-<generation>`, a lock per editor), so two editors
+    never share one.
+- **One writer per document file** (task 143 fix 1). Windows' sharing mode lets only one process
+  write a working copy or a document. The POSIX host takes an exclusive `flock` when it opens one
+  for writing, held until it closes it, and truncates a new one only once the lock is its own; a
+  second instance is refused ("Resource busy"), so nothing of the first's is written or emptied.
+  Either refusal reads "This document is open in another BinEye window" on the toolbar. One
+  exception (task 148): on Windows, a refused open of the user's own document file (the host's
+  `open` and `base`, not a working copy) may be another program's, an antivirus scan, a backup
+  tool or an editor, so it reads "This document is open in another BinEye window or another
+  program". The page tells the two apart by which open was refused (`markDocumentFile`,
+  `inUseKey` in `reopen-reason.ts`). POSIX's refusal comes only from BinEye's own flock, and the
+  working copies live in BinEye's app data, so their words stay.
+- **A second instance** (or tab) started while another has the session's document can't have it:
+  it starts a new, untitled sheet and says once "The last document is open in another BinEye
+  window" (tab, on the web; "…window or another program" on Windows when the refused open was
+  the document file's, task 148). It never opens the other's working copy, and doesn't write the
+  session's record until its own sheet has something. Before task 143 fix 1 its restore threw on
+  the refused open and the sheet stayed empty, with no words (the report, part 3).
+- **Not saved:** cached results (never), monitors' scroll and selection, file ids and handles.
+
+Measured (task 112, a Debug build of the desktop app): a one-node edit on a sheet with a 2 GiB
+embedded input wrote 7,226 bytes to the working copy in about 7 ms; once the 2 GiB was in the
+user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3.2 ms). The web
+(Chrome Beta) saved a 409 KB sheet into a File System Access file in 40 ms.
+
+## Security (7.1, layer 1; 7.2)
+
+- **Save to file destinations** are stored on the device under the approvals owner and node id.
+  The manifest contains the node and its title. The destination path, handle and any write token
+  stay out of the manifest. The host records a destination only from its own Save dialog. The
+  user's Save As copies bindings to the new owner. Opening a document prunes bindings for nodes
+  absent from that document. Deleting a node and then undoing within the session keeps its binding,
+  even across a Save. Another owner of the same document id can offer a binding by name and
+  **Use it here** adopts that one binding. **Forget the file** removes the current binding.
+- **The per-device map** (task 202) holds two kinds of entry under the same owner: a Save to file
+  node's destination, keyed by the node's id, and a sheet's **monitor sidebar pins**, keyed
+  `pins:<sheet id>`, its value the pinned monitors' ids in pin order separated by single spaces
+  (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
+  The sidebar's own window (every host's but VS Code's) has pins of its own, keyed
+  `window-pins:<sheet id>` in the same map and under the same rules.
+  A pinned Report whose tab has a mode is `<id>..edit`, `<id>..split` or `<id>..preview` there:
+  an id's letters, so no host reads it differently (the bare id when that would pass 64).
+  The tab a locked sidebar or window holds has `..lock` last: `<id>..lock`, or with a mode
+  `<id>..<mode>..lock`. A host takes ids of at most 64 characters: past that the mode is left out
+  first, then the lock. Nothing else is kept for a lock, so it lives and goes with its pin.
+  Each host keeps it where it kept the destinations: the desktop in
+  `<app data>/BinEye/bitsmixer/save-destinations.json`, VS Code in the extension's global storage,
+  the web in IndexedDB beside its file handles
+  (`src-shared/typescript/tools/bitsmixer/links/save-bindings.ts`, the hosts' `Links.cpp`,
+  `save-destinations.ts`, `web-storage.ts`).
+  - **Save As** copies every entry, pins included, to the new owner.
+  - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
+    pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
+    file never is; an id's forms with a mode or a lock count as it). An emptied entry goes.
+  - A pins entry is never offered or adopted as a destination. Only a document with a file has
+    pins on the device; an Untitled document's are the session's until its first save writes them.
+  - The manifest holds none of it: pins are a reader's state on one device, not the document's.
+
+- **Approvals are the app's own**, never the sheet's: `<app data>/BinEye/bitsmixer/approvals.json`,
+  `{ "<owner>": [<link's path>, …] }`, paths compared case-insensitively on Windows.
+  - **The owner is the document's id and the real path of its file** (`"<doc id> <path>"`; task 112
+    fix 1). A document with no file yet owns them through its working copy's path. The id alone
+    is in the file, so keying by it let any copy of a sheet reuse the original's approvals.
+  - **The desktop's working copies have the same owner** (task 143): the id and the file's real
+    path name each one, so a copy of a sheet never opens, writes or deletes the original's
+    ("The working copy", above).
+  - The host takes the document's file from the page (`docPath`) only when the user chose it: an
+    open or save dialog, the command line, the Finder, or the session's note. It finds the real
+    path itself.
+  - A link the user makes (a pick, *Locate…*, *Link to a file instead*) is approved as it's made,
+    its real path too; so the user's own sheets never ask. Since task 126 so is a file the user
+    picks to embed (a File node's file within the automatic embedding setting or an Input's
+    *Load file…*). Its `origin` is read
+    again by *Update from the file* and shown by *Show in folder* without asking.
+  - **An embedded source's `origin`** is read and shown under the same rule (task 126): a path
+    not approved for the document asks with *Allow* first, and that one approval covers reading
+    it and *Show in folder*.
+  - **The user's own Save As** (and the first Save of an Untitled document) copies the document's
+    approvals to the new file (`approvalsCopy`, whose target must be the save dialog's). An Open
+    never does. So a sheet moved, copied or renamed asks again, once, for each link, a sheet moved
+    with its data folder too.
+  - Entries keyed by the id alone (task 112's first round) are ignored.
+  - The key rule's tests: `bm-links-tests` (`src-bin/bitsmixer/tests/links_tests.cpp`, built with
+    `--target bm-links-tests`, never shipped).
+- **A sheet from elsewhere** (hand-edited, another machine's): its links aren't approved, so each is
+  `awaiting-approval` and **nothing is read or stat'ed**; one line on the sheet, not a modal.
+  Proven (task 112): a link to a nonexistent path stayed `awaiting-approval` (a stat would have
+  said `missing`); a file held open exclusively by another process stayed `awaiting-approval`, and
+  became `blocked` (locked) at once after *Allow*.
+- **Paths** (`Links.cpp`): normalized lexically, then checked before anything touches them: device
+  names (`CON`, `NUL`, `COM1`…), `\\.\` and `\\?\GLOBALROOT` (any `\\?\` but `\\?\X:\` and
+  `\\?\UNC\`), alternate data streams, and `/proc`, `/sys`, `/dev` are refused (`unsupported-here`,
+  no *Allow*); a link whose own path is refused is never offered through the same-name fallback.
+  After approval the real path counts (`GetFinalPathNameByHandle`, `realpath`): a link whose real
+  path differs (a symlink or junction pointing out) asks again, naming it. The host opens the file
+  read-only, a regular file only, and gives the engine a handle.
+- **Network paths always ask:** UNC paths and drives `GetDriveType` calls remote are approved for the
+  session only, never kept; nothing touches them before the user agrees (Windows would send the
+  user's NTLM credentials on a mere open). Network mounts on macOS and Linux aren't told apart.
+- **Hostile containers** are bounded (above); a manifest is parsed only after its size and depth
+  are checked, and with its schema.
+- **VS Code** (task 113, VSCODE.md "Links"): the same rules in the extension host, in TypeScript
+  (`src-shared/typescript/tools/bitsmixer/links/rules.ts`, Links.cpp ported, its tests mirroring
+  `bm-links-tests`); approvals in the extension's global storage, keyed by the document's id and its
+  file's real path (an untitled sheet's: its URI), copied by Save As, never by an Open. **Restricted
+  Mode** (7.1 layer 2's other case): every link is `awaiting-approval` whatever the approvals say,
+  nothing is touched, *Allow* is disabled with the reason; trusting the workspace lifts it at once.
+  VS Code itself refuses UNC hosts its setting `security.allowedUNCHosts` doesn't list (`blocked`).
+- Not built: the Mark of the Web (layer 2: a downloaded sheet asks for every link), *Embed all*'s
+  list of paths outside the folder.

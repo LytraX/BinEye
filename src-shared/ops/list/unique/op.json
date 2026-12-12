@@ -1,0 +1,20 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.choose.unique",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["unique", "distinct", "dedupe", "deduplicate", "remove duplicates", "uniq", "set"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "list" }],
+  "outputs": [{ "id": "out", "type": "list", "typeOf": "in" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,3 +1,42 @@
 # Fixtures and golden files are compared byte for byte: keep LF on every checkout
 src-shared/typescript/format/__fixtures__/** text eol=lf
 src-app/features/tools/words/features/calculator/export/__fixtures__/** text eol=lf
+# Op vectors' input files are bytes: never converted (some hold CRLF on purpose)
+src-shared/ops/**/vectors/*.txt -text
+src-shared/ops/**/vectors/*.bin -text
+src-shared/ops/**/vectors/*.plist -text
+src-shared/ops/**/vectors/*.mobileprovision -text
+# The PKI ops' certificates, keys, CRLs and CSRs (PEM and DER)
+src-shared/ops/**/vectors/*.pem -text
+src-shared/ops/**/vectors/*.der -text
+# The archive ops' ZIPs and tars (task 141)
+src-shared/ops/**/vectors/*.zip -text
+src-shared/ops/**/vectors/*.tar -text
+# 7z and RAR (task 147): 7-Zip's archives, and libarchive's test archives as it ships them
+src-shared/ops/**/vectors/**/*.7z -text
+src-shared/ops/**/vectors/**/*.7z.001 -text
+src-shared/ops/**/vectors/**/*.7z.002 -text
+src-shared/ops/**/vectors/**/*.uu -text
+# libarchive's own files (task 147), byte for byte as its release ships them (SOURCE.json's SHA-256)
+src-shared/cpp/libarchive/upstream/** -text
+# The standards' encoding data files, byte for byte as downloaded (some have CRLF)
+src-shared/encodings/data/** -text
+# JSONTestSuite's files (task 120), byte for byte as downloaded: some aren't text at all
+src-shared/ops/parse/json-parse/vectors/jsontestsuite/** -text
+# The JSONPath Compliance Test Suite (task 120), byte for byte as downloaded
+src-shared/jsonpath/cts/** -text
+# The YAML test suite's and toml-test's files (task 124), byte for byte as downloaded
+src-shared/yaml/test-suite/** -text
+src-shared/toml/toml-test/** -text
+# The W3C XML Conformance Test Suite's files (task 125), byte for byte as downloaded
+src-shared/xml/xmlconf/** -text
+# json5-tests (task 127), byte for byte as downloaded (some hold CRLF or CR on purpose)
+src-shared/json5/json5-tests/** -text
+# HTML's suites and data (task 129), byte for byte as downloaded (some hold CR and NUL on purpose)
+src-shared/html/** -text
+# The Unicode Character Database files (task 132), byte for byte as downloaded
+src-shared/unicode/** -text
+# IANA's Character Sets registry as fetched: its SHA-256 is in src-shared/iana/README.md
+src-shared/iana/*.csv -text
+# The IERS's published leap-second list (SHA-256 in the adjacent README)
+src-shared/cpp/bineye/date/iers/leap-seconds.list -text

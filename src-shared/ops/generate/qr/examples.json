@@ -1,0 +1,106 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "url",
+      "source": "scripts/bitsmixer/qr-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "https://example.com",
+              "valueType": "text"
+            }
+          },
+          "qr": {
+            "type": "op",
+            "op": "generate.qr.make",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "qr.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The text art",
+          "request": {
+            "node": "qr",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "█████████████████████████████████\n█████████████████████████████████\n████ ▄▄▄▄▄ █▄▀ █ ▀ █▀█ ▄▄▄▄▄ ████\n████ █   █ █▄ ▄█▀ ▀█▄█ █   █ ████\n████ █▄▄▄█ █▀ █ ▀█ ███ █▄▄▄█ ████\n████▄▄▄▄▄▄▄█▄▀▄█ █ ▀ █▄▄▄▄▄▄▄████\n████ ▀▄▀▀▀▄▄▀▀    ▄▀▄▀▀ █▀▄▀ ████\n████▄▀█▄▀ ▄▄▀   ▀▀█▄▀▄█▀▄ ▄█▄████\n█████▀▀▄ ▄▄▄ ▀ █ ▄█  █  ███▀ ████\n████▄▄▄█▄▄▄▀▄▀█▀ ▄ ▄  ▄▀▀ ▄█▄████\n████▄▄██▄█▄▄▀▄███  █ ▄▄▄ ██▄▀████\n████ ▄▄▄▄▄ █▄█▄▄█▀█▀ █▄█ ██▀ ████\n████ █   █ ██ █▄ ▄█▄▄ ▄▄ █▀ ▄████\n████ █▄▄▄█ █▄ █▀ ▄    ▀  ▄█▄▄████\n████▄▄▄▄▄▄▄█▄▄▄██▄▄█▄█▄██▄██▄████\n█████████████████████████████████\n▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "numeric-svg",
+      "source": "scripts/bitsmixer/qr-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "20261205",
+              "valueType": "text"
+            }
+          },
+          "qr": {
+            "type": "op",
+            "op": "generate.qr.make",
+            "opVersion": 1,
+            "params": {
+              "level": "q",
+              "format": "svg",
+              "quietZone": 2,
+              "moduleSize": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "qr.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The SVG",
+          "request": {
+            "node": "qr",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 25 25\" width=\"100\" height=\"100\" shape-rendering=\"crispEdges\">\n<rect width=\"25\" height=\"25\" fill=\"#ffffff\"/>\n<path fill=\"#000000\" d=\"M2 2h7v1h-7zM12 2h3v1h-3zM16 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM16 3h1v1h-1zM22 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM10 4h3v1h-3zM14 4h1v1h-1zM16 4h1v1h-1zM18 4h3v1h-3zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM16 5h1v1h-1zM18 5h3v1h-3zM22 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM11 6h2v1h-2zM16 6h1v1h-1zM18 6h3v1h-3zM22 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM12 7h2v1h-2zM16 7h1v1h-1zM22 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h7v1h-7zM11 9h3v1h-3zM3 10h3v1h-3zM7 10h2v1h-2zM11 10h4v1h-4zM20 10h2v1h-2zM3 11h1v1h-1zM7 11h1v1h-1zM9 11h2v1h-2zM17 11h1v1h-1zM22 11h1v1h-1zM3 12h1v1h-1zM5 12h4v1h-4zM10 12h3v1h-3zM15 12h4v1h-4zM2 13h2v1h-2zM5 13h1v1h-1zM15 13h1v1h-1zM20 13h2v1h-2zM3 14h2v1h-2zM8 14h2v1h-2zM11 14h3v1h-3zM15 14h1v1h-1zM18 14h5v1h-5zM10 15h2v1h-2zM13 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM22 15h1v1h-1zM2 16h7v1h-7zM13 16h1v1h-1zM15 16h2v1h-2zM18 16h1v1h-1zM21 16h1v1h-1zM2 17h1v1h-1zM8 17h1v1h-1zM10 17h2v1h-2zM13 17h4v1h-4zM20 17h1v1h-1zM22 17h1v1h-1zM2 18h1v1h-1zM4 18h3v1h-3zM8 18h1v1h-1zM11 18h3v1h-3zM16 18h1v1h-1zM19 18h2v1h-2zM22 18h1v1h-1zM2 19h1v1h-1zM4 19h3v1h-3zM8 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM20 19h2v1h-2zM2 20h1v1h-1zM4 20h3v1h-3zM8 20h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM2 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM12 21h3v1h-3zM16 21h1v1h-1zM18 21h2v1h-2zM21 21h2v1h-2zM2 22h7v1h-7zM13 22h2v1h-2zM17 22h1v1h-1zM21 22h1v1h-1z\"/>\n</svg>\n"
+            }
+          }
+        },
+        {
+          "name": "The text art",
+          "request": {
+            "node": "qr",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "█████████████████████████\n██ ▄▄▄▄▄ █▀█▄ ▄█ ▄▄▄▄▄ ██\n██ █   █ █▄  █ █ █   █ ██\n██ █▄▄▄█ ██▄ ▀██ █▄▄▄█ ██\n██▄▄▄▄▄▄▄█▄▀ ▀▄█▄▄▄▄▄▄▄██\n███ ▄▄█ ▄▀▀▄▄▄▄██▀██▄▄▀██\n██▀ █ ▄▄▄█▄▄▄██ ▄▄▄█▀▀███\n███▄▄███▄▄▀ ▄ █ █▀▄ ▄▄ ██\n██ ▄▄▄▄▄ █▀▀█ ▀  █▄█▀▄▀██\n██ █   █ █▀▄ ▄█▀▄█▀▄ ▀▄██\n██ █▄▄▄█ █ █▀ ▀▄▀█ ▀▄▀▀██\n██▄▄▄▄▄▄▄████▄▄██▄███▄███\n▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

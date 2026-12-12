@@ -1,0 +1,45 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "mail-date",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.text.parse",
+            "opVersion": 1
+          },
+          "input": {
+            "type": "input",
+            "value": {
+              "text": "Fri, 21 Nov 1997 09:55:06 -0600",
+              "valueType": "text"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "dateOp.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Read the email date",
+          "request": {
+            "node": "dateOp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1997-11-21T09:55:06-06:00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

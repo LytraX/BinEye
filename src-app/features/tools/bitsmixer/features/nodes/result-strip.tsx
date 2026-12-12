@@ -1,0 +1,463 @@
+/**
+ * The result strip (bitsmixer-nodes.md 4.1): the size and the first 16 bytes of the node's value,
+ * from one 64 KB window. It is what tells the user a step worked; the hex monitor is for looking
+ * closer. It also says, quietly, why there's no value: no input, waiting for another node (its
+ * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
+ * says which pass it shows when it isn't the last ("pass 2 of 3").
+ */
+import { chainErrorText } from '@/bitsmixer/engine/chain-path';
+import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
+import React, { memo, useState } from 'react';
+import cc from 'classcat';
+import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { errorKind, errorText, opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { converterOpAt, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { isList } from '@shared/tools/bitsmixer/list-types';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
+import { passNote } from '@/bitsmixer/stores/repeat';
+import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
+import { isScalar } from '@/bitsmixer/utils/value-text';
+import { nodeTitle } from './node-look';
+import { ScalarSummary } from './scalar-value';
+import { usePortHeadResult } from './use-wired-source';
+import { useRecordFacts, type RecordFacts } from './record-facts';
+import { RecordChip, recordChipText } from './record-in-view';
+import { useRecordJson } from './record-json';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import type { PreviewSummary } from '@shared/tools/bitsmixer/op-spec';
+import { useTextGrid } from './text-art';
+import { HtmlErrorsNote } from './html-errors-note';
+import { OutputFormatBadge } from './output-format-badge';
+import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
+import styles from './bm-node.module.scss';
+import { NodeActionButton } from './node-action-button';
+
+interface ResultStripProps {
+  ref?: React.Ref<HTMLDivElement>;
+  nodeId: string;
+  opId?: string;
+  firstPortId?: string;
+  label?: string;
+  /** The output's name before its value, on a node with two or more outputs */
+  name?: string;
+  /** The name's hover where it has no row hover (a chain's, which may be cut) */
+  nameTitle?: string;
+  /** The output it shows: the first when absent (a list's, Query's Values: any) */
+  port?: string;
+  /** The node has nothing to give yet (a file node without its file) */
+  idleText?: string;
+  /**
+   * What the strip shows of a value in place of its size and first bytes (a Query's matches:
+   * their count); its states (no input, an error, waiting) stay the strip's
+   */
+  summary?: React.ReactNode;
+  /** The output's type, for a node that isn't an op (the Number and List inputs) */
+  type?: string;
+  /**
+   * A note after the size, or a record's count (Decode text's detected encoding; List archive's
+   * and Extract file's format found on Detect)
+   */
+  note?: React.ReactNode;
+  valueSource?: string;
+  /** Words in the preview's place for a value whose start says nothing there (op.json's) */
+  previewSummary?: PreviewSummary;
+}
+
+/**
+ * Whether the pointer is over a part of the row with its own hover (a hint, marked
+ * `data-bm-own-hint`, or a title): the row's own hover gives way to it
+ */
+function ownHintAt(row: HTMLElement, target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const own = target.closest('[data-bm-own-hint], [title]');
+  return own !== null && own !== row && row.contains(own);
+}
+
+/**
+ * An op output's row's hover: its name, then what it gives (its port's texts), as an input's row
+ * shows its name; null for an output with no texts (a node that isn't an op)
+ */
+export function outputHint(opId: string | undefined, port: string | undefined): string | null {
+  if (!opId || !port) return null;
+  const key = `tools.bitsmixer.ops.${opId}.ports.${port}`;
+  if (!i18n.exists(`${key}.label`)) return null;
+  const label = opText(opId, `ports.${port}.label`);
+  return i18n.exists(`${key}.tooltip`)
+    ? `${label}
+${opText(opId, `ports.${port}.tooltip`)}`
+    : label;
+}
+
+/**
+ * The strip's line. A record's (with its facts) is its source's first line: the bytes before its
+ * items, read as UTF-16 when its input was
+ */
+function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | null): string {
+  const line = facts
+    ? firstLine(head.subarray(0, Math.min(head.length, facts.text)), facts.text, facts.utf16)
+    : firstLine(head, size);
+  return line.more ? `${line.text} …` : line.text;
+}
+
+export const ResultStrip = memo(function ResultStrip({
+  nodeId,
+  opId,
+  firstPortId,
+  label,
+  name,
+  nameTitle,
+  port,
+  idleText,
+  summary,
+  type,
+  note,
+  valueSource,
+  previewSummary,
+  ref,
+}: ResultStripProps) {
+  const { t } = useTranslation();
+  // The row's name shows from its own area only: a part with its own hint or title says its own
+  const [overOwnHint, setOverOwnHint] = useState(false);
+  const result = useEngineStore(s => s.results[nodeId]);
+  // A list: its count and first item, from its trailer. The output's type is the
+  // sheet's (a list where the node runs per item)
+  const firstPort = firstPortId ?? (opId ? specOf(opId)?.outputs[0]?.id : undefined);
+  const shownPort = port ?? firstPort;
+  const listType = useSheetStore(s =>
+    shownPort ? outputTypeOf(s, { node: nodeId, port: shownPort }) : 'bytes'
+  );
+  const listOut = isList(type ?? listType);
+  const otherPort = port !== undefined && port !== firstPort;
+  const status = useEngineStore(s => s.status[nodeId]);
+  const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
+  const noInput = useSheetStore(s => missingInput(s, nodeId) !== null);
+  // An input node's own source: without a value its body says why, and the strip
+  // says where to look (or that the value isn't in the document), never "no input"
+  const ownSource = useSheetStore(s => {
+    const n = s.nodes.find(x => x.id === nodeId);
+    return n && (n.kind === 'input' || n.kind === 'file' || n.kind === 'input.list')
+      ? n.source
+      : null;
+  });
+  const ownAbsent = useSourceStore(s => !!ownSource && !s.sources[ownSource]);
+  const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
+  const waitingTitle = useSheetStore(s =>
+    waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
+  );
+  // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
+  // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
+  // The sheet's type: an output that follows its input (Item at, Join) is text when
+  // that's text
+  // Another output's own type (Find all's Count, Find bytes' Matches), not the first's
+  const outType = type ?? (opId ? listType : undefined);
+  const isBytes = (outType ?? 'bytes') === 'bytes' && !listOut;
+  const isText = outType === 'text' || outType === 'record';
+  const chainOutput = useSheetStore(s => {
+    const node = s.nodes.find(n => n.id === nodeId);
+    if (node?.kind !== 'chain') return null;
+    const output = s.chains?.graph[node.definition.hash]?.outputs.find(p => p.port === shownPort);
+    return output && !output.from ? 'unwired' : 'wired';
+  });
+  const independent = otherPort && chainOutput === 'wired';
+  const unwired = chainOutput === 'unwired';
+  const synced = useEngineStore(s => s.keys[nodeId] !== undefined);
+  const firstReady = !!result && !result.error && result.state !== 'error';
+  const portResult = usePortHeadResult(
+    otherPort &&
+      !listOut &&
+      !cancelled &&
+      (independent ? synced && !noInput : !unwired && firstReady)
+      ? nodeId
+      : null,
+    otherPort && !listOut ? (port ?? null) : null,
+    isBytes
+  );
+  const portHead = portResult?.value;
+  const valueReady = independent ? !!portHead : firstReady;
+  const isRecordOut = outType === 'record' && !listOut;
+  const facts = useRecordFacts(
+    nodeId,
+    !unwired && isRecordOut && summary === undefined,
+    false,
+    otherPort ? port : undefined
+  );
+  const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
+  const grid = useTextGrid(
+    previewSummary === 'textArt' && valueReady ? nodeId : null,
+    otherPort ? port : undefined
+  );
+  const list = useListFacts(
+    nodeId,
+    otherPort ? port : undefined,
+    !unwired && listOut && (otherPort ? !noInput && (!independent || synced) : valueReady)
+  );
+  const shown =
+    !otherPort || listOut
+      ? result
+      : portHead && independent
+        ? { ...portHead, repeat: undefined }
+        : result && portHead
+          ? { ...result, ...portHead, formats: portHead.formats }
+          : undefined;
+
+  const error = unwired
+    ? undefined
+    : independent
+      ? listOut && list.state === 'error'
+        ? list.error
+        : portResult?.error
+      : status?.state === 'error'
+        ? status.error
+        : result?.error;
+  const chainError = useSheetStore(s => {
+    const node = s.nodes.find(n => n.id === nodeId);
+    if (node?.kind !== 'chain' || unwired) return null;
+    if (!error || errorKind(error.key) === 'noInput') return null;
+    if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
+    return chainErrorText(s, nodeId, error, status?.innerOp);
+  });
+  const errorNodeTitle = useSheetStore(s => {
+    if (!error?.node || error.node === nodeId) return '';
+    // A wire's converter: its op, on the wire
+    if (converterReceiver(error.node)) {
+      const op = converterOpAt(s, error.node);
+      return t('tools.bitsmixer.sheet.converter.upstream', { op: op ? opTitle(op) : '' });
+    }
+    const shown = s.nodes.find(n => n.id === error.node);
+    if (shown) return nodeTitle(shown);
+    // Inside an instance: a node outside it (`/` and its engine path), or inside an inner instance
+    // (`part/dec`), named from the level that holds it
+    const path = error.node.startsWith('/')
+      ? error.node.slice(1)
+      : engineScope().prefix + error.node;
+    const named = nodeOfEnginePath(path);
+    return named ? nodeTitle(named) : path;
+  });
+
+  let content: React.ReactNode;
+  let tone: string | undefined;
+  if (idleText !== undefined) {
+    content = <span className={styles.stripQuiet}>{idleText}</span>;
+  } else if (chainError) {
+    content = (
+      <span className={styles.stripError} title={chainError}>
+        {chainError}
+      </span>
+    );
+  } else if (noInput && ownSource) {
+    content = (
+      <span className={styles.stripQuiet} data-bm-strip-no-value={ownAbsent ? 'absent' : 'reason'}>
+        {t(ownAbsent ? 'tools.bitsmixer.strip.absent' : 'tools.bitsmixer.strip.noValue')}
+      </span>
+    );
+  } else if (noInput || unwired) {
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
+  } else if (cancelled) {
+    content = (
+      <>
+        <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.cancelled')}</span>
+        <NodeActionButton onClick={() => runtime.run(nodeId)}>
+          {t('tools.bitsmixer.strip.run')}
+        </NodeActionButton>
+      </>
+    );
+  } else if (error && errorKind(error.key) === 'noInput') {
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
+  } else if (error && error.node && converterReceiver(error.node)?.node === nodeId) {
+    // A converter's on a wire into this node: its error is this node's to show
+    const text = errorText(error, converterOpAt(useSheetStore.getState(), error.node) ?? opId);
+    content = (
+      <span className={styles.stripError} title={text} data-bm-strip-converter-error>
+        {text}
+      </span>
+    );
+  } else if (error && error.node && error.node !== nodeId) {
+    content = (
+      <span className={styles.stripQuiet}>
+        {t('tools.bitsmixer.strip.upstream', { node: errorNodeTitle })}
+      </span>
+    );
+  } else if (error) {
+    const text = errorText({ ...error, node: nodeId }, opId);
+    content = (
+      <span className={styles.stripError} title={text}>
+        {text}
+      </span>
+    );
+  } else if (result && summary !== undefined) {
+    const withJson = json.state === 'value' && json.head.length > 0;
+    content = (
+      <>
+        {/* Beside a record's JSON, the count keeps its room, as a size does */}
+        <span className={withJson ? styles.stripSize : styles.stripText}>{summary}</span>
+        {note}
+        {json.state === 'value' && json.head.length > 0 && (
+          <span className={styles.stripText} data-bm-record-json>
+            {textLine(json.head, json.size, null)}
+          </span>
+        )}
+      </>
+    );
+  } else if (isRecordOut && json.state === 'value') {
+    const size =
+      json.size !== null
+        ? formatSize(json.size)
+        : t('tools.bitsmixer.strip.atLeast', { size: formatSize(json.known) });
+    const chip = facts ? recordChipText(facts) : null;
+    const hint = chip
+      ? t('tools.bitsmixer.record.jsonSizeFacts', { size, chip: chip.text, hint: chip.hint })
+      : t('tools.bitsmixer.record.jsonSize', { size });
+    content = (
+      <>
+        <span
+          className={styles.stripSize}
+          style={{ position: 'relative' }}
+          data-bm-size
+          data-bm-own-hint
+        >
+          {size}
+          <HoverHint hint={() => hint} />
+        </span>
+        {note}
+        {facts?.htmlErrors !== undefined && facts.htmlErrors > 0 && (
+          <HtmlErrorsNote nodeId={nodeId} facts={facts} />
+        )}
+        {json.head.length > 0 ? (
+          <span className={styles.stripText} data-bm-record-json>
+            {textLine(json.head, json.size, null)}
+          </span>
+        ) : (
+          <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.empty')}</span>
+        )}
+        <PassNoteText facts={result?.repeat} />
+      </>
+    );
+  } else if (isRecordOut && otherPort && json.state !== 'refused') {
+    // Another output's record while its JSON is on its way: never its own bytes
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+  } else if (listOut && (result || otherPort)) {
+    content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
+  } else if (shown && isScalar(outType) && shown.head.length > 0) {
+    // A number or a bool: its value, never its internal bytes
+    content = (
+      <>
+        <ScalarSummary type={outType} bytes={shown.head} className={styles.stripText} />
+        <PassNoteText facts={shown.repeat} />
+      </>
+    );
+  } else if (shown) {
+    const result = shown;
+    const size =
+      result.size !== null
+        ? formatSize(result.size)
+        : t('tools.bitsmixer.strip.atLeast', { size: formatSize(result.known) });
+    content = (
+      <>
+        {facts && result.size !== null ? (
+          <RecordChip facts={facts} className={styles.stripSize} />
+        ) : (
+          <span className={styles.stripSize}>{size}</span>
+        )}
+        {isBytes && !!result.formats?.matches.length && (
+          <OutputFormatBadge node={nodeId} port={shownPort ?? 'out'} formats={result.formats} />
+        )}
+        {facts?.declared && result.size !== null && (
+          <span
+            className={styles.stripQuiet}
+            title={`${t('tools.bitsmixer.record.declared', { name: facts.declared })}. ${t(
+              'tools.bitsmixer.record.declaredHint'
+            )}`}
+            data-bm-declared-note
+          >
+            {t('tools.bitsmixer.record.declared', { name: facts.declared })}
+          </span>
+        )}
+        {note}
+        {facts &&
+          facts.htmlErrors !== undefined &&
+          facts.htmlErrors > 0 &&
+          result.size !== null && <HtmlErrorsNote nodeId={nodeId} facts={facts} />}
+        {result.head.length > 0 && previewSummary === 'textArt' ? (
+          <span className={styles.stripQuiet} data-bm-preview-summary="textArt">
+            {grid
+              ? t('tools.bitsmixer.strip.textArtGrid', {
+                  columns: grid.columns,
+                  lines: grid.lines,
+                })
+              : t('tools.bitsmixer.strip.textArt')}
+          </span>
+        ) : result.head.length > 0 && isText ? (
+          <span className={styles.stripText}>{textLine(result.head, result.size, facts)}</span>
+        ) : result.head.length > 0 ? (
+          <span className={styles.stripHex}>
+            {hexPairs(result.head.subarray(0, STRIP_BYTES))}
+            {(result.size ?? Infinity) > STRIP_BYTES && ' …'}
+          </span>
+        ) : (
+          <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.empty')}</span>
+        )}
+        <PassNoteText facts={result.repeat} />
+      </>
+    );
+  } else {
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+  }
+  if (waitingOn) tone = styles.stripWaiting;
+
+  return (
+    <div
+      ref={ref}
+      className={cc([styles.strip, tone])}
+      data-node-canvas-port-row
+      data-bm-result-node={nodeId}
+      data-bm-result-port={shownPort}
+      onMouseOver={e => setOverOwnHint(ownHintAt(e.currentTarget, e.target))}
+      onMouseLeave={() => setOverOwnHint(false)}
+    >
+      {opId && shownPort && (
+        <HoverHint
+          hint={() => outputHint(opId, shownPort)}
+          placement="left"
+          disabled={overOwnHint}
+        />
+      )}
+      {name && (
+        <span className={styles.stripName} title={nameTitle} data-bm-output-name>
+          {name}
+        </span>
+      )}
+      {valueSource && shown && !noInput && !unwired && !error && !cancelled && (
+        <span className={styles.stripSource} data-bm-value-source>
+          {valueSource} ·
+        </span>
+      )}
+      {content}
+      {label && <span className={styles.chainOutputLabel}>{label}</span>}
+      {waitingOn && (
+        <span className={styles.stripWaitingText}>
+          {t('tools.bitsmixer.strip.waiting', { node: waitingTitle })}
+        </span>
+      )}
+    </div>
+  );
+});
+
+/** "pass 2 of 3" after a repeating node's value, when it isn't the last pass */
+function PassNoteText({ facts }: { facts: Parameters<typeof passNote>[0] }) {
+  const { t } = useTranslation();
+  const note = passNote(facts);
+  if (!note) return null;
+  return (
+    <span className={styles.stripPass} data-bm-pass-note>
+      {note.past
+        ? t('tools.bitsmixer.repeat.pastNote', { of: note.of })
+        : t('tools.bitsmixer.repeat.passNote', { pass: note.pass, of: note.of })}
+    </span>
+  );
+}

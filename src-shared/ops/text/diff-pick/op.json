@@ -1,0 +1,32 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.diff.pick",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "textA", "type": "bool", "optional": true },
+    { "id": "textB", "type": "bool", "optional": true },
+    { "id": "linesSame", "type": "bool", "optional": true },
+    { "id": "linesChanges", "type": "number", "optional": true },
+    { "id": "bytesSame", "type": "bool", "optional": true },
+    { "id": "bytesChanges", "type": "number", "optional": true }
+  ],
+  "outputs": [
+    { "id": "same", "type": "bool" },
+    { "id": "changes", "type": "number" },
+    { "id": "lines", "type": "bool", "internal": true }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

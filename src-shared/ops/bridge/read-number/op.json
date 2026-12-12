@@ -1,0 +1,69 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bridge.number.read",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bridge",
+  "aliases": [
+    "read number",
+    "read int",
+    "read integer",
+    "read float",
+    "unpack",
+    "struct unpack",
+    "from bytes",
+    "uint16",
+    "uint32",
+    "int32",
+    "little endian",
+    "big endian",
+    "header length"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "number" }],
+  "params": [
+    {
+      "id": "offset",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 9007199254740991,
+      "control": "number",
+      "unit": "bytes",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "type",
+      "type": "enum",
+      "values": ["int8", "int16", "int24", "int32", "int64", "int128", "float32", "float64"],
+      "default": "int16",
+      "control": "choice"
+    },
+    {
+      "id": "isSigned",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "type",
+        "in": ["int8", "int16", "int24", "int32", "int64", "int128"]
+      }
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["little", "big"],
+      "default": "little",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

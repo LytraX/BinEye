@@ -6,4 +6,18 @@
     <glob pattern="*.bineye"/>
     <generic-icon name="text-x-generic"/>
   </mime-type>
+  <!-- Each tool's documents: shared-mime-info takes the longest matching glob, so these win over
+       *.bineye; each is a kind of BinEye document (sub-class-of), with its tool's icon -->
+  <mime-type type="application/x-bineye-words">
+    <comment>BinEye Words document</comment>
+    <sub-class-of type="application/x-bineye"/>
+    <icon name="bineye-words"/>
+    <glob pattern="*.words.bineye"/>
+  </mime-type>
+  <mime-type type="application/x-bineye-bitsmixer">
+    <comment>BinEye BitsMixer sheet</comment>
+    <sub-class-of type="application/x-bineye"/>
+    <icon name="bineye-bitsmixer"/>
+    <glob pattern="*.bitsmixer.bineye"/>
+  </mime-type>
 </mime-info>

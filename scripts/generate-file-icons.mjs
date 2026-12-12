@@ -5,6 +5,11 @@
 /**
  * Generate native file type icons from SVG source
  * Outputs icons for Windows (.ico), macOS (.icns), and Linux (.png)
+ *
+ * An icon's `platforms` limits what it gets (all three by default); `vscode` also writes
+ * src-vscode/assets/<name>.png at 1024 px (the extension's file icon). `--only <name>` generates
+ * that icon alone, leaving the others' files as they are:
+ *   node scripts/generate-file-icons.mjs --only bitsmixericon
  */
 
 import fs from 'fs';
@@ -30,7 +35,17 @@ const ICONS = [
     name: 'wordsicon',
     source: path.join(__dirname, '../src-app/assets/wordsicon.svg'),
   },
+  {
+    // BitsMixer's sheets (*.bitsmixer.bineye): their own MIME type on Linux only (Windows and
+    // macOS associate by the last extension, .bineye), and VS Code's file icon
+    name: 'bitsmixericon',
+    source: path.join(__dirname, '../src-app/assets/bitsmixericon.svg'),
+    platforms: ['linux'],
+    vscode: true,
+  },
 ];
+
+const VSCODE_DIR = path.join(__dirname, '../src-vscode/assets');
 
 // Icon sizes needed for each platform
 const WINDOWS_SIZES = [16, 32, 48, 256];
@@ -110,14 +125,24 @@ async function main() {
   await ensureDir(TEMP_DIR);
 
   try {
-    // Generate icons for each icon in the array
-    for (const icon of ICONS) {
+    // Generate icons for each icon in the array (or only the one --only names)
+    const onlyAt = process.argv.indexOf('--only');
+    const only = onlyAt >= 0 ? process.argv[onlyAt + 1] : null;
+    const icons = only ? ICONS.filter(icon => icon.name === only) : ICONS;
+    if (only && icons.length === 0) throw new Error(`no icon named ${only}`);
+    for (const icon of icons) {
       console.log(`\n━━━ Generating ${icon.name} ━━━`);
       console.log(`📄 Source: ${icon.source}`);
+      const platforms = icon.platforms ?? ['windows', 'macos', 'linux'];
 
-      await generateWindowsIcon(icon.name, icon.source);
-      await generateMacOSIcon(icon.name, icon.source);
-      await generateLinuxIcons(icon.name, icon.source);
+      if (platforms.includes('windows')) await generateWindowsIcon(icon.name, icon.source);
+      if (platforms.includes('macos')) await generateMacOSIcon(icon.name, icon.source);
+      if (platforms.includes('linux')) await generateLinuxIcons(icon.name, icon.source);
+      if (icon.vscode) {
+        const pngPath = path.join(VSCODE_DIR, `${icon.name}.png`);
+        await generatePNG(icon.source, 1024, pngPath);
+        console.log(`✅ Created: ${pngPath}`);
+      }
     }
 
     // Cleanup temp directory

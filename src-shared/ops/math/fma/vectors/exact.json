@@ -1,0 +1,26 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "converted adapted inputs",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "0000080003"
+        },
+        "b": {
+          "hex": "0000080004"
+        },
+        "c": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000002640"
+        }
+      }
+    }
+  ]
+}

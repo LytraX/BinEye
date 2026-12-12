@@ -63,7 +63,7 @@ From spec 1 and the user's later decisions, none reopened here:
   translated half.
 - **UI** (the user's reviews of tasks 73-78):
   - options sit in one right-aligned column under the value;
-  - text uses Joy `text-primary` / `text-tertiary`, never `--calculator-node-text-color`;
+  - text uses Joy `text-primary` / `text-tertiary`, never `--node-text-color`;
   - controls stay at their normal size, and existing components are reused;
   - a port tied to a row uses the anchor system;
   - the export draws what the screen shows.
@@ -192,7 +192,7 @@ NodeShell root  (position: absolute, placed by the engine)
   element with `overflow: hidden`). It is `position: absolute; top: 6px; right: 8px; opacity: 0.6;
   pointer-events: none`, with `aria-hidden="true"`.
 - **No element gets `position` that it does not have today.** The kind's container stays static, so the
-  icon's containing block is BaseNode's `.container` (`nodes/base/base-node.module.scss`, already
+  icon's containing block is BaseNode's `.container` (`nodes/base/base-node.module.scss`, the node canvas library's `features/node-canvas/nodes/base-node.module.scss` since task 110, already
   `position: relative`). The spinner positions against that same element, and that element does not
   clip. Measured: the icon's `offsetParent` is BaseNode's `.container` on every node checked.
 - **This is the opposite of task 73's F4.** There, `position: relative` on the kind's container made the
@@ -235,7 +235,7 @@ bodies with every leaf box, text line (`Range.getClientRects`) and dot checked:
 | Part | Value |
 | --- | --- |
 | outline | `currentColor` = `var(--joy-palette-text-secondary)` (`#CDD7E1`), `stroke-opacity="0.75"` |
-| body | the root's `fill: var(--calculator-node-accent-color)`, `fill-opacity="0.35"`; a bubble is `fill="none"` |
+| body | the root's `fill: var(--node-accent-color)`, `fill-opacity="0.35"`; a bubble is `fill="none"` |
 | the whole icon | `opacity: 0.6` |
 | effective | outline at 45%, body tint at 21% |
 
@@ -319,7 +319,7 @@ Compare and Width are chips only. All five were built in the real menus (`79f1-m
 `79f1-menus-100.png`).
 
 **The chip** is the app's own chip: the `8 BIT | UNSIGNED` label of `CompactNumberView`
-(`ui/compact-number/shared/compact-number-input.module.scss:104-121`), with a border added:
+(`src-app/ui/controls/compact-number/shared/compact-number-input.module.scss:104-121`), with a border added:
 
 | Property | Value |
 | --- | --- |
@@ -372,7 +372,7 @@ spec's work.
 | --- | --- |
 | `MenuItemProps` (`src-app/ui/menu/types.ts:19-29`) | `symbol?: ReactNode`; `menu-item.tsx` draws a fixed-width column before the label when an item has one. `label` stays a string, because it is the submenu path key (`menu-item.tsx:20`) |
 | `menu.module.scss` | the column (73 px, centred) and the chip class |
-| `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts:12-25`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
+| `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts`; since task 110 their fields are the node canvas library's, `features/node-canvas/kinds/`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
 | `palette-menu.tsx:63-69` | an entry with a `nameKey` renders `symbol` = its icon or a chip of `t(labelKey)`, and `label` = `t(nameKey)` |
 | operation `definition.ts` | `icon` on the gates, the composites, the shifts and the rotates |
 
@@ -582,9 +582,9 @@ and edges that name the new port ids, which are strings like any other:
 { "from": { "node": "sw", "port": "output" }, "to": { "node": "m", "port": "select" } }
 ```
 
-- `NODE_SUBTYPES.operation.known` (`src-shared/typescript/format/document/v2.ts:182-226`) gains
+- `NODE_SUBTYPES.operation.known` (`src-shared/typescript/format/words/schema.ts:182-226`) gains
   `bitwise-nand`, `bitwise-nor`, `bitwise-xnor`, `half-adder`, `full-adder` and `mux`, and `BitOperations`
-  (`src-shared/typescript/tools/words/domain/blocks.ts:59`) gains the same six. `BitnumOperations`, the Bits
+  (`src-shared/typescript/domain/blocks.ts:59`) gains the same six. `BitnumOperations`, the Bits
   sheet's own list, is untouched.
 - `inputCount` is read as today (`optional(number())`). The app writes it on the three new gates and on
   `mux`, and the model clamps it to 2..6 when it builds ports ([What the 4.1 build does](#what-the-41-build-does)).
@@ -631,7 +631,7 @@ Traced through the `v2.0.0` tag:
 
 | What | 2.0.0 | Effect |
 | --- | --- | --- |
-| a new `operation` id | `hasUnknownKind` does not find the id in its `NODE_SUBTYPES.operation.known` (`v2.ts:338-356` at `v2.0.0`), so `OpaqueNodeV2Schema` reads the node (`:363`, the second arm of the nodes union at `:397`). It is kept whole, with its fields in their order, and written back unchanged | a frame named `operation.bitwise-nand` (`kindName`, `node-types/models.ts:57-68` at `v2.0.0`; `nodes/unknown/unknown-node.tsx`) reading "Unknown node type", which can be moved and deleted |
+| a new `operation` id | `hasUnknownKind` does not find the id in its `NODE_SUBTYPES.operation.known` (`schema.ts:338-356` at `v2.0.0`), so `OpaqueNodeV2Schema` reads the node (`:363`, the second arm of the nodes union at `:397`). It is kept whole, with its fields in their order, and written back unchanged | a frame named `operation.bitwise-nand` (`kindName`, `node-types/models.ts:57-68` at `v2.0.0`; `nodes/unknown/unknown-node.tsx`) reading "Unknown node type", which can be moved and deleted |
 | its `inputCount` | part of the opaque node | kept, unread |
 | its ports | the frame has none (`NO_PORTS`) | edges into and out of it are kept but not drawn (DOCUMENT_V2.md, D7) |
 | a node fed by it | its receiver reads `null`, because an unknown kind computes nothing | `?` with no red dot: nothing is silently wrong |
@@ -720,7 +720,7 @@ Reused keys: `operationPort.value`, `result`, `firstValue`, `secondValue`, and t
 
 | Step | Files |
 | --- | --- |
-| stored form | `src-shared/typescript/format/document/v2.ts` (`known`), `src-shared/typescript/tools/words/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
+| stored form | `src-shared/typescript/format/words/schema.ts` (`known`), `src-shared/typescript/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
 | model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `definition.ts` (the Logic menu entries and icons) |
 | body | `nodes/operator/gate-icon.tsx` (new); `operator-node.tsx` (the corner `span`, the carry row and its anchor ref, MUX's minimum height); `operator-node.module.scss` (the corner class). Nothing else in the body changes |
 | export | no code ([Implementation form](#implementation-form-and-the-export)) |

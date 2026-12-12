@@ -1,0 +1,96 @@
+{
+  "title": "From radix",
+  "description": "Reads unsigned numbers in base 2 through 36 as raw bytes or byte groups. Use From Charcode to turn Unicode code points into text. Either letter case and leading zeros are accepted. A matching 0b, 0o or 0x prefix is optional. With no delimiter, each group has a fixed number of digits, excluding its prefix. White space may appear between groups.",
+  "ports": {
+    "in": {
+      "label": "Numbers",
+      "tooltip": "Unsigned numbers in the selected base, as text"
+    },
+    "out": {
+      "label": "Bytes",
+      "tooltip": "The raw bytes"
+    }
+  },
+  "params": {
+    "base": {
+      "label": "Base",
+      "tooltip": "The base of each unsigned number",
+      "values": {
+        "b2": "2",
+        "b8": "8",
+        "b10": "10",
+        "b16": "16",
+        "b3": "3",
+        "b4": "4",
+        "b5": "5",
+        "b6": "6",
+        "b7": "7",
+        "b9": "9",
+        "b11": "11",
+        "b12": "12",
+        "b13": "13",
+        "b14": "14",
+        "b15": "15",
+        "b17": "17",
+        "b18": "18",
+        "b19": "19",
+        "b20": "20",
+        "b21": "21",
+        "b22": "22",
+        "b23": "23",
+        "b24": "24",
+        "b25": "25",
+        "b26": "26",
+        "b27": "27",
+        "b28": "28",
+        "b29": "29",
+        "b30": "30",
+        "b31": "31",
+        "b32": "32",
+        "b33": "33",
+        "b34": "34",
+        "b35": "35",
+        "b36": "36"
+      }
+    },
+    "group": {
+      "label": "Group",
+      "tooltip": "The number of bytes represented by each number",
+      "values": {
+        "g1": "1",
+        "g2": "2",
+        "g4": "4",
+        "g8": "8"
+      }
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "Which byte holds the most significant bits",
+      "values": {
+        "big": "Big-endian",
+        "little": "Little-endian"
+      }
+    },
+    "delimiter": {
+      "label": "Delimiter",
+      "tooltip": "Space, comma, semicolon or line break between numbers. None uses the full digit width of the group.",
+      "values": {
+        "space": "Space",
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "lineBreak": "Line break",
+        "none": "None (fixed width)"
+      }
+    }
+  },
+  "errors": {
+    "badDigit": "Number {{number}} contains a character at byte offset {{offset}} outside base {{base}}.",
+    "overflow": "Number {{number}} at byte offset {{offset}} does not fit in {{group}} bytes.",
+    "emptyNumber": "Number {{number}} is missing its digits at byte offset {{offset}}.",
+    "missingDelimiter": "Number {{number}} at byte offset {{offset}} needs a delimiter before it.",
+    "partialNumber": "Number {{number}} at byte offset {{offset}} is incomplete. Each fixed-width group needs {{width}} digits."
+  },
+  "examples": {
+    "demo": "Read prefixed little-endian hexadecimal words"
+  }
+}

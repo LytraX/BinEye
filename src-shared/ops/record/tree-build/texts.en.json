@@ -1,0 +1,46 @@
+{
+  "title": "Tree",
+  "description": "Builds a tree (a record) from rows laid out in the Tree node: objects, arrays, texts, numbers, true or false, null, and values wired in. The record is JSON's, over the tree's own JSON text, minified: everything that reads trees reads it. Strings are escaped by the engine; numbers keep every digit.",
+  "ports": {
+    "slot": {
+      "label": "Slot",
+      "tooltip": "A wired key or value for a row"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The tree the rows lay out"
+    }
+  },
+  "params": {
+    "template": {
+      "label": "Rows",
+      "tooltip": "The rows as the Tree node lays them out (JSON, written by the page)"
+    }
+  },
+  "errors": {
+    "treeTemplate": "{{row}}: the tree's rows can't be read ({{reason}}).",
+    "treeTemplateSize": "The tree's rows are more than {{limit}} of text: lay out fewer rows or shorter texts",
+    "treeVersion": "The template uses rows version {{version}}. This Tree reads version 1.",
+    "treeRows": "The tree has more than {{limit}} rows",
+    "treeDepth": "{{row}}: the rows nest more than {{limit}} deep",
+    "treeNameTwice": "{{row}}: the name {{name}} is there twice in one object (rows {{rows}})",
+    "treeNameType": "{{row}}: a key takes text or UTF-8 bytes. Its wire gives {{type}}.",
+    "treeNameUtf8": "{{row}}: a key needs valid UTF-8 bytes.",
+    "treeNameMissing": "{{row}}: its key's input gives no value. Wire a key or choose Leave out to skip this member.",
+    "treeSlotType": "{{row}}: the slot {{slot}} takes text, a number, a bool or bytes; its wire gives {{type}}",
+    "treeMissing": "{{row}}: its input gives no value (its source failed, or nothing is wired); choose null or leave out on the row to go on without it",
+    "treeNumber": "{{row}}: {{text}} isn't a JSON number",
+    "slotUnclosed": "{{row}}: the slot opened at character {{position}} needs a closing brace. Start with two dollar signs to write the opening sequence literally.",
+    "listLengths": "{{a}} and {{b}}: one item per list item pairs lists of one length; these have {{aCount}} and {{bCount}} items",
+    "treeNotUtf8": "{{row}}: the bytes aren't valid UTF-8 text: write them as Base64 or Hex",
+    "treeNonFinite": "{{row}}: the number is an infinity or NaN, which JSON has no number for",
+    "nonFinite": "{{row}}: the wired tree's value at {{path}} is a number JSON can't hold ({{text}})",
+    "complexKey": "{{row}}: the wired tree's name at {{path}} is a mapping or a sequence (YAML), which a JSON name can't be",
+    "notRecord": "{{row}}: the wired value isn't a tree",
+    "tooDeep": "{{row}}: the tree would nest more than {{limit}} levels",
+    "tooManyValues": "{{row}}: the tree would hold more than {{limit}} values",
+    "treeSlotWord": "{{row}}: only {{keyWord}} and {{valueWord}} can go in a row's text. Use a Template node to combine more inputs.",
+    "treeSlotUnwired": "{{row}}: wire the value before using {{valueWord}}.",
+    "treeSlotKey": "{{row}}: {{keyWord}} needs a typed or wired key. A typed key cannot refer to itself."
+  }
+}

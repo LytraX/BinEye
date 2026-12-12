@@ -1,0 +1,74 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "demo",
+      "source": "Every group has two bytes from each channel, starting with the left channel.",
+      "graph": {
+        "nodes": {
+          "stereo": {
+            "type": "input",
+            "value": {
+              "hex": "010011000200120003001300"
+            }
+          },
+          "left": {
+            "type": "op",
+            "op": "bytes.range.stride",
+            "opVersion": 1,
+            "params": {
+              "n": 4,
+              "length": 2
+            }
+          },
+          "right": {
+            "type": "op",
+            "op": "bytes.range.stride",
+            "opVersion": 1,
+            "params": {
+              "n": 4,
+              "length": 2,
+              "offset": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "stereo.out",
+            "to": "left.in"
+          },
+          {
+            "from": "stereo.out",
+            "to": "right.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Left 16-bit channel",
+          "request": {
+            "node": "left"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010002000300"
+            }
+          }
+        },
+        {
+          "name": "Right 16-bit channel",
+          "request": {
+            "node": "right"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "110012001300"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

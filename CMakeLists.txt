@@ -20,7 +20,30 @@ include("${CMAKE_SOURCE_DIR}/cmake/BinEyeMacOS.cmake")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
   "The oldest macOS supported (cmake/BinEyeMacOS.cmake)" FORCE)
 
+# BitsMixer's engine (src-shared/cpp: bitsmixer/ on BinEye's shared bineye/), with its vcpkg
+# feature "engine", and the desktop
+# host that runs it: BinEye itself started with --engine is the engine process, so the portable
+# exe stays one file and the installers, the MSIX, the snap and the AppImage need nothing new
+# (docs/en/architecture/bitsmixer/HOST.md). Set before project(): vcpkg installs the manifest's
+# features when the toolchain runs there.
+# On by default: the host links it. It needs Node at build time: the op table's
+# generator and the self-test page's build are Node scripts (BM_NODE, or node on PATH). Off, the
+# app builds without BitsMixer.
+option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
+if(BINEYE_ENGINE)
+  list(APPEND VCPKG_MANIFEST_FEATURES engine)
+endif()
+
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
+if(BINEYE_ENGINE)
+  # vcpkg's C packages (blake3) ask for C compile features, and the app links them through the
+  # engine: C must be enabled here, not only in the engine's folder
+  enable_language(C)
+  if(APPLE)
+    # BitsMixer's WKURLSchemeHandler (src-bin/bitsmixer/RouteSchemeMac.mm)
+    enable_language(OBJCXX)
+  endif()
+endif()
 
 message(STATUS "Version from package.json: ${BINEYE_VERSION} (numeric ${BINEYE_VERSION_NUMERIC})")
 
@@ -96,6 +119,10 @@ find_package(httplib CONFIG REQUIRED)
 find_package(CMakeRC CONFIG REQUIRED)
 find_package(argparse CONFIG REQUIRED)
 
+if(BINEYE_ENGINE)
+  add_subdirectory(src-shared/cpp)
+endif()
+
 include(FetchContent)
 option(
   WEBVIEW_SOURCE_DIR
@@ -111,6 +138,11 @@ if(WEBVIEW_SOURCE_DIR)
     CACHE PATH "Override webview source with a local checkout")
 endif()
 
+# BitsMixer's route on Windows is WebView2's SharedBuffer, which needs SDK 1.0.1661 or later; the
+# fork's default is 1.0.1150.38 (cmake/webview.cmake). The runtime only needs to be as new (it
+# updates itself); an older one reports "unavailable" to BitsMixer and the rest of the app works.
+set(WEBVIEW_MSWEBVIEW2_VERSION "1.0.2903.40" CACHE STRING "MS WebView2 SDK version" FORCE)
+
 FetchContent_Declare(
   webview
   SOURCE_DIR "${WEBVIEW_SOURCE_DIR}"
@@ -120,14 +152,26 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webview)
 
-# this will compile your entire dist/ folder into a static lib named assets_res
+# The production bundle (vite build), compiled into a static lib named assets_res. It comes from
+# BINEYE_DIST_DIR (dist/ by default, CI's too); scripts/build-release.mjs points it at a bundle of
+# its own, so a local Release build leaves dist/ alone. The names stay dist/... and package.json
+# wherever it comes from: the server opens dist/ + path (src-bin/infrastructure/Server.cpp)
+set(BINEYE_DIST_DIR "${CMAKE_SOURCE_DIR}/dist" CACHE PATH
+  "The production bundle (vite build) the app embeds as dist/")
 
-file(GLOB_RECURSE ASSETS_FILES "${CMAKE_SOURCE_DIR}/dist/*")
+# CONFIGURE_DEPENDS: the build checks the list again, so a bundle built again (its hashed names
+# change) is embedded by the next build, without a configure first
+file(GLOB_RECURSE ASSETS_FILES CONFIGURE_DEPENDS "${BINEYE_DIST_DIR}/*")
 
 cmrc_add_resource_library(assets_res
   ALIAS assets::res
   NAMESPACE assets
+  WHENCE "${BINEYE_DIST_DIR}"
+  PREFIX dist
   ${ASSETS_FILES}
+)
+cmrc_add_resources(assets_res
+  WHENCE "${CMAKE_SOURCE_DIR}"
   "${CMAKE_SOURCE_DIR}/package.json"
 )
 
@@ -173,6 +217,7 @@ endif()
 add_executable(BinEye
   ${EXECUTABLE_GUI_FLAG}
     src-bin/bineye.cpp
+    src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
@@ -180,8 +225,89 @@ add_executable(BinEye
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/Server.cpp
+    src-bin/infrastructure/SessionEnd.cpp
+    src-bin/infrastructure/SidebarRules.cpp
+    src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowGeometry.cpp
+    src-bin/infrastructure/WindowPlacement.cpp
 )
+
+# The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
+# first frame, before the page paints (bineye.cpp, the webview fork's early_window)
+file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" BINEYE_BGCOLOR_LINE REGEX "^[ \t]*bgcolor:")
+set(_hex "[0-9a-fA-F]")
+if(NOT BINEYE_BGCOLOR_LINE MATCHES "#(${_hex}${_hex}${_hex}${_hex}${_hex}${_hex})")
+  message(FATAL_ERROR "app.yaml has no styles.app.bgcolor as '#rrggbb'")
+endif()
+target_compile_definitions(BinEye PRIVATE BINEYE_APP_BGCOLOR=0x${CMAKE_MATCH_1})
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/app.yaml")
+
+# BitsMixer's desktop host (src-bin/bitsmixer, HOST.md): the host side is C++17 like the app; the
+# engine process's entry point is a C++20 library of its own, linked privately, so the engine's
+# C++20 doesn't reach the app's sources (std::filesystem::path::u8string changes type in C++20).
+if(BINEYE_ENGINE)
+  target_sources(BinEye PRIVATE
+    src-bin/bitsmixer/Bindings.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
+    src-bin/bitsmixer/Process.cpp
+    src-bin/bitsmixer/SelfTest.cpp
+  )
+  if(WIN32)
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteWebView2.cpp)
+  elseif(APPLE)
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeMac.mm)
+  else()
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeGtk.cpp)
+  endif()
+  target_compile_definitions(BinEye PRIVATE BINEYE_HAS_ENGINE)
+
+  add_library(bineye_bm_engine STATIC src-bin/bitsmixer/EngineMain.cpp)
+  target_compile_features(bineye_bm_engine PRIVATE cxx_std_20)
+  target_include_directories(bineye_bm_engine PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bineye_bm_engine PRIVATE bm_engine_session)
+  if(WIN32)
+    target_compile_definitions(bineye_bm_engine PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+  endif()
+  if(MSVC)
+    target_compile_options(bineye_bm_engine PRIVATE /utf-8 /permissive-)
+  endif()
+  target_link_libraries(BinEye PRIVATE bineye_bm_engine)
+  # The chain library's JSON check (Library.cpp, bineye/record/json_check.h): a C++20 library
+  # linked privately, as the engine's entry point is
+  target_link_libraries(BinEye PRIVATE bineye_json_check)
+
+  # The self-test page (BinEye --bm-selftest): the client and the script as ES modules, built by
+  # Node's type stripping into the build folder and embedded; never in dist/, so never on the web
+  set(BM_PAGE_DIR "${CMAKE_BINARY_DIR}/bm-selftest")
+  set(BM_TS_DIR "${CMAKE_SOURCE_DIR}/src-shared/typescript/tools/bitsmixer")
+  file(GLOB BM_PAGE_SOURCES CONFIGURE_DEPENDS
+    "${BM_TS_DIR}/client/*.ts" "${BM_TS_DIR}/selftest/*.ts" "${BM_TS_DIR}/selftest/*.html")
+  list(FILTER BM_PAGE_SOURCES EXCLUDE REGEX "[.]test[.]ts$")
+  set(BM_PAGE_FILES "")
+  foreach(src IN LISTS BM_PAGE_SOURCES)
+    file(RELATIVE_PATH rel "${BM_TS_DIR}" "${src}")
+    string(REGEX REPLACE "[.]ts$" ".js" rel "${rel}")
+    list(APPEND BM_PAGE_FILES "${BM_PAGE_DIR}/${rel}")
+  endforeach()
+  add_custom_command(
+    OUTPUT ${BM_PAGE_FILES}
+    COMMAND "${BM_NODE}" "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs" --out "${BM_PAGE_DIR}"
+    DEPENDS ${BM_PAGE_SOURCES} "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs"
+    COMMENT "Building BitsMixer's self-test page"
+    VERBATIM)
+  cmrc_add_resource_library(bm_selftest_res
+    ALIAS bitsmixer::selftest
+    NAMESPACE bmselftest
+    WHENCE "${BM_PAGE_DIR}"
+    ${BM_PAGE_FILES}
+  )
+  set_target_properties(bm_selftest_res PROPERTIES EXCLUDE_FROM_ALL TRUE)
+  target_link_libraries(BinEye PRIVATE bitsmixer::selftest)
+endif()
 
 # On macOS, compile as Objective-C++ to use AppKit
 if(APPLE)
@@ -190,10 +316,16 @@ if(APPLE)
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
+    src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowGeometry.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
   )
+  if(BINEYE_ENGINE)
+    # The self-test hides its window with AppKit
+    set_source_files_properties(src-bin/bitsmixer/SelfTest.cpp PROPERTIES COMPILE_FLAGS "-x objective-c++")
+  endif()
 endif()
 
 # DevInfo is not needed for portable builds
@@ -218,6 +350,110 @@ target_include_directories(BinEye PRIVATE
   ${CMAKE_BINARY_DIR}  # This is where cmrc.hpp is generated
   ${CMAKE_SOURCE_DIR}/src-bin
 )
+
+# Where the window opens (WindowPlacement.h: placeWindow's rules and window.json's records), and the
+# sidebar's own window (SidebarRules.h: what may open it, and when it counts as open at the quit).
+# Built only when asked for (`--target window-placement-tests`), never shipped
+add_executable(window-placement-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/window_placement_tests.cpp
+  src-bin/infrastructure/SidebarRules.cpp
+  src-bin/infrastructure/WindowPlacement.cpp
+)
+target_link_libraries(window-placement-tests PRIVATE json-c::json-c)
+
+# BitsMixer's link approvals and their key rule: built only when asked for
+# (`--target bm-links-tests`), never shipped
+add_executable(bm-links-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/links_tests.cpp
+  src-bin/bitsmixer/Links.cpp
+  src-bin/infrastructure/AtomicFile.cpp
+)
+target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
+
+# BitsMixer's working copies by owner (the id and the file's real path; the old names
+# moved): built only when asked for (`--target bm-work-tests`), never shipped
+add_executable(bm-work-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/work_tests.cpp
+  src-bin/bitsmixer/WorkCopies.cpp
+  src-bin/bitsmixer/Links.cpp
+  src-bin/infrastructure/AtomicFile.cpp
+)
+target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
+
+# BitsMixer's chain library: its lock (Windows' sharing mode, POSIX's flock), the whole write, the
+# revision check and Removed. Built only when asked for (`--target bm-library-tests`), never shipped.
+# The file's JSON check is the engine's JSON reader (bineye/record/json_check.h), so it's built with
+# the engine
+if(BINEYE_ENGINE)
+  add_executable(bm-library-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/library_tests.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+  )
+  target_link_libraries(bm-library-tests PRIVATE json-c::json-c bineye_json_check)
+  # The rules the page's Jest runs too (format/bitsmixer/library.test.ts)
+  target_compile_definitions(bm-library-tests PRIVATE
+    BM_LIBRARY_CASES="${CMAKE_SOURCE_DIR}/src-shared/typescript/format/bitsmixer/library-cases.json")
+endif()
+
+# A test build's pause between a chain library write's temp file and its rename
+# (BINEYE_BM_LIBRARY_WRITE_DELAY_MS), so a window can be killed while it holds the lock. Off by
+# default; never in a shipped build
+option(BM_LIBRARY_TEST_HOOKS "BitsMixer: the chain library's test pause (test builds only)" OFF)
+# A Release build can't carry it: refused here for a single-configuration build, and by the
+# compiler (#error with NDEBUG, Library.cpp) for any Release configuration of a multi-configuration
+# one. build-release.mjs configures with it OFF
+if(BM_LIBRARY_TEST_HOOKS AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+  message(FATAL_ERROR "BM_LIBRARY_TEST_HOOKS is for test builds: a ${CMAKE_BUILD_TYPE} build can't carry it")
+endif()
+if(BM_LIBRARY_TEST_HOOKS)
+  target_compile_definitions(BinEye PRIVATE BM_LIBRARY_TEST_HOOKS)
+  if(TARGET bm-library-tests)
+    target_compile_definitions(bm-library-tests PRIVATE BM_LIBRARY_TEST_HOOKS)
+  endif()
+endif()
+
+# A document's file open for writing has one writer: Windows' sharing mode, POSIX's
+# flock. Built only when asked for (`--target bm-lock-tests`), never shipped
+add_executable(bm-lock-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/lock_tests.cpp
+  src-bin/bitsmixer/Process.cpp
+)
+
+# A page's start gives up what the page before it held: the host driven as a page
+# does, its own engine (the test started with --engine). Built only when asked for
+# (`--target bm-page-tests`), never shipped
+if(BINEYE_ENGINE)
+  add_executable(bm-page-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/page_tests.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+    src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
+    src-bin/bitsmixer/Process.cpp
+  )
+  target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine bineye_json_check json-c::json-c)
+
+  # A save target is never a file the engine reads (a picked input, a document), by any name of it:
+  # the host driven as a page drives it, no engine started. Built only when asked for
+  # (`--target bm-save-target-tests`), never shipped
+  add_executable(bm-save-target-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/save_target_tests.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+    src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
+    src-bin/bitsmixer/Process.cpp
+  )
+  target_include_directories(bm-save-target-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bm-save-target-tests PRIVATE bineye_json_check json-c::json-c)
+  if(WIN32)
+    target_compile_definitions(bm-save-target-tests PRIVATE BM_SAVE_TARGET_TEST_HOOKS)
+  endif()
+endif()
 
 if(NOT BUILD_PORTABLE)
   target_link_libraries(DevInfo
@@ -390,8 +626,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Delete the shortcuts. $STARTMENU_FOLDER is set only by the install wizard - in the
   # uninstaller it is empty, so the shortcuts and the folder are deleted under the folder name
   # recorded in the uninstall registry entry ($START_MENU, read at the top of the uninstall
-  # section), and under "BinEye" again (the default it holds for a normal install): tasks 49/55/60
-  # found BinEye.lnk or the empty "Start Menu\Programs\BinEye" left behind. RMDir removes the
+  # section), and under "BinEye" again (the default it holds for a normal install), so neither
+  # BinEye.lnk nor the empty "Start Menu\Programs\BinEye" is left behind. RMDir removes the
   # folder only when it is empty; CPack's own loop over the folder follows this.
   set(CPACK_NSIS_DELETE_ICONS_EXTRA
     "Delete '$DESKTOP\\\\BinEye.lnk'
@@ -423,12 +659,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   ")
 
   # Unregister .bineye file association, and delete the debug.log the app writes next to the exe
-  # after the install: it is not in the uninstaller's file list, and the empty install folder
-  # stayed behind for it (tasks 55/60). With it gone, CPack's own RMDir of bin and $INSTDIR
+  # after the install: it is not in the uninstaller's file list, and the install folder would stay
+  # behind for it. With it gone, CPack's own RMDir of bin and $INSTDIR
   # (which follow) remove the folders. %APPDATA%\BinEye\storage.json - the session and the
   # settings - stays, as the docs say (docs/en/setup/windows-install.md).
   #
-  # The registry keys CPack itself does not clean (found in task 64): its NSIS template writes
+  # The registry keys CPack itself does not clean: its NSIS template writes
   # the install dir to HKCU\Software\Lytrax\BinEye (Software\@VENDOR@\@REGISTRY_KEY@), deletes
   # that key on uninstall but leaves the empty "Lytrax" parent - /ifempty removes the parent
   # only when nothing else lives under it, so other Lytrax software is untouched. These run
@@ -452,12 +688,21 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   )
 
   # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
-  # (vcvars), the folder under it is named after the target architecture. VC143 is the
-  # redistributable of the VS 2022 toolset (v143). The app imports vcruntime140 and msvcp140 on
+  # (vcvars), the folder under it is named after the target architecture and the toolset:
+  # Microsoft.VC143.CRT for VS 2022's v143 (CI's), Microsoft.VC145.CRT for VS 18's v145 (the
+  # runtime of the toolset that built the exe; the newest when there are several, VC143 when
+  # there is none). The app imports vcruntime140 and msvcp140 on
   # both architectures, and vcruntime140_1 additionally on x64; the arm64 folder has all three
   # (its vcruntime140_1 is Microsoft's ARM64X hybrid), so every architecture copies the same set.
   file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)
-  set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
+  file(GLOB BINEYE_VC_CRT_DIRS LIST_DIRECTORIES true
+    "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC*.CRT")
+  if(BINEYE_VC_CRT_DIRS)
+    list(SORT BINEYE_VC_CRT_DIRS COMPARE NATURAL ORDER DESCENDING)
+    list(GET BINEYE_VC_CRT_DIRS 0 BINEYE_VC_CRT_DIR)
+  else()
+    set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
+  endif()
 
   # Add custom target to create MSIX package
   # Note: Requires makeappx.exe from Windows SDK (comes with Visual Studio)

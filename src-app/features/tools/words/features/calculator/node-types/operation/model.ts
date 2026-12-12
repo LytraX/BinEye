@@ -1,12 +1,15 @@
 import { nanoid } from 'nanoid';
 import type { TranslationKey } from '@i18n';
-import type { OperationFlag, Resolution } from '@shared/format/document';
+import type { OperationFlag, Resolution } from '@shared/format/words';
 import { numberToAZBase } from '@utils/string';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { FLOAT_FORMATS, type FloatFormatName } from '@utils/float/formats';
 import { floatText } from '@utils/float/text';
-import type { ConnectionPointDefinition, PortDescription } from '../../helpers/connection-helpers';
+import type {
+  ConnectionPointDefinition,
+  PortDescription,
+} from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { NodeInputs, NodeKindModel } from '../types';
 import {
@@ -82,7 +85,7 @@ export function hasCarryRow(operation: BitOperation): boolean {
 }
 
 /**
- * What the operation's detail row shows (GATES.md, "Half adder", decided 2026-11-05): `HA` and
+ * What the operation's detail row shows (GATES.md, "Half adder"): `HA` and
  * `FA` keep their Carry row even with no value, reading `?`, so the anchored `carry-out` dot
  * never moves; `DIV`'s REMAINDER row appears only with a value; the operations that show no
  * row at all - everything else - are `'none'`. (`detail()` only ever returns a value for
@@ -289,7 +292,7 @@ const SIGN_PORT_TOOLTIPS = {
   output: 'tools.words.nodes.operationPort.otherReading',
 } as const satisfies { a: TranslationKey; output: TranslationKey };
 
-/** The compare, width and sign tooltips (task T4) */
+/** The compare, width and sign tooltips */
 const COMPARE_WIDTH_PORT_TOOLTIPS: Partial<
   Record<BitOperation, { a: TranslationKey; b?: TranslationKey; output: TranslationKey }>
 > = {
@@ -663,7 +666,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
           x: 0,
           y: spreadY(i),
           dataType: 'number',
-          // a mux picks by number, so its data inputs are labelled `0` .. `5` (decided 2026-11-05)
+          // a mux picks by number, so its data inputs are labelled `0` .. `5`
           label: mux ? String(i) : letterId.toUpperCase(),
           description: {
             key: mux

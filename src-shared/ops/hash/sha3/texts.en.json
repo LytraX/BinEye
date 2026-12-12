@@ -1,0 +1,27 @@
+{
+  "title": "SHA-3",
+  "description": "A SHA-3 digest (FIPS 202): SHA3-256 by default, or SHA3-224, SHA3-384, SHA3-512. FIPS 202's padding, not the original Keccak's (Ethereum's Keccak-256 differs from SHA3-256 for that reason).",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "28, 32, 48 or 64 bytes, by the variant"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "The digest's size, in bits",
+      "values": {
+        "sha3v224": "SHA3-224",
+        "sha3v256": "SHA3-256",
+        "sha3v384": "SHA3-384",
+        "sha3v512": "SHA3-512"
+      }
+    }
+  },
+  "errors": {}
+}

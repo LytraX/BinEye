@@ -11,10 +11,12 @@
 import i18n from 'i18next';
 import { useEffect, useRef } from 'react';
 import { NavigateFunction, useNavigate } from 'react-router';
-import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { TOOL_ROUTES } from '@shared/domain/tools';
+import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { openDocument, useViewStateStore } from '@/words/stores';
 import { FileSystemAdapter } from '@utils/filesystem';
+import { kindOfPath, requestBitsMixerOpen } from '@features/tools/bitsmixer/open-request';
 import { usePrompts } from '@/words/ui/use-prompts';
 
 /** Why `openFileFromPath` did not open the file */
@@ -31,8 +33,24 @@ export type OpenFileFailure =
  */
 export async function openFileFromPath(
   path: string,
-  navigate: NavigateFunction
+  navigate: NavigateFunction,
+  atStartup = false
 ): Promise<OpenFileFailure | null> {
+  // A BitsMixer document goes to BitsMixer, which reads it in place: its first bytes
+  // say so, and nothing reads it whole as text
+  const kind = await kindOfPath(path);
+  switch (kind) {
+    case 'bitsmixer':
+      requestBitsMixerOpen({ path, atStartup });
+      void navigate(TOOL_ROUTES.bitsmixer);
+      return null;
+    case 'words':
+    case 'unknown':
+      break;
+    default:
+      return kind satisfies never;
+  }
+
   if (!window.readFile) {
     return { kind: 'read', reason: 'the readFile binding is missing' };
   }

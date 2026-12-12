@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectedWordKeys } from '../../node-types/selector-integer-words/ports';

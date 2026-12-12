@@ -8,8 +8,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { renderSvg } from './render-svg';
-import type { ExportScene } from './scene';
+import { renderSvg } from '@features/node-canvas/export/render-svg';
+import type { ExportScene } from '@features/node-canvas/export/scene';
 
 const FIXTURES_DIR = path.join(__dirname, '__fixtures__');
 const UPDATE = process.env.UPDATE_EXPORT_GOLDENS === '1';

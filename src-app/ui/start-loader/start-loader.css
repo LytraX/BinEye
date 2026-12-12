@@ -1,0 +1,141 @@
+/*
+ * The start's loader (docs/en/architecture/LOADING.md, UI.md "The start's loader"). One file for
+ * both of its owners: index.html inlines it (vite.config.ts), so the HTML draws the first stage
+ * before any script, and the React component imports it, so the page takes the loader over in the
+ * same place and size. Plain global classes for that reason, not a CSS module.
+ *
+ * Joy's tokens where React has set them, Joy's own dark values before it (the app is dark).
+ */
+.bineye-loader {
+  --bineye-loader-bg: var(--joy-palette-background-surface, #0b0d0e);
+  --bineye-loader-border: var(--joy-palette-neutral-700, #32383e);
+  --bineye-loader-text: var(--joy-palette-text-secondary, #cdd7e1);
+  --bineye-loader-track: rgba(205, 215, 225, 0.12);
+  --bineye-loader-fill: var(--joy-palette-primary-400, #4393e4);
+  --bineye-loader-danger: var(--joy-palette-danger-300, #f09898);
+  position: fixed;
+  left: 50%;
+  /* A little above the centre: clear of BitsMixer's empty-sheet hint, which is at the sheet's */
+  top: calc(50% - 32px);
+  z-index: 1300;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 14px 18px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--bineye-loader-border);
+  border-radius: 8px;
+  background-color: var(--bineye-loader-bg);
+  color: var(--bineye-loader-text);
+  font-family:
+    Inter,
+    -apple-system,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
+  /* Nothing for the first 700 ms (a warm start never shows it: SHOW_AFTER_MS, LOADING.md); React
+     sets the delay left when it takes over, negative once it was shown, so it stays shown */
+  opacity: 0;
+  animation: bineye-loader-in 150ms ease-out 700ms forwards;
+}
+
+.bineye-loader[data-failed] {
+  pointer-events: auto;
+}
+
+@keyframes bineye-loader-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bineye-loader__track {
+  position: relative;
+  width: 184px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--bineye-loader-track);
+}
+
+.bineye-loader__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background-color: var(--bineye-loader-fill);
+  transition: width 200ms linear;
+}
+
+/* Nothing measurable: a short segment that travels, never a bar that stops somewhere */
+.bineye-loader__track[data-indeterminate] .bineye-loader__fill {
+  width: 30%;
+  transition: none;
+  animation: bineye-loader-travel 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes bineye-loader-travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.bineye-loader__text {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.bineye-loader[data-failed] .bineye-loader__text {
+  color: var(--bineye-loader-danger);
+  white-space: normal;
+}
+
+.bineye-loader__retry {
+  margin: 0;
+  padding: 3px 12px;
+  border: 1px solid var(--bineye-loader-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--joy-palette-text-primary, #f0f4f8);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bineye-loader__retry:hover {
+  background-color: rgba(205, 215, 225, 0.08);
+}
+
+.bineye-loader__retry:focus-visible {
+  outline: 2px solid var(--bineye-loader-fill);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No travel and no fade: the track stays still, and the line says what's happening */
+  .bineye-loader {
+    animation-duration: 1ms;
+  }
+  .bineye-loader__track[data-indeterminate] .bineye-loader__fill {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
+  .bineye-loader__fill {
+    transition: none;
+  }
+}

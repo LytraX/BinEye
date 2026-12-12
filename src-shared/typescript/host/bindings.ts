@@ -67,6 +67,19 @@ export type PlatformArchitecture =
 export type HostStorageValues = Record<string, string>;
 
 /**
+ * The storage file read again (`readStorage`): `changed` with its content and change stamp;
+ * `unchanged` while it keeps the stamp asked about (nothing read); `none` when there is nothing to
+ * take in (no file, an unreadable one kept aside, a failed read): the page keeps what it holds.
+ */
+export type HostStorageRead =
+  | { status: 'changed'; storage: HostStorageValues; stamp: string }
+  | { status: 'unchanged' }
+  | { status: 'none' };
+
+/** A write of the storage file: when it succeeded, `data` is the file's new change stamp */
+export type StorageWriteResult = WriteResult & { data?: string };
+
+/**
  * `window.bineye`, set by the desktop host's init scripts before the page's scripts run. In the
  * browser, the PWA and VS Code it is absent.
  */
@@ -92,6 +105,14 @@ export interface BinEyeHostGlobals {
   storage?: HostStorageValues | null;
   /** The name of the unreadable storage file the host kept aside at this load, or null */
   storageUnreadable?: string | null;
+  /** The file's change stamp (size and modification time) at load; null when it couldn't be read */
+  storageStamp?: string | null;
+  /**
+   * Reads the storage file again, now (synchronously, as at load), unless it still has the stamp
+   * `since`. Another window's writes are taken in this way: when the window gets the focus, and
+   * before each write of the file, so a write never puts back an old copy of them.
+   */
+  readStorage?: (since?: string | null) => HostStorageRead;
   /**
    * Set by the app: called by the host when the window is asked to close; the window closes when
    * the returned promise settles (or after a timeout).
@@ -106,14 +127,27 @@ export interface BinEyeHostGlobals {
 
 /** The desktop bindings: functions on `window`, only in the desktop app */
 export interface DesktopBindings {
-  /** Args `[filterName, filterExtensions]`, for example `['BinEye Files', '*.words.bineye;*.bineye']` */
-  showOpenDialog(filterName?: string, filterExtensions?: string): Promise<DialogResult>;
-  /** `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting */
+  __bmHistoryMenu?(editing: boolean, undo: boolean, redo: boolean): Promise<void>;
+  /**
+   * Args `[filterName, filterExtensions, folder]`, for example `['BinEye Files',
+   * '*.words.bineye;*.bineye']`. `folder`: where the dialog starts; one that isn't
+   * a folder is passed over. The app gives the remembered one (utils/dialog-folders.ts)
+   */
+  showOpenDialog(
+    filterName?: string,
+    filterExtensions?: string,
+    folder?: string
+  ): Promise<DialogResult>;
+  /**
+   * `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting. `folder`:
+   * where it starts, as the open dialog's
+   */
   showSaveDialog(
     suggestedName?: string,
     filterName?: string,
     filterExtensions?: string,
-    defaultExt?: string
+    defaultExt?: string,
+    folder?: string
   ): Promise<DialogResult>;
   /** The file's bytes as a string (no newline translation) */
   readFile(path: string): Promise<ReadFileResult>;
@@ -128,15 +162,21 @@ export interface DesktopBindings {
    */
   openExternalUrl(url: string): Promise<null>;
   /**
-   * Implemented in `ClipboardBindings.cpp` but not registered by `bineye.cpp`: absent today (the
-   * app falls back to the web clipboard). Its `error` is free text, not an error code.
-   */
-  clipboardWriteText(text: string): Promise<{ success: boolean; error?: string }>;
-  /**
    * Replaces the storage file with `json` (a JSON object of string values; anything else is
    * `invalid-arguments`), atomically.
    */
-  writeStorage(json: string): Promise<WriteResult>;
+  writeStorage(json: string): Promise<StorageWriteResult>;
+  /**
+   * Brings the sidebar's own window to the front, restored if it's minimized, with the focus;
+   * `success` is false while there's none. On Wayland the compositor decides
+   */
+  raiseSidebarWindow(): Promise<{ success: boolean }>;
+  /**
+   * Whether the page is to open the sidebar's own window: it was open at the app's last quit, or
+   * before this page was loaded again. The host reads the first once, at its start, so only one of
+   * several running BinEyes opens it (HOST.md, "The sidebar's window")
+   */
+  sidebarWindowWasOpen(): Promise<{ success: boolean; open: boolean }>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { RenderPortal } from '@ui/render-portal';
 import { DataAttributes } from '@utils/types';

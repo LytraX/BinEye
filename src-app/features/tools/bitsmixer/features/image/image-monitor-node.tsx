@@ -1,0 +1,475 @@
+/**
+ * The Image view (bitsmixer-nodes.md 2.5; UI.md, "The Image view"): a monitor on bytes that shows
+ * them as a picture when they're a PNG, JPEG, GIF (its first frame), WebP, BMP, ICO or SVG. The
+ * page decodes it (use-image-data.ts), never the engine; it's drawn on the view's canvas
+ * (image-canvas.tsx). Other bytes show in words, with their first bytes in hex.
+ *
+ * The bar: what the picture is (`PNG · 296 × 296 · 1.2 KiB`), then the zoom: Fit (the default),
+ * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
+ * with the node; resized by its corner like the other views. When the bar can't hold everything,
+ * Zoom out and Zoom in fold away first, so the picture's words keep their room (use-bar-fold.ts):
+ * the zoom's label then opens a menu of them. While they fit, it's a plain label.
+ *
+ * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
+ * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
+ */
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { LuChevronDown, LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { ContextMenu } from '@ui/menu';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { isList } from '@shared/tools/bitsmixer/list-types';
+import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { TranslationKey } from '@i18n';
+import { errorText } from '@/bitsmixer/engine/ops';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { IMAGE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import {
+  IMAGE_ZOOM_MAX,
+  MONITOR_IN,
+  type ImageMonitorNode as ImageMonitorModel,
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
+import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
+import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
+import {
+  CornerHandle,
+  useMonitorInput,
+  type MonitorViewProps,
+} from '@/bitsmixer/features/nodes/monitor-view';
+import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
+import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import { ImageCanvas } from './image-canvas';
+import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
+import { canWriteClipboard, clipboardStatus, useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
+import {
+  fitScale,
+  IMAGE_LABEL,
+  imageHeader,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_PIXELS,
+  scaleOf,
+  zoomIn,
+  zoomOut,
+} from './image-model';
+import { useImageData, type ImageData } from './use-image-data';
+import { useBarFold } from './use-bar-fold';
+
+/** The bar over the picture, in CSS px */
+const BAR_HEIGHT = 30;
+/** Zoom out and Zoom in with their gaps, before the bar has measured them */
+const FOLD_WIDTH = 52;
+
+/** The Image view's bar and picture: its node's, and the sidebar's (monitor-view.tsx) */
+function ImageMonitorViewImpl({
+  node,
+  input,
+  visible,
+  settings,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+  copyActions,
+}: MonitorViewProps<ImageMonitorModel, Pick<ImageMonitorModel, 'zoom'>> & {
+  /** The node's menu's Copy image: the view's actions, as it has them now */
+  copyActions?: React.MutableRefObject<ImageCopyActions | null>;
+}) {
+  const { t, i18n } = useTranslation();
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
+  const folded = useBarFold(barRef, FOLD_WIDTH);
+  const [zoomMenu, setZoomMenu] = useState<HTMLButtonElement | null>(null);
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    sourcePort,
+    type: wiredType,
+  } = useMonitorInput(node.id, input, visible);
+  const source = edge?.from.node ?? null;
+  const sourceTitle = useSheetStore(s =>
+    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
+  );
+  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const sourceCancelled = useEngineStore(s =>
+    engineSource ? s.cancelled[engineSource] === true : false
+  );
+  const valueKey = useValueKey(engineSource, sourcePort);
+  const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
+  // A list: one item at a time, read from its range. The views of this monitor (its node, its
+  // sidebar tab) show the same one
+  const isListValue = wiredType !== undefined && isList(wiredType);
+  const listView = useListView(
+    engineSource,
+    sourcePort,
+    isListValue && active,
+    sharedListKey(node.id, input)
+  );
+  const item = isListValue ? listView.slice : null;
+  const data = useImageData(
+    active && (!isListValue || item) ? engineSource : null,
+    item?.port ?? sourcePort,
+    valueKey,
+    undefined,
+    item
+  );
+  const clipboardRefused = useClipboardRefusal(s => s.image);
+  const textRefused = useClipboardRefusal(s => s.text);
+  const feedback = useCopyFeedback();
+  const copySvg = useCopyText();
+  const copyButton = useRef<HTMLButtonElement>(null);
+
+  const number = useCallback((n: number) => n.toLocaleString(i18n.language), [i18n.language]);
+  const viewWidth = corner.width - 2;
+  const viewHeight = corner.height - BAR_HEIGHT;
+  const fit =
+    data.state === 'ready' ? fitScale(data.dims, { width: viewWidth, height: viewHeight }) : 1;
+  const zoom = settings?.value.zoom ?? node.zoom;
+  const scale = scaleOf(zoom, fit);
+
+  const empty = ((): string | null => {
+    if (!source) return t('tools.bitsmixer.nodes.image.noInput');
+    if (noInput) return t('tools.bitsmixer.strip.noInput');
+    if (sourceCancelled) return t('tools.bitsmixer.strip.cancelled');
+    if (sourceResult?.error) return t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+    if (isListValue && listView.list.state === 'error') return errorText(listView.list.error);
+    if (isListValue && listView.info?.count === 0) return t('tools.bitsmixer.list.noItems');
+    return emptyText(data);
+  })();
+
+  function emptyText(d: ImageData): string | null {
+    switch (d.state) {
+      case 'idle':
+      case 'reading':
+        return t('tools.bitsmixer.nodes.image.loading');
+      case 'empty':
+        return t('tools.bitsmixer.nodes.image.emptyValue');
+      case 'notImage':
+        return t('tools.bitsmixer.nodes.image.notImage', { bytes: hexPairs(d.head) });
+      case 'over':
+        return d.limit.kind === 'bytes'
+          ? t('tools.bitsmixer.nodes.image.tooManyBytes', {
+              size: formatSize(d.limit.size),
+              max: formatSize(MAX_IMAGE_BYTES),
+            })
+          : t('tools.bitsmixer.nodes.image.tooManyPixels', {
+              width: number(d.limit.width),
+              height: number(d.limit.height),
+              megapixels: number(Math.round((d.limit.width * d.limit.height) / 1e5) / 10),
+              max: number(MAX_IMAGE_PIXELS / 1e6),
+            });
+      case 'decodeFailed':
+        return d.message
+          ? t('tools.bitsmixer.nodes.image.decodeFailedWhy', {
+              type: IMAGE_LABEL[d.type],
+              message: d.message,
+            })
+          : t('tools.bitsmixer.nodes.image.decodeFailed', { type: IMAGE_LABEL[d.type] });
+      case 'error':
+        return errorText(d.error);
+      case 'failed':
+        return d.message
+          ? t('tools.bitsmixer.nodes.image.readFailedWhy', { message: d.message })
+          : t('tools.bitsmixer.nodes.image.readFailed');
+      case 'ready':
+        return null;
+    }
+  }
+
+  const header =
+    data.state === 'ready'
+      ? imageHeader(
+          data.type,
+          data.dims,
+          formatSize(data.size),
+          number,
+          d =>
+            t('tools.bitsmixer.nodes.image.drawnAt', {
+              width: number(d.width),
+              height: number(d.height),
+            }),
+          data.own ?? null
+        )
+      : data.state === 'over' && data.type
+        ? IMAGE_LABEL[data.type]
+        : '';
+  const ready = data.state === 'ready';
+  const copyLabel = t('tools.bitsmixer.nodes.image.copy');
+  const hostRefusal = t('ui.clipboard.refused');
+  const copyReason = imageCopyBlock(data, empty, !clipboardRefused && canWriteImage(), {
+    unavailable: hostRefusal,
+    tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
+    loading: t('tools.bitsmixer.nodes.image.loading'),
+  });
+  const svgParts = ready && empty === null ? data.svgParts : undefined;
+  const copyText =
+    copyReason && svgParts
+      ? {
+          reason: textRefused || !canWriteClipboard('text') ? hostRefusal : null,
+          run: (control: HTMLElement | null) => copySvg(control, svgText(svgParts)),
+        }
+      : undefined;
+  const copy = (control: HTMLElement | null = copyButton.current) => {
+    if (!ready || copyReason) return;
+    void writeImage(data).then(
+      () => feedback(control, 'copied'),
+      (error: unknown) => feedback(control, clipboardStatus(error))
+    );
+  };
+  const zoomText = zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${zoom}×`;
+  const zoomOutOff = !ready || !!settings?.readOnly || zoom === 'fit';
+  const zoomInOff = !ready || !!settings?.readOnly || zoom === IMAGE_ZOOM_MAX;
+  const setZoom = (zoom: ImageModelZoom) =>
+    settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
+
+  // A list's item saved in place of the list; none while it has no item shown
+  const saveItem = isListValue ? item && { offset: item.offset, length: item.length } : undefined;
+
+  if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
+
+  return (
+    <div
+      className={styles.monitorBody}
+      style={{ height: corner.height }}
+      data-bm-image-view={node.id}
+    >
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {header && (
+          <span
+            className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
+            data-bm-image-header
+            data-bm-bar-info
+          >
+            {header}
+            <HoverHint hint={() => header} />
+          </span>
+        )}
+        {isListValue && <ListStepper view={listView} />}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          {folded ? (
+            <button
+              type="button"
+              className={`${styles.imageZoom} ${styles.imageZoomMenu}`}
+              disabled={!ready || settings?.readOnly}
+              aria-haspopup="menu"
+              aria-expanded={!!zoomMenu}
+              aria-label={t('tools.bitsmixer.nodes.image.zoomMenu', { zoom: zoomText })}
+              data-bm-image-zoom
+              data-bm-image-folded=""
+              onMouseDown={e => e.stopPropagation()}
+              onClick={e => setZoomMenu(zoomMenu ? null : e.currentTarget)}
+            >
+              {zoomText}
+              <LuChevronDown aria-hidden />
+            </button>
+          ) : (
+            <span className={styles.imageZoom} data-bm-image-zoom>
+              {zoomText}
+            </span>
+          )}
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            disabled={!ready || settings?.readOnly || zoom === 'fit'}
+            aria-label={t('tools.bitsmixer.nodes.image.fitHint')}
+            data-bm-image-fit
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => setZoom('fit')}
+          >
+            <LuMaximize />
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.monitorIcon} ${styles.imageOneToOne}`}
+            disabled={!ready || settings?.readOnly || zoom === 1}
+            aria-label={t('tools.bitsmixer.nodes.image.actualHint')}
+            data-bm-image-actual
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => setZoom(1)}
+          >
+            1:1
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
+          </button>
+          {!folded && (
+            <>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={zoomOutOff}
+                aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
+                data-bm-image-zoom-out
+                data-bm-bar-fold
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setZoom(zoomOut(zoom))}
+              >
+                <LuZoomOut />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={zoomInOff}
+                aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
+                data-bm-image-zoom-in
+                data-bm-bar-fold
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setZoom(zoomIn(zoom, fit))}
+              >
+                <LuZoomIn />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            aria-label={copyLabel}
+            aria-disabled={copyReason ? true : undefined}
+            aria-description={copyReason ?? undefined}
+            data-bm-image-copy
+            ref={copyButton}
+            onMouseDown={e => e.stopPropagation()}
+            onClick={event => copy(event.currentTarget)}
+          >
+            <CopyIndicator>
+              <LuCopy />
+            </CopyIndicator>
+            <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
+          </button>
+          <MonitorSaveButton node={node.id} input={input} item={saveItem} />
+        </span>
+      </div>
+      {zoomMenu && folded && (
+        <ContextMenu
+          anchorEl={zoomMenu}
+          triggerEl={zoomMenu}
+          open
+          placement="bottom-end"
+          onClose={() => setZoomMenu(null)}
+        >
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.image.zoomOut')}
+            disabled={zoomOutOff}
+            onAction={() => {
+              setZoomMenu(null);
+              setZoom(zoomOut(zoom));
+            }}
+          />
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.image.zoomIn')}
+            disabled={zoomInOff}
+            onAction={() => {
+              setZoomMenu(null);
+              setZoom(zoomIn(zoom, fit));
+            }}
+          />
+        </ContextMenu>
+      )}
+      {empty !== null || data.state !== 'ready' ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }} data-bm-image-empty>
+          {empty}
+        </div>
+      ) : (
+        <ImageCanvas
+          width={viewWidth}
+          height={viewHeight}
+          picture={data.picture}
+          dims={data.dims}
+          scale={scale}
+          resetKey={`${valueKey ?? ''}|${item?.key ?? ''}|${String(zoom)}`}
+        />
+      )}
+      {cornerHandle}
+    </div>
+  );
+}
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const ImageMonitorView = memo(ImageMonitorViewImpl);
+
+function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    IMAGE_MONITOR_MIN_SIZE
+  );
+  const barRef = useRef<HTMLDivElement>(null);
+  const copyActions = useRef<ImageCopyActions | null>(null);
+  // The menu reads the view's actions when it opens
+  const imageCopy = useMemo<ImageCopyActions>(
+    () => ({
+      get reason() {
+        return copyActions.current?.reason ?? null;
+      },
+      copy: control => copyActions.current?.copy(control),
+      // An SVG's own text: offered only while the view has one
+      get copyText() {
+        return copyActions.current?.copyText;
+      },
+    }),
+    []
+  );
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'bytes',
+        glyph: 'square',
+        description: { key: 'tools.bitsmixer.nodes.image.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+  return (
+    <BmNodeFrame
+      {...props}
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.image.viewOnly'))}
+      width={corner.width}
+      connectionDefinitions={connectionDefinitions}
+      anchorRefs={anchorRefs}
+      menu
+      imageCopy={imageCopy}
+    >
+      <ImageMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        copyActions={copyActions}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.image.resize')}
+            onMouseDown={corner.onResizeDown}
+          />
+        }
+      />
+    </BmNodeFrame>
+  );
+}
+
+type ImageModelZoom = ImageMonitorModel['zoom'];
+
+export const ImageMonitorNode = memo(ImageMonitorComponent);

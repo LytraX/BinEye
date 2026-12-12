@@ -1,0 +1,90 @@
+{
+  "title": "Generate UUID",
+  "description": "Generate one UUID per line and the same UUIDs as consecutive 16-byte values. Use Hex before Analyse UUID to read the bytes back, and choose Microsoft in Analyse UUID when the bytes are in GUID order. Generate stores a seed and, for time-based versions, a UTC time. Versions 1 and 6 step by 100 ns per UUID. Version 7 increments the 74-bit random field within one millisecond.",
+  "ports": {
+    "out": {
+      "label": "UUIDs",
+      "tooltip": "One UUID per line"
+    },
+    "bytes": {
+      "label": "Bytes",
+      "tooltip": "16 bytes per UUID, back to back"
+    }
+  },
+  "params": {
+    "version": {
+      "label": "Version",
+      "tooltip": "The UUID layout",
+      "values": {
+        "v1": "1",
+        "v3": "3",
+        "v4": "4",
+        "v5": "5",
+        "v6": "6",
+        "v7": "7",
+        "v8": "8",
+        "nil": "Nil",
+        "max": "Max"
+      }
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many UUIDs to generate"
+    },
+    "form": {
+      "label": "Form",
+      "tooltip": "How to write each UUID",
+      "values": {
+        "canonical": "Canonical lowercase",
+        "uppercase": "Uppercase",
+        "braced": "Braced",
+        "urn": "URN",
+        "hex": "32 hex digits"
+      }
+    },
+    "byteOrder": {
+      "label": "Byte order",
+      "tooltip": "Use Microsoft order for the mixed-endian bytes of a GUID",
+      "values": {
+        "rfc": "RFC",
+        "microsoft": "Microsoft"
+      }
+    },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "32 hex digits (128 bits). Press Generate to store a new seed."
+    },
+    "time": {
+      "label": "Time",
+      "tooltip": "ISO 8601 date and time with a UTC or fixed offset"
+    },
+    "namespaceId": {
+      "label": "Namespace",
+      "tooltip": "Enter DNS, URL, OID, X.500 or a UUID"
+    },
+    "name": {
+      "label": "Name",
+      "tooltip": "The name as UTF-8 text or bytes"
+    }
+  },
+  "errors": {
+    "emptySeed": "The seed is empty. Press Generate or supply 32 hex digits",
+    "seedLength": "The seed must be exactly 32 hex digits",
+    "seedCharacter": "The seed contains a character that is not a hex digit",
+    "emptyTime": "The time is empty. Press Generate or supply a date with an offset",
+    "timeOffset": "Supply a UTC or fixed offset for the UUID time",
+    "timePrecision": "Versions 1 and 6 hold 100 ns ticks. Supply a time on a 100 ns boundary",
+    "v7Precision": "v7 holds milliseconds. Supply a time on a millisecond boundary",
+    "timeRange": "The UUID timestamp is outside the range for this version and count",
+    "randomOverflow": "The v7 random field would overflow. Use a smaller count or generate a new seed",
+    "namespaceInvalid": "Enter DNS, URL, OID, X.500 or a valid namespace UUID",
+    "wire": "Use ISO 8601 calendar date and time, extended or basic. Run other forms through Parse date first",
+    "range": "The date is outside the supported years −300,000,000,000 through +300,000,000,000",
+    "field": "The {{detail}} field is out of range or has the wrong form",
+    "leapSecond": "UNIX time has no leap seconds. The leap second cannot be represented as a date on the wire"
+  },
+  "examples": {
+    "dns-name": "Generate a version 5 UUID from a DNS name",
+    "seeded": "Generate repeatable version 4 UUIDs"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.path.check",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "record",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "path",
+      "type": "text",
+      "lines": false,
+      "default": "$",
+      "control": "text"
+    },
+    {
+      "id": "language",
+      "type": "enum",
+      "values": ["jsonpath", "xpath", "css"],
+      "default": "jsonpath",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "fixed": 0,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

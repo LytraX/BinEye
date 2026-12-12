@@ -1,0 +1,22 @@
+# An ML-KEM decapsulation key, FIPS 203 (2024) 7.1, Algorithm 16 (ML-KEM.KeyGen_internal):
+# dk = dk_PKE || ek || H(ek) || z, 768k + 96 bytes. The parameter set is found from the size:
+# ML-KEM-512 (k = 2), 1632 bytes; ML-KEM-768 (k = 3), 2400; ML-KEM-1024 (k = 4), 3168 (8, Table 3).
+format "ml-kem-dk" {
+  title "ML-KEM decapsulation key";
+  version 1;
+  root dk;
+}
+
+struct dk {
+  let k = _size == 1632 ? 2 : _size == 2400 ? 3 : _size == 3168 ? 4 : 0;
+  require k != 0 "an ML-KEM decapsulation key is 1632, 2400 or 3168 bytes";
+  let parameter_set = k == 2 ? 512 : k == 3 ? 768 : 1024;
+  # dk_PKE = ByteEncode12(s-hat), the secret vector in the NTT domain
+  bytes(384 * k) dk_PKE;
+  # ek, the encapsulation key: t-hat and rho
+  bytes(384 * k + 32) ek;
+  # H(ek), SHA3-256 of ek
+  bytes(32) h_ek;
+  # z, the implicit rejection value
+  bytes(32) z;
+}

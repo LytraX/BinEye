@@ -1,0 +1,65 @@
+.cell {
+  position: relative;
+  min-width: 0;
+  border-radius: 4px;
+}
+
+:global([data-wire-drop-active]) .cell[data-wire-drop-hint]:hover {
+  outline: 1px solid var(--node-accent-color);
+  background: color-mix(in srgb, var(--node-accent-color) 20%, var(--node-background-color));
+}
+
+:global([data-wire-drop-active]) .cell[data-wire-drop-hint]:hover::after {
+  position: absolute;
+  z-index: 1;
+  inset: auto 3px 1px auto;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--node-background-color);
+  color: var(--node-accent-color);
+  content: attr(data-wire-drop-hint);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.source {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  padding-inline: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--app-secondary-text-color, #b3b0be);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.label {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portLabel {
+  flex: none;
+  white-space: pre;
+}
+
+.source button {
+  display: inline-grid;
+  flex: none;
+  padding: 2px;
+  margin-inline-start: 2px;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.source button:hover,
+.source button:focus-visible {
+  color: var(--node-accent-color);
+}

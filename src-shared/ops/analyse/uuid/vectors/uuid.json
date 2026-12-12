@@ -1,0 +1,620 @@
+{
+  "source": "RFC 9562 and the standard-library reference in scripts/bitsmixer/uuid-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/uuid-oracle.py --write",
+  "cases": [
+    {
+      "name": "RFC 9562 A.1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "C232AB00-9414-11EC-B3C8-9F6BDECED846"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "c232ab00-9414-11ec-b3c8-9f6bdeced846"],
+              ["variant", "RFC 9562"],
+              ["bytes", "c232ab00941411ecb3c89f6bdeced846"],
+              [
+                "version",
+                {
+                  "number": "1"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              [
+                "clockSequence",
+                {
+                  "number": "13256"
+                }
+              ],
+              ["node", "9f:6b:de:ce:d8:46"],
+              ["randomNode", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.2",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "5DF41881-3AED-3515-88A7-2F4A814CF09E"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "5df41881-3aed-3515-88a7-2f4a814cf09e"],
+              ["variant", "RFC 9562"],
+              ["bytes", "5df418813aed351588a72f4a814cf09e"],
+              [
+                "version",
+                {
+                  "number": "3"
+                }
+              ],
+              ["hash", "MD5"],
+              ["name", "The name cannot be recovered from the UUID"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.3",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "919108F7-52D1-4320-9BAC-F847DB4148A8"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "919108f7-52d1-4320-9bac-f847db4148a8"],
+              ["variant", "RFC 9562"],
+              ["bytes", "919108f752d143209bacf847db4148a8"],
+              [
+                "version",
+                {
+                  "number": "4"
+                }
+              ],
+              ["randomBits", "2464423dd4b44c81bacf847db4148a8"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.4",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "2ED6657D-E927-568B-95E1-2665A8AEA6A2"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "2ed6657d-e927-568b-95e1-2665a8aea6a2"],
+              ["variant", "RFC 9562"],
+              ["bytes", "2ed6657de927568b95e12665a8aea6a2"],
+              [
+                "version",
+                {
+                  "number": "5"
+                }
+              ],
+              ["hash", "SHA-1"],
+              ["name", "The name cannot be recovered from the UUID"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.5",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1EC9414C-232A-6B00-B3C8-9F6BDECED846"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "1ec9414c-232a-6b00-b3c8-9f6bdeced846"],
+              ["variant", "RFC 9562"],
+              ["bytes", "1ec9414c232a6b00b3c89f6bdeced846"],
+              [
+                "version",
+                {
+                  "number": "6"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              [
+                "clockSequence",
+                {
+                  "number": "13256"
+                }
+              ],
+              ["node", "9f:6b:de:ce:d8:46"],
+              ["randomNode", true]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.6",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "017F22E2-79B0-7CC3-98C4-DC0C0C07398F"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+              ["variant", "RFC 9562"],
+              ["bytes", "017f22e279b07cc398c4dc0c0c07398f"],
+              [
+                "version",
+                {
+                  "number": "7"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              ["randomBits", "330d8c4dc0c0c07398f"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 B.1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "2489E9AD-2EE2-8E00-8EC9-32D5F69181C0"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "2489e9ad-2ee2-8e00-8ec9-32d5f69181c0"],
+              ["variant", "RFC 9562"],
+              ["bytes", "2489e9ad2ee28e008ec932d5f69181c0"],
+              [
+                "version",
+                {
+                  "number": "8"
+                }
+              ],
+              ["customBits", "09227a6b4bb8b800ec932d5f69181c0"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 B.2",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "5C146B14-3C52-8AFD-938A-375D0DF1FBF6"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "5c146b14-3c52-8afd-938a-375d0df1fbf6"],
+              ["variant", "RFC 9562"],
+              ["bytes", "5c146b143c528afd938a375d0df1fbf6"],
+              [
+                "version",
+                {
+                  "number": "8"
+                }
+              ],
+              ["customBits", "17051ac50f14abf538a375d0df1fbf6"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 5.9",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "00000000-0000-0000-0000-000000000000"],
+              ["variant", "NCS"],
+              ["bytes", "00000000000000000000000000000000"],
+              ["version", "Nil"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 5.10",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "ffffffff-ffff-ffff-ffff-ffffffffffff"],
+              ["variant", "reserved"],
+              ["bytes", "ffffffffffffffffffffffffffffffff"],
+              ["version", "Max"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Braced",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{017f22e2-79b0-7cc3-98c4-dc0c0c07398f}"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+              ["variant", "RFC 9562"],
+              ["bytes", "017f22e279b07cc398c4dc0c0c07398f"],
+              [
+                "version",
+                {
+                  "number": "7"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              ["randomBits", "330d8c4dc0c0c07398f"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "URN",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "URN:UUID:017F22E2-79B0-7CC3-98C4-DC0C0C07398F"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+              ["variant", "RFC 9562"],
+              ["bytes", "017f22e279b07cc398c4dc0c0c07398f"],
+              [
+                "version",
+                {
+                  "number": "7"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              ["randomBits", "330d8c4dc0c0c07398f"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Compact",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "017F22E279B07CC398C4DC0C0C07398F"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+              ["variant", "RFC 9562"],
+              ["bytes", "017f22e279b07cc398c4dc0c0c07398f"],
+              [
+                "version",
+                {
+                  "number": "7"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              ["randomBits", "330d8c4dc0c0c07398f"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Final CRLF",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "017f22e2-79b0-7cc3-98c4-dc0c0c07398f\r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+              ["variant", "RFC 9562"],
+              ["bytes", "017f22e279b07cc398c4dc0c0c07398f"],
+              [
+                "version",
+                {
+                  "number": "7"
+                }
+              ],
+              ["time", "2022-02-22T19:22:22Z"],
+              ["randomBits", "330d8c4dc0c0c07398f"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Windows registry FolderDescriptions Personal GUID",
+      "params": {
+        "byteOrder": "microsoft"
+      },
+      "in": {
+        "in": {
+          "text": "d09ad3fd8f23af46adb46c85480369c7"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "fdd39ad0-238f-46af-adb4-6c85480369c7"],
+              ["variant", "RFC 9562"],
+              ["bytes", "fdd39ad0238f46afadb46c85480369c7"],
+              [
+                "version",
+                {
+                  "number": "4"
+                }
+              ],
+              ["randomBits", "3f74e6b408e3dabedb46c85480369c7"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "NCS",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "00000000-0000-1000-0000-000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "00000000-0000-1000-0000-000000000001"],
+              ["variant", "NCS"],
+              ["bytes", "00000000000010000000000000000001"],
+              ["version", null]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Microsoft",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "00000000-0000-4000-c000-000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "00000000-0000-4000-c000-000000000001"],
+              ["variant", "Microsoft"],
+              ["bytes", "0000000000004000c000000000000001"],
+              ["version", null]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Reserved",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "00000000-0000-8000-e000-000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "00000000-0000-8000-e000-000000000001"],
+              ["variant", "reserved"],
+              ["bytes", "0000000000008000e000000000000001"],
+              ["version", null]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "DCE Security version",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "00000000-0000-2000-8000-000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "00000000-0000-2000-8000-000000000001"],
+              ["variant", "RFC 9562"],
+              ["bytes", "00000000000020008000000000000001"],
+              [
+                "version",
+                {
+                  "number": "2"
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "100 ns in Gregorian time",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "00000001-0000-1000-8000-000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": {
+            "object": [
+              ["canonical", "00000001-0000-1000-8000-000000000001"],
+              ["variant", "RFC 9562"],
+              ["bytes", "00000001000010008000000000000001"],
+              [
+                "version",
+                {
+                  "number": "1"
+                }
+              ],
+              ["time", "1582-10-15T00:00:00.0000001Z"],
+              [
+                "clockSequence",
+                {
+                  "number": "0"
+                }
+              ],
+              ["node", "00:00:00:00:00:01"],
+              ["randomNode", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Short UUID",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0123"
+        }
+      },
+      "error": {
+        "key": "analyse.uuid.read.errors.length"
+      }
+    },
+    {
+      "name": "Non-hex character",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "017f22e279b07cc398c4dc0c0c07398g"
+        }
+      },
+      "error": {
+        "key": "analyse.uuid.read.errors.character"
+      }
+    },
+    {
+      "name": "Misplaced dash",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-07f22e2-79b0-7cc3-98c4-dc0c0c07398f"
+        }
+      },
+      "error": {
+        "key": "analyse.uuid.read.errors.character"
+      }
+    },
+    {
+      "name": "Missing closing brace",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{017f22e2-79b0-7cc3-98c4-dc0c0c07398f"
+        }
+      },
+      "error": {
+        "key": "analyse.uuid.read.errors.brace"
+      }
+    },
+    {
+      "name": "Missing opening brace",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "017f22e2-79b0-7cc3-98c4-dc0c0c07398f}"
+        }
+      },
+      "error": {
+        "key": "analyse.uuid.read.errors.brace"
+      }
+    },
+    {
+      "name": "Two line breaks",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "017f22e2-79b0-7cc3-98c4-dc0c0c07398f\n\n"
+        }
+      },
+      "error": {
+        "key": "analyse.uuid.read.errors.length"
+      }
+    }
+  ]
+}

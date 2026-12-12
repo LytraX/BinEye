@@ -1,0 +1,782 @@
+/**
+ * BitsMixer's editor in VS Code (docs/en/architecture/bitsmixer/VSCODE.md): a binary custom
+ * editor for `*.bitsmixer.bineye`, whose webview runs the app's BitsMixer page with its engine in
+ * a worker. VS Code owns the document's lifecycle (dirty state, Save, Save As, Revert, backups and
+ * hot exit); this provider is the file side, and the page is the document's side:
+ *
+ * - **Opening:** the page asks for the file (`open`), and copies it into its private file system
+ *   4 MiB at a time (`read`), as the web's copy does; the engine reads the copy. A backup the same
+ *   way, when VS Code restores one.
+ * - **Edits:** a completed page edit carries its step id and label. VS Code calls back with
+ *   that id to undo or redo it.
+ * - **Save and Save As:** the page compacts the sheet into a file it serves; this side pulls it
+ *   into a temp file in the target's folder, flushes it and renames it over the target.
+ * - **Backups:** the page's working copy, which holds the manifest and only what was embedded
+ *   since the last save; a later backup of the same working copy writes only its new bytes.
+ * - **Links:** section 7's rules here (links-host.ts), Restricted Mode included.
+ * - **The chain library** (library-host.ts): in global storage, one for the window's editors; a
+ *   change tells them all at once (`library` event).
+ *
+ * Node's `fs` is used here (decision 9); Words' editor uses none of it.
+ */
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import {
+  savePins,
+  type BmInit,
+  type BmPageCommand,
+  type BmRequestMessage,
+} from '@shared/tools/bitsmixer/vscode/protocol';
+import { getBinEyeContent, appRoot } from '../view';
+import type { SettingsSync } from '../settings/settings-sync';
+import { bmLog } from './bm-log';
+import { BmChannel, BmHostError } from './channel';
+import {
+  assertSaveDestinationAvailable,
+  OpenFiles,
+  statFile,
+  writeAtomically,
+  writeBackup,
+} from './files';
+import { EditTracker, readHistoryReply, trackedSave } from './edit-model';
+import {
+  localBackupFile,
+  newSideName,
+  readRecord,
+  RECORD_KIND,
+  sweepSides,
+  writeRecord,
+} from './backups';
+import { LinksHost, platform } from './links-host';
+import { SaveDestinations } from './save-destinations';
+import { LibraryHost } from './library-host';
+import { changesLibrary, parseLibraryOp } from '@shared/tools/bitsmixer/library/store';
+
+/** The editor's view type (package.json `customEditors`) */
+export const BM_VIEW_TYPE = 'bineye.bitsmixer.editor';
+export const BM_EXTENSION = '.bitsmixer.bineye';
+/**
+ * The dialogs' filter for a BitsMixer document (a chain import or export), named by the page in
+ * its own words. The dialogs take a name's last part as its extension, so the filter's is
+ * `bineye`: a two-part one would be added again to a name that has it
+ */
+function documentFilters(name: string): Record<string, string[]> {
+  return { [name]: ['bineye'] };
+}
+
+export class BmDocument implements vscode.CustomDocument {
+  /** The editor's page (one editor per document) */
+  editor: { channel: BmChannel; files: OpenFiles } | null = null;
+  /**
+   * The side file the backups of the current working copy mirror it into (VSCODE.md, "Backups"):
+   * its path, the working copy's generation, its size
+   */
+  mirror: { side: string; gen: string; size: number } | null = null;
+  /** The backups VS Code holds now (their files) and the side file each names */
+  readonly live = new Map<string, string>();
+  /** A restore: the side file the page copies in, and the record that named it */
+  restoreFrom: string | null = null;
+  restoredRecord: string | null = null;
+  /** One thing at a time on the file side: a save, a backup, a revert */
+  private queue: Promise<unknown> = Promise.resolve();
+  /** The document's id, as the page last said it (approvals follow it at Save As) */
+  docId = '';
+  /** VS Code's list of this document's steps, and whether it shows the document modified */
+  tracker: EditTracker | null = null;
+
+  constructor(
+    readonly uri: vscode.Uri,
+    readonly backupId: string | undefined,
+    private readonly onDispose: () => void
+  ) {}
+
+  get untitled(): boolean {
+    return this.uri.scheme === 'untitled';
+  }
+
+  /** The document's file on disk; null for an untitled document */
+  get file(): string | null {
+    return this.uri.scheme === 'file' ? this.uri.fsPath : null;
+  }
+
+  run<T>(fn: () => Promise<T>): Promise<T> {
+    const p = this.queue.then(fn, fn);
+    this.queue = p.catch(() => undefined);
+    return p;
+  }
+
+  dispose(): void {
+    this.onDispose();
+  }
+}
+
+/** A backup location's file on this machine, or null when it has none */
+function backupPath(uri: vscode.Uri): string | null {
+  return localBackupFile(
+    uri.scheme,
+    () => uri.with({ scheme: 'file' }).fsPath,
+    vscode.env.remoteName !== undefined
+  );
+}
+
+function baseName(uri: vscode.Uri): string {
+  return path.posix.basename(uri.path) || uri.path;
+}
+
+export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument> {
+  private readonly changes = new vscode.EventEmitter<
+    vscode.CustomDocumentEditEvent<BmDocument> | vscode.CustomDocumentContentChangeEvent<BmDocument>
+  >();
+  /**
+   * Every change is an edit with its undo and redo. The one exception is a content change, sent
+   * only when the document can no longer be told clean by VS Code's edit list (EditTracker): it
+   * stays modified until a save or a revert. VS Code tells the two apart at run time by the
+   * event's callbacks; the API's type names one.
+   */
+  readonly onDidChangeCustomDocument = this.changes.event as vscode.Event<
+    vscode.CustomDocumentEditEvent<BmDocument>
+  >;
+  private readonly documents = new Set<BmDocument>();
+  private readonly links: LinksHost;
+  private readonly destinations: SaveDestinations;
+  private readonly library: LibraryHost;
+
+  /** Folders whose side files were swept this session */
+  private readonly swept = new Set<string>();
+  /** The document whose editor is the active one, for a command of the page's */
+  private active: BmDocument | null = null;
+
+  /** `settings`: the app's settings, kept in step with every webview */
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly settings: SettingsSync
+  ) {
+    this.links = new LinksHost(context.globalStorageUri.fsPath);
+    this.destinations = new SaveDestinations(context.globalStorageUri.fsPath);
+    this.library = new LibraryHost(context.globalStorageUri.fsPath);
+    context.subscriptions.push(
+      this.changes,
+      // Trusting the workspace lifts Restricted Mode without reopening (VSCODE.md, "Trust")
+      vscode.workspace.onDidGrantWorkspaceTrust(() =>
+        this.broadcast({ event: 'trust', trusted: true })
+      ),
+      // A link's change is checked when the window comes back (3.1 (b))
+      vscode.window.onDidChangeWindowState(s => {
+        if (s.focused) this.broadcast({ event: 'focus' });
+      })
+    );
+  }
+
+  private broadcast(
+    e:
+      | { event: 'trust'; trusted: boolean }
+      | { event: 'focus' }
+      | { event: 'sweep' }
+      | { event: 'library' }
+  ): void {
+    for (const d of this.documents) d.editor?.channel.event(e);
+  }
+
+  /** A command of the page (a keybinding's), for the active BitsMixer editor */
+  pageCommand(command: BmPageCommand): void {
+    this.active?.editor?.channel.event({ event: 'command', command });
+  }
+
+  // ---- the document ------------------------------------------------------------------------------
+
+  openCustomDocument(
+    uri: vscode.Uri,
+    openContext: vscode.CustomDocumentOpenContext,
+    _token: vscode.CancellationToken
+  ): BmDocument {
+    bmLog().info(
+      `open ${uri.toString()}${openContext.backupId ? ` from the backup ${openContext.backupId}` : ''}`
+    );
+    const doc: BmDocument = new BmDocument(uri, openContext.backupId, () => {
+      this.documents.delete(doc);
+      void doc.editor?.files.closeAll();
+    });
+    this.documents.add(doc);
+    doc.tracker = new EditTracker(
+      {
+        edit: (step, label) =>
+          this.changes.fire({
+            document: doc,
+            label,
+            undo: () => this.moveHistory(doc, 'undo', step),
+            redo: () => this.moveHistory(doc, 'redo', step),
+          }),
+        keepModified: () => this.changes.fire({ document: doc }),
+        log: message => bmLog().warn(message),
+      },
+      !!openContext.backupId
+    );
+    return doc;
+  }
+
+  /** VS Code undoes or redoes a step: the page does it in its own history */
+  private moveHistory(doc: BmDocument, direction: 'undo' | 'redo', step: number): Promise<void> {
+    return (doc.tracker as EditTracker).move(direction, step, async () => {
+      const reply = await this.channelOf(doc).ask({ op: 'history', direction, step });
+      bmLog().info(`${direction} step ${step}: ${String(reply.outcome)}`);
+      return readHistoryReply(reply);
+    });
+  }
+
+  async resolveCustomEditor(
+    document: BmDocument,
+    panel: vscode.WebviewPanel,
+    _token: vscode.CancellationToken
+  ): Promise<void> {
+    panel.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [appRoot(this.context.extensionUri)],
+    };
+    const files = new OpenFiles();
+    const channel = new BmChannel(
+      m => void panel.webview.postMessage(m),
+      req => this.handle(document, files, req),
+      (line, error) => (error ? bmLog().error(line) : bmLog().info(line))
+    );
+    document.editor = { channel, files };
+    const settingsPage = this.settings.attach(m => void panel.webview.postMessage(m));
+    const sub = panel.webview.onDidReceiveMessage(m => {
+      if (!settingsPage.receive(m)) channel.receive(m);
+    });
+    if (panel.active) this.active = document;
+    const view = panel.onDidChangeViewState(e => {
+      if (e.webviewPanel.active) this.active = document;
+      else if (this.active === document) this.active = null;
+    });
+    let disposed = false;
+    panel.onDidDispose(() => {
+      disposed = true;
+      sub.dispose();
+      settingsPage.dispose();
+      view.dispose();
+      if (this.active === document) this.active = null;
+      channel.dispose();
+      void files.closeAll();
+      if (document.editor?.channel === channel) document.editor = null;
+      // The closed page can't remove its private files: another BitsMixer page sweeps them, once
+      // the closed one's locks are gone (VSCODE.md, "OPFS")
+      this.broadcast({ event: 'sweep' });
+    });
+    const html = await getBinEyeContent(
+      panel.webview,
+      this.context,
+      'bitsmixer',
+      this.settings.snapshot()
+    );
+    if (!disposed) panel.webview.html = html;
+  }
+
+  // ---- the page's requests -----------------------------------------------------------------------
+
+  private async handle(
+    doc: BmDocument,
+    files: OpenFiles,
+    req: BmRequestMessage
+  ): Promise<Record<string, unknown>> {
+    switch (req.op) {
+      case 'ready':
+        return this.init(doc) as unknown as Record<string, unknown>;
+      case 'open': {
+        const p = req.what === 'document' ? doc.file : doc.restoreFrom;
+        if (!p) throw new BmHostError('missing', `no ${req.what} file`);
+        const { token, size, mtime } = await files.open(p);
+        return { token, size, mtime };
+      }
+      case 'read':
+        return { bytes: await files.read(req.token, req.offset, req.length) };
+      case 'close':
+        await files.close(req.token);
+        return {};
+      case 'liveSources':
+        files.setLiveSources(req.tokens);
+        return {};
+      case 'edit':
+        bmLog().info(`step ${req.step}: ${req.label}${req.dirty ? '' : ' (clean)'}`);
+        doc.tracker?.edit(req.step, req.label, req.dirty);
+        return {};
+      case 'unsaved':
+        doc.tracker?.unsaved();
+        return {};
+      case 'pick': {
+        const picked = await vscode.window.showOpenDialog({
+          title: req.title,
+          canSelectMany: false,
+          defaultUri: doc.file ? vscode.Uri.file(path.dirname(doc.file)) : undefined,
+          ...(req.document ? { filters: documentFilters(req.document) } : {}),
+        });
+        const uri = picked?.[0];
+        if (!uri) return { cancelled: true };
+        if (uri.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
+        this.links.notePicked(uri.fsPath);
+        const opened = await files.open(uri.fsPath, !req.document);
+        return { ...opened, name: path.basename(uri.fsPath) };
+      }
+      case 'pickSave': {
+        const target = await vscode.window.showSaveDialog({
+          defaultUri: vscode.Uri.file(
+            path.join(
+              doc.file ? path.dirname(doc.file) : this.defaultFolder(),
+              path.basename(req.suggestedName)
+            )
+          ),
+          ...(req.document ? { filters: documentFilters(req.document) } : {}),
+        });
+        if (!target) return { cancelled: true };
+        if (target.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
+        const token = this.saveTargets.add(target.fsPath);
+        return { token, path: target.fsPath, name: path.basename(target.fsPath) };
+      }
+      case 'writeFile': {
+        const target = this.saveTargets.take(req.token);
+        if (!target) throw new BmHostError('bad-token', 'not a file the user chose');
+        const channel = doc.editor?.channel as BmChannel;
+        try {
+          const r = await writeAtomically(target, req.size, write =>
+            channel.pull(req.src, 0, req.size, write)
+          );
+          // The user saved it here: a link to it is the user's own (Link to a file instead)
+          this.links.notePicked(target);
+          return { path: target, size: r.size, mtime: r.mtime };
+        } finally {
+          void channel.ask({ op: 'release', src: req.src }).catch(() => undefined);
+        }
+      }
+      case 'saveNodeStatus': {
+        if (!vscode.workspace.isTrusted) return { restricted: true };
+        const owner = await this.owner(doc, req.doc);
+        const { target, offer, corrupt } = await this.destinations.status(owner, req.node);
+        if (target) return { name: path.basename(target), path: target, corrupt };
+        return { offer: offer ? path.basename(offer) : undefined, corrupt };
+      }
+      case 'saveNodePrune':
+        if (!vscode.workspace.isTrusted) return {};
+        await this.destinations.prune(
+          await this.owner(doc, req.doc),
+          req.nodes,
+          doc.file ? req.pins : undefined
+        );
+        return {};
+      // The sidebar's pins: reading state, kept in Restricted Mode too (no document or user file is
+      // written, only the extension's own map). An untitled document has none in the map: its
+      // owner, the untitled URI, is never opened again, so its pins are the page's session's and
+      // a Save As carries them to the saved file
+      case 'saveNodePins':
+        if (!doc.file) return { pins: [] };
+        return { pins: await this.destinations.pins(await this.owner(doc, req.doc), req.sheet) };
+      case 'saveNodeSetPins':
+        if (!doc.file) throw new BmHostError('unsupported', 'an untitled sheet keeps no pins');
+        await this.destinations.setPins(await this.owner(doc, req.doc), req.sheet, req.pins);
+        return {};
+      case 'saveNodeChoose': {
+        if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
+        const owner = await this.owner(doc, req.doc);
+        await this.destinations.choose(owner, req.node, async () => {
+          const target = await vscode.window.showSaveDialog({
+            defaultUri: vscode.Uri.file(
+              path.join(
+                doc.file ? path.dirname(doc.file) : this.defaultFolder(),
+                path.basename(req.suggestedName)
+              )
+            ),
+          });
+          if (!target) return null;
+          if (target.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
+          return target.fsPath;
+        });
+        return {};
+      }
+      case 'saveNodeAdopt':
+      case 'saveNodeForget': {
+        if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
+        const owner = await this.owner(doc, req.doc);
+        if (req.op === 'saveNodeAdopt') await this.destinations.adopt(owner, req.node);
+        else await this.destinations.forget(owner, req.node);
+        return {};
+      }
+      case 'saveNodeWrite': {
+        const channel = doc.editor?.channel as BmChannel;
+        try {
+          if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
+          const owner = await this.owner(doc, req.doc);
+          const target = await this.destinations.get(owner, req.node);
+          if (!target) throw new BmHostError('not-approved', 'choose a file to write first');
+          const check = () => assertSaveDestinationAvailable(target, this.documents);
+          await check();
+          const result = await writeAtomically(
+            target,
+            req.size,
+            write => channel.pull(req.src, 0, req.size, write),
+            check
+          );
+          return { size: result.size };
+        } finally {
+          void channel.ask({ op: 'release', src: req.src }).catch(() => undefined);
+        }
+      }
+      case 'resolve': {
+        doc.docId = req.doc;
+        const owner = await this.owner(doc, req.doc);
+        return this.links.resolve(
+          owner,
+          doc.file ?? '',
+          req.ref,
+          vscode.workspace.isTrusted,
+          files
+        );
+      }
+      case 'allow':
+        await this.links.allow(
+          await this.owner(doc, req.doc),
+          req.path,
+          req.real,
+          vscode.workspace.isTrusted
+        );
+        return {};
+      case 'linkCreated':
+        await this.links.linkCreated(await this.owner(doc, req.doc), req.path);
+        return {};
+      case 'stat':
+        return this.links.stat(
+          await this.owner(doc, req.doc),
+          req.path,
+          vscode.workspace.isTrusted
+        );
+      case 'reveal': {
+        // Show in folder: only a path the extension knows (links-host.ts, `known`)
+        if (!(await this.links.known(await this.owner(doc, req.doc), req.path))) {
+          throw new BmHostError(
+            'not-approved',
+            'only a file picked in this session or an approved link is shown'
+          );
+        }
+        await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(req.path));
+        return {};
+      }
+      case 'library': {
+        const op = parseLibraryOp(req.call);
+        if (!op) throw new BmHostError('bad-request', 'a malformed library operation');
+        const reply = await this.library.store.run(op);
+        // Every editor of this window reads it again at once; other windows when they're focused
+        if (changesLibrary(op, reply)) this.broadcast({ event: 'library' });
+        return { reply };
+      }
+    }
+  }
+
+  private owner(doc: BmDocument, docId: string): Promise<string> {
+    return this.links.owner(docId, doc.file, doc.uri.toString());
+  }
+
+  /** Save dialog targets the page may write once, by token */
+  private readonly saveTargets = (() => {
+    const map = new Map<string, string>();
+    return {
+      add: (p: string) => {
+        const token = crypto.randomBytes(12).toString('hex');
+        map.set(token, p);
+        return token;
+      },
+      take: (token: string) => {
+        const p = map.get(token);
+        map.delete(token);
+        return p;
+      },
+    };
+  })();
+
+  private defaultFolder(): string {
+    return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? os.homedir();
+  }
+
+  private backupFile(doc: BmDocument): string | null {
+    if (!doc.backupId) return null;
+    try {
+      return backupPath(vscode.Uri.parse(doc.backupId));
+    } catch {
+      return null;
+    }
+  }
+
+  private async init(doc: BmDocument): Promise<BmInit> {
+    const file = doc.file ? await statFile(doc.file) : null;
+    let backup: BmInit['backup'] = null;
+    const record = this.backupFile(doc);
+    if (record) {
+      const r = await readRecord(record);
+      const st = r ? await statFile(r.side) : null;
+      if (r && st && st.size >= r.record.size) {
+        // The side file as the record has it; the page continues the same working copy, so the
+        // next backup appends to it
+        doc.restoreFrom = r.side;
+        doc.restoredRecord = record;
+        doc.mirror = { side: r.side, gen: r.record.gen, size: r.record.size };
+        backup = { size: r.record.size, gen: r.record.gen };
+        bmLog().info(`restore from ${r.side} (${r.record.size} bytes)`);
+      } else if (r) {
+        bmLog().error(`the backup ${record} names ${r.side}, which is gone or short`);
+      }
+    }
+    return {
+      name: baseName(doc.uri),
+      path: doc.file,
+      untitled: doc.untitled,
+      trusted: vscode.workspace.isTrusted,
+      platform,
+      file,
+      backup,
+    };
+  }
+
+  // ---- save, revert, backup ------------------------------------------------------------------------
+
+  private channelOf(doc: BmDocument): BmChannel {
+    const c = doc.editor?.channel;
+    if (!c || !c.isReady) throw new Error('The BitsMixer sheet is not open in an editor.');
+    return c;
+  }
+
+  saveCustomDocument(document: BmDocument, cancellation: vscode.CancellationToken): Thenable<void> {
+    if (!document.file) {
+      return Promise.reject(new Error('An untitled sheet is saved with Save As.'));
+    }
+    return this.saveTo(document, document.file, false, cancellation);
+  }
+
+  saveCustomDocumentAs(
+    document: BmDocument,
+    destination: vscode.Uri,
+    cancellation: vscode.CancellationToken
+  ): Thenable<void> {
+    if (destination.scheme !== 'file') {
+      return Promise.reject(new Error('BitsMixer saves to local files only.'));
+    }
+    return this.saveTo(document, destination.fsPath, true, cancellation);
+  }
+
+  private saveTo(
+    doc: BmDocument,
+    target: string,
+    saveAs: boolean,
+    cancellation: vscode.CancellationToken
+  ): Promise<void> {
+    // The query reaches the workbench on the same connection as the save result.
+    const acknowledge = () => vscode.commands.getCommands(true);
+    return trackedSave(doc.tracker, saveAs, acknowledge, began =>
+      doc.run(async () => {
+        const channel = this.channelOf(doc);
+        const t0 = performance.now();
+        const a = await channel.ask({ op: 'save', saveAs });
+        // The cover describes the snapshot taken before compaction. Steps are reported as they occur.
+        began({
+          standing: Number(a.standing ?? 0),
+          next: typeof a.next === 'number' ? a.next : null,
+          issued: Number(a.issued ?? 0),
+        });
+        const src = String(a.src);
+        const size = Number(a.size);
+        const docId = typeof a.docId === 'string' ? a.docId : '';
+        const t1 = performance.now();
+        try {
+          const w = await writeAtomically(target, size, write =>
+            channel.pull(src, 0, size, write, () => cancellation.isCancellationRequested)
+          );
+          const t2 = performance.now();
+          if (saveAs && docId) {
+            // The user's own Save As: the document's approvals follow it (an Open never does)
+            await this.links
+              .copy(
+                await this.links.owner(docId, doc.file, doc.uri.toString()),
+                await this.links.owner(docId, target, '')
+              )
+              .catch(e => bmLog().error('the approvals did not follow the sheet', e));
+          }
+          if (saveAs && docId) {
+            try {
+              const from = await this.owner(doc, docId);
+              await this.destinations.copy(from, await this.links.owner(docId, target, ''));
+            } catch (e) {
+              bmLog().error('the save destinations could not be updated', e);
+            }
+            // The sidebar's pins of the session: VS Code opens the saved file in an editor of its
+            // own, which reads them from the map (an untitled sheet's were the session's only)
+            const pins = savePins(a);
+            try {
+              if (pins)
+                await this.destinations.setSheetPins(
+                  await this.links.owner(docId, target, ''),
+                  pins
+                );
+            } catch (e) {
+              bmLog().error('the sidebar pins did not follow the sheet', e);
+            }
+          }
+          await channel.ask({
+            op: 'saved',
+            src,
+            ok: true,
+            saveAs,
+            name: path.basename(target),
+            path: target,
+            size: w.size,
+            mtime: w.mtime,
+          });
+          // The document is clean: none of its backups is needed (VS Code doesn't always delete
+          // them: an untitled sheet's after its Save As stayed)
+          await this.discardBackups(doc);
+          bmLog().info(
+            `saved ${w.size} bytes to ${target}: compact ${(t1 - t0).toFixed(1)} ms, ` +
+              `copy ${w.ms.write.toFixed(1)} ms, flush ${w.ms.flush.toFixed(1)} ms, rename ` +
+              `${w.ms.rename.toFixed(1)} ms, all ${(t2 - t0).toFixed(1)} ms`
+          );
+        } catch (e) {
+          await channel
+            .ask({
+              op: 'saved',
+              src,
+              ok: false,
+              saveAs,
+              error: e instanceof Error ? e.message : String(e),
+            })
+            .catch(() => undefined);
+          throw e;
+        }
+      })
+    );
+  }
+
+  /** A clean document's backups (records and side files), removed */
+  private async discardBackups(document: BmDocument): Promise<void> {
+    const files = [
+      ...document.live.keys(),
+      ...(document.restoredRecord ? [document.restoredRecord] : []),
+    ];
+    const sides = new Set([
+      ...document.live.values(),
+      ...(document.mirror ? [document.mirror.side] : []),
+    ]);
+    if (document.restoreFrom) sides.add(document.restoreFrom);
+    document.live.clear();
+    document.mirror = null;
+    document.restoredRecord = null;
+    document.restoreFrom = null;
+    for (const f of [...files, ...sides])
+      await fs.promises.rm(f, { force: true }).catch(() => undefined);
+    if (files.length || sides.size) {
+      bmLog().info(
+        `removed ${files.length} backup record(s) and ${sides.size} side file(s): the sheet is clean`
+      );
+    }
+  }
+
+  /** A side file no backup of the document names any more, removed */
+  private dropSide(document: BmDocument, side: string): void {
+    if ([...document.live.values()].includes(side) || document.mirror?.side === side) return;
+    void fs.promises.rm(side, { force: true }).catch(() => undefined);
+  }
+
+  /** Side files no backup record names (a crash's, an old session's), once per folder */
+  private async sweep(folder: string): Promise<void> {
+    if (this.swept.has(folder)) return;
+    this.swept.add(folder);
+    const inUse = new Set<string>();
+    for (const d of this.documents) {
+      if (d.mirror) inUse.add(d.mirror.side);
+      if (d.restoreFrom) inUse.add(d.restoreFrom);
+    }
+    const removed = await sweepSides(folder, inUse);
+    if (removed.length) bmLog().info(`removed ${removed.length} side file(s) no backup names`);
+  }
+
+  revertCustomDocument(
+    document: BmDocument,
+    _cancellation: vscode.CancellationToken
+  ): Thenable<void> {
+    document.tracker?.beginRevert();
+    return document.run(async () => {
+      try {
+        const reply = await this.channelOf(document).ask({ op: 'revert' });
+        document.tracker?.reverted(typeof reply.standing === 'number' ? reply.standing : undefined);
+        await this.discardBackups(document);
+      } finally {
+        // After VS Code has handled the result: it clears what was signalled during the revert
+        setTimeout(() => document.tracker?.endRevert(), 0);
+      }
+    });
+  }
+
+  backupCustomDocument(
+    document: BmDocument,
+    context: vscode.CustomDocumentBackupContext,
+    cancellation: vscode.CancellationToken
+  ): Thenable<vscode.CustomDocumentBackup> {
+    return document.run(async () => {
+      const dest = context.destination;
+      const file = backupPath(dest);
+      if (!file) throw new Error(`a backup to ${dest.scheme} isn't supported`);
+      const folder = path.dirname(file);
+      await fs.promises.mkdir(folder, { recursive: true });
+      await this.sweep(folder);
+      const channel = this.channelOf(document);
+      // What the side file already holds of the same working copy (VSCODE.md, "Backups")
+      let have: { gen: string; size: number } | null = null;
+      const m = document.mirror;
+      if (m && path.dirname(m.side) === folder) {
+        const st = await statFile(m.side);
+        if (st && st.size >= m.size) have = { gen: m.gen, size: m.size };
+      }
+      const t0 = performance.now();
+      const a = await channel.ask({ op: 'backup', have });
+      const src = String(a.src);
+      const size = Number(a.size);
+      const from = Number(a.from);
+      const gen = String(a.gen);
+      // Appended to the same side file, or a new one for a new working copy
+      const side =
+        have && m && from > 0 && gen === have.gen ? m.side : path.join(folder, newSideName());
+      if (side !== m?.side && from > 0) throw new Error('a backup from the middle of a new file');
+      await writeBackup(side, from, size, write =>
+        channel.pull(src, from, size, write, () => cancellation.isCancellationRequested)
+      );
+      await writeRecord(file, {
+        kind: RECORD_KIND,
+        version: 1,
+        side: path.basename(side),
+        size,
+        gen,
+      });
+      const previous = document.mirror?.side;
+      document.mirror = { side, gen, size };
+      document.live.set(file, side);
+      if (previous && previous !== side) this.dropSide(document, previous);
+      // The record a restore came from is superseded: VS Code holds this one now
+      if (document.restoredRecord && document.restoredRecord !== file) {
+        void fs.promises.rm(document.restoredRecord, { force: true }).catch(() => undefined);
+        document.restoredRecord = null;
+      }
+      bmLog().info(
+        `backup ${file}: ${size - from} of ${size} bytes written to ${path.basename(side)} in ` +
+          `${(performance.now() - t0).toFixed(1)} ms`
+      );
+      return {
+        id: dest.toString(),
+        delete: () => {
+          document.live.delete(file);
+          void fs.promises.rm(file, { force: true }).catch(() => undefined);
+          // The side file goes with the last backup that names it (a save, a revert, a close)
+          if (![...document.live.values()].includes(side)) {
+            if (document.mirror?.side === side) document.mirror = null;
+            this.dropSide(document, side);
+          }
+        },
+      };
+    });
+  }
+}

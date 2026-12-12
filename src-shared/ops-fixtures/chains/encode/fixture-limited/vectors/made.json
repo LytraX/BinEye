@@ -1,0 +1,20 @@
+{
+  "source": "made: expected values from Node's Buffer (reverse, upper-case hex), and the engine's limitInput for an input past the instance's maxInput of 4, computed and checked by scripts/bitsmixer/chain-fixture-oracle.mjs",
+  "cases": [
+    {
+      "name": "two bytes",
+      "in": { "i1": { "text": "AB" } },
+      "out": { "o1": { "text": "4241" } }
+    },
+    {
+      "name": "four bytes, the limit",
+      "in": { "i1": { "text": "ABCD" } },
+      "out": { "o1": { "text": "44434241" } }
+    },
+    {
+      "name": "five bytes, past the limit",
+      "in": { "i1": { "text": "ABCDE" } },
+      "error": { "key": "engine.errors.limitInput", "values": { "size": "5", "max": "4" } }
+    }
+  ]
+}

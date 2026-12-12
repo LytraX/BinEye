@@ -1,0 +1,19 @@
+{
+  "title": "RC4",
+  "description": "Encrypts or decrypts with RC4 (the same operation both ways). A legacy cipher, broken: for reading old data, not for protecting new data.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The plaintext or the ciphertext" },
+    "out": { "label": "Result", "tooltip": "The bytes XOR the RC4 keystream" }
+  },
+  "params": {
+    "key": {
+      "label": "Key",
+      "tooltip": "1 to 256 bytes. It can be wired from another node"
+    },
+    "drop": {
+      "label": "Drop",
+      "tooltip": "Keystream bytes to discard first (RC4-drop[n]); SSH's arcfour128 and arcfour256 drop 1536 (RFC 4345)"
+    }
+  },
+  "errors": {}
+}

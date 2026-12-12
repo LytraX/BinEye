@@ -1,0 +1,288 @@
+{
+  "source": "made: Repeat on a chain (bitsmixer-chains.md 3.3): each pass the chain's run on the pass before's output, with an op's rules: until it fails (and through an inner op at depth), the text rule, until nothing changes, N times, the pass limit, the size limit; on a list per item; a pass's inner values by its number; a failing pass under count; without a pair, or until it fails with nothing inside that fails, refused; repeat off inlining it again; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.repeat) and repeat-modes.json's URL decode and ROT13",
+  "graph": {
+    "chains": {
+      "sha256:dec": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "dec": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": { "strict": true }
+          }
+        },
+        "wires": [{ "from": "i1.out", "to": "dec.in" }],
+        "outputs": [{ "port": "o1", "from": "dec.out", "valueType": "bytes" }]
+      },
+      "sha256:revhex": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "rev.in" },
+          { "from": "rev.out", "to": "hex.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "hex.out", "valueType": "bytes" }]
+      },
+      "sha256:enc": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "b64.in" }],
+        "outputs": [{ "port": "o1", "from": "b64.out", "valueType": "bytes" }]
+      },
+      "sha256:wrap": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "nd": { "type": "chain", "chain": "sha256:dec" }
+        },
+        "wires": [{ "from": "i1.out", "to": "nd.i1" }],
+        "outputs": [{ "port": "o1", "from": "nd.o1", "valueType": "bytes" }]
+      },
+      "sha256:url": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "url": { "type": "op", "op": "encode.url.decode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "url.in" }],
+        "outputs": [{ "port": "o1", "from": "url.out", "valueType": "bytes" }]
+      },
+      "sha256:rot": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "rot": { "type": "op", "op": "cipher.rot.rot13", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rot.in" }],
+        "outputs": [{ "port": "o1", "from": "rot.out", "valueType": "bytes" }]
+      },
+      "sha256:lenient": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "dec": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "dec.in" }],
+        "outputs": [{ "port": "o1", "from": "dec.out", "valueType": "bytes" }]
+      },
+      "sha256:nopair": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "lay": { "type": "input", "value": { "text": "WVVkV2MySkhPRDA9" } },
+      "ab": { "type": "input", "value": { "text": "ab" } },
+      "pct": { "type": "input", "value": { "text": "%2525252541" } },
+      "hi": { "type": "input", "value": { "text": "Hello" } },
+      "two": { "type": "input", "value": { "text": "ZEdWemRBPT0=" } },
+      "words": {
+        "type": "input",
+        "value": {
+          "list": { "type": "bytes", "items": [{ "text": "YUdrPQ==" }, { "text": "ZVc4PQ==" }] }
+        }
+      },
+      "r1": { "type": "chain", "chain": "sha256:dec", "repeat": { "until": "fails" } },
+      "r2": { "type": "chain", "chain": "sha256:revhex", "repeat": { "until": "count", "max": 2 } },
+      "r3": {
+        "type": "chain",
+        "chain": "sha256:enc",
+        "repeat": { "until": "count", "max": 50, "maxSize": 100 }
+      },
+      "r4": { "type": "chain", "chain": "sha256:wrap", "repeat": { "until": "fails" } },
+      "r5": { "type": "chain", "chain": "sha256:url", "repeat": { "until": "same" } },
+      "r6": { "type": "chain", "chain": "sha256:rot", "repeat": { "until": "same", "max": 5 } },
+      "r7": {
+        "type": "chain",
+        "chain": "sha256:lenient",
+        "repeat": { "until": "fails", "text": true }
+      },
+      "r8": { "type": "chain", "chain": "sha256:dec", "repeat": { "until": "fails" } },
+      "r9": { "type": "chain", "chain": "sha256:enc", "repeat": { "until": "fails" } },
+      "r10": {
+        "type": "chain",
+        "chain": "sha256:nopair",
+        "repeat": { "until": "count", "max": 2 }
+      },
+      "r11": { "type": "chain", "chain": "sha256:dec", "repeat": { "until": "count", "max": 5 } },
+      "plain": { "type": "chain", "chain": "sha256:enc" },
+      "other": { "type": "chain", "chain": "sha256:nopair" }
+    },
+    "wires": [
+      { "from": "lay.out", "to": "r1.i1" },
+      { "from": "ab.out", "to": "r2.i1" },
+      { "from": "ab.out", "to": "r3.i1" },
+      { "from": "lay.out", "to": "r4.i1" },
+      { "from": "pct.out", "to": "r5.i1" },
+      { "from": "hi.out", "to": "r6.i1" },
+      { "from": "two.out", "to": "r7.i1" },
+      { "from": "words.out", "to": "r8.i1" },
+      { "from": "ab.out", "to": "r9.i1" },
+      { "from": "ab.out", "to": "r10.i1" },
+      { "from": "lay.out", "to": "r11.i1" },
+      { "from": "ab.out", "to": "plain.i1" },
+      { "from": "ab.out", "to": "other.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "until it fails: Base64 decode over 3 layers, the 4th pass fails",
+      "request": { "node": "r1" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "hello" },
+        "repeat": { "r1": { "passes": 4, "last": 3, "output": 3, "stop": "fails" } },
+        "status": { "r1": "done" },
+        "runs": { "r1": 4 }
+      }
+    },
+    {
+      "name": "pass 2's inner value, from its own run",
+      "request": { "node": "r1/dec", "pass": 2 },
+      "expect": { "outcome": "value", "out": { "text": "aGVsbG8=" } }
+    },
+    {
+      "name": "a pass the run doesn't have",
+      "request": { "node": "r1/dec", "pass": 9 },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainNoPass",
+        "errorValues": { "node": "r1", "pass": "9", "passes": "3" }
+      }
+    },
+    {
+      "name": "N times: Reverse then Hex encode, twice",
+      "request": { "node": "r2" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "31363236" },
+        "repeat": { "r2": { "passes": 2, "last": 2, "stop": "count" } }
+      }
+    },
+    {
+      "name": "the size limit: the last pass under 100 bytes is kept, cut",
+      "request": { "node": "r3" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Vm0wd2VHUXhTWGhpUm1oVFYwZG9WbGx0Y3pGVk1XeHlWbTVrVm1KR2NIbFdWM1JMVlVaV1ZVMUVhejA9"
+        },
+        "cut": { "limit": "passSize", "value": "100" },
+        "repeat": { "r3": { "passes": 10, "last": 9, "stop": "size" } }
+      }
+    },
+    {
+      "name": "until it fails through an inner op inside an inlined chain",
+      "request": { "node": "r4" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "hello" },
+        "repeat": { "r4": { "last": 3, "stop": "fails" } }
+      }
+    },
+    {
+      "name": "until nothing changes: URL decode to its fixpoint",
+      "request": { "node": "r5" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "A" },
+        "repeat": { "r5": { "passes": 6, "last": 5, "stop": "same" } }
+      }
+    },
+    {
+      "name": "the pass limit: ROT13 never settles, the 5th pass is kept, cut",
+      "request": { "node": "r6" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "Uryyb" },
+        "cut": { "limit": "passes", "value": "5" },
+        "repeat": { "r6": { "passes": 5, "last": 5, "stop": "max" } }
+      }
+    },
+    {
+      "name": "the text rule: a lenient decode stops before its output isn't text",
+      "request": { "node": "r7" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "test" },
+        "repeat": { "r7": { "passes": 3, "last": 2, "stop": "text" } }
+      }
+    },
+    {
+      "name": "repeat on a list: each pass the chain per item, until an item fails",
+      "request": { "node": "r8" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "hi" }, { "text": "yo" }] },
+        "repeat": { "r8": { "passes": 3, "last": 2, "stop": "fails" } }
+      }
+    },
+    {
+      "name": "item 2 of pass 2, inside",
+      "request": { "node": "r8/dec", "item": 2, "pass": 2 },
+      "expect": { "outcome": "value", "out": { "text": "yo" } }
+    },
+    {
+      "name": "loaded repeating until it fails with nothing inside that fails",
+      "request": { "node": "r9" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNeverFails",
+        "errorNode": "r9",
+        "errorValues": { "node": "r9", "op": "sha256:enc" }
+      }
+    },
+    {
+      "name": "loaded repeating with no pair",
+      "request": { "node": "r10" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainRepeat",
+        "errorNode": "r10",
+        "errorValues": { "node": "r10", "chain": "sha256:nopair" }
+      }
+    },
+    {
+      "name": "N times with a pass that fails: the instance's error, with the pass",
+      "request": { "node": "r11" },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.truncated",
+        "errorNode": "r11/dec",
+        "errorValues": { "offset": "4", "pass": "4", "passes": "4" }
+      }
+    },
+    {
+      "name": "until it fails asked of a chain nothing inside fails: refused",
+      "edit": { "setRepeat": { "node": "plain", "repeat": { "until": "fails" } } },
+      "expect": { "refused": "engine.errors.repeatNeverFails" }
+    },
+    {
+      "name": "repeat asked of a chain with no pair: refused",
+      "edit": { "setRepeat": { "node": "other", "repeat": { "until": "count", "max": 2 } } },
+      "expect": { "refused": "engine.errors.chainRepeat" }
+    },
+    {
+      "name": "repeat off",
+      "edit": { "setRepeat": { "node": "r1", "repeat": null } },
+      "expect": {}
+    },
+    {
+      "name": "on single values and not repeating, the chain is inlined again: one run of its op",
+      "request": { "node": "r1" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "YUdWc2JHOD0=" },
+        "runs": { "r1/dec": 1 },
+        "totalRuns": 1
+      }
+    }
+  ]
+}

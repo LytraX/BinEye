@@ -1,0 +1,1845 @@
+// The graph scenarios (src-shared/ops/graphs/*.json): a graph, a series of edits and requests, and
+// the expected outputs, reruns, hits and states. Each scenario runs twice natively, on the thread
+// pool and on the sliced executor (WebAssembly's), with the same expectations; WebAssembly runs
+// the sliced one. The report has one line per step of the sliced run, which
+// scripts/bitsmixer/compare-reports.mjs compares between native and WebAssembly.
+//
+// Every op's examples (examples.json beside its op.json, ENGINE.md "An op's examples") run the same
+// way, each example a scenario of its own: its "source", "graph" and "steps" are a scenario's. The
+// report names each by the op's id and the example's id ({"op": "example", "file":
+// "<op id>/<example id>"}).
+//
+// A scenario file:
+//   { "source": "...", "budget": <bytes, optional>, "graph": {...} (graph_json.h),
+//     "load": { "refused": "<error key>" }   (the graph must be refused; no steps), or
+//     "steps": [ { "name": "...", <action>, "expect": {...} } ] }
+// Actions:
+//   "request": { "node", "port", "offset", "length", "priority", "pin", "item", "pass" } (item
+//                and pass: a node inside a chain instance run per item or repeating)
+//   "requests": [ ... ]              several at once; "expectEach" lists each one's expectations
+//   "edit": { <edit> }               graph_json.h; "expect": { "refused": key } if it must fail
+//   "cancel": { "request": {...}, "afterMs": n }   cancelled after n ms of running
+// Expectations of a request (all optional):
+//   "outcome": "value" | "error" | "cancelled" | "stale"; "out": a value (text, hex, sha256);
+//   "size": the value's size (null: not known yet); "error": key; "errorNode";
+//   "cut": { "limit", "value" }
+// Of any step (counted since the step before):
+//   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
+//   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
+//   "repeat": { node: { passes, last, output, stop, past, list, error } } (a repeating
+//   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
+// Lists: a request's "list": { "type", "items": [ text | hex ], "skipped" } compares
+// the value item by item (its layout is the op's); "lift": { items, skipped, reused } the
+// request's facts of a node run per item (Session::liftToJson)
+#include "check.h"
+#include "engine/evaluator.h"
+#include "engine/list.h"
+#include "engine/op.h"
+#include "engine/op_spec.h"
+#include "engine/patch.h"
+#include "graph_json.h"
+#include "session/session.h"
+#include "vectors.h"
+
+#include "../../../ops/token/jwt.h"
+
+#include <nlohmann/json.hpp>
+#include <openssl/bn.h>
+#include <openssl/core_names.h>
+#include <openssl/err.h>
+#include <openssl/evp.h>
+#include <openssl/kdf.h>
+#include <openssl/provider.h>
+
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <atomic>
+#include <condition_variable>
+#include <map>
+#include <mutex>
+#include <thread>
+
+namespace bineye::bitsmixer::test {
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+using Clock = std::chrono::steady_clock;
+
+namespace {
+
+const char* outcomeName(Ticket::Outcome o) {
+    switch (o) {
+    case Ticket::Outcome::Pending:
+        return "pending";
+    case Ticket::Outcome::Value:
+        return "value";
+    case Ticket::Outcome::Error:
+        return "error";
+    case Ticket::Outcome::Cancelled:
+        return "cancelled";
+    case Ticket::Outcome::Stale:
+        return "stale";
+    }
+    return "?";
+}
+
+Request readRequest(const json& r) {
+    Request q;
+    q.node = r.at("node").get<std::string>();
+    q.port = r.value("port", std::string());
+    q.offset = r.value("offset", uint64_t{0});
+    q.length = r.contains("length") ? r["length"].get<uint64_t>() : UINT64_MAX;
+    q.priority = r.value("priority", 0);
+    q.pin = r.value("pin", false);
+    q.item = r.value("item", uint64_t{0});
+    q.pass = r.value("pass", uint64_t{0});
+    return q;
+}
+
+std::vector<uint8_t> valueBytes(const json& v) {
+    if (v.contains("text")) {
+        auto s = v["text"].get<std::string>();
+        return {s.begin(), s.end()};
+    }
+    if (v.contains("hex")) {
+        std::vector<uint8_t> b;
+        auto s = v["hex"].get<std::string>();
+        for (size_t i = 0; i + 1 < s.size(); i += 2) {
+            b.push_back(static_cast<uint8_t>(std::stoi(s.substr(i, 2), nullptr, 16)));
+        }
+        return b;
+    }
+    throw std::runtime_error("an expected value is text, hex or sha256");
+}
+
+struct Counts {
+    std::map<std::string, EvaluatorCounters> byNode;
+    EvaluatorCounters total;
+};
+
+Counts snapshot(Evaluator& ev) {
+    Counts c;
+    // The graph as it runs: a chain instance's inner nodes count by their path ids
+    Graph g = ev.runGraph();
+    for (auto& [id, n] : g.nodes()) c.byNode[id] = ev.counters(id);
+    c.total = ev.totals();
+    return c;
+}
+
+struct Scenario {
+    std::string file;
+    json doc;
+    // The report's "op": "graph" for a graph scenario, "example" for an op's example
+    std::string kind = "graph";
+};
+
+class ScenarioRun {
+public:
+    // pieceBytes: a sliced executor that cuts a slice's chunks into pieces of this size (the web
+    // worker's, ENGINE.md "Slices"); 0 for whole chunks
+    ScenarioRun(const Scenario& sc, Tally& t, bool threads, const std::string& spillRoot,
+                size_t pieceBytes = 0)
+        : sc_(sc), t_(t), threads_(threads), pieceBytes_(pieceBytes) {
+        StoreConfig c;
+        c.memoryBudget = sc.doc.value("budget", uint64_t{256} << 20);
+        c.spillRoot = spillRoot;
+        c.spillLimit = 8ull << 30;
+#ifdef __EMSCRIPTEN__
+        // No spill in WebAssembly yet: a larger budget, as for the vectors
+        c.memoryBudget = std::max<uint64_t>(c.memoryBudget, 512ull << 20);
+#endif
+        store_ = std::make_unique<Store>(c);
+        if (threads)
+            exec_ = std::make_unique<ThreadPoolExecutor>(4);
+        else
+            exec_ = std::make_unique<SlicedExecutor>(pieceBytes ? 1 : 4, pieceBytes);
+        ev_ = std::make_unique<Evaluator>(*store_, *exec_);
+    }
+
+    ~ScenarioRun() {
+        kept_.clear(); // the tickets' pins before the store
+        ev_.reset();
+        exec_.reset();
+        store_.reset();
+    }
+
+    std::vector<json> run() {
+        std::vector<json> lines;
+        std::string mode = threads_ ? "threads" : pieceBytes_ ? "pieces" : "sliced";
+        std::string label = sc_.file + " [" + mode + "]";
+        // The load
+        try {
+            Graph g = readGraph(*store_, sc_.doc.at("graph"));
+            ev_->load(g);
+            if (sc_.doc.contains("load")) {
+                t_.check(false, label + ": the graph should be refused");
+            }
+        } catch (const OpError& e) {
+            std::string key = e.key("");
+            std::string want = sc_.doc.contains("load") ? sc_.doc["load"].value("refused", "") : "";
+            t_.check(key == want, label + ": load refused with " + key + ", expected " +
+                                      (want.empty() ? "none" : want));
+            lines.push_back(line("load", {{"refused", key}}));
+            return lines;
+        }
+        const json steps = sc_.doc.value("steps", json::array());
+        for (size_t i = 0; i < steps.size(); ++i) {
+            const json& st = steps[i];
+            std::string name = st.value("name", "step " + std::to_string(i + 1));
+            lines.push_back(step(label + " / " + name, name, st));
+        }
+        return lines;
+    }
+
+private:
+    json line(const std::string& stepName, json result) {
+        return {{"op", sc_.kind}, {"file", sc_.file}, {"case", stepName}, {"result", result}};
+    }
+
+    void waitAll(std::vector<TicketPtr>& ts, const std::string& label) {
+        for (auto& tk : ts) {
+            bool ok = tk->wait(180000);
+            t_.check(ok, label + ": a request finished in time");
+        }
+        t_.check(ev_->waitIdle(180000), label + ": the evaluator went idle in time");
+    }
+
+    json checkTicket(const std::string& label, const TicketPtr& tk, const json& e) {
+        json r = json::object();
+        r["outcome"] = outcomeName(tk->outcome());
+        NodeStatus s = tk->status();
+        Rope w = tk->window();
+        if (tk->outcome() == Ticket::Outcome::Value) {
+            r["sha256"] = sha256Hex(w);
+            r["length"] = w.size();
+            if (tk->valueSize() >= 0) r["size"] = tk->valueSize();
+            if (!s.cutLimit.empty()) r["cut"] = {{"limit", s.cutLimit}, {"value", s.cutValue}};
+        }
+        if (tk->outcome() == Ticket::Outcome::Error) {
+            r["error"] = s.errorKey;
+            r["errorNode"] = s.errorNode;
+        }
+        if (e.contains("outcome")) {
+            t_.check(r["outcome"] == e["outcome"],
+                     label + ": outcome " + r["outcome"].get<std::string>() + ", expected " +
+                         e["outcome"].get<std::string>());
+        }
+        if (e.contains("list")) {
+            const json& l = e["list"];
+            bool ok = false;
+            std::string got;
+            try {
+                list::Reader rd(w);
+                ok = rd.itemType() == parseType(l.at("type").get<std::string>()).base &&
+                     rd.count() == l.at("items").size();
+                got = std::to_string(rd.count()) + " items";
+                for (uint64_t k = 0; ok && k < rd.count(); ++k) {
+                    std::vector<uint8_t> b = rd.itemBytes(k);
+                    ok = b == valueBytes(l["items"][static_cast<size_t>(k)]);
+                    if (!ok) got = "item " + std::to_string(k) + " " + hexOf(b.data(), b.size());
+                }
+                if (ok && l.contains("skipped")) {
+                    ok = rd.info().skipped == l["skipped"].get<uint64_t>();
+                    got = std::to_string(rd.info().skipped) + " skipped";
+                }
+                r["list"] = rd.count();
+            } catch (const OpError& x) {
+                got = x.what();
+            }
+            t_.check(ok, label + ": the list is the expected one (" + got + ")");
+        }
+        if (e.contains("lift")) {
+            json facts = s.lift.on ? Session::liftToJson(s.lift) : json();
+            for (auto& [k, v] : e["lift"].items()) {
+                t_.check(facts.is_object() && facts.value(k, json()) == v,
+                         label + ": the run per item's " + k + " is " + v.dump() + " (" +
+                             facts.dump() + ")");
+            }
+        }
+        if (e.contains("out")) {
+            const json& o = e["out"];
+            bool ok;
+            std::string got = r.value("sha256", std::string());
+            if (o.contains("sha256")) {
+                ok = got == o["sha256"].get<std::string>();
+            } else {
+                std::vector<uint8_t> want = valueBytes(o);
+                ok = got == sha256Hex(want.data(), want.size());
+                if (!ok && w.size() <= 256) got = hexOf(readRope(w).data(), w.size());
+            }
+            t_.check(ok, label + ": the output is the expected one (got " + got + ")");
+        }
+        if (e.contains("sameAs")) {
+            // The same bytes as another node's value: a built record against the record Parse
+            // JSON makes of its text, a reader's output on each
+            TicketPtr other = ev_->request(readRequest(e["sameAs"]));
+            bool done = other->wait(180000);
+            std::string want = done && other->outcome() == Ticket::Outcome::Value
+                                   ? sha256Hex(other->window())
+                                   : std::string("(no value)");
+            t_.check(r.value("sha256", std::string()) == want,
+                     label + ": the same value as " + e["sameAs"].dump() + " (" +
+                         r.value("sha256", std::string()) + ", " + want + ")");
+        }
+        if (e.contains("size") && e["size"].is_null()) {
+            t_.check(!r.contains("size"),
+                     label + ": size " + r.value("size", json()).dump() + ", expected unknown");
+        } else if (e.contains("size")) {
+            t_.check(r.contains("size") && r["size"] == e["size"],
+                     label + ": size " + (r.contains("size") ? r["size"].dump() : "unknown") +
+                         ", expected " + e["size"].dump());
+        }
+        if (e.contains("length")) {
+            t_.check(r.contains("length") && r["length"] == e["length"],
+                     label + ": window length " + r.value("length", json()).dump());
+        }
+        if (e.contains("error")) {
+            t_.check(r.value("error", std::string()) == e["error"].get<std::string>(),
+                     label + ": error " + r.value("error", std::string()) + ", expected " +
+                         e["error"].get<std::string>());
+        }
+        if (e.contains("errorValues")) {
+            // The error's values (a refusal's path), as the page would show them
+            json got = json::object();
+            for (const ErrorValue& v : s.errorValues) got[v.name] = v.value;
+            r["errorValues"] = got;
+            t_.check(got == e["errorValues"], label + ": error values " + got.dump() +
+                                                  ", expected " + e["errorValues"].dump());
+        }
+        if (e.contains("errorNode")) {
+            t_.check(r.value("errorNode", std::string()) == e["errorNode"].get<std::string>(),
+                     label + ": the error came from " + r.value("errorNode", std::string()));
+        }
+        if (e.contains("sizeRange")) {
+            // Time stops can retain different passes on different executors.
+            const auto& range = e["sizeRange"];
+            bool within =
+                r.contains("size") && r["size"] >= range.at(0) && r["size"] <= range.at(1);
+            t_.check(within, label + ": size " + r.value("size", json()).dump() + " within " +
+                                 range.dump());
+            r.erase("size");
+            r.erase("sha256");
+            r["withinSizeRange"] = within;
+        }
+        if (e.contains("cut")) {
+            t_.check(r.contains("cut") && r["cut"] == e["cut"],
+                     label + ": cut " + (r.contains("cut") ? r["cut"].dump() : "none") +
+                         ", expected " + e["cut"].dump());
+        }
+        return r;
+    }
+
+    json checkCommon(const std::string& label, const json& e, const Counts& before) {
+        json r = json::object();
+        Counts after = snapshot(*ev_);
+        if (e.contains("status")) {
+            json states = json::object();
+            for (auto& [node, want] : e["status"].items()) {
+                std::string got = nodeStateName(ev_->status(node).state);
+                states[node] = got;
+                t_.check(
+                    got == want.get<std::string>(),
+                    label + ": " + node + " is " + got + ", expected " + want.get<std::string>());
+            }
+            r["status"] = states;
+        }
+        auto delta = [&](const char* what, auto field) {
+            if (!e.contains(what)) return;
+            json counts = json::object();
+            for (auto& [node, want] : e[what].items()) {
+                uint64_t a = after.byNode.count(node) ? after.byNode[node].*field : 0;
+                uint64_t b = before.byNode.count(node) ? before.byNode.at(node).*field : 0;
+                // A node new in this step started from 0
+                uint64_t got = a - std::min(a, b);
+                counts[node] = got;
+                // `template`: GCC 11 reads this generic lambda's body as dependent
+                t_.check(got == want.template get<uint64_t>(), label + ": " + node + " " + what +
+                                                                   " " + std::to_string(got) +
+                                                                   ", expected " + want.dump());
+            }
+            r[what] = counts;
+        };
+        delta("runs", &EvaluatorCounters::runs);
+        delta("hits", &EvaluatorCounters::hits);
+        delta("seeks", &EvaluatorCounters::seeks);
+        delta("fused", &EvaluatorCounters::fused);
+        if (e.contains("repeat")) {
+            json all = json::object();
+            for (auto& [node, want] : e["repeat"].items()) {
+                NodeStatus s = ev_->status(node);
+                json got = s.repeat.on ? Session::repeatToJson(s.repeat) : json();
+                if (got.is_object() && got.contains("error")) got["error"] = got["error"]["key"];
+                all[node] = got;
+                for (auto& [field, v] : want.items()) {
+                    bool has = got.is_object() && got.contains(field);
+                    t_.check(has && got[field] == v, label + ": " + node + "'s repeat " + field +
+                                                         " " + (has ? got[field].dump() : "none") +
+                                                         ", expected " + v.dump());
+                }
+            }
+            r["repeat"] = all;
+        }
+        if (e.contains("totalRuns")) {
+            uint64_t got = after.total.runs - before.total.runs;
+            t_.check(got == e["totalRuns"].get<uint64_t>(), label + ": " + std::to_string(got) +
+                                                                " runs in all, expected " +
+                                                                e["totalRuns"].dump());
+            r["totalRuns"] = got;
+        }
+        return r;
+    }
+
+    json step(const std::string& label, const std::string& name, const json& st) {
+        json expect = st.value("expect", json::object());
+        Counts before = snapshot(*ev_);
+        json result = json::object();
+        if (st.contains("edit")) {
+            try {
+                ev_->edit(readEdit(*store_, st["edit"]));
+                t_.check(!expect.contains("refused"), label + ": the edit should be refused");
+            } catch (const OpError& e) {
+                std::string key = e.key("");
+                t_.check(key == expect.value("refused", std::string()),
+                         label + ": the edit refused with " + key);
+                result["refused"] = key;
+            }
+            ev_->waitIdle(180000);
+        } else if (st.contains("request") || st.contains("requests")) {
+            json list = st.contains("request") ? json::array({st["request"]}) : st["requests"];
+            json expects = st.contains("request") ? json::array({expect})
+                                                  : st.value("expectEach", json::array());
+            std::vector<TicketPtr> ts;
+            for (auto& r : list) ts.push_back(ev_->request(readRequest(r)));
+            waitAll(ts, label);
+            json outs = json::array();
+            for (size_t i = 0; i < ts.size(); ++i) {
+                outs.push_back(checkTicket(label + " #" + std::to_string(i + 1), ts[i],
+                                           i < expects.size() ? expects[i] : json::object()));
+            }
+            result["requests"] = outs;
+            kept_.insert(kept_.end(), ts.begin(), ts.end()); // pinned windows stay pinned
+        } else if (st.contains("cancel")) {
+            const json& c = st["cancel"];
+            TicketPtr tk = ev_->request(readRequest(c.at("request")));
+            auto after = std::chrono::milliseconds(c.value("afterMs", 20));
+            auto t0 = Clock::now();
+            if (threads_) {
+                std::this_thread::sleep_for(after);
+            } else {
+                auto* sliced = static_cast<SlicedExecutor*>(exec_.get());
+                while (Clock::now() - t0 < after && sliced->pump(1)) {
+                }
+            }
+            bool runningAtCancel = !tk->done();
+            auto c0 = Clock::now();
+            tk->cancel();
+            ev_->waitIdle(180000);
+            double ms = std::chrono::duration<double, std::milli>(Clock::now() - c0).count();
+            t_.check(runningAtCancel, label + ": the run was still going when it was cancelled");
+            std::printf("    %s: cancel took %.2f ms\n", label.c_str(), ms);
+            if (expect.contains("cancelMs")) {
+                t_.check(ms < expect["cancelMs"].get<double>(),
+                         label + ": the cancel took " + std::to_string(ms) + " ms");
+            }
+            result["requests"] = json::array({checkTicket(label, tk, expect)});
+        } else {
+            throw std::runtime_error(label + ": a step needs request, requests, edit or cancel");
+        }
+        json common = checkCommon(label, expect, before);
+        for (auto& [k, v] : common.items()) result[k] = v;
+        return line(name, result);
+    }
+
+    const Scenario& sc_;
+    Tally& t_;
+    bool threads_;
+    size_t pieceBytes_ = 0;
+    std::unique_ptr<Store> store_;
+    std::unique_ptr<Executor> exec_;
+    std::unique_ptr<Evaluator> ev_;
+    std::vector<TicketPtr> kept_;
+
+public:
+    void release() { kept_.clear(); }
+};
+
+std::vector<Scenario> loadScenarios(const std::string& dir, const std::string& filename = "") {
+    std::vector<Scenario> out;
+    if (!fs::exists(dir)) return out;
+    std::vector<fs::path> files;
+    if (!filename.empty()) {
+        files.push_back(fs::path(dir) / filename);
+    } else {
+        for (auto& e : fs::directory_iterator(dir)) {
+            if (e.path().extension() == ".json") files.push_back(e.path());
+        }
+    }
+    std::sort(files.begin(), files.end());
+    for (auto& f : files) {
+        std::ifstream in(f, std::ios::binary);
+        Scenario s;
+        s.file = "graphs/" + f.filename().string();
+        s.doc = json::parse(in);
+        if (!s.doc.contains("source")) throw std::runtime_error(s.file + ": name its source");
+        out.push_back(std::move(s));
+    }
+    return out;
+}
+
+// Every op's examples: each examples.json beside an op.json, its examples in their order, the
+// folders sorted by path
+std::vector<Scenario> loadExamples(const std::string& opsDir, const std::string& folder = "",
+                                   const std::string& example = "") {
+    std::vector<Scenario> out;
+    std::vector<fs::path> dirs;
+    if (!folder.empty()) {
+        dirs.push_back(fs::path(opsDir) / folder);
+    } else {
+        for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+            if (e.is_regular_file() && e.path().filename() == "examples.json" &&
+                fs::exists(e.path().parent_path() / "op.json"))
+                dirs.push_back(e.path().parent_path());
+        }
+    }
+    std::sort(dirs.begin(), dirs.end());
+    for (auto& d : dirs) {
+        std::ifstream op(d / "op.json", std::ios::binary);
+        const std::string opId = json::parse(op).at("id").get<std::string>();
+        std::ifstream in(d / "examples.json", std::ios::binary);
+        const json file = json::parse(in);
+        for (const json& ex : file.at("examples")) {
+            const std::string id = ex.at("id").get<std::string>();
+            if (!example.empty() && id != example) continue;
+            Scenario s;
+            s.kind = "example";
+            s.file = opId + "/" + id;
+            s.doc = ex;
+            if (!s.doc.contains("source")) throw std::runtime_error(s.file + ": name its source");
+            out.push_back(std::move(s));
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+void runGraphScenarios(const std::string& opsDir, const std::string& only,
+                       const std::string& spillRoot, std::ofstream* report, Tally& t,
+                       const std::string& selected) {
+    std::vector<Scenario> scenarios;
+    if (selected.empty() || selected.rfind("graphs/", 0) == 0) {
+        scenarios = loadScenarios(opsDir + "/graphs", selected.empty() ? "" : selected.substr(7));
+        if (selected.empty()) t.check(!scenarios.empty(), "there are graph scenarios");
+    }
+    if (selected.empty() || selected.rfind("example/", 0) == 0) {
+        const auto sep = selected.rfind('/');
+        auto examples = selected.empty() ? loadExamples(opsDir)
+                                         : loadExamples(opsDir, selected.substr(8, sep - 8),
+                                                        selected.substr(sep + 1));
+        if (selected.empty()) t.check(!examples.empty(), "there are op examples");
+        scenarios.insert(scenarios.end(), std::make_move_iterator(examples.begin()),
+                         std::make_move_iterator(examples.end()));
+    }
+    if (!selected.empty() && scenarios.empty())
+        throw std::runtime_error("unknown scenario " + selected);
+    for (auto& sc : scenarios) {
+        if (!only.empty() && sc.file.find(only) == std::string::npos) continue;
+        auto t0 = Clock::now();
+        int before = t.failed;
+        std::vector<json> sliced;
+        try {
+            ScenarioRun r(sc, t, false, spillRoot);
+            sliced = r.run();
+            r.release();
+        } catch (const std::exception& e) {
+            t.check(false, sc.file + ": " + e.what());
+            continue;
+        }
+        // Slices of one piece of 4 KiB + 17 bytes (the web worker's slices, at a size the
+        // scenarios' small values cut too): the same results as whole chunks
+        try {
+            ScenarioRun r(sc, t, false, spillRoot, 4096 + 17);
+            std::vector<json> pieces = r.run();
+            r.release();
+            t.check(pieces.size() == sliced.size(),
+                    sc.file + ": the same steps with slices of pieces");
+            for (size_t i = 0; i < std::min(pieces.size(), sliced.size()); ++i) {
+                t.check(pieces[i]["result"] == sliced[i]["result"],
+                        sc.file + " / " + sliced[i]["case"].get<std::string>() +
+                            ": slices of pieces give what slices of chunks give\n      " +
+                            pieces[i]["result"].dump() + "\n      " + sliced[i]["result"].dump());
+            }
+        } catch (const std::exception& e) {
+            t.check(false, sc.file + " [pieces]: " + e.what());
+        }
+#ifndef __EMSCRIPTEN__
+        // The thread pool: the same results as the sliced run
+        try {
+            ScenarioRun r(sc, t, true, spillRoot);
+            std::vector<json> threaded = r.run();
+            r.release();
+            t.check(threaded.size() == sliced.size(),
+                    sc.file + ": the same steps on both executors");
+            for (size_t i = 0; i < std::min(threaded.size(), sliced.size()); ++i) {
+                t.check(threaded[i]["result"] == sliced[i]["result"],
+                        sc.file + " / " + sliced[i]["case"].get<std::string>() +
+                            ": the thread pool gives what the sliced executor gives\n      " +
+                            threaded[i]["result"].dump() + "\n      " + sliced[i]["result"].dump());
+            }
+        } catch (const std::exception& e) {
+            t.check(false, sc.file + " [threads]: " + e.what());
+        }
+#endif
+        if (report && *report) {
+            for (auto& l : sliced) *report << l.dump() << "\n";
+        }
+        double sec = std::chrono::duration<double>(Clock::now() - t0).count();
+        const std::string shown = sc.kind == "graph" ? sc.file : sc.kind + " " + sc.file;
+        std::printf("%-40s %3zu steps  %s  %.2f s\n", shown.c_str(),
+                    sc.doc.value("steps", json::array()).size(),
+                    t.failed == before ? "ok" : "FAILED", sec);
+    }
+}
+
+// The trimmed OpenSSL (src-shared/cpp/vcpkg-ports): the same algorithms on every platform.
+// The report's line is compared between native and WebAssembly like any case.
+void runOpenSslChecks(std::ofstream* report, Tally& t) {
+    json have = json::object();
+    auto cipher = [](const char* n) {
+        EVP_CIPHER* c = EVP_CIPHER_fetch(nullptr, n, nullptr);
+        EVP_CIPHER_free(c);
+        return c != nullptr;
+    };
+    auto md = [](const char* n) {
+        EVP_MD* m = EVP_MD_fetch(nullptr, n, nullptr);
+        EVP_MD_free(m);
+        return m != nullptr;
+    };
+    auto kdf = [](const char* n) {
+        EVP_KDF* k = EVP_KDF_fetch(nullptr, n, nullptr);
+        EVP_KDF_free(k);
+        return k != nullptr;
+    };
+    auto mac = [](const char* n) {
+        EVP_MAC* m = EVP_MAC_fetch(nullptr, n, nullptr);
+        EVP_MAC_free(m);
+        return m != nullptr;
+    };
+    // bitsmixer-nodes.md section 6's algorithms: there
+    for (const char* n : {"AES-128-CBC", "AES-256-GCM", "AES-128-CTR", "AES-128-CCM", "AES-128-ECB",
+                          "CHACHA20", "CHACHA20-POLY1305"}) {
+        have[n] = cipher(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    // Every digest the hashes, HMAC and the KDFs fetch
+    for (const char* n : {"MD5", "SHA1", "SHA2-224", "SHA2-256", "SHA2-384", "SHA2-512",
+                          "SHA2-512/224", "SHA2-512/256", "SHA3-224", "SHA3-256", "SHA3-384",
+                          "SHA3-512", "SHAKE128", "SHAKE256", "BLAKE2B-512", "BLAKE2S-256"}) {
+        have[n] = md(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    for (const char* n : {"PBKDF2", "SCRYPT", "HKDF"}) {
+        have[n] = kdf(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    for (const char* n : {"HMAC", "BLAKE2BMAC", "BLAKE2SMAC"}) {
+        have[n] = mac(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    // 3DES (the DES ops' DES-EDE3 in each mode) and RIPEMD-160, in the default provider
+    for (const char* n : {"DES-EDE3-ECB", "DES-EDE3-CBC", "DES-EDE3-CFB", "DES-EDE3-OFB"}) {
+        have[n] = cipher(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    have["RIPEMD-160"] = md("RIPEMD-160");
+    t.check(have["RIPEMD-160"], "OpenSSL has RIPEMD-160");
+    // Trimmed: gone on every platform. No legacy provider, so no single DES, Blowfish,
+    // MD4 or Whirlpool from OpenSSL (the ops' own code has the last three)
+    for (const char* n : {"DES-CBC", "CAMELLIA-128-CBC", "ARIA-128-CBC", "SM4-CBC", "BF-CBC"}) {
+        have[n] = cipher(n);
+        t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
+    }
+    for (const char* n : {"SM3", "WHIRLPOOL", "MD4"}) {
+        have[n] = md(n);
+        t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
+    }
+    {
+        OSSL_PROVIDER* legacy = OSSL_PROVIDER_load(nullptr, "legacy");
+        have["legacy provider"] = legacy != nullptr;
+        if (legacy) OSSL_PROVIDER_unload(legacy);
+        t.check(!have["legacy provider"], "OpenSSL is trimmed: no legacy provider");
+    }
+    have["CMAC"] = mac("CMAC");
+    t.check(!have["CMAC"], "OpenSSL is trimmed: no CMAC");
+    // ML-KEM's and ML-DSA's sets (their key management, KEM and signature), and no
+    // SLH-DSA (dropped)
+    auto keyType = [](const char* n) {
+        EVP_PKEY_CTX* c = EVP_PKEY_CTX_new_from_name(nullptr, n, nullptr);
+        EVP_PKEY_CTX_free(c);
+        return c != nullptr;
+    };
+    for (const char* n : {"ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"}) {
+        EVP_KEM* k = EVP_KEM_fetch(nullptr, n, nullptr);
+        EVP_KEM_free(k);
+        have[n] = keyType(n) && k != nullptr;
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    for (const char* n : {"ML-DSA-44", "ML-DSA-65", "ML-DSA-87"}) {
+        EVP_SIGNATURE* s = EVP_SIGNATURE_fetch(nullptr, n, nullptr);
+        EVP_SIGNATURE_free(s);
+        have[n] = keyType(n) && s != nullptr;
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    for (const char* n : {"SLH-DSA-SHA2-128s", "SLH-DSA-SHAKE-256f"}) {
+        have[n] = keyType(n);
+        t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
+    }
+    // The JWT ops' keys and signatures: RSA (PKCS #1 v1.5 and PSS), ECDSA on the four curves
+    // JOSE names, Ed25519
+    for (const char* n : {"RSA", "RSA-PSS", "EC", "ED25519"}) {
+        have[n] = keyType(n);
+        t.check(have[n], std::string("OpenSSL has ") + n + " keys");
+    }
+    for (const char* n : {"RSA", "ECDSA", "ED25519"}) {
+        EVP_SIGNATURE* s = EVP_SIGNATURE_fetch(nullptr, n, nullptr);
+        EVP_SIGNATURE_free(s);
+        have[std::string(n) + " signature"] = s != nullptr;
+        t.check(s != nullptr, std::string("OpenSSL has ") + n + " signatures");
+    }
+    for (const char* n : {"prime256v1", "secp384r1", "secp521r1", "secp256k1"}) {
+        EVP_PKEY* k = EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", n);
+        have[n] = k != nullptr;
+        EVP_PKEY_free(k);
+        ERR_clear_error();
+        t.check(have[n], std::string("OpenSSL has the curve ") + n);
+    }
+    // The JWT ops' ECDSA range check holds each curve's order as text: it must be OpenSSL's
+    for (const jwt::Alg& a : jwt::kAlgs) {
+        if (a.family != jwt::Family::ecdsa) continue;
+        std::string ours = a.order, theirs;
+        EVP_PKEY* k = EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", a.group);
+        BIGNUM* n = nullptr;
+        if (k && EVP_PKEY_get_bn_param(k, OSSL_PKEY_PARAM_EC_ORDER, &n) == 1) {
+            std::vector<uint8_t> b(a.coord);
+            if (BN_bn2binpad(n, b.data(), static_cast<int>(b.size())) ==
+                static_cast<int>(b.size())) {
+                static const char* digits = "0123456789ABCDEF";
+                for (uint8_t v : b) {
+                    theirs += digits[v >> 4];
+                    theirs += digits[v & 15];
+                }
+            }
+        }
+        BN_free(n);
+        EVP_PKEY_free(k);
+        ERR_clear_error();
+        have[std::string(a.name) + " order"] = ours == theirs;
+        t.check(ours == theirs, std::string("the ") + a.name + " order is OpenSSL's: " + ours +
+                                    " against " + theirs);
+    }
+    std::printf("openssl: %s\n", have.dump().c_str());
+    if (report && *report) {
+        *report << json{{"op", "openssl"},
+                        {"file", "algorithms"},
+                        {"case", "fetch"},
+                        {"result", have}}
+                       .dump()
+                << "\n";
+    }
+}
+
+// ---- the evaluator's own tests: what the scenarios can't see (states mid-run, priorities, pins)
+
+namespace {
+
+std::shared_ptr<const InputValue> lazyInput(Store& store, const char* pattern, uint64_t size,
+                                            uint64_t seed) {
+    auto src = std::make_shared<GeneratedSource>(pattern, size, seed);
+    return InputValue::source(
+        store, src,
+        std::string("unit:") + pattern + std::to_string(size) + ":" + std::to_string(seed));
+}
+
+void addInput(Graph& g, const char* id, std::shared_ptr<const InputValue> v) {
+    Node n;
+    n.id = id;
+    n.kind = Node::Kind::Input;
+    n.value = std::move(v);
+    g.addNode(n);
+}
+
+void addOp(Graph& g, const char* id, const char* op, RawParams p = {}) {
+    Node n;
+    n.id = id;
+    n.op = op;
+    n.params = std::move(p);
+    g.addNode(n);
+}
+
+// A point one thread stops at until the test lets it go (at most 10 s, so a wrong order fails
+// the test instead of hanging it)
+struct Gate {
+    std::mutex m;
+    std::condition_variable cv;
+    bool reached = false, open = false;
+    void arrive() {
+        std::unique_lock<std::mutex> l(m);
+        reached = true;
+        cv.notify_all();
+        cv.wait_for(l, std::chrono::seconds(10), [this] { return open; });
+    }
+    bool waitReached(int ms) {
+        std::unique_lock<std::mutex> l(m);
+        return cv.wait_for(l, std::chrono::milliseconds(ms), [this] { return reached; });
+    }
+    void release() {
+        std::lock_guard<std::mutex> l(m);
+        open = true;
+        cv.notify_all();
+    }
+};
+
+RawParams aesParams() {
+    return {{"key", RawParam::ofBytes(std::vector<uint8_t>(16, 7))},
+            {"iv", RawParam::ofBytes(std::vector<uint8_t>(16, 0))},
+            {"padding", RawParam::ofString("none")}};
+}
+
+StoreConfig unitStore(uint64_t budget, size_t chunk, const std::string& spillRoot) {
+    StoreConfig c;
+    c.memoryBudget = budget;
+    c.chunkSize = chunk;
+    c.spillRoot = spillRoot;
+    c.spillLimit = 1ull << 30;
+    return c;
+}
+
+constexpr size_t kSideChunk = 4096;
+constexpr ErrorId kBadHeader{"testHeader", false};
+
+struct TestLinkedSide : ChunkSource {
+    uint64_t size() const override { return 3 * kSideChunk; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        ++reads;
+        if (reads == changeOnRead) changed = true;
+        if (cancelOnRead) cancelOnRead();
+        std::fill_n(dst, n, 0);
+        if (offset == kSideChunk && (invalid || (changed && corruptOnChange))) dst[0] = 1;
+        return true;
+    }
+    bool stillReadable() const override {
+        ++checks;
+        return !changed;
+    }
+    std::string_view inputNode() const override { return "file"; }
+    mutable size_t reads = 0, checks = 0;
+    mutable bool changed = false;
+    bool invalid = false;
+    bool corruptOnChange = true;
+    size_t changeOnRead = 0;
+    std::function<void()> cancelOnRead;
+};
+
+class ReadLinkedSide : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        uint8_t byte;
+        readWindow(ctx, 0, 1, &byte);
+        ctx.out(0).write(&byte, 1);
+    }
+    int64_t windowSize(OpContext&) override { return 1; }
+    bool readWindow(OpContext& ctx, uint64_t, size_t, uint8_t* dst) override {
+        uint8_t byte = 0;
+        for (size_t offset = 0; offset < ctx.input(1).size(); offset += kSideChunk) {
+            ctx.input(1).read(offset, 1, &byte);
+            if (byte != 0) throw InputError(kBadHeader);
+        }
+        *dst = byte;
+        return true;
+    }
+};
+
+OpSpec readLinkedSideSpec() {
+    auto spec = *findOp("bytes.join.concat");
+    spec.make = []() -> std::unique_ptr<Op> { return std::make_unique<ReadLinkedSide>(); };
+    return spec;
+}
+
+class FailLinkedOutput : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        uint8_t byte = 0;
+        ctx.input(1).read(0, 1, &byte);
+        ctx.failOutput(0, InputError(kBadHeader));
+    }
+};
+
+} // namespace
+
+void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
+    // Waiting on another node, progress in bytes, and a pump that stops at its chunk budget
+    item("evaluator/dependencies", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 32u << 20, 1));
+            addOp(g, "b64", "encode.base64.decode");
+            addOp(g, "rev", "bytes.order.reverse");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            g.connect({{"b64", "out"}, {"rev", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "rev";
+            TicketPtr tk = ev.request(rq);
+            size_t used = exec.pump(9);
+            t.check(used > 0 && used <= 9,
+                    "a pump returns after its chunk budget (" + std::to_string(used) + " of 9)");
+            NodeStatus r = ev.status("rev"), b = ev.status("b64");
+            t.check(r.state == NodeState::Waiting && r.waitingOn == "b64",
+                    std::string("a whole op waits on its input's node: ") + nodeStateName(r.state) +
+                        " on '" + r.waitingOn + "'");
+            t.check(b.state == NodeState::Running,
+                    std::string("its input's node is running: ") + nodeStateName(b.state));
+            t.check(b.done > 0 && b.done < b.total && b.total == (32u << 20),
+                    "progress in bytes of the total: " + std::to_string(b.done) + " of " +
+                        std::to_string(b.total));
+            tk->cancel();
+            t.check(ev.status("b64").state == NodeState::Cancelled,
+                    std::string("a cancel ends the work no other request needs: b64 is ") +
+                        nodeStateName(ev.status("b64").state));
+            t.check(exec.pump(100) == 0, "nothing is left to run after the cancel");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    item("evaluator/whole-source-cache", [&] {
+        constexpr uint32_t stride = 4u << 20;
+        constexpr uint32_t directory = 5 * stride;
+        constexpr uint32_t entries = 100;
+        constexpr uint32_t end = directory + entries * 47;
+        struct CountingSource : ChunkSource {
+            std::vector<uint8_t> bytes;
+            mutable size_t reads = 0;
+            mutable size_t checks = 0;
+            bool changed = false;
+            std::function<void(size_t)> onRead;
+            uint64_t size() const override { return bytes.size(); }
+            bool readAt(uint64_t offset, uint8_t* dst, size_t length) const override {
+                ++reads;
+                if (onRead) onRead(reads);
+                std::copy_n(bytes.data() + offset, length, dst);
+                return true;
+            }
+            bool stillReadable() const override {
+                ++checks;
+                return !changed;
+            }
+        };
+        auto source = std::make_shared<CountingSource>();
+        source->bytes.resize(end + 22);
+        auto put = [&](uint32_t at, uint32_t value, uint32_t width) {
+            for (uint32_t i = 0; i < width; ++i)
+                source->bytes[at + i] = static_cast<uint8_t>(value >> (i * 8));
+        };
+        // One central directory, with successive entries pointing to local headers in five
+        // increasingly distant regions in round-robin order. All six working chunks fit.
+        for (uint32_t i = 0; i < entries; ++i) {
+            const uint32_t local = (i % 5) * stride + (i / 5) * 31;
+            const uint32_t central = directory + i * 47;
+            put(local, 0x04034b50, 4);
+            put(local + 26, 1, 2);
+            put(local + 30, 'a', 1);
+            put(central, 0x02014b50, 4);
+            put(central + 28, 1, 2);
+            put(central + 42, local, 4);
+            put(central + 46, 'a', 1);
+        }
+        put(end, 0x06054b50, 4);
+        put(end + 8, entries, 2);
+        put(end + 10, entries, 2);
+        put(end + 12, end - directory, 4);
+        put(end + 16, directory, 4);
+
+        auto run = [&](const std::string& mode) {
+            Store store(unitStore(16u << 20, 1u << 20, spillRoot));
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            std::shared_ptr<const ChunkSource> backing = source;
+            if (mode == "patched change")
+                backing = std::make_shared<PatchedSource>(source, Patch{{11, 1, {0}}});
+            const auto original = InputValue::source(store, backing, mode);
+            auto input = original;
+            const bool grouped = mode == "group";
+            // Lists of records are refused by the normal graph rules. For the direct lift,
+            // expose the same operation's record bytes as opaque byte items in this fixture.
+            auto liftedFormat = *findOp("parse.format.read");
+            for (auto& port : liftedFormat.outputs) {
+                if (port.type == ValueType::Record) port.type = ValueType::Bytes;
+            }
+            if (mode == "lift" || grouped) {
+                ChunkSink sink(store);
+                sink.appendShared(original->rope);
+                list::Builder list(store, sink, ValueType::Bytes, list::kSource);
+                list.add(0, original->rope.size());
+                list.finish();
+                input = InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes));
+            }
+            Graph graph;
+            if (grouped) {
+                graph = readGraph(store, json::parse(R"({
+                    "nodes":{"in":{"type":"input","value":{"hex":""}},
+                             "read":{"type":"chain","chain":"zip"}},
+                    "wires":[{"from":"in.out","to":"read.file"}],
+                    "chains":{"zip":{
+                        "nodes":{"source":{"type":"chainInput","port":"file","valueType":"bytes"},
+                                 "parse":{"type":"op","op":"parse.format.read","params":{"format":"zip"}}},
+                        "wires":[{"from":"source.out","to":"parse.in"}],
+                        "outputs":[{"port":"name","from":"parse.formatName","valueType":"text"}]
+                    }}
+                })"));
+                Edit edit;
+                edit.kind = Edit::Kind::SetInput;
+                edit.nodeId = "in";
+                edit.input = input;
+                graph = graph.applied(edit);
+            } else {
+                addInput(graph, "in", input);
+                if (mode == "streaming change")
+                    addOp(graph, "read", "hash.sha2.digest");
+                else if (mode == "window")
+                    addOp(graph, "read", "compress.archive.extract",
+                          {{"entry", RawParam::ofString("a")},
+                           {"format", RawParam::ofString("zip")}});
+                else
+                    addOp(graph, "read", "parse.format.read",
+                          {{"format", RawParam::ofString("zip")}});
+                if (mode == "lift") const_cast<Node*>(graph.node("read"))->spec = &liftedFormat;
+                graph.connect({{"in", "out"}, {"read", "in"}});
+            }
+            ev.load(graph);
+            Request request;
+            request.node = "read";
+            request.port = mode == "streaming change" || mode == "window" ? "out" : "fields";
+            if (grouped) request.port = "name";
+            request.length = 64;
+            auto ticket = ev.request(request);
+            source->reads = 0;
+            source->checks = 0;
+            source->changed = false;
+            source->onRead = [&](size_t reads) {
+                if (mode == "cancel" && reads == 3) ticket->cancel();
+                if (mode.find("change") != std::string::npos && reads == 6) source->changed = true;
+            };
+            while (!ticket->done() && exec.pump(1)) {
+            }
+            source->onRead = {};
+            for (size_t i = 0; i < original->rope.pieceCount(); ++i)
+                t.check(!original->rope.piece(i).chunk->resident(),
+                        "the " + mode + " run releases its source chunks");
+            if (mode.find("change") != std::string::npos)
+                t.check(ticket->status().errorKey == "engine.errors.ioError",
+                        mode + " reports a source read error");
+            return ticket->outcome();
+        };
+        t.check(run("scattered ZIP reads") == Ticket::Outcome::Value,
+                "the scattered ZIP read completes");
+        t.check(source->reads <= 10, "six hot chunks need at most ten source reads, got " +
+                                         std::to_string(source->reads));
+        t.check(source->checks == 1, "a whole step checks one source once");
+        t.check(run("change") == Ticket::Outcome::Error,
+                "a source that changes after its chunks were read fails the step");
+        t.check(run("cancel") == Ticket::Outcome::Cancelled,
+                "cancelling during a source read stops the run");
+        t.check(run("patched change") == Ticket::Outcome::Error,
+                "the patched input reports a change before publishing");
+        t.check(run("streaming change") == Ticket::Outcome::Error,
+                "the streaming op checks the input before publishing its digest");
+        t.check(source->checks == 1, "the streaming head checks its source once");
+        for (const char* path : {"lift", "group"}) {
+            t.check(run(path) == Ticket::Outcome::Value, std::string(path) + " publishes a list");
+            t.check(source->reads <= 30, std::string(path) + " needed " +
+                                             std::to_string(source->reads) + " source reads");
+            std::printf("whole-source-cache %s: %zu source reads\n", path, source->reads);
+        }
+        t.check(run("window") == Ticket::Outcome::Value, "a stored ZIP entry is seekable");
+        t.check(source->reads <= 20,
+                "the ZIP window needed " + std::to_string(source->reads) + " source reads");
+        std::printf("whole-source-cache ZIP window: %zu source reads\n", source->reads);
+
+        SessionConfig config;
+        config.store = unitStore(16u << 20, 1u << 20, spillRoot);
+        config.sliced = true;
+        Session session(config);
+        source->reads = 0;
+        source->changed = false;
+        source->onRead = [&](size_t reads) {
+            if (reads == 6) source->changed = true;
+        };
+        session.addFile("zip", source, "snapshot");
+        session.command(json::parse(R"({"cmd":"load","graph":{
+            "nodes":{"file":{"type":"input","value":{"file":"zip",
+                                "patch":[{"at":11,"delete":1,"hex":"00"}]}},
+                     "read":{"type":"op","op":"parse.format.read","params":{"format":"zip"}}},
+            "wires":[{"from":"file.out","to":"read.in"}]
+        }})"));
+        Request rq;
+        rq.node = "read";
+        rq.port = "fields";
+        rq.length = 64;
+        session.request(1, rq, 0);
+        while (session.pendingCount() && session.pump(1)) {
+        }
+        source->onRead = {};
+        const auto done = session.takeCompletions();
+        t.check(done.size() == 1 && done.front().outcome == Ticket::Outcome::Error &&
+                    done.front().status.errorKey == "engine.errors.ioError" &&
+                    done.front().status.errorNode == "file",
+                "the session attributes a patched snapshot failure to its File node");
+    });
+
+    item("evaluator/linked-side-across-lift-items", [&] {
+        constexpr size_t items = 1000;
+        Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+        SlicedExecutor exec(1);
+        Evaluator ev(store, exec);
+        const auto source = std::make_shared<TestLinkedSide>();
+        const auto side = InputValue::source(store, source, "linked-side");
+        ChunkSink sink(store);
+        list::Builder list(store, sink, ValueType::Bytes);
+        for (size_t i = 0; i < items; ++i) {
+            const uint8_t bytes[] = {static_cast<uint8_t>(i), static_cast<uint8_t>(i >> 8)};
+            const uint64_t at = sink.written();
+            sink.write(bytes, sizeof(bytes));
+            list.add(at, sizeof(bytes));
+        }
+        list.finish();
+        auto spec = readLinkedSideSpec();
+        Graph graph;
+        addInput(graph, "items",
+                 InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes)));
+        addInput(graph, "file", side);
+        addOp(graph, "read", spec.id.c_str());
+        const_cast<Node*>(graph.node("read"))->spec = &spec;
+        graph.connect({{"items", "out"}, {"read", "a"}});
+        graph.connect({{"file", "out"}, {"read", "b"}});
+        ev.load(graph);
+        Request rq;
+        rq.node = "read";
+        const auto ticket = ev.request(rq);
+        while (!ticket->done() && exec.pump(1)) {
+        }
+        t.check(ticket->outcome() == Ticket::Outcome::Value &&
+                    list::Reader(ticket->window()).count() == items,
+                "all 1,000 whole-op items complete");
+        std::printf("1,000 whole-op lift items: %zu source reads, %zu snapshot checks\n",
+                    source->reads, source->checks);
+        t.check(source->reads <= 6, "three hot chunks need at most six source reads");
+        t.check(source->checks == 1, "the lift checks its side source once at the end");
+    });
+
+    item("evaluator/linked-source-error-precedence", [&] {
+        const auto spec = readLinkedSideSpec();
+        for (bool window : {false, true}) {
+            for (bool changed : {false, true}) {
+                Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+                SlicedExecutor exec(1);
+                Evaluator ev(store, exec);
+                auto source = std::make_shared<TestLinkedSide>();
+                source->changeOnRead = changed ? 2 : 0;
+                source->invalid = !changed;
+                Graph graph;
+                const uint8_t byte = 0;
+                addInput(graph, "in", InputValue::bytes(store, &byte, 1, ValueType::Bytes));
+                addInput(graph, "file", InputValue::source(store, source, "linked-side"));
+                addOp(graph, "read", spec.id.c_str());
+                const_cast<Node*>(graph.node("read"))->spec = &spec;
+                graph.connect({{"in", "out"}, {"read", "a"}});
+                graph.connect({{"file", "out"}, {"read", "b"}});
+                ev.load(graph);
+                Request rq;
+                rq.node = "read";
+                if (window) rq.length = 1;
+                const auto ticket = ev.request(rq);
+                while (!ticket->done() && exec.pump(1)) {
+                }
+                const auto& status = ticket->status();
+                t.check(!window || ev.counters("read").seeks == 1, "the evaluator runs a window");
+                const auto label = std::string(window ? "window" : "step") +
+                                   (changed ? " changed: " : " unchanged: ");
+                t.check(ticket->outcome() == Ticket::Outcome::Error &&
+                            status.errorKey == (changed ? "engine.errors.ioError"
+                                                        : spec.id + ".errors.testHeader") &&
+                            status.errorNode == (changed ? "file" : "read"),
+                        label + status.errorKey + " from " + status.errorNode);
+            }
+        }
+        for (uint64_t stepBytes : {0, 1}) {
+            for (bool cancel : {false, true}) {
+                Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+                CancelToken token;
+                auto source = std::make_shared<TestLinkedSide>();
+                source->changeOnRead = 2;
+                source->corruptOnChange = !cancel;
+                if (cancel)
+                    source->cancelOnRead = [&] {
+                        if (source->changed) token.cancel();
+                    };
+                const uint8_t byte = 0;
+                const RunInputs inputs{
+                    {"a", InputValue::bytes(store, &byte, 1, ValueType::Bytes)->rope},
+                    {"b", InputValue::source(store, source, "linked-side")->rope},
+                };
+                RunOptions options;
+                options.cancel = &token;
+                options.stepBytes = stepBytes;
+                std::string key, node;
+                try {
+                    runOp(store, spec, {}, inputs, options);
+                } catch (const OpError& error) {
+                    key = error.key(spec.id);
+                    node = sourceErrorNode(error, "");
+                }
+                t.check(cancel ? key == "engine.errors.cancelled" && source->checks == 0
+                               : key == "engine.errors.ioError" && node == "file",
+                        std::string(stepBytes ? "direct stepped" : "direct whole") +
+                            (cancel ? " cancelled run: " : " changed run: ") + key);
+            }
+        }
+    });
+
+    item("evaluator/linked-source-output-failure", [&] {
+        for (bool changed : {false, true}) {
+            Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            auto source = std::make_shared<TestLinkedSide>();
+            source->changeOnRead = changed ? 1 : 0;
+            auto spec = readLinkedSideSpec();
+            spec.make = []() -> std::unique_ptr<Op> {
+                return std::make_unique<FailLinkedOutput>();
+            };
+            const uint8_t value = 0;
+            ChunkSink sink(store);
+            list::Builder list(store, sink, ValueType::Bytes);
+            sink.write(&value, 1);
+            list.add(0, 1);
+            list.finish();
+            Graph graph;
+            addInput(graph, "items",
+                     InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes)));
+            addInput(graph, "file", InputValue::source(store, source, "linked-side"));
+            addOp(graph, "read", spec.id.c_str());
+            const_cast<Node*>(graph.node("read"))->spec = &spec;
+            graph.connect({{"items", "out"}, {"read", "a"}});
+            graph.connect({{"file", "out"}, {"read", "b"}});
+            ev.load(graph);
+            Request rq;
+            rq.node = "read";
+            const auto ticket = ev.request(rq);
+            while (!ticket->done() && exec.pump(1)) {
+            }
+            const auto& status = ticket->status();
+            t.check(ticket->outcome() == Ticket::Outcome::Error &&
+                        status.errorKey ==
+                            (changed ? "engine.errors.ioError" : spec.id + ".errors.testHeader") &&
+                        status.errorNode == (changed ? "file" : "read"),
+                    "lift output failure: " + status.errorKey + " from " + status.errorNode);
+        }
+    });
+
+    item("evaluator/linked-source-group-probe", [&] {
+        for (bool changed : {false, true}) {
+            SessionConfig cfg;
+            cfg.store = unitStore(16u << 20, kSideChunk, spillRoot);
+            cfg.sliced = true;
+            Session session(cfg);
+            auto source = std::make_shared<TestLinkedSide>();
+            session.addFile("snapshot", source, "linked-probe");
+            session.command(json::parse(R"({"cmd":"load","graph":{
+                "chains":{"def":{
+                    "nodes":{"i":{"type":"chainInput","port":"file","valueType":"bytes"},
+                             "split":{"type":"op","op":"list.split.chunk","params":{"size":4096}},
+                             "reverse":{"type":"op","op":"bytes.order.reverse"}},
+                    "wires":[{"from":"i.out","to":"split.in"},
+                             {"from":"split.out","to":"reverse.in"}],
+                    "outputs":[{"port":"out","from":"i.out","valueType":"bytes"}],
+                    "pair":{"from":"file","to":"out"}
+                }},
+                "nodes":{"file":{"type":"input","value":{"file":"snapshot"}},
+                         "g":{"type":"chain","chain":"def","repeat":{"until":"count","max":1}}},
+                "wires":[{"from":"file.out","to":"g.file"}]
+            }})"));
+            EvaluatorHooks hooks;
+            hooks.groupFinish = [&](const NodeId&, bool probe, bool) {
+                if (probe) source->changed = changed;
+            };
+            session.evaluator().setHooks(std::move(hooks));
+            Request rq;
+            rq.node = "g/reverse";
+            rq.pass = 1;
+            rq.length = 64;
+            session.request(1, rq, 0);
+            while (session.pendingCount() && session.pump(1)) {
+            }
+            const auto done = session.takeCompletions();
+            const auto key = done.empty() ? "" : done.front().status.errorKey;
+            t.check(done.size() == 1 && (changed ? done.front().outcome == Ticket::Outcome::Error &&
+                                                       key == "engine.errors.ioError" &&
+                                                       done.front().status.errorNode == "file"
+                                                 : done.front().outcome == Ticket::Outcome::Value),
+                    "probe of a nested list step: " + key);
+        }
+    });
+
+    // A ticket dropped before anything ran: the work planned for it goes too, the upstream job of
+    // a fan-out (b64, read by enc and by rev) included, though nothing has been asked of it yet
+    item("evaluator/cancel-fanout", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 8u << 20, 6));
+            addOp(g, "b64", "encode.base64.decode");
+            addOp(g, "enc", "encode.base64.encode");
+            addOp(g, "rev", "bytes.order.reverse");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            g.connect({{"b64", "out"}, {"enc", "in"}});
+            g.connect({{"b64", "out"}, {"rev", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "enc";
+            rq.length = 64 * 1024;
+            TicketPtr tk = ev.request(rq);
+            tk.reset();
+            NodeState b = ev.status("b64").state, e = ev.status("enc").state;
+            t.check(b != NodeState::Partial && b != NodeState::Running && b != NodeState::Waiting,
+                    std::string("a fan-out's upstream job planned but never asked goes with the "
+                                "ticket: b64 is ") +
+                        nodeStateName(b) + ", enc " + nodeStateName(e));
+            size_t ran = exec.pump(100);
+            t.check(ran == 0 && ev.counters("b64").runs == 0,
+                    "nothing runs after the drop (" + std::to_string(ran) + " slices, b64 runs " +
+                        std::to_string(ev.counters("b64").runs) + ")");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // Priorities: the request that comes second, with a higher priority, runs first
+    item("evaluator/priorities", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(2);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 16u << 20, 2));
+            addInput(g, "b", lazyInput(store, "mix", 16u << 20, 3));
+            addOp(g, "aesA", "cipher.aes.decrypt", aesParams());
+            addOp(g, "aesB", "cipher.aes.decrypt", aesParams());
+            g.connect({{"a", "out"}, {"aesA", "in"}});
+            g.connect({{"b", "out"}, {"aesB", "in"}});
+            ev.load(g);
+            Request low, high;
+            low.node = "aesA";
+            high.node = "aesB";
+            high.priority = 5;
+            TicketPtr t1 = ev.request(low), t2 = ev.request(high);
+            exec.pump(2);
+            uint64_t doneA = ev.status("aesA").done, doneB = ev.status("aesB").done;
+            t.check(doneB > 0 && doneA == 0,
+                    "the higher priority runs first: " + std::to_string(doneB) + " against " +
+                        std::to_string(doneA) + " bytes");
+            t2->wait(60000);
+            t1->wait(60000);
+            t.check(
+                t1->outcome() == Ticket::Outcome::Value && t2->outcome() == Ticket::Outcome::Value,
+                "both end with their values");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // An edit before the work ran: the ticket is stale, its work cancelled by its token
+    item("evaluator/stale-edit", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 8u << 20, 4));
+            addOp(g, "aes", "cipher.aes.decrypt", aesParams());
+            g.connect({{"a", "out"}, {"aes", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "aes";
+            TicketPtr tk = ev.request(rq);
+            exec.pump(1);
+            Edit e;
+            e.kind = Edit::Kind::SetParam;
+            e.nodeId = "aes";
+            e.param = "padding";
+            e.value = RawParam::ofString("pkcs7");
+            ev.edit(e);
+            t.check(tk->outcome() == Ticket::Outcome::Stale, "an edit makes the old request stale");
+            t.check(exec.pump(100) == 0, "the stale work is cancelled");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // Repeat: an edit elsewhere leaves the passes going; an edit of the node's mode
+    // makes the request stale and cancels its passes; the progress names the pass under way
+    item("evaluator/repeat-edit", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 4u << 20, 7));
+            Node rot;
+            rot.id = "rot";
+            rot.op = "cipher.rot.rot13";
+            RepeatMode m;
+            m.until = RepeatMode::Until::Count;
+            m.max = 40;
+            rot.repeat = m;
+            g.addNode(rot);
+            g.connect({{"a", "out"}, {"rot", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "rot";
+            TicketPtr tk = ev.request(rq);
+            NodeStatus mid;
+            for (int i = 0; i < 200 && mid.repeat.passes < 3; ++i) {
+                exec.pump(4);
+                mid = ev.status("rot");
+            }
+            t.check(mid.repeat.on && mid.repeat.passes >= 3 && mid.repeat.last == 0 &&
+                        (mid.state == NodeState::Running || mid.state == NodeState::Waiting),
+                    "a repeat under way says its pass: " + std::to_string(mid.repeat.passes));
+            Edit add;
+            add.kind = Edit::Kind::AddNode;
+            add.node.id = "other";
+            add.node.kind = Node::Kind::Input;
+            add.node.value = lazyInput(store, "mix", 1024, 8);
+            ev.edit(add);
+            exec.pump(8);
+            t.check(!tk->done() && ev.status("rot").repeat.passes >= mid.repeat.passes,
+                    "an edit elsewhere leaves the passes going");
+            Edit e;
+            e.kind = Edit::Kind::SetRepeat;
+            e.nodeId = "rot";
+            m.max = 41;
+            e.repeat = m;
+            ev.edit(e);
+            t.check(tk->outcome() == Ticket::Outcome::Stale,
+                    "an edit of the node's repeat makes its request stale");
+            t.check(exec.pump(100) == 0, "its passes are cancelled");
+            t.check(ev.totals().runs < 40,
+                    "the passes stopped early: " + std::to_string(ev.totals().runs) + " runs");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends
+    // on the machine): it's kept while its key is in the graph, so asking again gives it again
+    item("evaluator/time-limit", [&] {
+        Store store(unitStore(512u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 1u << 30, 6));
+            Node aes;
+            aes.id = "aes";
+            aes.op = "cipher.aes.decrypt";
+            aes.params = aesParams();
+            aes.limits.timeMs = LimitOverride::of(30);
+            g.addNode(aes);
+            g.connect({{"a", "out"}, {"aes", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "aes";
+            TicketPtr tk = ev.request(rq);
+            tk->wait(120000);
+            NodeStatus s = tk->status();
+            t.check(tk->outcome() == Ticket::Outcome::Value && s.cutLimit == "time" &&
+                        s.cutValue == "30",
+                    std::string("a run past its time limit is cut at it: ") +
+                        nodeStateName(s.state) + " " + s.cutLimit + " " + s.cutValue);
+            t.check(tk->valueSize() > 0 && tk->valueSize() < (int64_t{1} << 30),
+                    "the prefix before the limit is kept: " + std::to_string(tk->valueSize()));
+            uint64_t runs = ev.counters("aes").runs;
+            int64_t tk2size = tk->valueSize();
+            tk.reset();
+            TicketPtr again = ev.request(rq);
+            again->wait(120000);
+            t.check(again->outcome() == Ticket::Outcome::Value && ev.counters("aes").runs == runs &&
+                        again->valueSize() == tk2size,
+                    "asked again in the same generation: the same cut value, no rerun");
+            // Nothing else in this graph is a cached value (an input isn't)
+            t.check(ev.cache().count() == 0, "a cut at the time limit isn't cached");
+            Edit e;
+            e.kind = Edit::Kind::SetLimits;
+            e.nodeId = "aes";
+            e.limits.timeMs = LimitOverride::none();
+            ev.edit(e);
+            Request window;
+            window.node = "aes";
+            window.length = 64;
+            TicketPtr w = ev.request(window);
+            w->wait(120000);
+            t.check(w->outcome() == Ticket::Outcome::Value && w->status().cutLimit.empty() &&
+                        w->window().size() == 64,
+                    "with no time limit, a preview is no cut");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // A repeat of PBKDF2 at its defaults, under a time limit (the `repeat` target's
+    // timeout, timeout-faa1a5f61e2e526ac170ae74251aacae73820872, past 120 s under
+    // AddressSanitizer). The fuzzer's 20 bytes made PBKDF2 with Whirlpool, a 7-byte salt and its
+    // default 600,000 iterations (about 1 s a pass natively), exactly 9 passes giving pass 1, then
+    // the last: PBKDF2's design, with progress and a cancel. fuzz_repeat.cpp now gives the node
+    // the engine's 1 s time limit, as fuzz_op.cpp does. Here, the same node under a 50 ms limit
+    // ends soon after it, both times.
+    item("evaluator/repeat-limit", [&] {
+        static const uint8_t kTimeout[] = {0x3b, 0x49, 0x49, 0x49, 0x49, 0x49, 0x49,
+                                           0x49, 0x49, 0x12, 0x00, 0x6f, 0x6e, 0x77,
+                                           0x77, 0x0b, 0x20, 0x0b, 0x20, 0xdf};
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            // The input: the bytes after the mode's two (0x0b: count, pass 1; 0x20: 9 passes)
+            addInput(g, "in", InputValue::bytes(store, kTimeout + 18, 2, ValueType::Bytes));
+            Node x;
+            x.id = "x";
+            x.op = "kdf.pbkdf2.derive";
+            x.params = {
+                {"salt", RawParam::ofBytes(std::vector<uint8_t>(kTimeout + 4, kTimeout + 11))},
+                {"hash", RawParam::ofString("whirlpool")}};
+            RepeatMode m;
+            m.until = RepeatMode::Until::Count;
+            m.max = 9;
+            m.pass = 1;
+            x.repeat = m;
+            x.limits.timeMs = LimitOverride::of(50);
+            g.addNode(x);
+            g.connect({{"in", "out"}, {"x", "in"}});
+            ev.load(g);
+            for (int run = 0; run < 2; ++run) {
+                if (run) {
+                    Edit e;
+                    e.kind = Edit::Kind::SetRepeat;
+                    e.nodeId = "x";
+                    m.pass = 0;
+                    e.repeat = m;
+                    ev.edit(e);
+                }
+                Request rq;
+                rq.node = "x";
+                auto t0 = std::chrono::steady_clock::now();
+                TicketPtr tk = ev.request(rq);
+                tk->wait(120000);
+                auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                              std::chrono::steady_clock::now() - t0)
+                              .count();
+                NodeStatus s = tk->status();
+                bool time = s.errorKey == "engine.errors.limitTime" || s.cutLimit == "time" ||
+                            s.repeat.stop == "time" ||
+                            s.repeat.errorKey == "engine.errors.limitTime";
+                t.check(tk->done() && time && s.repeat.passes < 9 && ms < 5000,
+                        std::string("PBKDF2-Whirlpool repeated 9 times at 600,000 iterations ends "
+                                    "at a 50 ms limit, pass ") +
+                            (run ? "last" : "1") + " (" + s.errorKey + ", stop: " + s.repeat.stop +
+                            ", " + std::to_string(s.repeat.passes) + " passes, " +
+                            std::to_string(ms) + " ms)");
+                std::printf(
+                    "PBKDF2 repeated past its time limit, pass %s: %s (stop: %s), %llu passes, "
+                    "%lld ms\n",
+                    run ? "last" : "1", s.errorKey.c_str(), s.repeat.stop.c_str(),
+                    static_cast<unsigned long long>(s.repeat.passes), static_cast<long long>(ms));
+            }
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+#ifndef __EMSCRIPTEN__
+    // A pinned window stays in memory while its ticket lives, through pressure that spills the rest
+    // (natively: WebAssembly has no spill yet)
+    item("evaluator/pinned-window", [&] {
+        Store store(unitStore(6u << 20, 256u << 10, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 24u << 20, 5));
+            addOp(g, "aes", "cipher.aes.decrypt", aesParams());
+            g.connect({{"a", "out"}, {"aes", "in"}});
+            ev.load(g);
+            Request pinned;
+            pinned.node = "aes";
+            pinned.length = 64u << 10;
+            pinned.pin = true;
+            TicketPtr tk = ev.request(pinned);
+            tk->wait(60000);
+            Request all;
+            all.node = "aes";
+            TicketPtr whole = ev.request(all);
+            whole->wait(120000);
+            store.evictAll();
+            Rope w = tk->window();
+            bool resident = w.pieceCount() > 0;
+            for (size_t k = 0; k < w.pieceCount(); ++k)
+                resident = resident && w.piece(k).chunk->resident();
+            t.check(whole->outcome() == Ticket::Outcome::Value && store.stats().evictions > 0,
+                    "the whole value ran under pressure, evicting");
+            t.check(resident, "the pinned window stayed in memory");
+            tk.reset();
+            store.evictAll();
+            bool gone = true;
+            for (size_t k = 0; k < w.pieceCount(); ++k)
+                gone = gone && !w.piece(k).chunk->resident();
+            t.check(gone, "unpinned, it can spill like any chunk");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+#endif
+
+    // An input a fused run gave up: its run failed at a later node, and the input's run, shared by
+    // a reader added meanwhile, was left unfinished. The reader plans it again instead of waiting
+    // on it for ever
+    item("evaluator/failed-fusion", [&] {
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 1u << 20, 11));
+            RawParams pkcs7 = aesParams();
+            pkcs7["padding"] = RawParam::ofString("pkcs7"); // generated bytes: a bad padding
+            addOp(g, "b64", "encode.base64.decode");
+            addOp(g, "aes", "cipher.aes.decrypt", pkcs7);
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            g.connect({{"b64", "out"}, {"aes", "in"}});
+            ev.load(g);
+            Request ra;
+            ra.node = "aes";
+            TicketPtr ta = ev.request(ra); // b64 > aes, fused
+            exec.pump(2);
+            Edit add;
+            add.kind = Edit::Kind::AddNode;
+            add.node.id = "rev";
+            add.node.op = "bytes.order.reverse";
+            add.wires = {{{"b64", "out"}, {"rev", "in"}}};
+            ev.edit(add);
+            Request rr;
+            rr.node = "rev";
+            rr.length = 64;
+            TicketPtr tr = ev.request(rr); // reads b64's run, which the fused run is making
+            bool came = tr->wait(5000);
+            t.check(ta->outcome() == Ticket::Outcome::Error,
+                    "the fused run fails at its last node (a bad padding)");
+            t.check(came && tr->outcome() == Ticket::Outcome::Value && tr->window().size() == 64,
+                    "a reader of the input the failed run gave up plans it again, and gets its "
+                    "value");
+            if (!came) std::printf("%s", ev.describe().c_str());
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+#ifndef __EMSCRIPTEN__
+    // Orders between threads that lost a request or a prefix, forced with the hooks.
+    // 1. A request while a cancelled run is still in its slice: it gets a run of its own, not the
+    //    cancelled one, which ends without a value.
+    item("evaluator/cancelled-slice", [&] {
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        ThreadPoolExecutor exec(1, 1);
+        // The hooks' state outlives the evaluator, whose shutdown may still call them
+        Gate inSlice;
+        std::atomic<bool> once{false};
+        {
+            Evaluator ev(store, exec);
+            EvaluatorHooks h;
+            h.sliceStart = [&](const std::vector<NodeId>& nodes) {
+                if (nodes.front() == "b64" && !once.exchange(true)) inSlice.arrive();
+            };
+            ev.setHooks(h);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 4u << 20, 12));
+            addOp(g, "b64", "encode.base64.decode");
+            addOp(g, "rev", "bytes.order.reverse");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            g.connect({{"b64", "out"}, {"rev", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "rev";
+            rq.length = 64;
+            TicketPtr first = ev.request(rq);
+            bool reached = inSlice.waitReached(10000);
+            first->cancel(); // rev's job ends; b64's, in its slice, is cancelled by its token
+            TicketPtr second = ev.request(rq);
+            inSlice.release();
+            bool came = second->wait(10000);
+            t.check(reached, "the hook holds b64's slice");
+            t.check(came && second->outcome() == Ticket::Outcome::Value &&
+                        second->window().size() == 64,
+                    "a request during a cancelled run's slice gets a run of its own");
+            if (!came) std::printf("%s", ev.describe().c_str());
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // 2. A job that waits on all of an input stays its waiter while its slice ends: the input,
+    //    published to meanwhile, wakes it when it ends.
+    item("evaluator/waiter-wakeup", [&] {
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        ThreadPoolExecutor exec(2, 4);
+        Gate revEnds, b64Ends;
+        std::atomic<bool> revOnce{false}, b64Once{false}, b64Starts{false};
+        {
+            Evaluator ev(store, exec);
+            EvaluatorHooks h;
+            h.sliceStart = [&](const std::vector<NodeId>& nodes) {
+                // b64 runs only once rev's slice, which began the wait, is ending
+                if (nodes.front() == "b64" && !b64Starts.exchange(true)) revEnds.waitReached(10000);
+            };
+            h.sliceEnd = [&](const std::vector<NodeId>& nodes) {
+                if (nodes.front() == "rev" && !revOnce.exchange(true))
+                    revEnds.arrive();
+                else if (nodes.front() == "b64" && !b64Once.exchange(true))
+                    b64Ends.arrive();
+            };
+            ev.setHooks(h);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 4u << 20, 13));
+            addOp(g, "b64", "encode.base64.decode");
+            addOp(g, "rev", "bytes.order.reverse");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            g.connect({{"b64", "out"}, {"rev", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "rev";
+            rq.length = 64;
+            TicketPtr tk = ev.request(rq);
+            bool order = revEnds.waitReached(10000) && b64Ends.waitReached(10000);
+            uint64_t published = ev.status("b64").done;
+            revEnds.release(); // rev's slice ends: it waits on b64, which has published meanwhile
+            auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while (ev.status("rev").state != NodeState::Waiting &&
+                   std::chrono::steady_clock::now() < until) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            b64Ends.release();
+            bool came = tk->wait(10000);
+            t.check(order && published > 0, "the hooks hold rev's slice while b64 publishes: " +
+                                                std::to_string(published) + " bytes in");
+            t.check(came && tk->outcome() == Ticket::Outcome::Value && tk->window().size() == 64,
+                    "a waiter published to during its slice is woken when its input ends");
+            if (!came) std::printf("%s", ev.describe().c_str());
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // 3. A prefix's ticket dropped after the slice that answered it published, before that slice
+    //    ends and the job is taken in as paused (a host drops each ticket once it has answered):
+    //    the prefix stays, and a later window of the value goes on from it, with no second run.
+    item("evaluator/paused-prefix", [&] {
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        ThreadPoolExecutor exec(1, 1);
+        Gate answered;
+        std::atomic<bool> once{false};
+        // The ticket the hooks look at: b64's slices wait for it, and the one that answered it
+        // (published its window) is held as it ends
+        std::atomic<Ticket*> asked{nullptr};
+        std::atomic<bool> ready{false};
+        const uint64_t window = 64 * 1024;
+        {
+            Evaluator ev(store, exec);
+            EvaluatorHooks h;
+            h.sliceStart = [&](const std::vector<NodeId>& nodes) {
+                if (nodes.front() != "b64") return;
+                while (!ready.load()) std::this_thread::yield();
+            };
+            h.sliceEnd = [&](const std::vector<NodeId>& nodes) {
+                Ticket* tk = asked.load();
+                if (nodes.front() == "b64" && tk && tk->done() && !once.exchange(true))
+                    answered.arrive();
+            };
+            ev.setHooks(h);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 4u << 20, 14));
+            addOp(g, "b64", "encode.base64.decode");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "b64";
+            rq.length = window;
+            TicketPtr first = ev.request(rq);
+            asked.store(first.get());
+            ready.store(true);
+            bool held = answered.waitReached(10000);
+            bool value = first->done() && first->outcome() == Ticket::Outcome::Value;
+            asked.store(nullptr); // the hooks look at it no more
+            first.reset();        // dropped while the slice that answered it hasn't ended
+            answered.release();
+            // The slice ends and its job is taken in: paused, or (were it cancelled) not running
+            auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while (ev.status("b64").state == NodeState::Running &&
+                   std::chrono::steady_clock::now() < until) {
+                std::this_thread::yield();
+            }
+            NodeState after = ev.status("b64").state;
+            rq.offset = 512 * 1024;
+            TicketPtr second = ev.request(rq);
+            bool came = second->wait(10000);
+            uint64_t runs = ev.counters("b64").runs;
+            t.check(held && value, "the hook holds b64's slice once it has answered the ticket");
+            t.check(after == NodeState::Partial,
+                    "the prefix whose ticket went during its last slice is paused (partial)");
+            t.check(
+                came && second->outcome() == Ticket::Outcome::Value &&
+                    second->window().size() == window && runs == 1,
+                "a later window of it goes on from the prefix (runs " + std::to_string(runs) + ")");
+            if (!came) std::printf("%s", ev.describe().c_str());
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+#endif
+    // The failures the engine makes without an OpError cap their values as an OpError does: an
+    // unknown op's id (the evaluator's own failure) and an unknown chain's name (a chain's
+    // refusal), 300 characters each
+    item("evaluator/error-values", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        const std::string op(300, 'o'), chain(300, 'c');
+        const std::string capped = "\xE2\x80\xA6(300 characters)";
+        {
+            Evaluator ev(store, exec);
+            json form = {{"nodes",
+                          {{"op", {{"type", "op"}, {"op", op}, {"opVersion", 1}}},
+                           {"ch", {{"type", "chain"}, {"chain", chain}}}}}};
+            ev.load(readGraph(store, form));
+            for (const char* node : {"op", "ch"}) {
+                Request rq;
+                rq.node = node;
+                TicketPtr tk = ev.request(rq);
+                while (!tk->done() && exec.pump(64)) {
+                }
+                NodeStatus s = tk->status();
+                const std::string want = std::string(256, node[0] == 'o' ? 'o' : 'c') + capped;
+                bool found = false;
+                for (const ErrorValue& v : s.errorValues) found |= v.value == want;
+                t.check(tk->outcome() == Ticket::Outcome::Error && found,
+                        std::string("a failure made without an OpError caps its values: ") + node +
+                            " " + s.errorKey);
+            }
+        }
+    });
+}
+
+} // namespace bineye::bitsmixer::test

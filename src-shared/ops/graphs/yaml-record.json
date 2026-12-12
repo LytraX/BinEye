@@ -1,0 +1,166 @@
+{
+  "source": "made (task 124): Parse YAML's record through the ops that read records. A compose-like file (an anchor, its alias under the YAML 1.1 merge key `<<`, which stays an ordinary key; `yes`, a string in YAML 1.2's core schema; 0x10; .5) written by Format JSON, minified: the alias as its anchor's value, the numbers as JSON writes them (16, 0.5); a text pin through the alias; a number pin (16: an 8-bit integer, 00 00 08 00 then 0x10); a Query of every `image` (its descendant order: the anchor's, the alias's, db's) and its count (3); several documents with Document: All; .inf refused by Format JSON; and billion laughs (nine lines, each nine aliases of the one before: 9^9 strings walked whole), which parses into 100 items, and which Query and Format JSON stop with the alias limit (262,144 for a record of 100 items). Expected texts by hand; scripts/bitsmixer/yaml-oracle.py --graphs checks each JSON text against the values written there",
+  "graph": {
+    "nodes": {
+      "compose": {
+        "type": "input",
+        "value": {
+          "text": "x-defaults: &defaults\n  restart: always\n  image: \"nginx:1.27\"\nservices:\n  web:\n    <<: *defaults\n    ports: [\"80:80\", 443]\n  db:\n    image: postgres\n    enabled: yes\n    replicas: 0x10\n    ratio: .5\n"
+        }
+      },
+      "parse": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
+      "json": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      },
+      "image": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": { "path": "$.services.web['<<'].image" }
+      },
+      "replicas": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": { "path": "$.services.db.replicas" }
+      },
+      "query": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": { "expression": "$..image" }
+      },
+      "matches": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      },
+      "docs": { "type": "input", "value": { "text": "a: 1\n---\nb: [x, ~]\n" } },
+      "parseDocs": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 1,
+        "params": { "document": "all" }
+      },
+      "docsJson": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      },
+      "inf": { "type": "input", "value": { "text": "a: .inf\n" } },
+      "parseInf": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
+      "infJson": { "type": "op", "op": "format.json.format", "opVersion": 1 },
+      "laughs": {
+        "type": "input",
+        "value": {
+          "text": "a: &a [\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\",\"lol\"]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]\ng: &g [*f,*f,*f,*f,*f,*f,*f,*f,*f]\nh: &h [*g,*g,*g,*g,*g,*g,*g,*g,*g]\ni: &i [*h,*h,*h,*h,*h,*h,*h,*h,*h]\n"
+        }
+      },
+      "parseLaughs": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
+      "laughsQuery": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": { "expression": "$..[?@ == 'x']" }
+      },
+      "laughsJson": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      }
+    },
+    "wires": [
+      { "from": "compose.out", "to": "parse.in" },
+      { "from": "parse.out", "to": "json.in" },
+      { "from": "parse.out", "to": "image.in" },
+      { "from": "parse.out", "to": "replicas.in" },
+      { "from": "parse.out", "to": "query.in" },
+      { "from": "query.out", "to": "matches.in" },
+      { "from": "docs.out", "to": "parseDocs.in" },
+      { "from": "parseDocs.out", "to": "docsJson.in" },
+      { "from": "inf.out", "to": "parseInf.in" },
+      { "from": "parseInf.out", "to": "infJson.in" },
+      { "from": "laughs.out", "to": "parseLaughs.in" },
+      { "from": "parseLaughs.out", "to": "laughsQuery.in" },
+      { "from": "parseLaughs.out", "to": "laughsJson.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "YAML to JSON: the alias as its anchor's value, the numbers as JSON writes them",
+      "request": { "node": "json" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"x-defaults\":{\"restart\":\"always\",\"image\":\"nginx:1.27\"},\"services\":{\"web\":{\"<<\":{\"restart\":\"always\",\"image\":\"nginx:1.27\"},\"ports\":[\"80:80\",443]},\"db\":{\"image\":\"postgres\",\"enabled\":\"yes\",\"replicas\":16,\"ratio\":0.5}}}"
+        }
+      }
+    },
+    {
+      "name": "A text pin through the alias",
+      "request": { "node": "image" },
+      "expect": { "outcome": "value", "out": { "text": "nginx:1.27" } }
+    },
+    {
+      "name": "A number pin: 0x10 is 16",
+      "request": { "node": "replicas" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080010" } }
+    },
+    {
+      "name": "A Query of every image, in RFC 9535's order",
+      "request": { "node": "matches" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "[\"nginx:1.27\",\"nginx:1.27\",\"postgres\"]" }
+      }
+    },
+    {
+      "name": "Its count",
+      "request": { "node": "query", "port": "count" },
+      "expect": { "outcome": "value", "out": { "hex": "0000080003" } }
+    },
+    {
+      "name": "Document: All, an array of the documents",
+      "request": { "node": "docsJson" },
+      "expect": { "outcome": "value", "out": { "text": "[{\"a\":1},{\"b\":[\"x\",null]}]" } }
+    },
+    {
+      "name": "JSON has no .inf",
+      "request": { "node": "infJson" },
+      "expect": {
+        "outcome": "error",
+        "error": "format.json.format.errors.nonFinite",
+        "errorNode": "infJson"
+      }
+    },
+    {
+      "name": "Billion laughs parses into 100 items: its 342 bytes, 100 x 32, the trailer",
+      "request": { "node": "parseLaughs", "offset": 0, "length": 2 },
+      "expect": { "outcome": "value", "out": { "text": "a:" }, "size": 3606 }
+    },
+    {
+      "name": "A Query of all of it stops at the alias limit",
+      "request": { "node": "laughsQuery" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitVisits",
+        "errorNode": "laughsQuery"
+      }
+    },
+    {
+      "name": "So does Format JSON",
+      "request": { "node": "laughsJson" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitVisits",
+        "errorNode": "laughsJson"
+      }
+    }
+  ]
+}

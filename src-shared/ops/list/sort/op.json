@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.choose.sort",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["sort", "order", "order by", "ascending", "descending", "rank", "arrange"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "list" }],
+  "outputs": [{ "id": "out", "type": "list", "typeOf": "in" }],
+  "params": [
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["ascending", "descending"],
+      "default": "ascending",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

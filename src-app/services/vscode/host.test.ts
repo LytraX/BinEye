@@ -5,8 +5,8 @@
  * an unreadable text is shown and changes nothing.
  */
 import { readFixture } from '@shared/format/test-utils';
-import { serializeDocument } from '@shared/format/document';
-import { VSCODE_PROTOCOL_VERSION } from '@shared/host/vscode-protocol';
+import { serializeDocument } from '@shared/format/words';
+import { VSCODE_PROTOCOL_VERSION } from '@shared/tools/words/vscode/protocol';
 
 interface Modules {
   host: typeof import('./host');
@@ -71,6 +71,22 @@ describe('VS Code host', () => {
     });
   });
 
+  it('BitsMixer’s editor is ready from the start, and says nothing of Words’ protocol', async () => {
+    const vscode = installVsCode();
+    const tag = document.createElement('meta');
+    tag.name = 'bineye-tool';
+    tag.content = 'bitsmixer';
+    document.head.append(tag);
+    try {
+      const { host } = await freshModules();
+      host.startVscodeHost();
+      expect(host.useVscodeHostStore.getState()).toEqual({ status: 'ready', tool: 'bitsmixer' });
+      expect(vscode.postMessage).not.toHaveBeenCalled();
+    } finally {
+      tag.remove();
+    }
+  });
+
   it('every loadDocument replaces the document, keeps the view state and sends nothing back', async () => {
     const vscode = installVsCode();
     const { host, stores } = await freshModules();
@@ -78,7 +94,10 @@ describe('VS Code host', () => {
     vscode.postMessage.mockClear();
 
     fromExtension(loadMessage(DOCUMENT_154(), 1));
-    expect(host.useVscodeHostStore.getState()).toEqual({ status: 'loaded' });
+    expect(host.useVscodeHostStore.getState()).toEqual({
+      status: 'ready',
+      tool: 'words',
+    });
     expect(stores.useDocumentStore.getState().sheetOrder).toEqual([
       'sheetA0000000000000001',
       'sheetB0000000000000002',
@@ -176,7 +195,10 @@ describe('VS Code host', () => {
 
     // A readable text again: back to the document
     fromExtension(loadMessage(DOCUMENT_154(), 3));
-    expect(host.useVscodeHostStore.getState()).toEqual({ status: 'loaded' });
+    expect(host.useVscodeHostStore.getState()).toEqual({
+      status: 'ready',
+      tool: 'words',
+    });
     jest.advanceTimersByTime(1000);
     expect(vscode.postMessage).not.toHaveBeenCalled();
   });

@@ -1,0 +1,59 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.calendar.difference",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": [
+    "datetime delta",
+    "date time delta",
+    "date delta",
+    "time between",
+    "date subtraction",
+    "duration"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "text"
+    },
+    {
+      "id": "b",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "form",
+      "type": "enum",
+      "control": "choice",
+      "default": "seconds",
+      "values": ["seconds", "duration", "calendar"]
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

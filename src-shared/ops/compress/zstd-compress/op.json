@@ -1,0 +1,64 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.zstd.compress",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "zstd",
+    "zstandard",
+    ".zst",
+    "zst",
+    "unzstd",
+    "rfc 8878",
+    "forensics",
+    "malware",
+    "packed"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "level",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 19,
+      "control": "stepper"
+    },
+    {
+      "id": "checksum",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "zstd",
+    "version": "1.5.7",
+    "license": "BSD-3-Clause"
+  }
+}

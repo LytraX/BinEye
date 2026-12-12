@@ -1,0 +1,55 @@
+{
+  "source": "Made (no standard); every output is from Python's str.translate (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "by 3, the usual",
+      "params": {},
+      "in": { "in": { "text": "Veni, vidi, vici. XYZ" } },
+      "out": { "out": { "text": "Yhql, ylgl, ylfl. ABC" } }
+    },
+    {
+      "name": "back by 3",
+      "params": { "direction": "decrypt" },
+      "in": { "in": { "text": "Yhql, ylgl, ylfl. ABC" } },
+      "out": { "out": { "text": "Veni, vidi, vici. XYZ" } }
+    },
+    {
+      "name": "by 0",
+      "params": { "shift": 0 },
+      "in": { "in": { "text": "Same" } },
+      "out": { "out": { "text": "Same" } }
+    },
+    {
+      "name": "by 25",
+      "params": { "shift": 25 },
+      "in": { "in": { "text": "abc XYZ" } },
+      "out": { "out": { "text": "zab WXY" } }
+    },
+    {
+      "name": "every byte value, by 7",
+      "params": { "shift": 7 },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "0f734330e79de88af83507f40e6206a14337eeee17359cfa397ccb42cd7277b1" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, back by 11",
+      "params": { "shift": 11, "direction": "decrypt" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 163 } } },
+      "out": {
+        "out": { "sha256": "4e90343c6d1c23689a743af73841d99ee81b35b8d9596cd214d7b2e9821ee11e" }
+      }
+    },
+    {
+      "name": "a shift of 26",
+      "params": { "shift": 26 },
+      "in": { "in": { "text": "a" } },
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "shift", "min": "0", "max": "25" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Not",
+  "description": "True for false and false for true. On bools; Bits of one integer's NOT flips an integer's bits, the Bits category's NOT a byte's. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "True or false"
+    },
+    "out": {
+      "label": "Not A",
+      "tooltip": "The other one"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

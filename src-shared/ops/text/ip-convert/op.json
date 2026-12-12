@@ -1,0 +1,46 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.ip.convert",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "change ip format",
+    "ip address",
+    "ipv4",
+    "dotted decimal",
+    "dotted quad",
+    "ip to decimal",
+    "ip to hex",
+    "inet_aton",
+    "inet_ntoa",
+    "long ip"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "from",
+      "type": "enum",
+      "values": ["detect", "dotted", "decimal", "hex", "octal"],
+      "default": "detect",
+      "control": "segmented"
+    },
+    {
+      "id": "to",
+      "type": "enum",
+      "values": ["dotted", "decimal", "hex", "octal"],
+      "default": "dotted",
+      "control": "segmented"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [12, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 12 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

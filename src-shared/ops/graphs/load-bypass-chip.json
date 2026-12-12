@@ -1,0 +1,17 @@
+{
+  "source": "made: a bypassed converter chip is refused when the graph loads (bitsmixer-nodes.md 1.2, 2.10)",
+  "graph": {
+    "nodes": {
+      "in": { "type": "input", "value": { "text": "AAECAw==" } },
+      "a": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "a.in",
+        "chip": { "id": "chip", "op": "encode.base64.decode", "bypass": true }
+      }
+    ]
+  },
+  "load": { "refused": "engine.errors.bypassChip" }
+}

@@ -1,0 +1,134 @@
+{
+  "source": "Made from RFC 5652 section 6.3 (PKCS #7) and ISO/IEC 7816-4's padding indicator (0x80, then zeros); every output is from a Python implementation of those rules (scripts/bitsmixer/op-oracle.py), and the PKCS #7 16-byte cases also from Node's crypto (AES-128-CBC with its padding, decrypted without removing it; op-oracle.mjs)",
+  "made": true,
+  "cases": [
+    {
+      "name": "PKCS #7: nothing becomes a whole block",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "hex": "10101010101010101010101010101010" } }
+    },
+    {
+      "name": "PKCS #7: one byte",
+      "params": {},
+      "in": { "in": { "hex": "aa" } },
+      "out": { "out": { "hex": "aa0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f" } }
+    },
+    {
+      "name": "PKCS #7: a whole block gets one more",
+      "params": {},
+      "in": { "in": { "hex": "00000000000000000000000000000000" } },
+      "out": {
+        "out": { "hex": "0000000000000000000000000000000010101010101010101010101010101010" }
+      }
+    },
+    {
+      "name": "PKCS #7: three blocks and one byte",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        }
+      }
+    },
+    {
+      "name": "PKCS #7, 8-byte blocks: two blocks and five bytes",
+      "params": { "scheme": "pkcs7", "block": 8 },
+      "in": { "in": { "hex": "222222222222222222222222222222222222222222" } },
+      "out": { "out": { "hex": "222222222222222222222222222222222222222222030303" } }
+    },
+    {
+      "name": "PKCS #7, 1-byte blocks",
+      "params": { "scheme": "pkcs7", "block": 1 },
+      "in": { "in": { "hex": "abcd" } },
+      "out": { "out": { "hex": "abcd01" } }
+    },
+    {
+      "name": "PKCS #7, 255-byte blocks",
+      "params": { "scheme": "pkcs7", "block": 255 },
+      "in": {
+        "in": {
+          "hex": "333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+        }
+      },
+      "out": {
+        "out": { "sha256": "ae38d2511b44107fb0d7353bd850c6854eab5da6228c1e18b07065b26ff09218" }
+      }
+    },
+    {
+      "name": "ISO/IEC 7816-4: nothing",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "hex": "8000000000000000" } }
+    },
+    {
+      "name": "ISO/IEC 7816-4: one byte short",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "hex": "444444444444444444444444444444" } },
+      "out": { "out": { "hex": "44444444444444444444444444444480" } }
+    },
+    {
+      "name": "ISO/IEC 7816-4: a whole block gets one more",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "hex": "44444444444444444444444444444444" } },
+      "out": { "out": { "hex": "444444444444444444444444444444448000000000000000" } }
+    },
+    {
+      "name": "zeros: three short",
+      "params": { "scheme": "zeros", "block": 8 },
+      "in": { "in": { "hex": "55555555555555555555555555" } },
+      "out": { "out": { "hex": "55555555555555555555555555000000" } }
+    },
+    {
+      "name": "zeros: whole blocks get nothing",
+      "params": { "scheme": "zeros", "block": 8 },
+      "in": { "in": { "hex": "55555555555555555555555555555555" } },
+      "out": { "out": { "hex": "55555555555555555555555555555555" } }
+    },
+    {
+      "name": "zeros: nothing stays nothing",
+      "params": { "scheme": "zeros", "block": 8 },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "PKCS #7: 10,007 random bytes, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 131 } } },
+      "out": {
+        "out": { "sha256": "16b6d0e458fea4cbf1dc3b5ecd75d070c06e778bce0da2e535cb2774f3f62b29" }
+      }
+    },
+    {
+      "name": "ISO/IEC 7816-4, 13-byte blocks: 3 MiB and 3 bytes, across chunks",
+      "params": { "scheme": "iso7816", "block": 13 },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145731, "seed": 132 } } },
+      "out": {
+        "out": { "sha256": "c4c96f6a91e52f6e34be8be3e84aef4021e08da3cc040b38ec789a98b6d49e04" }
+      }
+    },
+    {
+      "name": "a block of 256",
+      "params": { "scheme": "pkcs7", "block": 256 },
+      "in": { "in": { "text": "a" } },
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "block", "min": "1", "max": "255" }
+      }
+    },
+    {
+      "name": "a block of 0",
+      "params": { "scheme": "pkcs7", "block": 0 },
+      "in": { "in": { "text": "a" } },
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "block", "min": "1", "max": "255" }
+      }
+    }
+  ]
+}

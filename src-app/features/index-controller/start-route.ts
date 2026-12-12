@@ -2,19 +2,25 @@
  * Where a launch at `/` lands: the index (null), or straight to the document of the restored
  * session (`docs/en/architecture/STATE_MANAGEMENT.md`, CHANGELOG "BinEye reopens where you left
  * it"): the session is restored into the stores when `persistence.ts` loads, and a desktop or
- * installed-web launch without a file goes directly to the Words tool showing it, once per launch
- * (later visits to `/` show the index: `use-index-controller-handler.ts`). The plain web
+ * installed-web launch without a file goes directly to the last tool shown (`last-tool.ts`,
+ * Words or BitsMixer) when it has a document, else to the other one when that has
+ * one, once per launch (later visits to `/` show the index: `use-index-controller-handler.ts`).
+ * BitsMixer then restores its own working copy as its route opens (bitsmixer/DOCUMENT.md, "The
+ * working copy"). The plain web
  * keeps its index, VS Code opens one document per editor (`services/vscode/host.ts` moves there
  * itself), and a launch that brings a file belongs to `loadFromArgs` in
  * `use-index-controller-handler.ts`, which opens that file and shows its errors on the index.
  * `AppRoutes` mounts the index at `/`; this decides whether the index stays.
  */
-import { isCppBackend, isPWA, isVSCode } from '@utils/system';
+import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
+import { isCppBackend, isPWA, isVSCode, vscodeTool } from '@utils/system';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
-
-/** The Words tool's route (the document loader's `navigationRoute`) */
-export const WORDS_ROUTE = '/tools/words';
+import {
+  bmSessionHasDocument,
+  readBmSession,
+} from '@features/tools/bitsmixer/features/document/session-record';
+import { readLastTool } from './last-tool';
 
 /** The inputs of the start-route decision, read from the running app by {@link launchState} */
 export interface LaunchState {
@@ -28,13 +34,19 @@ export interface LaunchState {
   args: { error: string | null; filePath: string | null } | null;
   /** the restored session has an open document: sheets, or a file it was opened from */
   hasOpenDocument: boolean;
+  /** BitsMixer's session record names a document: its file, or a working copy */
+  hasBitsMixerDocument?: boolean;
+  /** the last tool shown; null before any was kept (Words first) */
+  lastTool?: Tool | null;
 }
 
 /**
  * The route a launch reopens to, or null for the index:
  * - VS Code and the plain web stay on the index;
  * - a launch that brings a file (argv, the Finder) belongs to that file, not to the session;
- * - a desktop or installed-web launch without a file reopens the restored document.
+ * - a desktop or installed-web launch without a file reopens the last tool shown when it has a
+ *   document, else the other tool when that has one, else the index. With no last
+ *   tool kept yet, Words comes first.
  */
 export function reopenRouteOnLaunch(state: LaunchState): string | null {
   if (state.isVSCode) return null;
@@ -42,7 +54,13 @@ export function reopenRouteOnLaunch(state: LaunchState): string | null {
   // filePath: the index controller opens it (and it replaces the session); error: the index
   // shows it. Neither is "a launch without a file".
   if (state.args && (state.args.filePath || state.args.error)) return null;
-  return state.hasOpenDocument ? WORDS_ROUTE : null;
+  const has: Record<Tool, boolean> = {
+    words: state.hasOpenDocument,
+    bitsmixer: state.hasBitsMixerDocument === true,
+  };
+  const last = state.lastTool;
+  const tool = last && has[last] ? last : TOOLS.find(t => has[t]);
+  return tool ? TOOL_ROUTES[tool] : null;
 }
 
 /** The rehydrated stores: does the restored session have an open document? */
@@ -60,5 +78,24 @@ export function launchState(): LaunchState {
     isVSCode,
     args: window.bineye?.args ?? null,
     hasOpenDocument: restoredDocumentIsOpen(),
+    hasBitsMixerDocument: bmSessionHasDocument(readBmSession()),
+    lastTool: readLastTool(),
   };
+}
+
+/**
+ * The tool this launch shows first, known before React's first render: its code can
+ * load meanwhile. The URL's own tool, else what a launch at `/` reopens; null for the index, a
+ * launch that brings a file (its first bytes decide), or another route
+ */
+export function startToolNow(
+  pathname: string = location.pathname,
+  state: () => LaunchState = launchState
+): Tool | null {
+  if (isVSCode) return vscodeTool;
+  const own = toolOfPath(pathname);
+  if (own) return own;
+  if (pathname !== '/') return null;
+  const route = reopenRouteOnLaunch(state());
+  return route ? toolOfPath(route) : null;
 }

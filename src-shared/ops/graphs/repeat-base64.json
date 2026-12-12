@@ -1,0 +1,671 @@
+{
+  "source": "made (task 123): Base64 decode repeated until it fails over 1, 3 and 5 layers of Python's base64.b64encode of a sentence, Strict on and off, the text rule, stepping back with pass; expected values from scripts/bitsmixer/repeat-oracle.py (RFC 4648 section 4 decoding with the op's rules)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "text": "x"
+        }
+      },
+      "b64": {
+        "type": "op",
+        "op": "encode.base64.decode",
+        "opVersion": 1,
+        "params": {
+          "strict": true
+        },
+        "repeat": {
+          "until": "fails"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "b64.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "1 layers",
+      "edit": {
+        "setInput": {
+          "node": "in",
+          "value": {
+            "text": "VGhlIHF1aWNrIGJyb3duIGZveCBqdW1wcyBvdmVyIHRoZSBsYXp5IGRvZw=="
+          }
+        }
+      }
+    },
+    {
+      "name": "1 layers: Strict on",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": true
+        }
+      }
+    },
+    {
+      "name": "1 layers, Strict on: until it fails",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "status": {
+          "b64": "done"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 2,
+            "last": 1,
+            "output": 1,
+            "stop": "fails",
+            "list": [
+              {
+                "size": 43,
+                "head": "54686520717569636b2062726f776e20"
+              }
+            ],
+            "error": "encode.base64.decode.errors.missingPadding"
+          }
+        }
+      }
+    },
+    {
+      "name": "1 layers: Strict off",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": false
+        }
+      }
+    },
+    {
+      "name": "1 layers, Strict off: until it fails",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "4e17aaba27246eba309dfa318ee9a9b28bdeaed85e95acf27688"
+        },
+        "status": {
+          "b64": "done"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 3,
+            "last": 2,
+            "output": 2,
+            "stop": "fails",
+            "list": [
+              {
+                "size": 43,
+                "head": "54686520717569636b2062726f776e20"
+              },
+              {
+                "size": 26,
+                "head": "4e17aaba27246eba309dfa318ee9a9b2"
+              }
+            ],
+            "error": "encode.base64.decode.errors.invalidCharacter"
+          }
+        }
+      }
+    },
+    {
+      "name": "1 layers, Strict off: stop at readable text",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "until": "fails",
+            "text": true
+          }
+        }
+      }
+    },
+    {
+      "name": "1 layers, Strict off, text: the sentence, not the over-decode",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "runs": {
+          "b64": 0
+        },
+        "repeat": {
+          "b64": {
+            "passes": 2,
+            "last": 1,
+            "stop": "text",
+            "output": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "1 layers: the text rule off",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "until": "fails"
+          }
+        }
+      }
+    },
+    {
+      "name": "1 layers: Strict on again",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": true
+        }
+      }
+    },
+    {
+      "name": "3 layers",
+      "edit": {
+        "setInput": {
+          "node": "in",
+          "value": {
+            "text": "Vmtkb2JFbElSakZoVjA1eVNVZEtlV0l6WkhWSlIxcDJaVU5DY1dSWE1YZGplVUoyWkcxV2VVbElVbTlhVTBKeldWaHdOVWxIVW5aYWR6MDk="
+          }
+        }
+      }
+    },
+    {
+      "name": "3 layers: Strict on",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": true
+        }
+      }
+    },
+    {
+      "name": "3 layers, Strict on: until it fails",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "status": {
+          "b64": "done"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 4,
+            "last": 3,
+            "output": 3,
+            "stop": "fails",
+            "list": [
+              {
+                "size": 80,
+                "head": "566b646f62456c49526a466856303579"
+              },
+              {
+                "size": 60,
+                "head": "5647686c4948463161574e7249474a79"
+              },
+              {
+                "size": 43,
+                "head": "54686520717569636b2062726f776e20"
+              }
+            ],
+            "error": "encode.base64.decode.errors.missingPadding"
+          }
+        }
+      }
+    },
+    {
+      "name": "3 layers: Strict off",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": false
+        }
+      }
+    },
+    {
+      "name": "3 layers, Strict off: until it fails",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "4e17aaba27246eba309dfa318ee9a9b28bdeaed85e95acf27688"
+        },
+        "status": {
+          "b64": "done"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 5,
+            "last": 4,
+            "output": 4,
+            "stop": "fails",
+            "list": [
+              {
+                "size": 80,
+                "head": "566b646f62456c49526a466856303579"
+              },
+              {
+                "size": 60,
+                "head": "5647686c4948463161574e7249474a79"
+              },
+              {
+                "size": 43,
+                "head": "54686520717569636b2062726f776e20"
+              },
+              {
+                "size": 26,
+                "head": "4e17aaba27246eba309dfa318ee9a9b2"
+              }
+            ],
+            "error": "encode.base64.decode.errors.invalidCharacter"
+          }
+        }
+      }
+    },
+    {
+      "name": "3 layers, Strict off: stop at readable text",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "until": "fails",
+            "text": true
+          }
+        }
+      }
+    },
+    {
+      "name": "3 layers, Strict off, text: the sentence, not the over-decode",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "runs": {
+          "b64": 0
+        },
+        "repeat": {
+          "b64": {
+            "passes": 4,
+            "last": 3,
+            "stop": "text",
+            "output": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "3 layers: the text rule off",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "until": "fails"
+          }
+        }
+      }
+    },
+    {
+      "name": "3 layers: Strict on again",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": true
+        }
+      }
+    },
+    {
+      "name": "5 layers",
+      "edit": {
+        "setInput": {
+          "node": "in",
+          "value": {
+            "text": "Vm0xMGEySXlTa1ppUld4VFlXdGFiMVpxUVRGbFZrNVdXa1YwYkZZd2JEWlhhMmhYVTJ4SmVHTkVTbUZXVlRWRVdURmtVMWRGTVZsYVIzQnNWbFZ2ZVZkclkzaFdNbFpXWWtWc1ZtSlViR2hXVkVKTFpXeGtWMkZJWkU5V1YzaEpWbGMxWVZsWFVqWk5SR3M5"
+          }
+        }
+      }
+    },
+    {
+      "name": "5 layers: Strict on",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": true
+        }
+      }
+    },
+    {
+      "name": "5 layers, Strict on: until it fails",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "status": {
+          "b64": "done"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 6,
+            "last": 5,
+            "output": 5,
+            "stop": "fails",
+            "list": [
+              {
+                "size": 144,
+                "head": "566d313061324979536b5a6952577854"
+              },
+              {
+                "size": 108,
+                "head": "566d746b62324a4662456c53616b5a6f"
+              },
+              {
+                "size": 80,
+                "head": "566b646f62456c49526a466856303579"
+              },
+              {
+                "size": 60,
+                "head": "5647686c4948463161574e7249474a79"
+              },
+              {
+                "size": 43,
+                "head": "54686520717569636b2062726f776e20"
+              }
+            ],
+            "error": "encode.base64.decode.errors.missingPadding"
+          }
+        }
+      }
+    },
+    {
+      "name": "5 layers: Strict off",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": false
+        }
+      }
+    },
+    {
+      "name": "5 layers, Strict off: until it fails",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "4e17aaba27246eba309dfa318ee9a9b28bdeaed85e95acf27688"
+        },
+        "status": {
+          "b64": "done"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 7,
+            "last": 6,
+            "output": 6,
+            "stop": "fails",
+            "list": [
+              {
+                "size": 144,
+                "head": "566d313061324979536b5a6952577854"
+              },
+              {
+                "size": 108,
+                "head": "566d746b62324a4662456c53616b5a6f"
+              },
+              {
+                "size": 80,
+                "head": "566b646f62456c49526a466856303579"
+              },
+              {
+                "size": 60,
+                "head": "5647686c4948463161574e7249474a79"
+              },
+              {
+                "size": 43,
+                "head": "54686520717569636b2062726f776e20"
+              },
+              {
+                "size": 26,
+                "head": "4e17aaba27246eba309dfa318ee9a9b2"
+              }
+            ],
+            "error": "encode.base64.decode.errors.invalidCharacter"
+          }
+        }
+      }
+    },
+    {
+      "name": "5 layers, Strict off: stop at readable text",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "until": "fails",
+            "text": true
+          }
+        }
+      }
+    },
+    {
+      "name": "5 layers, Strict off, text: the sentence, not the over-decode",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "runs": {
+          "b64": 0
+        },
+        "repeat": {
+          "b64": {
+            "passes": 6,
+            "last": 5,
+            "stop": "text",
+            "output": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "5 layers: the text rule off",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "until": "fails"
+          }
+        }
+      }
+    },
+    {
+      "name": "5 layers: Strict on again",
+      "edit": {
+        "setParam": {
+          "node": "b64",
+          "param": "strict",
+          "value": true
+        }
+      }
+    },
+    {
+      "name": "pass 3 of 5",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "pass": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "stepping back to pass 3: a cache hit",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "VkdobElIRjFhV05ySUdKeWIzZHVJR1p2ZUNCcWRXMXdjeUJ2ZG1WeUlIUm9aU0JzWVhwNUlHUnZadz09"
+        },
+        "runs": {
+          "b64": 0
+        },
+        "hits": {
+          "b64": 1
+        },
+        "repeat": {
+          "b64": {
+            "output": 3,
+            "last": 5,
+            "passes": 6,
+            "stop": "fails"
+          }
+        }
+      }
+    },
+    {
+      "name": "the last again",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "pass": "last"
+          }
+        }
+      }
+    },
+    {
+      "name": "back to the last: a cache hit",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "runs": {
+          "b64": 0
+        },
+        "hits": {
+          "b64": 1
+        },
+        "repeat": {
+          "b64": {
+            "output": 5,
+            "last": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "pass 9, past the last",
+      "edit": {
+        "setRepeat": {
+          "node": "b64",
+          "repeat": {
+            "pass": 9
+          }
+        }
+      }
+    },
+    {
+      "name": "a pass past the last gives the last, with a note",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        },
+        "runs": {
+          "b64": 0
+        },
+        "repeat": {
+          "b64": {
+            "output": 5,
+            "last": 5,
+            "past": true
+          }
+        }
+      }
+    },
+    {
+      "name": "not Base64",
+      "edit": {
+        "setInput": {
+          "node": "in",
+          "value": {
+            "text": "{\"a\": 1}"
+          }
+        }
+      }
+    },
+    {
+      "name": "pass 1 fails: the node's error",
+      "request": {
+        "node": "b64"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "b64",
+        "status": {
+          "b64": "error"
+        },
+        "repeat": {
+          "b64": {
+            "passes": 1,
+            "last": 0,
+            "stop": "fails",
+            "error": "encode.base64.decode.errors.invalidCharacter"
+          }
+        }
+      }
+    }
+  ]
+}

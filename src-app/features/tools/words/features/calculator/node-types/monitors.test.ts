@@ -2,7 +2,7 @@
  * The monitors: empty states, "Copy all values" text, and a Bits monitor's stored form through a
  * load -> save round trip. Spec: docs/en/architecture/sheets/calculator/nodes/MONITOR.md.
  */
-import { parseDocument, serializeDocument } from '@shared/format/document';
+import { parseDocument, serializeDocument } from '@shared/format/words';
 import { useDocumentStore } from '../../../stores/document-store';
 import type { ComputedValue } from '../hooks/use-node-values';
 import { bitsMonitorCopyText, BitsMonitorNode } from './monitor-bits/model';

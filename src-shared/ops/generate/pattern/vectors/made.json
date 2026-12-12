@@ -1,0 +1,49 @@
+{
+  "source": "Made (no standard); every output is from Python's bytes (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "the default pattern, 10 bytes",
+      "params": { "size": 10 },
+      "in": {},
+      "out": { "out": { "hex": "deadbeefdeadbeefdead" } }
+    },
+    {
+      "name": "a 3-byte pattern, 10,007 bytes",
+      "params": { "pattern": { "hex": "010203" }, "size": 10007 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "6b18c27b4f9fc7956a9c2acf2b500a02246b6a0262084689f712b3d146ced102" }
+      }
+    },
+    {
+      "name": "a 1-byte pattern",
+      "params": { "pattern": { "text": "A" }, "size": 5 },
+      "in": {},
+      "out": { "out": { "text": "AAAAA" } }
+    },
+    {
+      "name": "a wired 7-byte pattern, 3 MiB and 1 byte, across chunks",
+      "params": { "size": 3145729 },
+      "in": { "pattern": { "text": "BinEye!" } },
+      "out": {
+        "out": { "sha256": "f6914dc9be672cacbb7a0e01fb2e292c942d67c0173e209c65421b4ebcf190d4" }
+      }
+    },
+    {
+      "name": "nothing",
+      "params": { "size": 0 },
+      "in": {},
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "a pattern of no bytes",
+      "params": { "pattern": { "hex": "" } },
+      "in": {},
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "pattern", "actual": "0", "expected": "at least 1" }
+      }
+    }
+  ]
+}

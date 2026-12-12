@@ -1,0 +1,184 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.crc.checksum",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "crc",
+    "crc32",
+    "crc-32",
+    "crc32c",
+    "crc16",
+    "crc-16",
+    "crc8",
+    "crc64",
+    "checksum",
+    "cyclic redundancy check",
+    "reveng",
+    "crc-32/iso-hdlc",
+    "crc-32/iscsi",
+    "crc-32c",
+    "crc-32/bzip2",
+    "crc-32/mpeg-2",
+    "crc-32/jamcrc",
+    "crc-24/openpgp",
+    "crc-16/arc",
+    "crc-16/ibm-3740",
+    "crc-16/ccitt-false",
+    "crc-16/xmodem",
+    "crc-16/acorn",
+    "crc-16/modbus",
+    "crc-16/kermit",
+    "crc-16/ccitt",
+    "crc-ccitt (true)",
+    "crc-16/usb",
+    "crc-8/smbus",
+    "crc-8",
+    "crc-8/maxim-dow",
+    "crc-64/xz",
+    "crc-64/go-ecma: xz",
+    "crc-64/ecma-182"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "preset",
+      "type": "enum",
+      "values": [
+        "crc32IsoHdlc",
+        "crc32Iscsi",
+        "crc32Bzip2",
+        "crc32Mpeg2",
+        "crc32Jamcrc",
+        "crc24Openpgp",
+        "crc16Arc",
+        "crc16Ibm3740",
+        "crc16Xmodem",
+        "crc16Modbus",
+        "crc16Kermit",
+        "crc16Usb",
+        "crc8Smbus",
+        "crc8MaximDow",
+        "crc64Xz",
+        "crc64Ecma182",
+        "custom"
+      ],
+      "default": "crc32IsoHdlc",
+      "control": "choice"
+    },
+    {
+      "id": "width",
+      "type": "int",
+      "default": 32,
+      "min": 1,
+      "max": 64,
+      "control": "stepper",
+      "visibleWhen": {
+        "param": "preset",
+        "equals": "custom"
+      }
+    },
+    {
+      "id": "poly",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "04c11db7"
+      },
+      "constraint": {
+        "len": {
+          "min": 1,
+          "max": 8
+        }
+      },
+      "visibleWhen": {
+        "param": "preset",
+        "equals": "custom"
+      }
+    },
+    {
+      "id": "init",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "ffffffff"
+      },
+      "constraint": {
+        "len": {
+          "min": 1,
+          "max": 8
+        }
+      },
+      "visibleWhen": {
+        "param": "preset",
+        "equals": "custom"
+      }
+    },
+    {
+      "id": "refin",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "preset",
+        "equals": "custom"
+      }
+    },
+    {
+      "id": "refout",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "preset",
+        "equals": "custom"
+      }
+    },
+    {
+      "id": "xorout",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "ffffffff"
+      },
+      "constraint": {
+        "len": {
+          "min": 1,
+          "max": 8
+        }
+      },
+      "visibleWhen": {
+        "param": "preset",
+        "equals": "custom"
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

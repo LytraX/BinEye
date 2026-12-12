@@ -1,0 +1,91 @@
+// The splitter: a strip a few pixels wide laid over its pane's edge, centred on the
+// pane's border, so it takes no room. Its line is drawn only on hover (after a short delay, so a
+// pointer passing over doesn't flash it), while dragging and on keyboard focus: a quiet neutral on
+// hover, the focus colour of the search box while dragging
+$grab: 7px;
+
+.handle {
+  position: absolute;
+  z-index: 20;
+  outline: none;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    background-color: transparent;
+    transition: background-color 0.12s;
+  }
+
+  &:hover::after {
+    background-color: var(--joy-palette-neutral-500);
+    transition-delay: 0.15s;
+  }
+
+  &.dragging::after,
+  &:focus-visible::after {
+    background-color: var(--joy-palette-primary-400);
+    transition-delay: 0s;
+  }
+}
+
+.vertical.handle {
+  top: 0;
+  bottom: 0;
+  width: $grab;
+  cursor: col-resize;
+
+  &::after {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+  }
+}
+
+.vertical.end {
+  right: calc(#{$grab} / -2);
+}
+
+.vertical.start {
+  left: calc(#{$grab} / -2);
+}
+
+.horizontal.handle {
+  left: 0;
+  right: 0;
+  height: $grab;
+  cursor: row-resize;
+
+  &::after {
+    left: 0;
+    right: 0;
+    top: calc(50% - 1px);
+    height: 2px;
+  }
+}
+
+.horizontal.end {
+  bottom: calc(#{$grab} / -2);
+}
+
+.horizontal.start {
+  top: calc(#{$grab} / -2);
+}
+
+// While dragging: a cover over the whole page keeps the cursor and takes the pointer, so nothing
+// under it hovers, pans or selects
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  user-select: none;
+
+  &.vertical {
+    cursor: col-resize;
+  }
+
+  &.horizontal {
+    cursor: row-resize;
+  }
+}

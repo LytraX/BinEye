@@ -1,0 +1,53 @@
+{
+  "title": "XOR brute force",
+  "description": "The repeating key's bytes, found column by column: each key position is solved on its own column — the byte value 0 to 255 giving the best text-likeness score over that column (the letters' and the byte classes' chi-squared plus a penalty for the bytes that aren't text), ties to the lowest value — and the key found is collapsed to its shortest period, so ICEICE comes back as ICE. Auto measures the normalised Hamming distance between blocks for the lengths 1 to 40 whose columns hold at least 25 bytes, over every pair of the sample's blocks; each length within a fifth of the lowest is solved, and the smallest whose decryption scores at most twice the lowest score wins. A crib keeps only the keys whose result contains it. A one-byte key lists every key by score up to Results; a longer key lists the one best. Very short inputs, letter counts unusually flat, key columns under about 25 bytes, or text in capitals whose key column holds only letters may not put the right key first: look down Results for a one-byte key, or try a fixed length. The empty input is refused, and so is a crib no kept key's result contains",
+  "ports": {
+    "in": { "label": "Input", "tooltip": "The cipher text's bytes" },
+    "results": {
+      "label": "Results",
+      "tooltip": "A table of the keys found, best first: each one's key in hex, its score and a 64-byte preview of its decryption. A one-byte key lists every key up to Results; a longer key lists the one best"
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "The best key's bytes, to XOR with the cipher text"
+    },
+    "text": {
+      "label": "Text",
+      "tooltip": "The whole input XORed with the best key"
+    }
+  },
+  "params": {
+    "keyLength": {
+      "label": "Key length",
+      "tooltip": "Auto: of the lengths 1 to 40 whose columns hold at least 25 bytes, those whose block distance is near the lowest are each solved, and the smallest that decrypts to text wins. Fixed: the length you give. Either way the key found is collapsed to its shortest period",
+      "values": {
+        "auto": "Auto",
+        "fixed": "Fixed"
+      }
+    },
+    "keyLengthNumber": {
+      "label": "Length",
+      "tooltip": "The repeating key's length in bytes, 1 to 64"
+    },
+    "crib": {
+      "label": "Crib",
+      "tooltip": "Text the result must hold: only keys whose decryption of the sample contains it are kept, in score order"
+    },
+    "resultCount": {
+      "label": "Results",
+      "tooltip": "How many keys to list for a one-byte key, best first: 1 to 100 (10 by default)"
+    },
+    "sample": {
+      "label": "Sample",
+      "tooltip": "The input's first bytes scored: 1 byte to 1 MiB (4,096 by default). The whole input is decrypted; the sample only scores"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: there are no bytes to find a key in",
+    "noCrib": "No key's decryption holds the crib: it lies past the sample's end, or no key gives it"
+  },
+  "examples": {
+    "ice-key": "Text XORed with the key ICE, then found again: the key and the text come back",
+    "empty-refused": "An empty input is refused, in words"
+  }
+}

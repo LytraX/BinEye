@@ -1,0 +1,181 @@
+# Settings
+
+The user's preferences, and the app state kept beside them (a panel's width, the last tool), on
+every host: one layer (`src-app/utils/store/settings/`), one screen (`/settings`), and in VS Code
+VS Code's own Settings. Where each stored key lives, value by value:
+[OTHER_PERSISTED_DATA.md](formats/OTHER_PERSISTED_DATA.md).
+
+## The layer
+
+A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`), described by
+a `SettingsDefinition` (`schema.ts`): the key, the version of its shape, a function giving the
+defaults, a `fix` for the limits, and in VS Code the leaves that are VS Code settings.
+`createSettingsStore(definition, host, actions)` (`settings-store.ts`) gives a zustand store of
+the value with the tool's actions; the tool's code reads and changes the store as any other.
+
+- **Read once**, synchronously, when the store is made (the module loads): the stored value is
+  merged over the defaults **deeply**, leaf by leaf. A leaf that is missing, or of another type
+  than its default, reads the default, so a setting added later gets its default inside an older
+  stored object. Keys the defaults don't have are left out of the value (and kept in storage,
+  below).
+- **Limits:** `fix` clamps numbers to their limits (rounded where they are whole) and sets a
+  value that isn't one of a choice's values (the PNG scale) back to its default.
+- **Unreadable:** a stored value that isn't JSON, isn't an object, or has something else than an
+  object where the defaults have one (`sheets`, `picker`) is unreadable. The raw text is copied,
+  unchanged, to `<key>.unreadable.<ISO timestamp>` in the same storage (not again when such a key
+  already holds exactly that text), the defaults are used, the app starts normally, and no snack
+  shows. The key itself is left as it is until the next change writes it.
+- **Written** 100 ms after a change, or at once when the storage is flushed (the page hidden, the
+  desktop window closing). Only the leaves that changed are written, over the value stored now, so
+  two windows that change different settings keep both changes.
+- **A change made elsewhere** (another tab, another window, VS Code's Settings) is read again and
+  applied to the store without being written back.
+
+### The schema and its version
+
+The stored object carries `version` (1 for both keys) before its settings:
+
+```json
+{ "version": 1, "sheets": { "calculator": { "dragLock": true, "exportPngScale": 2 } } }
+```
+
+- A value without `version` (4.2.x and before) or with any version is read the same way: over the
+  defaults. `version` is never a setting.
+- A write keeps the higher of the stored version and the app's, and the leaves the stored object
+  has that this app doesn't know (a later version's): an older app running beside a newer one
+  doesn't erase the newer one's settings.
+- **The rule:** adding a setting, or a choice, keeps the version (the deep merge gives older
+  values the default). A change an older app would read wrongly (a leaf that changes its meaning or
+  its type) takes a **new key** instead, read from the old one once.
+
+### Hosts
+
+`settingsHost` (`index.ts`) is chosen by where the app runs:
+
+| Host | Where a key is kept | A change made elsewhere |
+|---|---|---|
+| Web, PWA | `localStorage` | the `storage` event (other tabs) |
+| Desktop | the [storage file](HOST.md#the-storage-file) | read again when the window gets the focus or shows, at the start of each settings write, and before each write of the file, each time only if another window wrote the file since (its change stamp); every key another window changed is taken in; a file gone or kept aside takes nothing away |
+| VS Code | VS Code's configuration (the settings) and the extension's `globalState` (the rest) | `bineye.settings.changed` from the extension |
+
+The installed app (the PWA, `display-mode: standalone`) asks for persistent storage
+(`navigator.storage.persist()`, `utils/store/persistent-storage.ts`) at start when its storage isn't
+persistent yet, once ever: `bineye.persistentStorageAsked` in `localStorage` records that it asked,
+whatever the answer. A browser tab never asks at start, so no browser shows a prompt to a page
+opened for a moment. General's About says whether the storage is kept.
+
+A plain string (the last tool) goes through the host's `readText`/`writeText`, without the schema.
+
+## VS Code
+
+The settings are VS Code settings (`contributes.configuration` in `src-vscode/package.json`,
+category **Words** and **BitsMixer** under the extension):
+
+| Setting | Type | Default | The app's value |
+|---|---|---|---|
+| `bineye.words.calculator.dragLock` | boolean | `true` | Words' Drag Lock |
+| `bineye.words.calculator.exportPngScale` | integer 1–4 | `2` | the PNG export scale |
+| `bineye.bitsmixer.sheet.dragLock` | boolean | `true` | BitsMixer's Drag Lock |
+| `bineye.bitsmixer.sheet.converters` | boolean | `true` | Converters (`sheet.insertConverters`) |
+| `bineye.bitsmixer.embedAddedFilesUpTo` | number 0–256, MiB | `16` | *Embed added files up to* (stored in bytes) |
+
+- **Scope `application`:** the settings are the user's, one value for every window and workspace.
+  A workspace's `settings.json` can't change them, so the value the app writes (to the user's
+  settings) is always the one in effect. VS Code shows them as "Applies to all profiles".
+- **The rest of a key** (the picker's and the sidebar's state, the last tool) is app state, kept in
+  the extension's `globalState` under `bineye.appState`, by key. It isn't a setting: VS Code's
+  Settings never show it.
+- **Load:** the extension puts the current values in the webview's HTML (a `<meta
+  name="bineye-settings">` with the settings, the state, the keys migrated and the settings the user
+  has set), so the stores read them synchronously as on the other hosts. The page then posts
+  `bineye.settings.ready` and gets the values again, for a change made while it loaded.
+- **A change in the app** posts `bineye.settings.update`; the extension writes each setting with
+  `update(name, value, ConfigurationTarget.Global)`, only when it differs from the current value
+  (counting the writes still in flight, and checked again right before the write), and the state in
+  `globalState`.
+- **A change of the configuration** (the Settings editor, `settings.json`, or one of those writes)
+  fires `onDidChangeConfiguration` in every window's extension host; the extension sends the values
+  to every open webview, which applies them without posting back: no loop. State changes go to every
+  webview too, the sender included.
+- **A hand edit** that isn't valid (a string where a number goes, a size off the limits) reads as
+  the default in the app; nothing is written back.
+- **Migration** (once per key): before this, the settings were in each webview's `localStorage`.
+  The first time a key is read in a webview, if the extension hasn't moved that key yet, the page
+  posts the values it finds there (`bineye.settings.migrate`); the extension writes those that
+  differ from the defaults and that the user hasn't set (`inspect().globalValue` is undefined), puts
+  the state in `globalState` if none is there, and records the key in `globalState`
+  (`bineye.settings.migrated`). It logs the move in the **BinEye Settings** output channel. An
+  unreadable old value moves nothing. The old `localStorage` value is left as it was.
+- **BinEye: Settings** (`bineye.settings`) opens VS Code's Settings on `@ext:<publisher>.<name>`;
+  if that fails, on a search for `bineye`; it never fails itself. The channel logs which.
+- **`/settings`** isn't reachable in VS Code (there's no sidebar, and the route sends `/`).
+
+APIs (all stable, before the extension's `engines.vscode` of `^1.90`):
+`workspace.getConfiguration`, `WorkspaceConfiguration.get`/`inspect`/`update`,
+`ConfigurationTarget.Global`, `workspace.onDidChangeConfiguration` with `affectsConfiguration`
+(all 1.x from the start), `ExtensionContext.globalState` (1.x), `ExtensionContext.extension` (1.55),
+`window.createOutputChannel(name, { log: true })` (1.74), and the command
+`workbench.action.openSettings` with a query (1.x). In the manifest: `markdownDescription`,
+`enumDescriptions`, `enumItemLabels`, `order` and `scope` (a VS Code that doesn't know one of them
+ignores it).
+
+## Keeping in step
+
+| Host | Two at once | How |
+|---|---|---|
+| Web, PWA | tabs | the `storage` event: each other tab re-reads the key and applies it |
+| Desktop | windows (each its own process, one storage file) | the window re-reads the file (`window.bineye.readStorage()`) when it gets the focus or shows; a setting changed in another window shows when the user comes back to this one |
+| VS Code | webviews, in every window | `onDidChangeConfiguration` in each window's extension host; state by `bineye.settings.changed` |
+
+The model test (`settings.model.test.ts`) runs seeded random sequences of changes, reloads,
+storage events, configuration edits and migrations over two pages, on the web host and on VS
+Code's (with fakes of VS Code's configuration, `globalState` and the messages, and the extension's
+own `SettingsSync`), and checks each page against a plain model.
+
+## The screen
+
+`/settings/<section>` (`/settings` is General), `features/settings/`, on the components in
+`src-app/ui/settings-page/`:
+
+- **Layout:** on Joy's components. On the left, on the darker body colour: the gear and *Settings* (`title-lg`, dimmed), a divider, then the
+  section list (Joy's vertical `Tabs`) held against the page, with the groups *App* and *Tools*.
+  The chosen section's tab has the page's lighter colour (`background.level1`), rounded corners on
+  its left only and a bold label, so it opens into the page. The page scrolls on its own, its top
+  and right padding growing with the window. A plain × with **ESC** under it, fixed near the top
+  right, further in on a wide window. Choosing a section swaps the page in place: the screen stays
+  mounted (no fade), the list keeps its scroll and focus.
+- **Type:** Joy's own scale: section titles `h4` (20 px), group titles `title-md` (16 px), a row's
+  label `FormLabel` and hint `FormHelperText` (14 px), the tabs 14 px.
+- **Close** (the ×, or Escape when no menu is open) goes back to the page the screen was opened
+  from, a tool as it was (the tools stay mounted), or to `/` when the screen was opened directly.
+  Switching sections replaces the history entry, so Close is always one step.
+- **Rows:** `SettingRow`, a Joy `FormControl` with the label and hint on the left and the control
+  on the right, rows divided by `OptionDivider`. Every on/off setting is a `SettingSwitch` (Joy's
+  large switch, green with a check when on); a choice of a few values is Joy's
+  `ToggleButtonGroup` (`md`, the chosen one filled), a longer one `MenuSelect` (the app's own
+  menu). A change applies at once and shows in the open tool.
+- **Opening it:** the gear at the bottom of the sidebar (web, PWA, desktop) opens General, and is
+  selected while the settings show; code opens a section with `useOpenSettings()(sectionId)`.
+
+### How a tool adds a section
+
+A tool registers its section from its own folder, in `features/tools/<tool>/settings/register.ts`
+(picked up by `features/tools/settings-sections.ts`, a Vite glob, so the screen has no list of
+tools):
+
+```ts
+registerSettingsSection({
+  id: 'bitsmixer', // its URL: /settings/bitsmixer
+  titleKey: 'tools.bitsmixer.settings.title',
+  icon: BitsMixerIcon,
+  group: 'tools',
+  order: 2,
+  load: () => import('./bm-settings-section').then(m => m.BmSettingsSection),
+});
+```
+
+`register.ts` stays small (no import of the tool's code): the page loads when the section first
+shows, so a tool with a chunk of its own (BitsMixer) doesn't come into the main bundle with its
+section. Its settings themselves are a key of the layer, with a `vscode` map when they are VS Code
+settings too (and the matching entries in `src-shared/typescript/settings/vscode-settings.ts` and
+the extension's manifest).

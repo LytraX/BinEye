@@ -1,0 +1,60 @@
+{
+  "title": "XML to JSON",
+  "description": "Writes an XML or HTML tree as JSON, by a convention you choose: XML has no single JSON form, so nothing converts it on its own. xmltodict-style: an element is an object (@name for attributes, #text for its text, a child seen once a value and a repeated one an array), or its text when it has neither attributes nor children. BadgerFish: every element an object, $ for its text, @ for attributes, the namespaces it declares under @xmlns. JsonML: [\"tag\", attributes, ...children], the attributes an object, every child in order. Names are kept as written (dc:title). Texts are strings unless Guess numbers and bools is on; text of white space only is dropped. Comments, processing instructions and the doctype aren't written. Hover a convention for what it loses.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The XML or HTML tree (Parse XML's or Parse HTML's record, or a Query's)"
+    },
+    "out": {
+      "label": "JSON",
+      "tooltip": "The JSON text, in UTF-8"
+    }
+  },
+  "params": {
+    "convention": {
+      "label": "Convention",
+      "tooltip": "xmltodict-style loses the order of mixed content (its texts are joined into #text, after the children), and the order between children of different names. BadgerFish loses the same, and keeps namespace declarations under @xmlns. JsonML keeps every element and text in order, the closest to the tree, and the usual one for HTML. None keeps comments, processing instructions or the doctype",
+      "values": {
+        "xmltodict": "xmltodict-style",
+        "badgerfish": "BadgerFish",
+        "jsonml": "JsonML"
+      }
+    },
+    "alwaysArrays": {
+      "label": "Always arrays for",
+      "tooltip": "Element names, separated by commas, written as arrays even when one appears once (dependency, item), so the JSON keeps its shape from file to file. For xmltodict-style and BadgerFish; JsonML's children are always a list"
+    },
+    "guess": {
+      "label": "Guess numbers and bools",
+      "tooltip": "On: a text that is exactly a JSON number, true or false is written as one (in JsonML an attribute's value only). Off: every text is a string, as in XML"
+    },
+    "trim": {
+      "label": "Trim text",
+      "tooltip": "On: spaces, tabs and line breaks at a text's ends are dropped. Off: a text is kept as written (text of white space only is dropped either way)"
+    },
+    "style": {
+      "label": "Style",
+      "tooltip": "Pretty: one member or item a line, indented. Minified: no whitespace at all",
+      "values": {
+        "pretty": "Pretty",
+        "minified": "Minified"
+      }
+    },
+    "indent": {
+      "label": "Indent",
+      "tooltip": "Each level's indent in pretty JSON",
+      "values": {
+        "two": "2 spaces",
+        "four": "4 spaces",
+        "tab": "Tab"
+      }
+    }
+  },
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse XML's)",
+    "notMarkup": "This tree is {{format}}, not XML or HTML. Use Format JSON",
+    "nonFinite": "The XPath number {{text}} is infinite or not a number, and JSON has neither",
+    "tooDeep": "The tree nests more than {{limit}} levels"
+  }
+}

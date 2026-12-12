@@ -1,0 +1,56 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.charcode.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["from charcode", "char codes", "code points", "chr", "fromCharCode", "fromCodePoint"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "base",
+      "type": "enum",
+      "values": ["dec", "hex", "bin", "oct"],
+      "default": "dec",
+      "control": "segmented"
+    },
+    {
+      "id": "delimiter",
+      "type": "enum",
+      "values": ["space", "comma", "semicolon", "lineBreak", "none"],
+      "default": "space",
+      "control": "choice"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [1, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

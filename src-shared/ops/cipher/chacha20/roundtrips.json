@@ -1,0 +1,33 @@
+{
+  "source": "Made: random bytes through ChaCha20 twice with the same key, nonce and counter",
+  "trips": [
+    {
+      "name": "counter 7",
+      "there": {
+        "params": {
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "nonce": {
+            "hex": "000000090000004a00000000"
+          },
+          "counter": 7
+        }
+      },
+      "back": {
+        "op": "cipher.chacha20.crypt",
+        "params": {
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "nonce": {
+            "hex": "000000090000004a00000000"
+          },
+          "counter": 7
+        }
+      },
+      "sizes": [0, 1, 15, 16, 17, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 145
+    }
+  ]
+}

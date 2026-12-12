@@ -1,0 +1,16 @@
+{
+  "title": "MD4",
+  "description": "The MD4 digest (RFC 1320), 16 bytes: NTLM's hash of a password's UTF-16LE bytes, and older formats'. Broken: collisions and second preimages are made by hand, so it proves nothing about the data. For reading what old systems wrote.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes; NTLM hashes the password's UTF-16LE), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "16 bytes"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

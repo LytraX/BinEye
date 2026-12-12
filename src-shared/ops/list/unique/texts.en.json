@@ -1,0 +1,10 @@
+{
+  "title": "Unique",
+  "description": "Keeps the first of each item and drops the ones equal to an item before it, the order kept. Equal as Sort compares: texts and bytes when their bytes are, numbers by value (1 and 1.0 are one, -0 and 0 are one, every NaN is one). Takes the list whole.",
+  "ports": {
+    "in": { "label": "Items", "tooltip": "The list" },
+    "out": { "label": "Unique", "tooltip": "The first of each, in their order" }
+  },
+  "params": {},
+  "errors": {}
+}

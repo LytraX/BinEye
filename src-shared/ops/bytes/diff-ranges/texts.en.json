@@ -1,0 +1,31 @@
+{
+  "title": "Byte diff",
+  "description": "The Diff monitor's byte diff (internal: not in the picker): where two values differ, byte by byte at the same offset, with no insertions. Ranges lists the differing ranges, the first differing byte and the offset past the last, as two little-endian 64-bit numbers each; differing bytes closer than 16 bytes apart are one range. Only the common length is compared; a size difference is the summary's, and counts as one more change.",
+  "ports": {
+    "a": { "label": "A", "tooltip": "Bytes, or a text" },
+    "b": { "label": "B", "tooltip": "Bytes, or a text" },
+    "textA": {
+      "label": "A is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on A. Every one wired true (a text on each side), the line diff answers and this one reads nothing"
+    },
+    "textB": {
+      "label": "B is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on B. Every one wired true (a text on each side), the line diff answers and this one reads nothing"
+    },
+    "out": {
+      "label": "Ranges",
+      "tooltip": "The differing ranges in order: start and end, two little-endian 64-bit numbers each"
+    },
+    "summary": {
+      "label": "Summary",
+      "tooltip": "A's size, B's size, the ranges and the differing bytes: four little-endian 64-bit numbers"
+    },
+    "same": { "label": "Same", "tooltip": "True when A and B have the same size and bytes" },
+    "changes": {
+      "label": "Changes",
+      "tooltip": "The hunks: each range of differing bytes counts one, however long it is, and one more when the sizes differ"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

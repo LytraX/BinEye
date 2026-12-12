@@ -1,0 +1,746 @@
+{
+  "source": "Made for task 133: every expected list is from Python (scripts/bitsmixer/choose-oracle.py): a comprehension for Filter, sorted() (stable; Fraction for numbers, NaN last) for Sort, the first of each by the same keys for Unique, Python's own from + i * step for Range, splitlines on LF, CRLF and CR for the List input",
+  "made": true,
+  "cases": [
+    {
+      "name": "from 1 to 10 by 1",
+      "params": {
+        "from": "1",
+        "to": "10",
+        "step": "1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "0000080003"
+              },
+              {
+                "hex": "0000080004"
+              },
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "0000080006"
+              },
+              {
+                "hex": "0000080007"
+              },
+              {
+                "hex": "0000080008"
+              },
+              {
+                "hex": "0000080009"
+              },
+              {
+                "hex": "000008000a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0 to 9 by 3",
+      "params": {
+        "from": "0",
+        "to": "9",
+        "step": "3"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080000"
+              },
+              {
+                "hex": "0000080003"
+              },
+              {
+                "hex": "0000080006"
+              },
+              {
+                "hex": "0000080009"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0 to 10 by 3",
+      "params": {
+        "from": "0",
+        "to": "10",
+        "step": "3"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080000"
+              },
+              {
+                "hex": "0000080003"
+              },
+              {
+                "hex": "0000080006"
+              },
+              {
+                "hex": "0000080009"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 10 to 1 by -1",
+      "params": {
+        "from": "10",
+        "to": "1",
+        "step": "-1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000008000a"
+              },
+              {
+                "hex": "0000080009"
+              },
+              {
+                "hex": "0000080008"
+              },
+              {
+                "hex": "0000080007"
+              },
+              {
+                "hex": "0000080006"
+              },
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "0000080004"
+              },
+              {
+                "hex": "0000080003"
+              },
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 10 to 1 by -3",
+      "params": {
+        "from": "10",
+        "to": "1",
+        "step": "-3"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000008000a"
+              },
+              {
+                "hex": "0000080007"
+              },
+              {
+                "hex": "0000080004"
+              },
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 5 to 5 by 1",
+      "params": {
+        "from": "5",
+        "to": "5",
+        "step": "1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 5 to 4 by 1",
+      "params": {
+        "from": "5",
+        "to": "4",
+        "step": "1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "from 1 to 10 by -1",
+      "params": {
+        "from": "1",
+        "to": "10",
+        "step": "-1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "from -3 to 3 by 2",
+      "params": {
+        "from": "-3",
+        "to": "3",
+        "step": "2"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00010800fd"
+              },
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "0000080003"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0 to 1 by 0.1",
+      "params": {
+        "from": "0",
+        "to": "1",
+        "step": "0.1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "010140009a9999999999b93f"
+              },
+              {
+                "hex": "010140009a9999999999c93f"
+              },
+              {
+                "hex": "01014000343333333333d33f"
+              },
+              {
+                "hex": "010140009a9999999999d93f"
+              },
+              {
+                "hex": "01014000000000000000e03f"
+              },
+              {
+                "hex": "01014000343333333333e33f"
+              },
+              {
+                "hex": "01014000676666666666e63f"
+              },
+              {
+                "hex": "010140009a9999999999e93f"
+              },
+              {
+                "hex": "01014000cdccccccccccec3f"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0.0 to 1.0 by 0.1",
+      "params": {
+        "from": "0.0",
+        "to": "1.0",
+        "step": "0.1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "010140009a9999999999b93f"
+              },
+              {
+                "hex": "010140009a9999999999c93f"
+              },
+              {
+                "hex": "01014000343333333333d33f"
+              },
+              {
+                "hex": "010140009a9999999999d93f"
+              },
+              {
+                "hex": "01014000000000000000e03f"
+              },
+              {
+                "hex": "01014000343333333333e33f"
+              },
+              {
+                "hex": "01014000676666666666e63f"
+              },
+              {
+                "hex": "010140009a9999999999e93f"
+              },
+              {
+                "hex": "01014000cdccccccccccec3f"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0 to 0.3 by 0.1",
+      "params": {
+        "from": "0",
+        "to": "0.3",
+        "step": "0.1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "010140009a9999999999b93f"
+              },
+              {
+                "hex": "010140009a9999999999c93f"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 1 to 2 by 0.25",
+      "params": {
+        "from": "1",
+        "to": "2",
+        "step": "0.25"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "01014000000000000000f43f"
+              },
+              {
+                "hex": "01014000000000000000f83f"
+              },
+              {
+                "hex": "01014000000000000000fc3f"
+              },
+              {
+                "hex": "010140000000000000000040"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 1.5 to -1.5 by -0.5",
+      "params": {
+        "from": "1.5",
+        "to": "-1.5",
+        "step": "-0.5"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f83f"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "01014000000000000000e03f"
+              },
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "01014000000000000000e0bf"
+              },
+              {
+                "hex": "01014000000000000000f0bf"
+              },
+              {
+                "hex": "01014000000000000000f8bf"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0.1 to 0.7 by 0.2",
+      "params": {
+        "from": "0.1",
+        "to": "0.7",
+        "step": "0.2"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140009a9999999999b93f"
+              },
+              {
+                "hex": "01014000343333333333d33f"
+              },
+              {
+                "hex": "01014000000000000000e03f"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 1180591620717411303424 to 1180591620717411303428 by 2",
+      "params": {
+        "from": "1180591620717411303424",
+        "to": "1180591620717411303428",
+        "step": "2"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              },
+              {
+                "hex": "0000800002000000000000004000000000000000"
+              },
+              {
+                "hex": "0000800004000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from -1267650600228229401496703205376 to -1267650600228229401496703205374 by 1",
+      "params": {
+        "from": "-1267650600228229401496703205376",
+        "to": "-1267650600228229401496703205374",
+        "step": "1"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00018000000000000000000000000000f0ffffff"
+              },
+              {
+                "hex": "00018000010000000000000000000000f0ffffff"
+              },
+              {
+                "hex": "00018000020000000000000000000000f0ffffff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0 to 1e-300 by 1e-301",
+      "params": {
+        "from": "0",
+        "to": "1e-300",
+        "step": "1e-301"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "01014000e1f59335e6247101"
+              },
+              {
+                "hex": "01014000e1f59335e6248101"
+              },
+              {
+                "hex": "01014000d2f05d5059b78901"
+              },
+              {
+                "hex": "01014000e1f59335e6249101"
+              },
+              {
+                "hex": "0101400059f3f8c21f6e9501"
+              },
+              {
+                "hex": "01014000d2f05d5059b79901"
+              },
+              {
+                "hex": "010140004aeec2dd92009e01"
+              },
+              {
+                "hex": "01014000e1f59335e624a101"
+              },
+              {
+                "hex": "010140009d7446fc8249a301"
+              },
+              {
+                "hex": "0101400059f3f8c21f6ea501"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "from 0 to 3 by 1.0",
+      "params": {
+        "from": "0",
+        "to": "3",
+        "step": "1.0"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "010140000000000000000040"
+              },
+              {
+                "hex": "010140000000000000000840"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "step 0",
+      "params": {
+        "from": "1",
+        "to": "10",
+        "step": "0"
+      },
+      "in": {},
+      "error": "generate.list.range.errors.stepZero"
+    },
+    {
+      "name": "step 0.0",
+      "params": {
+        "from": "1",
+        "to": "10",
+        "step": "0.0"
+      },
+      "in": {},
+      "error": "generate.list.range.errors.stepZero"
+    },
+    {
+      "name": "past the count limit, integers",
+      "params": {
+        "from": "1",
+        "to": "100000000",
+        "step": "1"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.tooMany",
+        "values": {
+          "from": "1",
+          "to": "100000000",
+          "step": "1",
+          "count": "100000000"
+        }
+      }
+    },
+    {
+      "name": "past the count limit, floats",
+      "params": {
+        "from": "0",
+        "to": "1e9",
+        "step": "1.0"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.tooMany",
+        "values": {
+          "from": "0",
+          "to": "1e+09",
+          "step": "1",
+          "count": "1000000001"
+        }
+      }
+    },
+    {
+      "name": "past the count limit, a step below From's precision, 1e-25",
+      "params": {
+        "from": "1",
+        "to": "1",
+        "step": "1e-25"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.tooMany",
+        "values": {
+          "from": "1",
+          "to": "1",
+          "step": "1e-25",
+          "count": "1110223025"
+        }
+      }
+    },
+    {
+      "name": "past the count limit, a step below From's precision, 1e-300",
+      "params": {
+        "from": "1",
+        "to": "1",
+        "step": "1e-300"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.tooMany",
+        "values": {
+          "from": "1",
+          "to": "1",
+          "step": "1e-300",
+          "count": "more than 18446744073709551615"
+        }
+      }
+    },
+    {
+      "name": "not a number",
+      "params": {
+        "from": "one"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.notNumber",
+        "values": {
+          "name": "from",
+          "text": "one"
+        }
+      }
+    }
+  ]
+}

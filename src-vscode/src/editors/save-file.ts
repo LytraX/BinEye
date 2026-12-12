@@ -17,7 +17,7 @@ import {
   PickSaveFileResultMessage,
   WriteSaveFileMessage,
   WriteSaveFileResultMessage,
-} from '@shared/host/vscode-protocol';
+} from '@shared/tools/words/vscode/protocol';
 
 /** What showing the dialog and writing a file is, for one editor; `T` is a file (a `vscode.Uri`) */
 export interface SaveFileHost<T> {

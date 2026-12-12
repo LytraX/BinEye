@@ -1,10 +1,10 @@
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeMapperTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import { Edge, portKey } from '../graph/edges';
+import { Edge, portKey } from '@features/node-canvas/graph/edges';
 import {
   getColor32MapperEditableChannels,
   isColor32InputInvalid,

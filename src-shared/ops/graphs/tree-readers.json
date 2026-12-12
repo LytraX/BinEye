@@ -1,0 +1,528 @@
+{
+  "source": "made (task 180) by scripts/bitsmixer/tree-oracle.py: every reader of records on a built tree (Format JSON, YAML and TOML, the pins, Query) gives what it gives on the record Parse JSON makes of the tree's expected text, which is the built record itself, byte for byte (the Tree view reads its windows)",
+  "graph": {
+    "nodes": {
+      "b": {
+        "type": "op",
+        "op": "record.tree.build",
+        "opVersion": 1,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"Ann\", \"name\": \"name\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"id\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"key\", \"bytes\": \"hex\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 2, \"name\": \"tag\"}, {\"kind\": \"text\", \"slot\": 3, \"name\": \"n\"}]}], \"name\": \"items\", \"perItem\": true}, {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 4, \"name\": \"src\"}], \"name\": \"nested\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"label\", \"value\": \"user-${value}\"}]}}"
+        }
+      },
+      "s0": {
+        "type": "input",
+        "value": {
+          "hex": "000040001581e97df4102211",
+          "valueType": "number"
+        }
+      },
+      "s1": {
+        "type": "input",
+        "value": {
+          "hex": "01ab"
+        }
+      },
+      "s2": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b\"c"
+              }
+            ]
+          }
+        }
+      },
+      "s3": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "0000080002"
+              }
+            ]
+          }
+        }
+      },
+      "s4t": {
+        "type": "input",
+        "value": {
+          "text": "k: [1, 2]\ns: it's\n",
+          "valueType": "text"
+        }
+      },
+      "s4": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "pt": {
+        "type": "input",
+        "value": {
+          "text": "{\"name\":\"Ann\",\"id\":1234567890123456789,\"key\":\"01ab\",\"items\":[{\"tag\":\"a\",\"n\":1},{\"tag\":\"b\\\"c\",\"n\":2}],\"nested\":{\"src\":{\"k\":[1,2],\"s\":\"it's\"}},\"label\":\"user-1234567890123456789\"}",
+          "valueType": "text"
+        }
+      },
+      "p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "rb0": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "rp0": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "rb1": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "rp1": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": {
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "rb2": {
+        "type": "op",
+        "op": "format.yaml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "rp2": {
+        "type": "op",
+        "op": "format.yaml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "rb3": {
+        "type": "op",
+        "op": "format.toml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "rp3": {
+        "type": "op",
+        "op": "format.toml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "rb4": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "$.items[1].tag"
+        }
+      },
+      "rp4": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 1,
+        "params": {
+          "path": "$.items[1].tag"
+        }
+      },
+      "rb5": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "$.id"
+        }
+      },
+      "rp5": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "$.id"
+        }
+      },
+      "rb6": {
+        "type": "op",
+        "op": "record.path.record",
+        "opVersion": 1,
+        "params": {
+          "path": "$.nested"
+        }
+      },
+      "rp6": {
+        "type": "op",
+        "op": "record.path.record",
+        "opVersion": 1,
+        "params": {
+          "path": "$.nested"
+        }
+      },
+      "rb7": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.items[*].n"
+        }
+      },
+      "rp7": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.items[*].n"
+        }
+      },
+      "rb8": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$..*"
+        }
+      },
+      "rp8": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$..*"
+        }
+      },
+      "rb9": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.items[*].tag"
+        }
+      },
+      "rp9": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$.items[*].tag"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "s0.out",
+        "to": "b.slot1"
+      },
+      {
+        "from": "s1.out",
+        "to": "b.slot2"
+      },
+      {
+        "from": "s2.out",
+        "to": "b.slot3"
+      },
+      {
+        "from": "s3.out",
+        "to": "b.slot4"
+      },
+      {
+        "from": "s4t.out",
+        "to": "s4.in"
+      },
+      {
+        "from": "s4.out",
+        "to": "b.slot5"
+      },
+      {
+        "from": "pt.out",
+        "to": "p.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb0.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp0.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb1.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp1.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb2.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp2.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb3.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp3.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb4.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp4.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb5.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp5.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb6.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp6.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb7.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp7.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb8.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp8.in"
+      },
+      {
+        "from": "b.out",
+        "to": "rb9.in"
+      },
+      {
+        "from": "p.out",
+        "to": "rp9.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the built record is the one Parse JSON makes of its text, byte for byte",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "p"
+        }
+      }
+    },
+    {
+      "name": "Format JSON minified reads the built record as the parsed one",
+      "request": {
+        "node": "rb0",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp0",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "Format JSON pretty reads the built record as the parsed one",
+      "request": {
+        "node": "rb1",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp1",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "Format YAML reads the built record as the parsed one",
+      "request": {
+        "node": "rb2",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp2",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "Format TOML reads the built record as the parsed one",
+      "request": {
+        "node": "rb3",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp3",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "a pin's text reads the built record as the parsed one",
+      "request": {
+        "node": "rb4",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp4",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "a pin's number reads the built record as the parsed one",
+      "request": {
+        "node": "rb5",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp5",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "a pin's record reads the built record as the parsed one",
+      "request": {
+        "node": "rb6",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp6",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "Query's matches reads the built record as the parsed one",
+      "request": {
+        "node": "rb7",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp7",
+          "port": "out"
+        }
+      }
+    },
+    {
+      "name": "Query's count reads the built record as the parsed one",
+      "request": {
+        "node": "rb8",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp8",
+          "port": "count"
+        }
+      }
+    },
+    {
+      "name": "Query's values reads the built record as the parsed one",
+      "request": {
+        "node": "rb9",
+        "port": "values"
+      },
+      "expect": {
+        "outcome": "value",
+        "sameAs": {
+          "node": "rp9",
+          "port": "values"
+        }
+      }
+    },
+    {
+      "name": "Format JSON's text is the oracle's",
+      "request": {
+        "node": "rb0"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"name\":\"Ann\",\"id\":1234567890123456789,\"key\":\"01ab\",\"items\":[{\"tag\":\"a\",\"n\":1},{\"tag\":\"b\\\"c\",\"n\":2}],\"nested\":{\"src\":{\"k\":[1,2],\"s\":\"it's\"}},\"label\":\"user-1234567890123456789\"}"
+        }
+      }
+    },
+    {
+      "name": "the pin's text",
+      "request": {
+        "node": "rb4"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "b\"c"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,3475 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "made": "python -I -B scripts/bitsmixer/pki-oracle.py --write",
+  "cases": [
+    {
+      "name": "leaf-ec.der (openssl's)",
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/leaf-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "5aec2388798780ed3c4952b93bf3fa7956644e247b01e2cce6a9c49bdd65a73c"
+        }
+      }
+    },
+    {
+      "name": "hand.der (openssl's; the hand-built one with a long-form length and a GeneralizedTime past 2050)",
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/hand.der"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "874f2a095f50b54a672457de824c3e25060be8c48926a03eca9e62d258577348"
+        }
+      }
+    },
+    {
+      "name": "csr-ec.der (openssl's)",
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/csr-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "3a1d544575e987f12cbbed336027e88104492e720f49b32a6da5306897842a28"
+        }
+      }
+    },
+    {
+      "name": "crl.der (openssl's)",
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/crl.der"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "9b4839f43e5b92bed3cef9e9dc1bd9ce8f4ea413f6069b8e6760af3bb2db161d"
+        }
+      }
+    },
+    {
+      "name": "leaf-ec.der, nested off",
+      "params": {
+        "nested": false
+      },
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/leaf-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "d9474aa81778c8b65b8d9ab3f2cd7e9b31052d51d9c6e57496a9e50511337227"
+        }
+      }
+    },
+    {
+      "name": "ca-rsa (an RSA key nested in a BIT STRING)",
+      "in": {
+        "in": {
+          "hex": "308203743082025ca00302010202021001300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f7420434130820122300d06092a864886f70d01010105000382010f003082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001a3763074300f0603551d130101ff040530030101ff300e0603551d0f0101ff040403020106301d0603551d0e04160414b221cb313c11b498d2b63b288c2b5599b3b55331301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b5533130110603551d20040a300830060604551d2000300d06092a864886f70d01010b050003820101002fab43a6a7c2d6aa8109e0cf9496bf8352beb3fcd0fb22481912a334699428b3286db3187165b3030d4acfc11438683d6518d162a81eba4b4f030b91fe33eaf26a9d34c92d33b6897ee11338b3cd13f7aad6314f222c5d9177b1dbbffd4b5b7037bbabc59cf539a251f644c88cf6535098b897c3bbb1f47fba7fd41578f5dc018cb7ad43d07d264f961c98441f16c351630f4b554e796cbfe22b00748a808c43f01fbf32c89825de341effa063c8d5cedbaf0db59208748a40c593a5ef3c89c72b959dcbee54bfdccf805e0b8c680f409734e9c5e698be733e1a1e4e8cd26639ffbe68ed3d12d5abdd7195a8b091dab03cceef469b8768e03987f55bf58385c2"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "feee073181dd145896b64f6f4ef67fb3ef7956938390fb54b62db42c55685d7d"
+        }
+      }
+    },
+    {
+      "name": "two certificates one after another",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "../../../pki/x509-parse/vectors/leaf-ec.der"
+            },
+            {
+              "file": "../../../pki/x509-parse/vectors/hand.der"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "3b810af87d1312ead4fab3ba34b9b6076af3b58e589c44e4c84ea7576afd4e3a"
+        }
+      }
+    },
+    {
+      "name": "every universal primitive",
+      "in": {
+        "in": {
+          "hex": "306c0101ff010100010001020102050005010002010002017f020200800201800202ffff020002150100000000000000000000000000000000000000000a010506092a864886f70d01010b06092b0601040183b20309060006032a800106022a860d0303810009038001010e0178"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "108"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["type", "BOOLEAN"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", true]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["type", "BOOLEAN"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", false]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["type", "BOOLEAN"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "8"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", ""],
+                        ["note", "A BOOLEAN's content is one byte"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["type", "BOOLEAN"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "10"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["hex", "0102"],
+                        ["note", "A BOOLEAN's content is one byte"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        ["type", "NULL"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "14"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["value", null]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        ["type", "NULL"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "16"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "00"],
+                        ["note", "A NULL has no content"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "19"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "0"],
+                        ["hex", "00"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "22"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "127"],
+                        ["hex", "7f"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "25"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["value", "128"],
+                        ["hex", "0080"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "29"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "-128"],
+                        ["hex", "80"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "32"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["value", "-1"],
+                        ["hex", "ffff"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "36"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", ""],
+                        ["note", "An integer's content is at least one byte"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "38"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "21"
+                          }
+                        ],
+                        ["value", "1461501637330902918203684832716283019655932542976"],
+                        ["hex", "010000000000000000000000000000000000000000"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "10"
+                          }
+                        ],
+                        ["type", "ENUMERATED"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "61"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "5"],
+                        ["hex", "05"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "6"
+                          }
+                        ],
+                        ["type", "OBJECT IDENTIFIER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "64"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "9"
+                          }
+                        ],
+                        ["value", "1.2.840.113549.1.1.11"],
+                        ["name", "sha256WithRSAEncryption"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "6"
+                          }
+                        ],
+                        ["type", "OBJECT IDENTIFIER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "75"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "9"
+                          }
+                        ],
+                        ["value", "1.3.6.1.4.1.55555.9"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "6"
+                          }
+                        ],
+                        ["type", "OBJECT IDENTIFIER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "86"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", ""],
+                        ["note", "An OID's content is at least one byte"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "6"
+                          }
+                        ],
+                        ["type", "OBJECT IDENTIFIER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "88"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["hex", "2a8001"],
+                        ["note", "An arc starts with 0x80, which DER doesn't allow"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "6"
+                          }
+                        ],
+                        ["type", "OBJECT IDENTIFIER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "93"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["hex", "2a86"],
+                        ["note", "Its last arc is cut"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "13"
+                          }
+                        ],
+                        ["type", "RELATIVE-OID"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "97"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["value", "3.128"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "9"
+                          }
+                        ],
+                        ["type", "REAL"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "102"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["hex", "800101"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "14"
+                          }
+                        ],
+                        ["type", "TIME"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "107"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "78"]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "strings",
+      "in": {
+        "in": {
+          "hex": "30818d0c0ecea9cebcceadceb3ceb120e29c930c01c313095072696e7461626c651301e91610696135406578616d706c652e74657374140754e96ce97465781e100042004d0050002003a90020d834dd1e1e01001e04d80000411c0800000055000020ac1c04001100001a0756697369626c651207313233203435360704646573631503766964190267721b0367656e"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "141"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "12"
+                          }
+                        ],
+                        ["type", "UTF8String"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "14"
+                          }
+                        ],
+                        ["value", "Ωμέγα ✓"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "12"
+                          }
+                        ],
+                        ["type", "UTF8String"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "19"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "c3"],
+                        ["note", "Not UTF8String's characters"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "19"
+                          }
+                        ],
+                        ["type", "PrintableString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "22"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "9"
+                          }
+                        ],
+                        ["value", "Printable"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "19"
+                          }
+                        ],
+                        ["type", "PrintableString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "33"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "e9"],
+                        ["note", "Not PrintableString's characters"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "22"
+                          }
+                        ],
+                        ["type", "IA5String"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "36"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "16"
+                          }
+                        ],
+                        ["value", "ia5@example.test"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "20"
+                          }
+                        ],
+                        ["type", "TeletexString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "54"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "7"
+                          }
+                        ],
+                        ["value", "Télétex"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "30"
+                          }
+                        ],
+                        ["type", "BMPString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "63"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "16"
+                          }
+                        ],
+                        ["value", "BMP Ω 𝄞"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "30"
+                          }
+                        ],
+                        ["type", "BMPString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "81"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "00"],
+                        ["note", "Not BMPString's characters"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "30"
+                          }
+                        ],
+                        ["type", "BMPString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "84"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["hex", "d8000041"],
+                        ["note", "Not BMPString's characters"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "28"
+                          }
+                        ],
+                        ["type", "UniversalString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "90"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "8"
+                          }
+                        ],
+                        ["value", "U€"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "28"
+                          }
+                        ],
+                        ["type", "UniversalString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "100"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["hex", "00110000"],
+                        ["note", "Not UniversalString's characters"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "26"
+                          }
+                        ],
+                        ["type", "VisibleString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "106"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "7"
+                          }
+                        ],
+                        ["value", "Visible"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "18"
+                          }
+                        ],
+                        ["type", "NumericString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "115"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "7"
+                          }
+                        ],
+                        ["value", "123 456"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "7"
+                          }
+                        ],
+                        ["type", "ObjectDescriptor"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "124"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["value", "desc"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "21"
+                          }
+                        ],
+                        ["type", "VideotexString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "130"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["value", "vid"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "25"
+                          }
+                        ],
+                        ["type", "GraphicString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "135"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["value", "gr"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "27"
+                          }
+                        ],
+                        ["type", "GeneralString"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "139"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["value", "gen"]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "times",
+      "in": {
+        "in": {
+          "hex": "3082018e170d3236303130313030303030305a170b343931323331323335395a170d3530303130313030303030305a17113236303130313030303030302b3032333017113236303130313030303030302d30303030170b323630313031303030305a170c323630313031303030303030170d3236313330313030303030305a170d3236303233303030303030305a170f3236303130313030303030302b3032180f32303939313233313233353935395a181132303234303232393132303030302e355a181332303234303232393132303030302c3235305a180b323032343032323931325a180d3230323430323239313233305a180e3230323430323239313230303030181332303234303232393132303030302d30313330181132303234303232393132303030302b3035181032303234303232393132303030302e5a181a32303234303232393132303030302e313233343536373839315a181332303234303232393132303030302e3030305a180f32303233303232393132303030305a180b313930303032323931325a1703323601"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "996580980967cdcc6ce14028edca040a31496e63c1105aa3c98e40127a6564b2"
+        }
+      }
+    },
+    {
+      "name": "bit strings",
+      "in": {
+        "in": {
+          "hex": "3025030100030203a80300030208ff030300050003030105000400040502010505000403300500"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "37"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["type", "BIT STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        [
+                          "unusedBits",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", ""]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["type", "BIT STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "unusedBits",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["hex", "a8"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["type", "BIT STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "9"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", ""],
+                        ["note", "A BIT STRING's content starts with its unused-bits byte"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["type", "BIT STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "11"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "unusedBits",
+                          {
+                            "number": "8"
+                          }
+                        ],
+                        ["hex", "ff"],
+                        ["note", "More than 7 unused bits"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["type", "BIT STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "15"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "unusedBits",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", "0500"],
+                        ["encapsulates", true],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "5"
+                                  }
+                                ],
+                                ["type", "NULL"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "18"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "0"
+                                  }
+                                ],
+                                ["value", null]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["type", "BIT STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "20"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "unusedBits",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "0500"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["type", "OCTET STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "25"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["hex", ""]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["type", "OCTET STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "27"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        ["hex", "0201050500"],
+                        ["encapsulates", true],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                ["type", "INTEGER"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "29"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "1"
+                                  }
+                                ],
+                                ["value", "5"],
+                                ["hex", "05"]
+                              ]
+                            },
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "5"
+                                  }
+                                ],
+                                ["type", "NULL"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "32"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "0"
+                                  }
+                                ],
+                                ["value", null]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["type", "OCTET STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "34"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["hex", "300500"]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tags of every class and the high-tag-number form",
+      "in": {
+        "in": {
+          "hex": "3027800101a0030201014103617070c204707269769f810001011f7f0102bf82800002050030003100"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "39"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "context"],
+                        [
+                          "tag",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["type", "[0]"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "01"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "context"],
+                        [
+                          "tag",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["type", "[0]"],
+                        ["constructed", true],
+                        [
+                          "offset",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                ["type", "INTEGER"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "7"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "1"
+                                  }
+                                ],
+                                ["value", "1"],
+                                ["hex", "01"]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "application"],
+                        [
+                          "tag",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["type", "[APPLICATION 1]"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "10"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        ["hex", "617070"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "private"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "[PRIVATE 2]"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "15"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["hex", "70726976"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "context"],
+                        [
+                          "tag",
+                          {
+                            "number": "128"
+                          }
+                        ],
+                        ["type", "[128]"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "21"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "01"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "127"
+                          }
+                        ],
+                        ["type", "[UNIVERSAL 127]"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "26"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "02"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "context"],
+                        [
+                          "tag",
+                          {
+                            "number": "32768"
+                          }
+                        ],
+                        ["type", "[32768]"],
+                        ["constructed", true],
+                        [
+                          "offset",
+                          {
+                            "number": "30"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "5"
+                                  }
+                                ],
+                                ["type", "NULL"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "35"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "0"
+                                  }
+                                ],
+                                ["value", null]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "16"
+                          }
+                        ],
+                        ["type", "SEQUENCE"],
+                        ["constructed", true],
+                        [
+                          "offset",
+                          {
+                            "number": "37"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["children", []]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "17"
+                          }
+                        ],
+                        ["type", "SET"],
+                        ["constructed", true],
+                        [
+                          "offset",
+                          {
+                            "number": "39"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["children", []]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "BER: indefinite lengths, a constructed OCTET STRING",
+      "in": {
+        "in": {
+          "hex": "3080020101248004026162040263640000308000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "19"
+                  }
+                ],
+                ["indefinite", true],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "1"],
+                        ["hex", "01"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["type", "OCTET STRING"],
+                        ["constructed", true],
+                        [
+                          "offset",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "8"
+                          }
+                        ],
+                        ["indefinite", true],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "4"
+                                  }
+                                ],
+                                ["type", "OCTET STRING"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "7"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                ["hex", "6162"]
+                              ]
+                            },
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "4"
+                                  }
+                                ],
+                                ["type", "OCTET STRING"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "11"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                ["hex", "6364"]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "16"
+                          }
+                        ],
+                        ["type", "SEQUENCE"],
+                        ["constructed", true],
+                        [
+                          "offset",
+                          {
+                            "number": "17"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "0"
+                          }
+                        ],
+                        ["indefinite", true],
+                        ["children", []]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "BER: a long-form length where a short one would do",
+      "in": {
+        "in": {
+          "hex": "308103020101"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "1"],
+                        ["hex", "01"]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an OCTET STRING holding DER, and one holding a BIT STRING holding DER",
+      "in": {
+        "in": {
+          "hex": "3016040a30080603551d130101ff0408030600300302012a"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "22"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["type", "OCTET STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "10"
+                          }
+                        ],
+                        ["hex", "30080603551d130101ff"],
+                        ["encapsulates", true],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "16"
+                                  }
+                                ],
+                                ["type", "SEQUENCE"],
+                                ["constructed", true],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "4"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "8"
+                                  }
+                                ],
+                                [
+                                  "children",
+                                  [
+                                    {
+                                      "object": [
+                                        ["class", "universal"],
+                                        [
+                                          "tag",
+                                          {
+                                            "number": "6"
+                                          }
+                                        ],
+                                        ["type", "OBJECT IDENTIFIER"],
+                                        ["constructed", false],
+                                        [
+                                          "offset",
+                                          {
+                                            "number": "6"
+                                          }
+                                        ],
+                                        [
+                                          "headerLength",
+                                          {
+                                            "number": "2"
+                                          }
+                                        ],
+                                        [
+                                          "length",
+                                          {
+                                            "number": "3"
+                                          }
+                                        ],
+                                        ["value", "2.5.29.19"],
+                                        ["name", "X509v3 Basic Constraints"]
+                                      ]
+                                    },
+                                    {
+                                      "object": [
+                                        ["class", "universal"],
+                                        [
+                                          "tag",
+                                          {
+                                            "number": "1"
+                                          }
+                                        ],
+                                        ["type", "BOOLEAN"],
+                                        ["constructed", false],
+                                        [
+                                          "offset",
+                                          {
+                                            "number": "11"
+                                          }
+                                        ],
+                                        [
+                                          "headerLength",
+                                          {
+                                            "number": "2"
+                                          }
+                                        ],
+                                        [
+                                          "length",
+                                          {
+                                            "number": "1"
+                                          }
+                                        ],
+                                        ["value", true]
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "4"
+                          }
+                        ],
+                        ["type", "OCTET STRING"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "14"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "8"
+                          }
+                        ],
+                        ["hex", "030600300302012a"],
+                        ["encapsulates", true],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["class", "universal"],
+                                [
+                                  "tag",
+                                  {
+                                    "number": "3"
+                                  }
+                                ],
+                                ["type", "BIT STRING"],
+                                ["constructed", false],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "16"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "6"
+                                  }
+                                ],
+                                [
+                                  "unusedBits",
+                                  {
+                                    "number": "0"
+                                  }
+                                ],
+                                ["hex", "300302012a"],
+                                ["encapsulates", true],
+                                [
+                                  "children",
+                                  [
+                                    {
+                                      "object": [
+                                        ["class", "universal"],
+                                        [
+                                          "tag",
+                                          {
+                                            "number": "16"
+                                          }
+                                        ],
+                                        ["type", "SEQUENCE"],
+                                        ["constructed", true],
+                                        [
+                                          "offset",
+                                          {
+                                            "number": "19"
+                                          }
+                                        ],
+                                        [
+                                          "headerLength",
+                                          {
+                                            "number": "2"
+                                          }
+                                        ],
+                                        [
+                                          "length",
+                                          {
+                                            "number": "3"
+                                          }
+                                        ],
+                                        [
+                                          "children",
+                                          [
+                                            {
+                                              "object": [
+                                                ["class", "universal"],
+                                                [
+                                                  "tag",
+                                                  {
+                                                    "number": "2"
+                                                  }
+                                                ],
+                                                ["type", "INTEGER"],
+                                                ["constructed", false],
+                                                [
+                                                  "offset",
+                                                  {
+                                                    "number": "21"
+                                                  }
+                                                ],
+                                                [
+                                                  "headerLength",
+                                                  {
+                                                    "number": "2"
+                                                  }
+                                                ],
+                                                [
+                                                  "length",
+                                                  {
+                                                    "number": "1"
+                                                  }
+                                                ],
+                                                ["value", "42"],
+                                                ["hex", "2a"]
+                                              ]
+                                            }
+                                          ]
+                                        ]
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "64 levels deep: the limit",
+      "in": {
+        "in": {
+          "hex": "307e307c307a30783076307430723070306e306c306a30683066306430623060305e305c305a30583056305430523050304e304c304a30483046304430423040303e303c303a30383036303430323030302e302c302a30283026302430223020301e301c301a30183016301430123010300e300c300a30083006300430020500"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "0451d17298a495c3b87beceaecb317d85ec6403d9e0f54ac6185510ab5fdd910"
+        }
+      }
+    },
+    {
+      "name": "an OCTET STRING at level 64 holding a SEQUENCE: not nested, as that would be 65",
+      "in": {
+        "in": {
+          "hex": "308183308180307e307c307a30783076307430723070306e306c306a30683066306430623060305e305c305a30583056305430523050304e304c304a30483046304430423040303e303c303a30383036303430323030302e302c302a30283026302430223020301e301c301a30183016301430123010300e300c300a30083006040430020500"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "37158149922507d41265325e605775f07924e57b5e61f54418e7e3ae6d1582c6"
+        }
+      }
+    },
+    {
+      "name": "a whole element, then bytes that aren't one",
+      "in": {
+        "in": {
+          "hex": "3003020101300502"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["type", "SEQUENCE"],
+                ["constructed", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["class", "universal"],
+                        [
+                          "tag",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        ["type", "INTEGER"],
+                        ["constructed", false],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["value", "1"],
+                        ["hex", "01"]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            },
+            {
+              "object": [
+                ["trailing", true],
+                [
+                  "offset",
+                  {
+                    "number": "5"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "note",
+                  "These bytes after the last whole element don't parse as ASN.1: an element's length runs past the input's end"
+                ],
+                ["hex", "300502"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a whole element, then an indefinite primitive",
+      "in": {
+        "in": {
+          "hex": "050004800000"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["class", "universal"],
+                [
+                  "tag",
+                  {
+                    "number": "5"
+                  }
+                ],
+                ["type", "NULL"],
+                ["constructed", false],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "0"
+                  }
+                ],
+                ["value", null]
+              ]
+            },
+            {
+              "object": [
+                ["trailing", true],
+                [
+                  "offset",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "4"
+                  }
+                ],
+                [
+                  "note",
+                  "These bytes after the last whole element don't parse as ASN.1: a primitive element has an indefinite length"
+                ],
+                ["hex", "04800000"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an OCTET STRING of 70,000 bytes: its hex cut at 65,536",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "0483011170"
+            },
+            {
+              "generate": {
+                "pattern": "repeat",
+                "text": "A",
+                "size": 70000
+              }
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "9545abf8666d59be9d51f4bf2d6469cec5dea97ad084756330a93159bc28133f"
+        }
+      }
+    },
+    {
+      "name": "an INTEGER of 4,097 bytes: no decimal",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "02821001"
+            },
+            {
+              "generate": {
+                "pattern": "repeat",
+                "text": "\u0001",
+                "size": 4097
+              }
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "29ed279b45f233721b54d74a0beff76186defb9ea4a9621f0f62a476dce34837"
+        }
+      }
+    },
+    {
+      "name": "an element cut in its header: refused",
+      "in": {
+        "in": {
+          "hex": "30"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.headerCut",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a high tag number cut: refused",
+      "in": {
+        "in": {
+          "hex": "1f81"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.headerCut",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a tag number past 2^64: refused",
+      "in": {
+        "in": {
+          "hex": "1fffffffffffffffffff7f00"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.tagHuge",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a length starting FF: refused",
+      "in": {
+        "in": {
+          "hex": "30ff00000000"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.lengthReserved",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a length past 2^64: refused",
+      "in": {
+        "in": {
+          "hex": "0489010000000000000000"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.lengthHuge",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a length cut: refused",
+      "in": {
+        "in": {
+          "hex": "04840000"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.headerCut",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "an indefinite primitive: refused",
+      "in": {
+        "in": {
+          "hex": "04800000"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.indefinitePrimitive",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a length past the input's end: refused",
+      "in": {
+        "in": {
+          "hex": "3010020105"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.lengthPastEnd",
+        "values": {
+          "offset": "0",
+          "length": "16",
+          "end": "5"
+        }
+      }
+    },
+    {
+      "name": "a length past the parent's end: refused",
+      "in": {
+        "in": {
+          "hex": "30030405000000"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.lengthPastParent",
+        "values": {
+          "offset": "2",
+          "length": "5",
+          "end": "5"
+        }
+      }
+    },
+    {
+      "name": "an indefinite length without end-of-contents: refused",
+      "in": {
+        "in": {
+          "hex": "3080020105"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.eocMissing",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "an indefinite length inside a definite one, its end-of-contents outside: refused",
+      "in": {
+        "in": {
+          "hex": "3004308005000000"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.eocMissing",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "65 levels deep: refused",
+      "in": {
+        "in": {
+          "hex": "308180307e307c307a30783076307430723070306e306c306a30683066306430623060305e305c305a30583056305430523050304e304c304a30483046304430423040303e303c303a30383036303430323030302e302c302a30283026302430223020301e301c301a30183016301430123010300e300c300a30083006300430020500"
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.depth",
+        "values": {
+          "offset": "129"
+        }
+      }
+    },
+    {
+      "name": "the empty input: refused",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.empty",
+        "values": {}
+      }
+    },
+    {
+      "name": "1,000,001 elements: refused",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "3084002dc6c0"
+            },
+            {
+              "generate": {
+                "pattern": "repeat",
+                "text": "\u0013\u0001A",
+                "size": 3000000
+              }
+            }
+          ]
+        }
+      },
+      "error": {
+        "key": "parse.asn1.parse.errors.limitElements",
+        "values": {
+          "offset": "3000003"
+        }
+      }
+    }
+  ]
+}

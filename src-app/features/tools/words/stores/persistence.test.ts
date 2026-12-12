@@ -3,7 +3,7 @@
  * unsaved flag, and the VS Code sync with its load guard. VS Code is a fake `acquireVsCodeApi`
  * installed before fresh store modules load (as the session golden test does).
  */
-import { serializeDocument } from '@shared/format/document';
+import { serializeDocument } from '@shared/format/words';
 import { parseFixture } from './format-test-utils';
 
 const KEY = 'bineye.session';
@@ -25,7 +25,7 @@ async function freshVscodeStores(revision = 1): Promise<Stores> {
   let stores: Stores | undefined;
   await jest.isolateModulesAsync(async () => {
     stores = await import('./index');
-    (await import('@services/vscode/channel')).setLoadedRevision(revision);
+    (await import('@features/tools/words/vscode/channel')).setLoadedRevision(revision);
   });
   if (!stores) throw new Error('stores did not load');
   return stores;
@@ -146,6 +146,40 @@ describe('unsaved flag', () => {
     expect(view().isUnsaved).toBe(true);
   });
 
+  it('a calculator sheet’s pan and zoom and a tab switch leave it clear; a real change after them sets it; the save has the latest view', async () => {
+    const stores = await freshStores();
+    const view = () => stores.useViewStateStore.getState();
+    stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
+    const calc = stores.addSheet('calculator');
+    stores.markSaved(FILE);
+    expect(view().isUnsaved).toBe(false);
+
+    const doc = () => stores.useDocumentStore.getState();
+    doc().setViewport(calc, 1, { x: -120, y: 45 });
+    doc().setViewport(calc, 1.75, { x: -120, y: 45 });
+    stores.setActiveSheet('sheetA0000000000000001');
+    stores.setActiveSheet(calc);
+    jest.advanceTimersByTime(1000);
+    expect(view().isUnsaved).toBe(false);
+    // Save is offered for the view, without the star
+    expect(stores.useViewChangesStore.getState().viewChanged).toBe(true);
+
+    stores.renameSheet(calc, 'Wires');
+    expect(view().isUnsaved).toBe(true);
+
+    // What Save serializes (use-main-toolbar-handler.ts) is the document: its latest view
+    const saved = JSON.parse(serializeDocument(doc().getDocument())) as {
+      sheets: { id: string; zoom?: number; pan?: { x: number; y: number } }[];
+    };
+    const sheet = saved.sheets.find(s => s.id === calc);
+    expect(sheet?.zoom).toBe(1.75);
+    expect(sheet?.pan).toEqual({ x: -120, y: 45 });
+
+    stores.markSaved(FILE);
+    expect(view().isUnsaved).toBe(false);
+    expect(stores.useViewChangesStore.getState().viewChanged).toBe(false);
+  });
+
   it('an edit that changes nothing does not set it', async () => {
     const stores = await freshStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
@@ -193,6 +227,32 @@ describe('VS Code sync', () => {
     expect(vscode.postMessage).not.toHaveBeenCalled();
     // The view state is still written (to the webview state)
     expect(vscode.setState).toHaveBeenCalled();
+  });
+
+  it('a calculator sheet’s pan and zoom aren’t sent; the next real change sends them along', async () => {
+    const vscode = installVsCode();
+    const stores = await freshVscodeStores();
+    stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
+      name: 'Example.words.bineye',
+    });
+    const calc = stores.addSheet('calculator');
+    jest.advanceTimersByTime(1000);
+    vscode.postMessage.mockClear();
+
+    const doc = () => stores.useDocumentStore.getState();
+    doc().setViewport(calc, 2, { x: 30, y: -10 });
+    jest.advanceTimersByTime(1000);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
+
+    stores.renameSheet(calc, 'Wires');
+    jest.advanceTimersByTime(300);
+    expect(vscode.postMessage).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse((vscode.postMessage.mock.calls[0][0] as { text: string }).text) as {
+      sheets: { id: string; zoom?: number; pan?: { x: number; y: number } }[];
+    };
+    const sheet = sent.sheets.find(s => s.id === calc);
+    expect(sheet?.zoom).toBe(2);
+    expect(sheet?.pan).toEqual({ x: 30, y: -10 });
   });
 
   it('a load is not sent back, and a pending update is dropped', async () => {

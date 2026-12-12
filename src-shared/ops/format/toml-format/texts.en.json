@@ -1,0 +1,26 @@
+{
+  "title": "Format TOML",
+  "description": "Writes a tree whose root is a map as TOML 1.0: each table's values first (key = value), then its sub-tables ([a.b]), then its arrays of tables ([[a.c]]). An array is on one line, or an item a line when its line would pass 80 characters; a map inside an array is an inline table, on one line. Keys are bare when they can be (letters, digits, _ and -), strings are basic (\"...\"), or multi-line for a value of several lines. TOML's dates and times keep their type; from JSON or YAML they're strings. inf and nan stay inf and nan. TOML has no null, so a null is refused with its path, as is an integer past 64 bits; an array may mix types (TOML 1.0 allows it). Format writes data: comments are dropped. XML and HTML go through XML to JSON first.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to write, its root a map (a record: Parse JSON's, Parse YAML's, Parse TOML's)"
+    },
+    "out": {
+      "label": "TOML",
+      "tooltip": "The TOML text, in UTF-8"
+    }
+  },
+  "params": {},
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
+    "markupTree": "XML and HTML have no single TOML form. Use XML to JSON first, choose its convention, then Parse JSON",
+    "rootNotTable": "TOML's root is a table, and this tree's root is {{text}}: wire in a map (a Query or a pin can pick one)",
+    "nullValue": "The value at {{path}} is null, and TOML has no null",
+    "intRange": "The integer {{text}} at {{path}} needs more than 64 bits, which TOML's integers have",
+    "complexKey": "The name at {{path}} is a mapping or a list ({{text}}), and TOML's keys are strings",
+    "dupName": "The name at {{path}} is there twice in its map, and a TOML table's keys are unique",
+    "loneSurrogate": "The string at {{path}} has a lone surrogate ({{text}}), which TOML can't hold",
+    "tooDeep": "The tree nests more than {{limit}} levels"
+  }
+}

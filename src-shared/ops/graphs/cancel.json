@@ -1,0 +1,41 @@
+{
+  "source": "made: a cancel during a long run (AES-CBC over 1 GiB generated); expected values from scripts/bitsmixer/graph-oracle.mjs (cancel)",
+  "graph": {
+    "nodes": {
+      "mix": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "mix", "size": 1073741824, "seed": 11 } }
+      },
+      "aes": {
+        "type": "op",
+        "op": "cipher.aes.decrypt",
+        "opVersion": 1,
+        "params": {
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "iv": { "hex": "00000000000000000000000000000000" },
+          "padding": "none"
+        }
+      }
+    },
+    "wires": [{ "from": "mix.out", "to": "aes.in" }]
+  },
+  "steps": [
+    {
+      "name": "all of it, cancelled after 30 ms",
+      "cancel": { "request": { "node": "aes" }, "afterMs": 30 },
+      "expect": { "outcome": "cancelled", "status": { "aes": "cancelled" }, "runs": { "aes": 1 } }
+    },
+    {
+      "name": "asked again: a new run, its prefix only",
+      "request": { "node": "aes", "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ad62ed33967309368d09551ef5ecf30297694c5c8cb295c58ef8bb066ae485144dedf8882ca4b6ff09b1bb684a521b10b888914eb623957f760f059389439cb8"
+        },
+        "runs": { "aes": 1 },
+        "status": { "aes": "partial" }
+      }
+    }
+  ]
+}

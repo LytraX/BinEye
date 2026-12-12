@@ -1,0 +1,29 @@
+{
+  "title": "Reduce",
+  "description": "One number from a list of numbers: its sum, product, smallest, largest, average or median, or the AND, OR or XOR of all its integers. Takes the list whole.",
+  "ports": {
+    "in": { "label": "Numbers", "tooltip": "A list of numbers" },
+    "out": { "label": "Result", "tooltip": "One number" }
+  },
+  "params": {
+    "by": {
+      "label": "By",
+      "tooltip": "Sum and Product: ADD and MUL from the first item on, as a chain of Arithmetic nodes: integers are exact until a chosen width enters the fold, then wrap at the widest width so far. From the first float on, 64-bit floats. Min, Max: the item itself, compared by value (an integer and a float exactly; the first of equal ones; a NaN wins). Average and Median: a 64-bit float, the exact mean rounded once; a Median of an even count is the mean of the middle two. AND, OR, XOR: fold the items by the Bitwise rules. An empty list: Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0; Min, Max, Average and Median have no answer",
+      "values": {
+        "sum": "Sum",
+        "product": "Product",
+        "min": "Min",
+        "max": "Max",
+        "average": "Average",
+        "median": "Median",
+        "and": "AND of all",
+        "or": "OR of all",
+        "xor": "XOR of all"
+      }
+    }
+  },
+  "errors": {
+    "noItems": "The list is empty: Min, Max, Average and Median need at least one number",
+    "notInteger": "Item {{position}} is a float: AND, OR and XOR take integers"
+  }
+}

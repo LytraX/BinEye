@@ -1,0 +1,126 @@
+{
+  "source": "Made for task 133: the Math ops' cases Words has no operation for, by rule (scripts/bitsmixer/math-rules-oracle.py): an integer and a float compared exactly with Python's fractions.Fraction; a float refused where integers are taken; Float conversions' pass-through and clamp; Logic and Not by Python's own operators",
+  "made": true,
+  "cases": [
+    {
+      "name": "{\"operation\": \"and\"}: a float in a is refused",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000000440"
+        },
+        "b": {
+          "hex": "0002080003"
+        }
+      },
+      "error": {
+        "key": "math.bits.bitwise.errors.notInteger",
+        "values": {
+          "name": "a"
+        }
+      }
+    },
+    {
+      "name": "{\"operation\": \"and\"}: a float in b is refused",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080006"
+        },
+        "b": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "error": {
+        "key": "math.bits.bitwise.errors.notInteger",
+        "values": {
+          "name": "b"
+        }
+      }
+    },
+    {
+      "name": "{\"operation\": \"or\"}: a float in a is refused",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000000440"
+        },
+        "b": {
+          "hex": "0002080003"
+        }
+      },
+      "error": {
+        "key": "math.bits.bitwise.errors.notInteger",
+        "values": {
+          "name": "a"
+        }
+      }
+    },
+    {
+      "name": "{\"operation\": \"or\"}: a float in b is refused",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080006"
+        },
+        "b": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "error": {
+        "key": "math.bits.bitwise.errors.notInteger",
+        "values": {
+          "name": "b"
+        }
+      }
+    },
+    {
+      "name": "{\"operation\": \"xor\"}: a float in a is refused",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000000440"
+        },
+        "b": {
+          "hex": "0002080003"
+        }
+      },
+      "error": {
+        "key": "math.bits.bitwise.errors.notInteger",
+        "values": {
+          "name": "a"
+        }
+      }
+    },
+    {
+      "name": "{\"operation\": \"xor\"}: a float in b is refused",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080006"
+        },
+        "b": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "error": {
+        "key": "math.bits.bitwise.errors.notInteger",
+        "values": {
+          "name": "b"
+        }
+      }
+    }
+  ]
+}

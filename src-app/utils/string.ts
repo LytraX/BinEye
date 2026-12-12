@@ -1,4 +1,4 @@
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 
 export function blockTypeCaption(
   type: BlockType,

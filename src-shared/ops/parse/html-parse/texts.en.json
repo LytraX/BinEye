@@ -1,0 +1,37 @@
+{
+  "title": "Parse HTML",
+  "description": "Reads HTML as browsers do (the WHATWG HTML Standard's parsing algorithm) into a tree, for a Tree monitor, its pins and Query (CSS selectors, or XPath). Nothing is copied: every node in the tree is a range of the input's bytes. HTML is never refused for being malformed: the parser repairs it as the standard says, and keeps each parse error beside the tree. Nothing runs and nothing is fetched (scripting is off, so <noscript>'s content is read as markup). The Comments output lists the page's comments.",
+  "ports": {
+    "in": {
+      "label": "HTML",
+      "tooltip": "HTML text: UTF-8, or UTF-16 with a byte order mark (bytes or text). Text from Decode text, or any bytes that are UTF-8, is read as UTF-8 and the encoding a <meta charset> names is ignored, since the text is decoded already (the node then says so)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The parsed tree, as a browser builds it: the elements the source leaves out (html, head, body, tbody) are there, marked implied, and nodes the parser moved keep their own bytes"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The page's comments in order, as a tree of comment nodes, each with its range (what //comment() finds)"
+    }
+  },
+  "params": {
+    "maxDepth": {
+      "label": "Deepest nesting",
+      "tooltip": "How many elements may be open inside each other (the standard sets no limit; the tree's walks do)"
+    },
+    "maxItems": {
+      "label": "Most items",
+      "tooltip": "How many nodes (elements, attributes, texts, comments, …) the tree may hold"
+    }
+  },
+  "errors": {
+    "notUtf8Bom": "The input starts with a {{encoding}} byte order mark, and Parse HTML reads UTF-8 and UTF-16. Put Decode text ({{encoding}}) before Parse HTML",
+    "notUtf8Zeros": "The input looks like {{encoding}} with no byte order mark (its first bytes have zeros). Put Decode text ({{encoding}}) before Parse HTML",
+    "badUtf8": "The bytes at line {{line}}, column {{column}} (byte {{offset}}) aren't UTF-8, and the page declares no other encoding. Decode text first (a browser reads such a page as windows-1252), then Parse HTML",
+    "badUtf16": "The UTF-16 at byte {{offset}} has a lone surrogate, or an odd byte at its end",
+    "encodingOther": "The page declares the encoding {{encoding}} (<meta charset>), and its bytes aren't UTF-8 (at line {{line}}, column {{column}} (byte {{offset}})). Decode text from {{encoding}} first, then Parse HTML",
+    "limitDepth": "The HTML nests more than {{limit}} elements at line {{line}}, column {{column}} (byte {{offset}}) (Deepest nesting)",
+    "limitItems": "The HTML has more than {{limit}} items at line {{line}}, column {{column}} (byte {{offset}}) (Most items)"
+  }
+}

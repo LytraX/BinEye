@@ -1,0 +1,148 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "delete-member",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\"name\": \"Ada\", \"password\": \"secret\", \"age\": 36}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "delete": {
+            "type": "op",
+            "op": "record.path.delete",
+            "opVersion": 1,
+            "params": {
+              "path": "$.password"
+            }
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "delete.in"
+          },
+          {
+            "from": "delete.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The tree, without the password",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"name\": \"Ada\",\n  \"age\": 36\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "path-not-there",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\"name\": \"Ada\"}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "delete": {
+            "type": "op",
+            "op": "record.path.delete",
+            "opVersion": 1,
+            "params": {
+              "path": "$.email"
+            }
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          },
+          "count": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "delete.in"
+          },
+          {
+            "from": "delete.out",
+            "to": "format.in"
+          },
+          {
+            "from": "delete.count",
+            "to": "count.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The tree, as it was",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"name\": \"Ada\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Count: nothing was removed",
+          "request": {
+            "node": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "0"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

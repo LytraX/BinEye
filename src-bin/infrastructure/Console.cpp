@@ -84,7 +84,7 @@ void log_message(const std::string& msg) {
 bool initialize(const std::filesystem::path& logFile) {
     logFilePath = logFile;
     // The exit() paths that never return from w.run() (macOS Cmd+Q: [NSApp terminate:] calls
-    // exit(), task 58) must still undo the stream-buffer swap below: flushing/closing the tee
+    // exit()) must still undo the stream-buffer swap below: flushing/closing the tee
     // inside the libc++ iostream teardown itself crashes (DoIOSInit's destructor flushes cout
     // through our buffer after the library has begun its own cleanup). This atexit handler runs
     // before the static destructors; where main does return, shutdown() ran already and is a

@@ -1,0 +1,817 @@
+{
+  "source": "Made for JWT Sign's refusals, each with its words (scripts/bitsmixer/jwt-oracle.py). The expected words are the op's rules written out, never an engine's output.",
+  "made": "python -I -B scripts/bitsmixer/jwt-oracle.py --write",
+  "cases": [
+    {
+      "name": "a payload that isn't JSON: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{sub: 1}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.payloadNotJson"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a payload that is a list: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[1,2]"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.payloadNotObject"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a payload that is a string: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "\"x\""
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.payloadNotObject"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "alg in Header: refused",
+      "params": {
+        "header": "{\"alg\":\"none\"}"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerAlg"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "typ in Header: refused",
+      "params": {
+        "header": "{\"typ\":\"x\"}"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerOwn",
+        "values": {
+          "name": "typ"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "kid in Header: refused",
+      "params": {
+        "header": "{\"kid\":\"x\"}"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerOwn",
+        "values": {
+          "name": "kid"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "b64 in Header: refused",
+      "params": {
+        "header": "{\"b64\":false}"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerB64"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a name twice in Header: refused",
+      "params": {
+        "header": "{\"cty\":\"a\",\"cty\":\"b\"}"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerTwice",
+        "values": {
+          "name": "cty"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "Header not an object: refused",
+      "params": {
+        "header": "[1]"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerNotObject"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "Header not JSON: refused",
+      "params": {
+        "header": "{cty}"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.headerNotObject"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "Set from time with no time: refused",
+      "params": {
+        "iat": "setFromTime"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.emptyTime"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "Set from time with a time that isn't one: refused",
+      "params": {
+        "iat": "setFromTime",
+        "time": "soon"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.badTime"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with an RSA private PEM: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDHj6kYUu9fo8AC\nEZdWfp9tksdDqyobUS3ZZ1aVVZm07cIHu2I7TGsTX7Gcis/xX9tfTiiyFzpmE/Wz\nWLmMu1H1EB6/JJ5DqPM5+Ebyj/sw5S11IvWnF8kaY6F/J0ZTIN7NLOwdR6R8vTo3\nXTpgWOC8UNj6BFAJkxhfeG7cPJfgBD7KYkWVJd/IXK3Eapj/gI5v81381SsXwvO1\n8aDCkFknEiSkBMobzubFhqLbalJXSy03bu4BGqD+d5gjcELTRN26re/HdL5on16u\nQt/lBEiMOUkgr6y0vvoqBTieFC5rf8Jw1BFMAU3XQEZOrD1zpx+kiZps+NofN4IM\nyErKdr4ZAgMBAAECggEABdwTr3WB9o/PMin0XmapHw79n5PkHUZT/3hfrB9ffDCB\nPCsvpKuaakiq5UlhkGx+4cYtZW6CrIW+0KJIKOTelw1/Em0Me59qn7b8Ie1Orb5Q\n+4mummMu28Hb3fXk6slCJlanF54BEbH+hpElejfdE3jkdVG3Zh/F8HzpQZ/2DeHf\n8aXZmEBF6UXaGaZI1ELgB2p7RmHKB/ZDU9+6WZBHPv7mueQ2GDfPItEbERojGWia\novGSCu03eM2GiHdnedk04JmcnX6B9nuS4YgRGD9ISmj/sqRuNumQFNweA+xvC5sj\nO5I2ygojhinMvbaMqzhww8zbEHTx/Bffsgm/FiA6vQKBgQDru9iErSeqJ+Y7JS4W\nN4irfg9uaxcect/V+ql9IRYb/9FynLpCUrzZ3F8U/tW4gh8gH1muGv6P092/AFsH\nFwdgts1ipxLR7Z9IJ9R5FpKQPxGcf9isfz0FOPQLYGZ/3+pEDfzQA5xSNM6LdmTp\nqJWuULLn2OfthEBsnka9K2siHQKBgQDYt7V+1EFed9imGuzC1HWdxPvqgXGv9DVP\nsYXt6eIOQ1YLTO9dkFhe3ke+T5KgDXGzXvmMKpz5poHblf2wDSp0ZoPfX2j10F5k\neyufapLTmAiM6iZks8jZr+Nlp4MaOQAAJO9TZQTrNG/d6QxuCav2Exv3In0j42Zh\nNjONpsyLLQKBgDcMPpt88+5AMvtMy15UyY2CeogGafeqS6rkRf/6YfdX3ckt4DDs\nsT0OwQVeHPphKHOP3plRpHBhwT6BDsCxF//1sDCBY1uyaaen5W4BX2hf0fUBxc9C\nRzWY/yRI9qaV21bZDVhl/3MS8ciPdTE7NPjnz19kv4QvhfvXWh2CrhnhAoGAHcmi\neLxT/9gZPzuUL3NkdzsMJT+FkNnQOhP8hKcRG0TGHueEPygH/YIv+kiVrsoqRq1X\nP5zb1rS8RKJpLDmjDDzLA3jpxF/PmaAUbuUHKW5MPpIwlMbhZIp4hxBvRLtw9JQf\nESdhdbLPbYEK5FUP/dLClUV4TeaDu/jnPSEgHEECgYBa08KKQGs2zJbu1zcXmtCz\nps97oEGCB8fsAKZWzXJQpi5cxmmzkSYZRBS8PWzO2pBIT8lz+HNyQZIx/U94d25P\nzo2WWcS5fvVc7mEoB33GS1wuwrJcrM/NABr3i6ySOVJoQnjdSQr+nT14qfkejNyu\nWIS0ZdWJ5PeshU1X71Orog==\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "an RSA private key of 2048 bits"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with openssl pkcs12 -nokeys output (Bag Attributes): refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "Bag Attributes\n    localKeyID: B5 0F 97 D7 21 6F 61 3A 21 3F E6 A3 5F 6B C9 7C 2D 62 FA F0 \nsubject=CN=jwt-oracle\nissuer=CN=jwt-oracle\n-----BEGIN CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "an RSA public key of 2048 bits"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a public JWK after a byte order mark: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "﻿{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "an RSA public key of 2048 bits"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a JWK of kty oct whose k is a PEM: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"oct\",\"k\":\"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0NCk1JSUJJakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBUThBTUlJQkNnS0NBUUVBeDQrcEdGTHZYNlBBQWhHWFZuNmYNCmJaTEhRNnNxRzFFdDJXZFdsVldadE8zQ0I3dGlPMHhyRTEreG5JclA4Vi9iWDA0b3NoYzZaaFAxczFpNWpMdFINCjlSQWV2eVNlUTZqek9maEc4by83TU9VdGRTTDFweGZKR21PaGZ5ZEdVeURlelN6c0hVZWtmTDA2TjEwNllGamcNCnZGRFkrZ1JRQ1pNWVgzaHUzRHlYNEFRK3ltSkZsU1hmeUZ5dHhHcVkvNENPYi9OZC9OVXJGOEx6dGZHZ3dwQloNCkp4SWtwQVRLRzg3bXhZYWkyMnBTVjBzdE4yN3VBUnFnL25lWUkzQkMwMFRkdXEzdngzUythSjllcmtMZjVRUkkNCmpEbEpJSytzdEw3NktnVTRuaFF1YTMvQ2NOUVJUQUZOMTBCR1RxdzljNmNmcEltYWJQamFIemVDRE1oS3luYSsNCkdRSURBUUFCDQotLS0tLUVORCBQVUJMSUMgS0VZLS0tLS0NCg\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "a PEM"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with an empty key: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyEmpty",
+        "values": {
+          "alg": "HS256"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a key of only a line break: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyEmpty",
+        "values": {
+          "alg": "HS256"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a TRUSTED CERTIFICATE after text: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "# issued for the API\n-----BEGIN TRUSTED CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END TRUSTED CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "a PEM"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS384 with a JWK of kty oct whose k is empty: refused",
+      "params": {
+        "alg": "hs384"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"oct\",\"k\":\"\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyEmpty",
+        "values": {
+          "alg": "HS384"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "RS256 with a secret: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "RS256",
+          "need": "an RSA key",
+          "key": "a secret of 32 bytes"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "ES256 with a P-384 key: refused",
+      "params": {
+        "alg": "es256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDADqduE4LQooVZVY7oq\nGOKSFokCUdjszuiRVJfsLpsHPWDIhzULpdak1+4wIBPSjDChZANiAAS6RyYsuqCE\nvm+lYweEybRSLvC7tFNMfRsPwB7/fOSDJbOQvsLpv6G+BIX9fT1t+BKgV76z33tw\nN821ichqWgUdrXZ0ohz+Agk79Jnq8U/eMtfFn79SDz5o6cJ2rj0v284=\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "ES256",
+          "need": "an EC P-256 key",
+          "key": "an EC P-384 private key"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "EdDSA with an RSA key: refused",
+      "params": {
+        "alg": "eddsa"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDHj6kYUu9fo8AC\nEZdWfp9tksdDqyobUS3ZZ1aVVZm07cIHu2I7TGsTX7Gcis/xX9tfTiiyFzpmE/Wz\nWLmMu1H1EB6/JJ5DqPM5+Ebyj/sw5S11IvWnF8kaY6F/J0ZTIN7NLOwdR6R8vTo3\nXTpgWOC8UNj6BFAJkxhfeG7cPJfgBD7KYkWVJd/IXK3Eapj/gI5v81381SsXwvO1\n8aDCkFknEiSkBMobzubFhqLbalJXSy03bu4BGqD+d5gjcELTRN26re/HdL5on16u\nQt/lBEiMOUkgr6y0vvoqBTieFC5rf8Jw1BFMAU3XQEZOrD1zpx+kiZps+NofN4IM\nyErKdr4ZAgMBAAECggEABdwTr3WB9o/PMin0XmapHw79n5PkHUZT/3hfrB9ffDCB\nPCsvpKuaakiq5UlhkGx+4cYtZW6CrIW+0KJIKOTelw1/Em0Me59qn7b8Ie1Orb5Q\n+4mummMu28Hb3fXk6slCJlanF54BEbH+hpElejfdE3jkdVG3Zh/F8HzpQZ/2DeHf\n8aXZmEBF6UXaGaZI1ELgB2p7RmHKB/ZDU9+6WZBHPv7mueQ2GDfPItEbERojGWia\novGSCu03eM2GiHdnedk04JmcnX6B9nuS4YgRGD9ISmj/sqRuNumQFNweA+xvC5sj\nO5I2ygojhinMvbaMqzhww8zbEHTx/Bffsgm/FiA6vQKBgQDru9iErSeqJ+Y7JS4W\nN4irfg9uaxcect/V+ql9IRYb/9FynLpCUrzZ3F8U/tW4gh8gH1muGv6P092/AFsH\nFwdgts1ipxLR7Z9IJ9R5FpKQPxGcf9isfz0FOPQLYGZ/3+pEDfzQA5xSNM6LdmTp\nqJWuULLn2OfthEBsnka9K2siHQKBgQDYt7V+1EFed9imGuzC1HWdxPvqgXGv9DVP\nsYXt6eIOQ1YLTO9dkFhe3ke+T5KgDXGzXvmMKpz5poHblf2wDSp0ZoPfX2j10F5k\neyufapLTmAiM6iZks8jZr+Nlp4MaOQAAJO9TZQTrNG/d6QxuCav2Exv3In0j42Zh\nNjONpsyLLQKBgDcMPpt88+5AMvtMy15UyY2CeogGafeqS6rkRf/6YfdX3ckt4DDs\nsT0OwQVeHPphKHOP3plRpHBhwT6BDsCxF//1sDCBY1uyaaen5W4BX2hf0fUBxc9C\nRzWY/yRI9qaV21bZDVhl/3MS8ciPdTE7NPjnz19kv4QvhfvXWh2CrhnhAoGAHcmi\neLxT/9gZPzuUL3NkdzsMJT+FkNnQOhP8hKcRG0TGHueEPygH/YIv+kiVrsoqRq1X\nP5zb1rS8RKJpLDmjDDzLA3jpxF/PmaAUbuUHKW5MPpIwlMbhZIp4hxBvRLtw9JQf\nESdhdbLPbYEK5FUP/dLClUV4TeaDu/jnPSEgHEECgYBa08KKQGs2zJbu1zcXmtCz\nps97oEGCB8fsAKZWzXJQpi5cxmmzkSYZRBS8PWzO2pBIT8lz+HNyQZIx/U94d25P\nzo2WWcS5fvVc7mEoB33GS1wuwrJcrM/NABr3i6ySOVJoQnjdSQr+nT14qfkejNyu\nWIS0ZdWJ5PeshU1X71Orog==\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "EdDSA",
+          "need": "an Ed25519 key",
+          "key": "an RSA private key of 2048 bits"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "RS256 with a public PEM: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx4+pGFLvX6PAAhGXVn6f\r\nbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1+xnIrP8V/bX04oshc6ZhP1s1i5jLtR\r\n9RAevySeQ6jzOfhG8o/7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjg\r\nvFDY+gRQCZMYX3hu3DyX4AQ+ymJFlSXfyFytxGqY/4COb/Nd/NUrF8LztfGgwpBZ\r\nJxIkpATKG87mxYai22pSV0stN27uARqg/neYI3BC00Tduq3vx3S+aJ9erkLf5QRI\r\njDlJIK+stL76KgU4nhQua3/CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna+\r\nGQIDAQAB\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyPublic",
+        "values": {
+          "alg": "RS256"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "ES256 with a public JWK: refused",
+      "params": {
+        "alg": "es256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"b-q2oV3qeVONZiNkLFhNXD2hi0luPQbh6-5RefHybxY\",\"y\":\"C4BUue8cPr63XA2wDyMMvYjxmV0MyGPDT6Wy-kFxyNc\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyPublic",
+        "values": {
+          "alg": "ES256"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a JWK Set: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"keys\":[{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"d\":\"BdwTr3WB9o_PMin0XmapHw79n5PkHUZT_3hfrB9ffDCBPCsvpKuaakiq5UlhkGx-4cYtZW6CrIW-0KJIKOTelw1_Em0Me59qn7b8Ie1Orb5Q-4mummMu28Hb3fXk6slCJlanF54BEbH-hpElejfdE3jkdVG3Zh_F8HzpQZ_2DeHf8aXZmEBF6UXaGaZI1ELgB2p7RmHKB_ZDU9-6WZBHPv7mueQ2GDfPItEbERojGWiaovGSCu03eM2GiHdnedk04JmcnX6B9nuS4YgRGD9ISmj_sqRuNumQFNweA-xvC5sjO5I2ygojhinMvbaMqzhww8zbEHTx_Bffsgm_FiA6vQ\",\"p\":\"67vYhK0nqifmOyUuFjeIq34PbmsXHnLf1fqpfSEWG__Rcpy6QlK82dxfFP7VuIIfIB9Zrhr-j9PdvwBbBxcHYLbNYqcS0e2fSCfUeRaSkD8RnH_YrH89BTj0C2Bmf9_qRA380AOcUjTOi3Zk6aiVrlCy59jn7YRAbJ5GvStrIh0\",\"q\":\"2Le1ftRBXnfYphrswtR1ncT76oFxr_Q1T7GF7eniDkNWC0zvXZBYXt5Hvk-SoA1xs175jCqc-aaB25X9sA0qdGaD319o9dBeZHsrn2qS05gIjOomZLPI2a_jZaeDGjkAACTvU2UE6zRv3ekMbgmr9hMb9yJ9I-NmYTYzjabMiy0\",\"dp\":\"Nww-m3zz7kAy-0zLXlTJjYJ6iAZp96pLquRF__ph91fdyS3gMOyxPQ7BBV4c-mEoc4_emVGkcGHBPoEOwLEX__WwMIFjW7Jpp6flbgFfaF_R9QHFz0JHNZj_JEj2ppXbVtkNWGX_cxLxyI91MTs0-OfPX2S_hC-F-9daHYKuGeE\",\"dq\":\"HcmieLxT_9gZPzuUL3NkdzsMJT-FkNnQOhP8hKcRG0TGHueEPygH_YIv-kiVrsoqRq1XP5zb1rS8RKJpLDmjDDzLA3jpxF_PmaAUbuUHKW5MPpIwlMbhZIp4hxBvRLtw9JQfESdhdbLPbYEK5FUP_dLClUV4TeaDu_jnPSEgHEE\",\"qi\":\"WtPCikBrNsyW7tc3F5rQs6bPe6BBggfH7ACmVs1yUKYuXMZps5EmGUQUvD1sztqQSE_Jc_hzckGSMf1PeHduT86NllnEuX71XO5hKAd9xktcLsKyXKzPzQAa94uskjlSaEJ43UkK_p09eKn5HozcrliEtGXVieT3rIVNV-9Tq6I\"}]}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keySet"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "PS256 with no Rnd: refused",
+      "params": {
+        "alg": "ps256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDHj6kYUu9fo8AC\nEZdWfp9tksdDqyobUS3ZZ1aVVZm07cIHu2I7TGsTX7Gcis/xX9tfTiiyFzpmE/Wz\nWLmMu1H1EB6/JJ5DqPM5+Ebyj/sw5S11IvWnF8kaY6F/J0ZTIN7NLOwdR6R8vTo3\nXTpgWOC8UNj6BFAJkxhfeG7cPJfgBD7KYkWVJd/IXK3Eapj/gI5v81381SsXwvO1\n8aDCkFknEiSkBMobzubFhqLbalJXSy03bu4BGqD+d5gjcELTRN26re/HdL5on16u\nQt/lBEiMOUkgr6y0vvoqBTieFC5rf8Jw1BFMAU3XQEZOrD1zpx+kiZps+NofN4IM\nyErKdr4ZAgMBAAECggEABdwTr3WB9o/PMin0XmapHw79n5PkHUZT/3hfrB9ffDCB\nPCsvpKuaakiq5UlhkGx+4cYtZW6CrIW+0KJIKOTelw1/Em0Me59qn7b8Ie1Orb5Q\n+4mummMu28Hb3fXk6slCJlanF54BEbH+hpElejfdE3jkdVG3Zh/F8HzpQZ/2DeHf\n8aXZmEBF6UXaGaZI1ELgB2p7RmHKB/ZDU9+6WZBHPv7mueQ2GDfPItEbERojGWia\novGSCu03eM2GiHdnedk04JmcnX6B9nuS4YgRGD9ISmj/sqRuNumQFNweA+xvC5sj\nO5I2ygojhinMvbaMqzhww8zbEHTx/Bffsgm/FiA6vQKBgQDru9iErSeqJ+Y7JS4W\nN4irfg9uaxcect/V+ql9IRYb/9FynLpCUrzZ3F8U/tW4gh8gH1muGv6P092/AFsH\nFwdgts1ipxLR7Z9IJ9R5FpKQPxGcf9isfz0FOPQLYGZ/3+pEDfzQA5xSNM6LdmTp\nqJWuULLn2OfthEBsnka9K2siHQKBgQDYt7V+1EFed9imGuzC1HWdxPvqgXGv9DVP\nsYXt6eIOQ1YLTO9dkFhe3ke+T5KgDXGzXvmMKpz5poHblf2wDSp0ZoPfX2j10F5k\neyufapLTmAiM6iZks8jZr+Nlp4MaOQAAJO9TZQTrNG/d6QxuCav2Exv3In0j42Zh\nNjONpsyLLQKBgDcMPpt88+5AMvtMy15UyY2CeogGafeqS6rkRf/6YfdX3ckt4DDs\nsT0OwQVeHPphKHOP3plRpHBhwT6BDsCxF//1sDCBY1uyaaen5W4BX2hf0fUBxc9C\nRzWY/yRI9qaV21bZDVhl/3MS8ciPdTE7NPjnz19kv4QvhfvXWh2CrhnhAoGAHcmi\neLxT/9gZPzuUL3NkdzsMJT+FkNnQOhP8hKcRG0TGHueEPygH/YIv+kiVrsoqRq1X\nP5zb1rS8RKJpLDmjDDzLA3jpxF/PmaAUbuUHKW5MPpIwlMbhZIp4hxBvRLtw9JQf\nESdhdbLPbYEK5FUP/dLClUV4TeaDu/jnPSEgHEECgYBa08KKQGs2zJbu1zcXmtCz\nps97oEGCB8fsAKZWzXJQpi5cxmmzkSYZRBS8PWzO2pBIT8lz+HNyQZIx/U94d25P\nzo2WWcS5fvVc7mEoB33GS1wuwrJcrM/NABr3i6ySOVJoQnjdSQr+nT14qfkejNyu\nWIS0ZdWJ5PeshU1X71Orog==\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "rnd",
+          "actual": "0",
+          "expected": "64"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "PS512 with 32 bytes of Rnd: refused",
+      "params": {
+        "alg": "ps512",
+        "rnd": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDHj6kYUu9fo8AC\nEZdWfp9tksdDqyobUS3ZZ1aVVZm07cIHu2I7TGsTX7Gcis/xX9tfTiiyFzpmE/Wz\nWLmMu1H1EB6/JJ5DqPM5+Ebyj/sw5S11IvWnF8kaY6F/J0ZTIN7NLOwdR6R8vTo3\nXTpgWOC8UNj6BFAJkxhfeG7cPJfgBD7KYkWVJd/IXK3Eapj/gI5v81381SsXwvO1\n8aDCkFknEiSkBMobzubFhqLbalJXSy03bu4BGqD+d5gjcELTRN26re/HdL5on16u\nQt/lBEiMOUkgr6y0vvoqBTieFC5rf8Jw1BFMAU3XQEZOrD1zpx+kiZps+NofN4IM\nyErKdr4ZAgMBAAECggEABdwTr3WB9o/PMin0XmapHw79n5PkHUZT/3hfrB9ffDCB\nPCsvpKuaakiq5UlhkGx+4cYtZW6CrIW+0KJIKOTelw1/Em0Me59qn7b8Ie1Orb5Q\n+4mummMu28Hb3fXk6slCJlanF54BEbH+hpElejfdE3jkdVG3Zh/F8HzpQZ/2DeHf\n8aXZmEBF6UXaGaZI1ELgB2p7RmHKB/ZDU9+6WZBHPv7mueQ2GDfPItEbERojGWia\novGSCu03eM2GiHdnedk04JmcnX6B9nuS4YgRGD9ISmj/sqRuNumQFNweA+xvC5sj\nO5I2ygojhinMvbaMqzhww8zbEHTx/Bffsgm/FiA6vQKBgQDru9iErSeqJ+Y7JS4W\nN4irfg9uaxcect/V+ql9IRYb/9FynLpCUrzZ3F8U/tW4gh8gH1muGv6P092/AFsH\nFwdgts1ipxLR7Z9IJ9R5FpKQPxGcf9isfz0FOPQLYGZ/3+pEDfzQA5xSNM6LdmTp\nqJWuULLn2OfthEBsnka9K2siHQKBgQDYt7V+1EFed9imGuzC1HWdxPvqgXGv9DVP\nsYXt6eIOQ1YLTO9dkFhe3ke+T5KgDXGzXvmMKpz5poHblf2wDSp0ZoPfX2j10F5k\neyufapLTmAiM6iZks8jZr+Nlp4MaOQAAJO9TZQTrNG/d6QxuCav2Exv3In0j42Zh\nNjONpsyLLQKBgDcMPpt88+5AMvtMy15UyY2CeogGafeqS6rkRf/6YfdX3ckt4DDs\nsT0OwQVeHPphKHOP3plRpHBhwT6BDsCxF//1sDCBY1uyaaen5W4BX2hf0fUBxc9C\nRzWY/yRI9qaV21bZDVhl/3MS8ciPdTE7NPjnz19kv4QvhfvXWh2CrhnhAoGAHcmi\neLxT/9gZPzuUL3NkdzsMJT+FkNnQOhP8hKcRG0TGHueEPygH/YIv+kiVrsoqRq1X\nP5zb1rS8RKJpLDmjDDzLA3jpxF/PmaAUbuUHKW5MPpIwlMbhZIp4hxBvRLtw9JQf\nESdhdbLPbYEK5FUP/dLClUV4TeaDu/jnPSEgHEECgYBa08KKQGs2zJbu1zcXmtCz\nps97oEGCB8fsAKZWzXJQpi5cxmmzkSYZRBS8PWzO2pBIT8lz+HNyQZIx/U94d25P\nzo2WWcS5fvVc7mEoB33GS1wuwrJcrM/NABr3i6ySOVJoQnjdSQr+nT14qfkejNyu\nWIS0ZdWJ5PeshU1X71Orog==\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "rnd",
+          "actual": "32",
+          "expected": "64"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a PEM that isn't a key: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyPem"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "an encrypted private key: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyPemEncrypted"
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a PEM of EC parameters only: refused",
+      "params": {
+        "alg": "es256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "-----BEGIN EC PARAMETERS-----\nBggqhkjOPQMBBw==\n-----END EC PARAMETERS-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyPemNone",
+        "values": {
+          "labels": "EC PARAMETERS"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a JWK with kty AES: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"AES\",\"k\":\"AA\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyJwkKty",
+        "values": {
+          "kty": "AES"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a JWK with crv X25519: refused",
+      "params": {
+        "alg": "eddsa"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"OKP\",\"crv\":\"X25519\",\"x\":\"AA\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyJwkCrv",
+        "values": {
+          "crv": "X25519"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "an EC JWK whose x is short: refused",
+      "params": {
+        "alg": "es256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ\",\"y\":\"C4BUue8cPr63XA2wDyMMvYjxmV0MyGPDT6Wy-kFxyNc\",\"d\":\"VDzcfeIpc0_56eDxWwmG98jcm87f0RBM4Fw9omfyPSQ\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyJwkMember",
+        "values": {
+          "member": "x"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "an EC JWK whose point isn't on the curve: refused",
+      "params": {
+        "alg": "es256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"b-q2oV3qeVONZiNkLFhNXD2hi0luPQbh6-5RefHybxY\",\"y\":\"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE\",\"d\":\"VDzcfeIpc0_56eDxWwmG98jcm87f0RBM4Fw9omfyPSQ\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyJwkValues",
+        "values": {
+          "kty": "EC"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "an RSA JWK with padding in n: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ==\",\"e\":\"AQAB\",\"d\":\"BdwTr3WB9o_PMin0XmapHw79n5PkHUZT_3hfrB9ffDCBPCsvpKuaakiq5UlhkGx-4cYtZW6CrIW-0KJIKOTelw1_Em0Me59qn7b8Ie1Orb5Q-4mummMu28Hb3fXk6slCJlanF54BEbH-hpElejfdE3jkdVG3Zh_F8HzpQZ_2DeHf8aXZmEBF6UXaGaZI1ELgB2p7RmHKB_ZDU9-6WZBHPv7mueQ2GDfPItEbERojGWiaovGSCu03eM2GiHdnedk04JmcnX6B9nuS4YgRGD9ISmj_sqRuNumQFNweA-xvC5sjO5I2ygojhinMvbaMqzhww8zbEHTx_Bffsgm_FiA6vQ\",\"p\":\"67vYhK0nqifmOyUuFjeIq34PbmsXHnLf1fqpfSEWG__Rcpy6QlK82dxfFP7VuIIfIB9Zrhr-j9PdvwBbBxcHYLbNYqcS0e2fSCfUeRaSkD8RnH_YrH89BTj0C2Bmf9_qRA380AOcUjTOi3Zk6aiVrlCy59jn7YRAbJ5GvStrIh0\",\"q\":\"2Le1ftRBXnfYphrswtR1ncT76oFxr_Q1T7GF7eniDkNWC0zvXZBYXt5Hvk-SoA1xs175jCqc-aaB25X9sA0qdGaD319o9dBeZHsrn2qS05gIjOomZLPI2a_jZaeDGjkAACTvU2UE6zRv3ekMbgmr9hMb9yJ9I-NmYTYzjabMiy0\",\"dp\":\"Nww-m3zz7kAy-0zLXlTJjYJ6iAZp96pLquRF__ph91fdyS3gMOyxPQ7BBV4c-mEoc4_emVGkcGHBPoEOwLEX__WwMIFjW7Jpp6flbgFfaF_R9QHFz0JHNZj_JEj2ppXbVtkNWGX_cxLxyI91MTs0-OfPX2S_hC-F-9daHYKuGeE\",\"dq\":\"HcmieLxT_9gZPzuUL3NkdzsMJT-FkNnQOhP8hKcRG0TGHueEPygH_YIv-kiVrsoqRq1XP5zb1rS8RKJpLDmjDDzLA3jpxF_PmaAUbuUHKW5MPpIwlMbhZIp4hxBvRLtw9JQfESdhdbLPbYEK5FUP_dLClUV4TeaDu_jnPSEgHEE\",\"qi\":\"WtPCikBrNsyW7tc3F5rQs6bPe6BBggfH7ACmVs1yUKYuXMZps5EmGUQUvD1sztqQSE_Jc_hzckGSMf1PeHduT86NllnEuX71XO5hKAd9xktcLsKyXKzPzQAa94uskjlSaEJ43UkK_p09eKn5HozcrliEtGXVieT3rIVNV-9Tq6I\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyJwkMember",
+        "values": {
+          "member": "n"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "a record that isn't an object: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[1]"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.payloadNotObject"
+      }
+    }
+  ]
+}

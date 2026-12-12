@@ -1,0 +1,16 @@
+{
+  "title": "All / Any",
+  "description": "Whether every item of a list of bools is true (All), or at least one is (Any). Of an empty list, All is true and Any is false, as in logic and most languages. Takes the list whole.",
+  "ports": {
+    "in": { "label": "Bools", "tooltip": "A list of true or false" },
+    "out": { "label": "Result", "tooltip": "True or false" }
+  },
+  "params": {
+    "by": {
+      "label": "By",
+      "tooltip": "All: true when no item is false (an empty list too). Any: true when an item is true (an empty list: false)",
+      "values": { "all": "All", "any": "Any" }
+    }
+  },
+  "errors": {}
+}

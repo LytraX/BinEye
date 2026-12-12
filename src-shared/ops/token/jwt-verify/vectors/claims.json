@@ -1,0 +1,3218 @@
+{
+  "source": "RFC 7519 4.1's claims against the time and values given, the tokens signed by Python's hmac (scripts/bitsmixer/jwt-oracle.py); the dates from Python's datetime. The expected words are the op's rules written out, never an engine's output.",
+  "made": "python -I -B scripts/bitsmixer/jwt-oracle.py --write",
+  "cases": [
+    {
+      "name": "exp at the time checked -1 s, leeway 0 (time 1765098842)",
+      "params": {
+        "time": "1765098842",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-07T09:14:03Z, 1 s after the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked +1 s, leeway 0 (time 1765098842)",
+      "params": {
+        "time": "1765098844",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, 1 s before the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked -1 s, leeway 0 (time 2025-12-07T09:14:02Z)",
+      "params": {
+        "time": "2025-12-07T09:14:02Z",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-07T09:14:03Z, 1 s after the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked +1 s, leeway 0 (time 2025-12-07T09:14:02Z)",
+      "params": {
+        "time": "1765098844",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, 1 s before the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked -1 s, leeway 30 (time 1765098842)",
+      "params": {
+        "time": "1765098842",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-07T09:14:03Z, 1 s after the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked +1 s, leeway 30 (time 1765098842)",
+      "params": {
+        "time": "1765098844",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, 1 s before the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +0 s, leeway 0 (time 1765098843)",
+      "params": {
+        "time": "1765098843",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, at the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, at the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked +0 s, leeway 0 (time 1765098843)",
+      "params": {
+        "time": "1765098843",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +0 s, leeway 0 (time 2025-12-07T09:14:03Z)",
+      "params": {
+        "time": "2025-12-07T09:14:03Z",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, at the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, at the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked +0 s, leeway 0 (time 2025-12-07T09:14:03Z)",
+      "params": {
+        "time": "1765098843",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +0 s, leeway 30 (time 1765098843)",
+      "params": {
+        "time": "1765098843",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expired 2025-12-07T09:14:03Z, less than a second before the time checked, within the leeway of 30 s"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked +0 s, leeway 30 (time 1765098843)",
+      "params": {
+        "time": "1765098843",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +1 s, leeway 0 (time 1765098844)",
+      "params": {
+        "time": "1765098844",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, 1 s before the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, 1 s before the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked -1 s, leeway 0 (time 1765098844)",
+      "params": {
+        "time": "1765098842",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: not valid before 2025-12-07T09:14:03Z, 1 s after the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "not valid before 2025-12-07T09:14:03Z, 1 s after the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +1 s, leeway 0 (time 2025-12-07T09:14:04Z)",
+      "params": {
+        "time": "2025-12-07T09:14:04Z",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, 1 s before the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, 1 s before the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked -1 s, leeway 0 (time 2025-12-07T09:14:04Z)",
+      "params": {
+        "time": "1765098842",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: not valid before 2025-12-07T09:14:03Z, 1 s after the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "not valid before 2025-12-07T09:14:03Z, 1 s after the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +1 s, leeway 30 (time 1765098844)",
+      "params": {
+        "time": "1765098844",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expired 2025-12-07T09:14:03Z, 1 s before the time checked, within the leeway of 30 s"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked -1 s, leeway 30 (time 1765098844)",
+      "params": {
+        "time": "1765098842",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T09:14:03Z, 1 s after the time checked, within the leeway of 30 s"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +10800 s, leeway 0 (time 1765109643)",
+      "params": {
+        "time": "1765109643",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, 3 h before the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, 3 h before the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked -10800 s, leeway 0 (time 1765109643)",
+      "params": {
+        "time": "1765088043",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: not valid before 2025-12-07T09:14:03Z, 3 h after the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "not valid before 2025-12-07T09:14:03Z, 3 h after the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +10800 s, leeway 0 (time 2025-12-07T12:14:03Z)",
+      "params": {
+        "time": "2025-12-07T12:14:03Z",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, 3 h before the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, 3 h before the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked -10800 s, leeway 0 (time 2025-12-07T12:14:03Z)",
+      "params": {
+        "time": "1765088043",
+        "leeway": 0
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: not valid before 2025-12-07T09:14:03Z, 3 h after the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "not valid before 2025-12-07T09:14:03Z, 3 h after the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp at the time checked +10800 s, leeway 30 (time 1765109643)",
+      "params": {
+        "time": "1765109643",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, 3 h before the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, 3 h before the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf at the time checked -10800 s, leeway 30 (time 1765109643)",
+      "params": {
+        "time": "1765088043",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: not valid before 2025-12-07T09:14:03Z, 3 h after the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "not valid before 2025-12-07T09:14:03Z, 3 h after the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "exp 31 s before the time checked, leeway 30",
+      "params": {
+        "time": "1765098874",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: expired 2025-12-07T09:14:03Z, 31 s before the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "expired 2025-12-07T09:14:03Z, 31 s before the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf 31 s after the time checked, leeway 30",
+      "params": {
+        "time": "1765098812",
+        "leeway": 30
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTg4NDN9.CtQudbhSvK-wI4Jhy1m7KvrQGuoCW2Rz_5uC-Ier9EY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: not valid before 2025-12-07T09:14:03Z, 31 s after the time checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "not valid before 2025-12-07T09:14:03Z, 31 s after the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "a time with an offset: the same instant",
+      "params": {
+        "time": "2025-12-07T11:14:02+02:00"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-07T09:14:03Z, 1 s after the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "a time half a second before exp: not yet expired",
+      "params": {
+        "time": "1765098842.5"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDN9.epvsYhprlx9tX21sGrxRQIqfwa8WG5EDAbrB-pEk9QE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-07T09:14:03Z, less than a second after the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "a fractional exp: compared with its fraction",
+      "params": {
+        "time": "1765098843.25"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NDMuNX0.-C1Kn7-dqrIMCSXpanNPqtYDzOITnP1vOBqK-kgN4AA"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-07T09:14:03.5Z, less than a second after the time checked"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098843.5
+          }
+        }
+      }
+    },
+    {
+      "name": "exp and nbf both, inside them",
+      "params": {
+        "time": "1765098843"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOjE3NjUwOTUyNDMsImV4cCI6MTc2NTE5MjQ0M30.4RjVmqkH5W8DApktddHMB4pv9hL9ek0uvnfUnad1uTg"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": ""
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "passed",
+              "detail": "expires 2025-12-08T11:14:03Z, 1 d 2 h after the time checked"
+            },
+            "nbf": {
+              "result": "passed",
+              "detail": "valid from 2025-12-07T08:14:03Z, 1 h before the time checked"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": 1765095243,
+            "exp": 1765192443
+          }
+        }
+      }
+    },
+    {
+      "name": "exp a string: fails",
+      "params": {
+        "time": "1765098843"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOiJ0b21vcnJvdyJ9.SrJ-5IIsHxUL6OA3S6ymohJyvlGAv98aPW0Q_tlGHZc"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: exp isn't a number"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "exp isn't a number"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": "tomorrow"
+          }
+        }
+      }
+    },
+    {
+      "name": "nbf null: fails",
+      "params": {
+        "time": "1765098843"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJuYmYiOm51bGx9.COh6bp-ZrmYYfM6vPKFtSqw-64gzI6yUYrMnndhclIc"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "nbf: nbf isn't a number"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token has no exp"
+            },
+            "nbf": {
+              "result": "failed",
+              "detail": "nbf isn't a number"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "nbf": null
+          }
+        }
+      }
+    },
+    {
+      "name": "exp twice in the payload: fails",
+      "params": {
+        "time": "1765098843"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjUwOTg4NTMsImV4cCI6MTc2NTA5ODgzM30.X6wNdhcXMgPdqJbKXEUcQ5c1tfkaP7fK7NgCDBcIF1w"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "exp: exp is in the payload twice"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "failed",
+              "detail": "exp is in the payload twice"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token has no nbf"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1765098833
+          }
+        }
+      }
+    },
+    {
+      "name": "no time: exp not checked, said in Reason",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjF9.6P_Tn4OZ0YfCmxVOJkwHC7tn7KCcG7bJmbfxmZv4d1w"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "exp": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "iss, sub and aud (a list) all as expected",
+      "params": {
+        "issuer": "https://issuer.test",
+        "subject": "user-7",
+        "audience": "web"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2lzc3Vlci50ZXN0Iiwic3ViIjoidXNlci03IiwiYXVkIjpbImFwaSIsIndlYiJdLCJleHAiOjE3NjUwOTg4NDN9.bbuOUG2hea_BF7bEfskSXBRNip3Vl7pJPcikewtZE_w"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "passed",
+              "detail": "iss is \"https://issuer.test\""
+            },
+            "aud": {
+              "result": "passed",
+              "detail": "aud holds \"web\""
+            },
+            "sub": {
+              "result": "passed",
+              "detail": "sub is \"user-7\""
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "iss": "https://issuer.test",
+            "sub": "user-7",
+            "aud": ["api", "web"],
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "another issuer and an audience the list doesn't hold",
+      "params": {
+        "issuer": "https://other.test",
+        "audience": "mobile"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2lzc3Vlci50ZXN0Iiwic3ViIjoidXNlci03IiwiYXVkIjpbImFwaSIsIndlYiJdLCJleHAiOjE3NjUwOTg4NDN9.bbuOUG2hea_BF7bEfskSXBRNip3Vl7pJPcikewtZE_w"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "iss: iss is \"https://issuer.test\", not \"https://other.test\"; aud: aud [\"api\", \"web\"] doesn't hold \"mobile\"; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "failed",
+              "detail": "iss is \"https://issuer.test\", not \"https://other.test\""
+            },
+            "aud": {
+              "result": "failed",
+              "detail": "aud [\"api\", \"web\"] doesn't hold \"mobile\""
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "iss": "https://issuer.test",
+            "sub": "user-7",
+            "aud": ["api", "web"],
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "aud a string, the same",
+      "params": {
+        "audience": "api"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhcGkifQ.n-7uxOK_ls35lyU7VF3HeC8BBG6jiiwlYrDdsP1IfIE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "passed",
+              "detail": "aud is \"api\""
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "aud": "api"
+          }
+        }
+      }
+    },
+    {
+      "name": "aud a string, another",
+      "params": {
+        "audience": "web"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhcGkifQ.n-7uxOK_ls35lyU7VF3HeC8BBG6jiiwlYrDdsP1IfIE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "aud: aud is \"api\", not \"web\"; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "failed",
+              "detail": "aud is \"api\", not \"web\""
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "aud": "api"
+          }
+        }
+      }
+    },
+    {
+      "name": "aud a number: fails",
+      "params": {
+        "audience": "7"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOjd9.MVV7PzzOaSUkiEf1cKAnqM_lYQ0vXye-8GcVGHUi9t8"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "aud: aud isn't a string or a list of strings; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "failed",
+              "detail": "aud isn't a string or a list of strings"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "aud": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "aud a list with a number: fails",
+      "params": {
+        "audience": "api"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOlsiYXBpIiw3XX0.KqX1jir0efnXyIg-A57-g0JcNRiV0uW3McROFlT7F-I"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "aud: aud isn't a string or a list of strings; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "failed",
+              "detail": "aud isn't a string or a list of strings"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "aud": ["api", 7]
+          }
+        }
+      }
+    },
+    {
+      "name": "no iss when one is expected: fails",
+      "params": {
+        "issuer": "me"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.GYKcCol27cwfsHGdRBldx3toE3YDPoNsREjqQ776LuQ"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "iss: the token has no iss; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "failed",
+              "detail": "the token has no iss"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "x"
+          }
+        }
+      }
+    },
+    {
+      "name": "sub a number: fails",
+      "params": {
+        "subject": "7"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOjd9.phZavfUOvoZvy6vqlzagorgR8cRSw59pLbvUbbUufmI"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "sub: sub isn't a string; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "failed",
+              "detail": "sub isn't a string"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "required, all present",
+      "params": {
+        "required": "iss, exp ,aud"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2lzc3Vlci50ZXN0Iiwic3ViIjoidXNlci03IiwiYXVkIjpbImFwaSIsIndlYiJdLCJleHAiOjE3NjUwOTg4NDN9.bbuOUG2hea_BF7bEfskSXBRNip3Vl7pJPcikewtZE_w"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "passed",
+              "detail": "all present: iss, exp, aud"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "iss": "https://issuer.test",
+            "sub": "user-7",
+            "aud": ["api", "web"],
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "required, two missing",
+      "params": {
+        "required": "iss,jti,nbf"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2lzc3Vlci50ZXN0Iiwic3ViIjoidXNlci03IiwiYXVkIjpbImFwaSIsIndlYiJdLCJleHAiOjE3NjUwOTg4NDN9.bbuOUG2hea_BF7bEfskSXBRNip3Vl7pJPcikewtZE_w"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "required: missing: jti, nbf; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "failed",
+              "detail": "missing: jti, nbf"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "iss": "https://issuer.test",
+            "sub": "user-7",
+            "aud": ["api", "web"],
+            "exp": 1765098843
+          }
+        }
+      }
+    },
+    {
+      "name": "a payload that is a list: the claims can't be checked",
+      "params": {
+        "issuer": "me",
+        "required": "iss"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.WyJpc3MiLCAibWUiXQ._rwDP_sPe_tOXwX_sYFnB3C7EQgkgvIb1023BtbUk-M"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "iss: the payload isn't a JSON object; required: the payload isn't a JSON object; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "failed",
+              "detail": "the payload isn't a JSON object"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "failed",
+              "detail": "the payload isn't a JSON object"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": ["iss", "me"]
+        }
+      }
+    },
+    {
+      "name": "Time \"tomorrow\": refused",
+      "params": {
+        "time": "tomorrow"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.mWxznSV6m6oHMRb8EF2C6yQmwLniqFZ2AZXZ_2AUWXw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.badTime"
+      }
+    },
+    {
+      "name": "Time \"2025-12-07T09:14:03\": refused",
+      "params": {
+        "time": "2025-12-07T09:14:03"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.mWxznSV6m6oHMRb8EF2C6yQmwLniqFZ2AZXZ_2AUWXw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.badTime"
+      }
+    },
+    {
+      "name": "Time \"17650988431234\": refused",
+      "params": {
+        "time": "17650988431234"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.mWxznSV6m6oHMRb8EF2C6yQmwLniqFZ2AZXZ_2AUWXw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.badTime"
+      }
+    },
+    {
+      "name": "Time \"1765098843.1234567890\": refused",
+      "params": {
+        "time": "1765098843.1234567890"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.mWxznSV6m6oHMRb8EF2C6yQmwLniqFZ2AZXZ_2AUWXw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.badTime"
+      }
+    },
+    {
+      "name": "Time \"1765098843.\": refused",
+      "params": {
+        "time": "1765098843."
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.mWxznSV6m6oHMRb8EF2C6yQmwLniqFZ2AZXZ_2AUWXw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.badTime"
+      }
+    },
+    {
+      "name": "a token with two parts: false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.e30"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "a JWT has three parts separated by dots; this has 2; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "a JWT has three parts separated by dots; this has 2"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token with five parts (JWE): false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a.b.c.d.e"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an encrypted token (JWE) can't be read; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an encrypted token (JWE) can't be read"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token with a + in the signature: false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.e30.ab+c"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature isn't base64url (the URL alphabet, no padding, no spaces); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature isn't base64url (the URL alphabet, no padding, no spaces)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a token with a header that is a list: false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "WzFd.e30."
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header isn't a JSON object; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header isn't a JSON object"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "the token can't be read"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.shape.count",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["length", "size", "how many", "len"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "list"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

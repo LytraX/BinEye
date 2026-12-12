@@ -1,0 +1,24 @@
+{
+  "source": "RFC 4648, section 10 (test vectors, BASE16), read back",
+  "cases": [
+    { "name": "empty", "in": { "in": { "text": "" } }, "out": { "out": { "text": "" } } },
+    { "name": "f", "in": { "in": { "text": "66" } }, "out": { "out": { "text": "f" } } },
+    { "name": "fo", "in": { "in": { "text": "666F" } }, "out": { "out": { "text": "fo" } } },
+    { "name": "foo", "in": { "in": { "text": "666F6F" } }, "out": { "out": { "text": "foo" } } },
+    {
+      "name": "foob",
+      "in": { "in": { "text": "666F6F62" } },
+      "out": { "out": { "text": "foob" } }
+    },
+    {
+      "name": "fooba",
+      "in": { "in": { "text": "666F6F6261" } },
+      "out": { "out": { "text": "fooba" } }
+    },
+    {
+      "name": "foobar",
+      "in": { "in": { "text": "666F6F626172" } },
+      "out": { "out": { "text": "foobar" } }
+    }
+  ]
+}

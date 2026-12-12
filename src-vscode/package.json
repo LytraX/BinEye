@@ -37,6 +37,12 @@
   "engines": {
     "vscode": "^1.90.0"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode BitsMixer sheets open and their embedded data works, but no linked file is read until you trust the folder."
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -51,6 +57,19 @@
           "light": "assets/wordsicon.png",
           "dark": "assets/wordsicon.png"
         }
+      },
+      {
+        "id": "bineye-bitsmixer-sheet",
+        "extensions": [
+          ".bitsmixer.bineye"
+        ],
+        "aliases": [
+          "BinEye BitsMixer Sheet"
+        ],
+        "icon": {
+          "light": "assets/bitsmixericon.png",
+          "dark": "assets/bitsmixericon.png"
+        }
       }
     ],
     "customEditors": [
@@ -60,6 +79,16 @@
         "selector": [
           {
             "filenamePattern": "*.words.bineye"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "bineye.bitsmixer.editor",
+        "displayName": "BinEye BitsMixer",
+        "selector": [
+          {
+            "filenamePattern": "*.bitsmixer.bineye"
           }
         ],
         "priority": "default"
@@ -74,6 +103,13 @@
         "icon": "$(add)"
       },
       {
+        "command": "bineye.bitsmixer.newSheet",
+        "title": "New BitsMixer Sheet",
+        "shortTitle": "BinEye BitsMixer Sheet",
+        "category": "BinEye",
+        "icon": "$(add)"
+      },
+      {
         "command": "bineye.openDocument",
         "title": "Open Document…",
         "category": "BinEye"
@@ -83,12 +119,40 @@
         "title": "Refresh Documents",
         "category": "BinEye",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "bineye.settings",
+        "title": "Settings",
+        "category": "BinEye"
+      },
+      {
+        "command": "bineye.bitsmixer.collapse",
+        "title": "Collapse Selection into a Chain",
+        "category": "BinEye",
+        "enablement": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "bineye.bitsmixer.collapse",
+        "key": "ctrl+g",
+        "mac": "cmd+g",
+        "when": "activeCustomEditorId == 'bineye.bitsmixer.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
+      },
+      {
+        "command": "redo",
+        "key": "ctrl+shift+z",
+        "mac": "cmd+shift+z",
+        "when": "activeCustomEditorId == 'bineye.bitsmixer.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
       }
     ],
     "menus": {
       "file/newFile": [
         {
           "command": "bineye.words.newDocument"
+        },
+        {
+          "command": "bineye.bitsmixer.newSheet"
         }
       ],
       "view/title": [
@@ -96,6 +160,11 @@
           "command": "bineye.words.newDocument",
           "when": "view == bineye.documents",
           "group": "navigation@1"
+        },
+        {
+          "command": "bineye.bitsmixer.newSheet",
+          "when": "view == bineye.documents",
+          "group": "1_new@1"
         },
         {
           "command": "bineye.refreshDocuments",
@@ -108,15 +177,115 @@
           "command": "bineye.words.newDocument",
           "when": "activeCustomEditorId == bineye.words.editor",
           "group": "navigation"
+        },
+        {
+          "command": "bineye.bitsmixer.newSheet",
+          "when": "activeCustomEditorId == bineye.bitsmixer.editor",
+          "group": "navigation"
         }
       ],
       "commandPalette": [
         {
           "command": "bineye.refreshDocuments",
           "when": "false"
+        },
+        {
+          "command": "bineye.bitsmixer.collapse",
+          "when": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
         }
       ]
     },
+    "configuration": [
+      {
+        "id": "bineye.words",
+        "title": "Words",
+        "order": 1,
+        "properties": {
+          "bineye.words.calculator.dragLock": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "**Drag Lock** on calculator sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. The sheet's toolbar has the same toggle."
+          },
+          "bineye.words.calculator.exportPngScale": {
+            "type": "integer",
+            "default": 2,
+            "minimum": 1,
+            "maximum": 4,
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "enumItemLabels": [
+              "1×",
+              "2×",
+              "3×",
+              "4×"
+            ],
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "**PNG export scale** of a calculator sheet: the PNG is this many times the sheet's size. The Export menu has the same choice."
+          }
+        }
+      },
+      {
+        "id": "bineye.bitsmixer",
+        "title": "BitsMixer",
+        "order": 2,
+        "properties": {
+          "bineye.bitsmixer.sheet.dragLock": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "**Drag Lock** on BitsMixer sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. The sheet's toolbar has the same toggle."
+          },
+          "bineye.bitsmixer.sheet.converters": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "**Converters**: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand. The sheet's toolbar has the same toggle."
+          },
+          "bineye.bitsmixer.embedAddedFilesUpTo": {
+            "type": "number",
+            "default": 16,
+            "minimum": 0,
+            "maximum": 256,
+            "enum": [
+              0,
+              1,
+              4,
+              16,
+              64,
+              256
+            ],
+            "enumItemLabels": [
+              "Always link",
+              "1 MiB",
+              "4 MiB",
+              "16 MiB",
+              "64 MiB",
+              "256 MiB"
+            ],
+            "enumDescriptions": [
+              "A file added to a sheet is always linked: the sheet keeps its path, not its bytes.",
+              "Files up to 1 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 4 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 16 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 64 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 256 MiB are embedded in the sheet; larger ones are linked."
+            ],
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "**Embed added files up to** (MiB): a file added to a sheet as a File node is embedded in the sheet up to this size, and linked above it. An Input loads up to the larger of this and 16 MiB."
+          }
+        }
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
@@ -139,7 +308,7 @@
     "viewsWelcome": [
       {
         "view": "bineye.documents",
-        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[Open Document…](command:bineye.openDocument)\n[Help & install notes](command:extension.open?%5B%22lytrax.bineye%22%5D)"
+        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[New BitsMixer Sheet](command:bineye.bitsmixer.newSheet)\n[Open Document…](command:bineye.openDocument)\n[Help & install notes](command:extension.open?%5B%22lytrax.bineye%22%5D)"
       }
     ]
   },

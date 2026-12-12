@@ -4,6 +4,10 @@ export default {
   getStarted: 'Create or open a document to get started.',
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
+  closeSheet: 'Close {{name}}? Its contents will be lost.',
+  closeSheetQuestion: 'Close {{name}}?',
+  closeSheetLinks_one: 'This will break {{count}} Number Link.',
+  closeSheetLinks_other: 'This will break {{count}} Number Links.',
   numberReferences: 'Number References',
   // The formats a number is shown in (stored as `converters`)
   converters: {
@@ -14,8 +18,6 @@ export default {
   },
   // A word read as a float (the bits sheet's FLOAT, BF16 and E5M2 formats)
   float: {
-    exact: 'Exact: {{value}}',
-    exactCut: 'Exact: {{value}} ({{digits}} digits)',
     rounded: 'Stored as the nearest {{format}}: {{value}}',
     sign: '{{format}} sign: {{bit}} ({{sign}})',
     positive: 'positive',
@@ -42,12 +44,7 @@ export default {
   },
   // Which rows (word sizes) a number sheet shows (stored as `numberDefinitions`)
   numberRows: 'Rows',
-  signed: 'Signed',
-  unsigned: 'Unsigned',
   calculator: {
-    resetZoom: 'Reset Zoom',
-    centerFit: 'Center & Fit',
-    dragLock: 'Drag Lock',
     export: 'Export',
     exportAsSvg: 'Export as SVG…',
     exportAsPng: 'Export as PNG…',
@@ -59,9 +56,6 @@ export default {
     exportFailed: 'Export failed: {{message}}',
     svgFileType: 'SVG Image',
   },
-  bitsCanvasLabel: 'Bits ({{bits}} bits)',
-  bitsMapperLabel: 'Bit mapper ({{bits}} bits)',
-  compactBitsLabel: 'Compact bit field ({{bits}} bits)',
   nodes: {
     untitled: 'Node',
     unknownKind: 'Unknown node type',
@@ -74,10 +68,6 @@ export default {
       byte: 'Byte {{index}} (bits {{range}})',
     },
     bitRange: {
-      start: 'Start',
-      length: 'Length',
-      addRange: 'Add range',
-      removeRange: 'Remove range',
       rangeDescription: 'Bits {{range}} ({{length}} bits)',
       bitDescription: 'Bit {{bit}}',
     },
@@ -154,7 +144,7 @@ export default {
       absolute: 'ABS',
       min: 'MIN',
       max: 'MAX',
-      // bits: mnemonics, not symbols (the user, 2026-11-04); the names below still spell them out
+      // bits: mnemonics, not symbols; the names below still spell them out
       'rotate-left': 'ROL',
       'rotate-right': 'ROR',
       popcount: 'POPCNT',
@@ -163,7 +153,7 @@ export default {
       'highest-bit': 'MSB',
       parity: 'PARITY',
       'bit-test': 'BIT',
-      // compare: mnemonics like the rest (the user, 2026-11-04)
+      // compare: mnemonics like the rest
       equals: 'EQ',
       'not-equals': 'NE',
       'less-than': 'LT',
@@ -349,11 +339,9 @@ export default {
       floatUnderflow: 'The result is tiny (below the smallest normal, after rounding) and inexact',
       floatInexact: 'The result was rounded: it differs from the exact one',
     },
-    // The body's amount control (OPERATION.md, "Amounts")
+    // The body's amount control (OPERATION.md, "Amounts"); its buttons' texts are the stepper's
+    // (controls.amountStepper)
     operationAmount: 'Amount',
-    operationAmountClamped: 'Clamped from {{amount}}',
-    operationAmountDecrease: 'Decrease the amount',
-    operationAmountIncrease: 'Increase the amount',
     // The body's target-width control (OPERATION.md, "Width and sign")
     operationTargetBits: 'To',
     operationTargetBitsOption: '{{bits}} bits',
@@ -410,5 +398,14 @@ export default {
       formatTag: 'This value is {{tag}}; the node reads {{format}}',
       noFormat: 'No float format has {{bits}} bits',
     },
+  },
+  // Words' section of the settings screen
+  settings: {
+    title: 'Words',
+    calculator: 'Calculator',
+    dragLock: 'Drag Lock',
+    dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
+    pngScale: 'PNG export scale',
+    pngScaleHint: 'The exported PNG is this many times the sheet’s size.',
   },
 };

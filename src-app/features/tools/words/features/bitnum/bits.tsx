@@ -1,11 +1,11 @@
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
-import { HintOverlay } from '@/words/ui/hint-tooltip';
+import { HintOverlay } from '@ui/controls/hint-tooltip';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { BitGridColorsContext } from './bit-grid-colors';
 import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-grid-tiles';
 import { observeGridSize } from './grid-size-observer';

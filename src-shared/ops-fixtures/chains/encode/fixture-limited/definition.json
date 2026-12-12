@@ -1,0 +1,47 @@
+{
+  "defVersion": 1,
+  "inputs": [{ "port": "i1", "node": "c1" }],
+  "outputs": [{ "port": "o1", "node": "c2" }],
+  "params": [],
+  "pair": null,
+  "sheet": {
+    "nodes": [
+      {
+        "id": "c1",
+        "type": "chainInput",
+        "x": 0,
+        "y": 0,
+        "port": "i1",
+        "name": "Bytes",
+        "order": 0,
+        "valueType": "bytes"
+      },
+      {
+        "id": "n1",
+        "type": "chain",
+        "x": 220,
+        "y": 0,
+        "chain": "encode.fixture.reverse-hex",
+        "hash": "sha256:623dc49e390f6273321af2ed34356ad0f81e6c67c3a914ef77081be222b229e2",
+        "params": {},
+        "limits": { "maxInput": 4 }
+      },
+      {
+        "id": "c2",
+        "type": "chainOutput",
+        "x": 440,
+        "y": 0,
+        "port": "o1",
+        "name": "Hex",
+        "order": 0,
+        "valueType": "bytes"
+      }
+    ],
+    "edges": [
+      { "from": { "node": "c1", "port": "out" }, "to": { "node": "n1", "port": "i1" } },
+      { "from": { "node": "n1", "port": "o1" }, "to": { "node": "c2", "port": "in" } }
+    ]
+  },
+  "sources": [],
+  "view": { "zoom": 1, "pan": { "x": 0, "y": 0 } }
+}

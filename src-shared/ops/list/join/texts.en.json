@@ -1,0 +1,23 @@
+{
+  "title": "Join",
+  "description": "Joins a list's items into one value, with a separator between two items. A list of texts gives a text, a list of bytes bytes. An empty list gives an empty value.",
+  "ports": {
+    "in": {
+      "label": "Items",
+      "tooltip": "A list of texts or of bytes"
+    },
+    "out": {
+      "label": "Joined",
+      "tooltip": "The items in order, the separator between each two"
+    }
+  },
+  "params": {
+    "separator": {
+      "label": "Separator",
+      "tooltip": "The bytes put between two items (none before the first or after the last). A text's separator is its UTF-8 bytes"
+    }
+  },
+  "errors": {
+    "separatorNotText": "The separator isn't valid UTF-8, so it can't join texts: join them as bytes"
+  }
+}

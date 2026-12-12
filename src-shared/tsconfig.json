@@ -22,8 +22,6 @@
 
       "@shared/domain": ["./domain"],
       "@shared/domain/*": ["./domain/*"],
-      "@shared/data-access": ["./data-access"],
-      "@shared/data-access/*": ["./data-access/*"],
       "@shared/ui": ["./ui"],
       "@shared/ui/*": ["./ui/*"],
       "@shared/utils": ["./utils"],
@@ -32,6 +30,12 @@
       "@shared/tools/*": ["./tools/*"],
       "@shared/format": ["./format"],
       "@shared/format/*": ["./format/*"],
+      "@shared/host": ["./host"],
+      "@shared/host/*": ["./host/*"],
+      "@shared/services": ["./services"],
+      "@shared/services/*": ["./services/*"],
+      "@shared/theme": ["./theme"],
+      "@shared/theme/*": ["./theme/*"],
     }
   },
   "include": [

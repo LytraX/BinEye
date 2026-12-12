@@ -1,0 +1,278 @@
+/**
+ * The Input node's Text mode (UI.md, "The Input node's editor"): the bytes as text in the field's
+ * encoding, in the editor's text area (text-area.tsx: a real textarea drawn as the hex editor is,
+ * shared with the Template node); every change is the bytes of the text in the encoding.
+ *
+ * Bytes that aren't valid in the encoding: the field shows the text it can read with each bad
+ * stretch marked as its bytes (`\xNN`), and says so; the value changes only when the user types.
+ * A character the encoding can't hold (Latin-1 and Greek) is said under the field, and the value
+ * keeps its last good bytes until the text is one the encoding holds.
+ *
+ * Line ends (line-ends.ts): the text area holds LF alone, so the editor keeps each line end's kind
+ * beside it. An edit keeps the kinds of the line ends it didn't touch; one typed (Enter) or pasted
+ * is `enter`'s kind; the field's own undo and redo give back the kinds they had
+ * (use-line-ends-edit.ts).
+ */
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  encodingOrDefault,
+  type DecodedSegment,
+  type EncodingId,
+} from '@shared/tools/bitsmixer/encodings/encodings';
+import { ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
+import { joinLineEnds, splitLineEnds, type LineEnd } from './line-ends';
+import { EditorTextArea } from './text-area';
+import { useLineEndsEdit } from './use-line-ends-edit';
+import type { InputBytes } from './use-input-bytes';
+import styles from './input-editor.module.scss';
+
+// The padding above the text and below it (input-editor.module.scss `.textArea`)
+const PAD_Y = 3 + 3;
+
+export interface TextEditorProps {
+  value: InputBytes;
+  encoding: EncodingId;
+  width: number;
+  maxHeight: number;
+  placeholder: string;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
+  onLeave: () => void;
+  /**
+   * A note about the text under the field (null: none): bytes that aren't valid (a note), or
+   * characters the encoding can't hold (an error, the field framed in red)
+   */
+  onProblem: (problem: { text: string; error: boolean } | null) => void;
+  /** -1 after Escape: Tab then goes on to the next control, not back into the field */
+  keysTabIndex?: number;
+  /** The line end Enter types (and a paste's line ends become) */
+  enter: LineEnd;
+  /**
+   * The text's line ends' kinds, in order, each time they change, and a check of whether the
+   * bytes are exactly the text in the encoding (then every line end can be rewritten), for the
+   * chip to ask as its menu opens
+   */
+  onLineEnds: (ends: readonly LineEnd[], isConvertible: () => boolean) => void;
+}
+
+/**
+ * The index in the decoded text (each bad stretch one U+FFFD) of a point in the marked view: in a
+ * text stretch the character there, on a bad stretch the place before or after it
+ */
+function textIndexAt(x: number, y: number, segments: DecodedSegment[]): number | null {
+  const doc = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  let node: Node | null = null;
+  let offset = 0;
+  const pos = doc.caretPositionFromPoint?.(x, y);
+  if (pos) {
+    node = pos.offsetNode;
+    offset = pos.offset;
+  } else {
+    const r = doc.caretRangeFromPoint?.(x, y);
+    if (r) {
+      node = r.startContainer;
+      offset = r.startOffset;
+    }
+  }
+  const span = (node instanceof Element ? node : node?.parentElement)?.closest('[data-seg]');
+  if (!span) return null;
+  const seg = Number(span.getAttribute('data-seg'));
+  let index = 0;
+  for (let i = 0; i < seg; i++) {
+    const s = segments[i];
+    index += s.kind === 'text' ? s.text.length : 1;
+  }
+  const s = segments[seg];
+  if (s.kind === 'text') return index + Math.min(offset, s.text.length);
+  // On a bad stretch: before it in its first half, after it in its second
+  return index + (offset > (span.textContent?.length ?? 0) / 2 ? 1 : 0);
+}
+
+function TextEditorComponent({
+  value,
+  encoding,
+  width,
+  maxHeight,
+  placeholder,
+  editing,
+  onEditing,
+  onLeave,
+  onProblem,
+  keysTabIndex = 0,
+  enter,
+  onLineEnds,
+}: TextEditorProps) {
+  const { t } = useTranslation();
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const bytes = value.bytes;
+  const enc = encodingOrDefault(encoding);
+
+  // The bytes as text, and their bad stretches (recomputed when the bytes or the encoding change)
+  const decoded = useMemo(() => {
+    const b = bytes?.toBytes() ?? new Uint8Array(0);
+    return enc.decode(b);
+    // value.version stands for the bytes' changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bytes, value.version, enc]);
+
+  // The text as the area holds it (LF alone), and its line ends' kinds
+  const split = useMemo(() => splitLineEnds(decoded.text), [decoded]);
+
+  // While the user types, the text area holds their text and its line ends; else the bytes'
+  const [draft, setDraft] = useState<{ text: string; ends: LineEnd[] } | null>(null);
+  // Bad bytes are shown marked until the user starts typing over them
+  const [takeOver, setTakeOver] = useState(false);
+  const marked = decoded.badBytes > 0 && !takeOver && draft === null;
+  const text = draft?.text ?? split.text;
+  const ends = draft?.ends ?? split.ends;
+
+  useEffect(() => {
+    if (!editing) {
+      setDraft(null);
+      setTakeOver(false);
+    }
+  }, [editing]);
+
+  const editEnds = useLineEndsEdit(areaRef, text, ends);
+
+  // Every line end can be rewritten when the text encodes back to these very bytes: with bad
+  // bytes, or in an encoding where one text has several byte forms (ISO-2022-JP's ESC ( J,
+  // Shift_JIS's duplicate codes), a rewrite would change bytes away from the line ends. It
+  // encodes the whole text, so the chip asks only as its menu opens, not at every keystroke
+  const isConvertible = useCallback(() => {
+    if (decoded.badBytes > 0) return false;
+    const b = bytes?.toBytes();
+    if (!b) return true;
+    const back = enc.encode(decoded.text);
+    return back.ok && back.bytes.length === b.length && back.bytes.every((x, i) => x === b[i]);
+    // decoded stands for the bytes: it is worked out again whenever they change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decoded, enc]);
+  useEffect(() => onLineEnds(ends, isConvertible), [ends, isConvertible, onLineEnds]);
+
+  useEffect(() => {
+    onProblem(
+      decoded.badBytes > 0 && draft === null
+        ? {
+            text: t('tools.bitsmixer.nodes.input.badText', {
+              count: decoded.badBytes,
+              encoding: enc.name,
+            }),
+            error: false,
+          }
+        : null
+    );
+  }, [decoded.badBytes, draft, enc.name, onProblem, t]);
+
+  // The text area's height follows its text, up to the field's greatest height (then it scrolls)
+  const [height, setHeight] = useState(ROW_HEIGHT + PAD_Y);
+  useLayoutEffect(() => {
+    const a = areaRef.current;
+    if (!a) return;
+    a.style.height = '0px';
+    const h = Math.min(maxHeight, Math.max(ROW_HEIGHT + PAD_Y, a.scrollHeight));
+    a.style.height = `${h}px`;
+    setHeight(h);
+  }, [text, width, maxHeight, marked]);
+
+  const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const next = e.target.value;
+    // The line ends the edit didn't touch keep their kinds; the ones it added are Enter's
+    const nextEnds = editEnds(text, ends, e, enter);
+    setDraft({ text: next, ends: nextEnds });
+    setTakeOver(true);
+    if (!bytes) return;
+    const r = enc.encode(joinLineEnds(next, nextEnds, enter));
+    if (!r.ok) {
+      const chars = [...new Set(r.unencodable.map(u => u.char))].slice(0, 5).join(' ');
+      onProblem({
+        text: t('tools.bitsmixer.nodes.input.cantHold', { encoding: enc.name, chars }),
+        error: true,
+      });
+      return;
+    }
+    onProblem(null);
+    // Only the bytes that changed are an edit: the piece table holds what was typed, not the text
+    bytes.setBytes(r.bytes);
+    value.edited();
+  };
+
+  const readOnly = !bytes;
+
+  return (
+    <div className={styles.textEditor} style={{ width }} onMouseDown={e => e.stopPropagation()}>
+      {marked && (
+        // What can be read, each bad stretch as its bytes; a click starts typing over it
+        <div
+          className={styles.marked}
+          style={{ maxHeight, minHeight: height }}
+          aria-hidden
+          onMouseDown={e => {
+            e.preventDefault();
+            const index = textIndexAt(e.clientX, e.clientY, decoded.segments);
+            // In the area's text, where a CR LF is one character
+            const at =
+              index === null ? null : splitLineEnds(decoded.text.slice(0, index)).text.length;
+            setTakeOver(true);
+            requestAnimationFrame(() => {
+              const a = areaRef.current;
+              if (!a) return;
+              a.focus();
+              // The caret where the click was, in the text the area now holds
+              if (at !== null) a.setSelectionRange(at, at);
+            });
+          }}
+        >
+          {decoded.segments.map((s, i) =>
+            s.kind === 'text' ? (
+              <span key={i} data-seg={i}>
+                {s.text}
+              </span>
+            ) : (
+              <span key={i} data-seg={i} className={styles.bad}>
+                {Array.from(s.bytes, b => `\\x${b.toString(16).padStart(2, '0')}`).join('')}
+              </span>
+            )
+          )}
+        </div>
+      )}
+      <EditorTextArea
+        areaRef={areaRef}
+        data={{ 'data-bm-input-text': true }}
+        keysTabIndex={keysTabIndex}
+        style={marked ? { position: 'absolute', opacity: 0, pointerEvents: 'none' } : undefined}
+        text={text}
+        placeholder={placeholder}
+        readOnly={readOnly}
+        ariaLabel={t('tools.bitsmixer.nodes.input.textLabel', { encoding: enc.name })}
+        onChange={onChange}
+        onEscape={() => {
+          value.flush();
+          onLeave();
+        }}
+        onFocus={() => {
+          onEditing(true);
+          if (marked) setTakeOver(true);
+        }}
+        onBlur={() => {
+          value.flush();
+          onEditing(false);
+        }}
+      />
+    </div>
+  );
+}
+
+export const TextEditor = memo(TextEditorComponent);

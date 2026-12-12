@@ -1,0 +1,1175 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "made": "python -I -B scripts/bitsmixer/pki-oracle.py --write",
+  "cases": [
+    {
+      "name": "1.2.840.113549.1.1.11",
+      "in": {
+        "in": {
+          "hex": "2a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "1.2.840.113549.1.1.11, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "1.2.840.113549.1.1.11, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "2.5.4.3",
+      "in": {
+        "in": {
+          "hex": "550403"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5.4.3"
+        }
+      }
+    },
+    {
+      "name": "2.5.4.3, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "0603550403"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5.4.3"
+        }
+      }
+    },
+    {
+      "name": "2.5.4.3, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "0603550403"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5.4.3"
+        }
+      }
+    },
+    {
+      "name": "0.0",
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "0.0, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "0.0, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "0.39",
+      "in": {
+        "in": {
+          "hex": "27"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.39"
+        }
+      }
+    },
+    {
+      "name": "0.39, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060127"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.39"
+        }
+      }
+    },
+    {
+      "name": "0.39, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060127"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.39"
+        }
+      }
+    },
+    {
+      "name": "1.39",
+      "in": {
+        "in": {
+          "hex": "4f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.39"
+        }
+      }
+    },
+    {
+      "name": "1.39, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06014f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.39"
+        }
+      }
+    },
+    {
+      "name": "1.39, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06014f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.39"
+        }
+      }
+    },
+    {
+      "name": "2.0",
+      "in": {
+        "in": {
+          "hex": "50"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.0"
+        }
+      }
+    },
+    {
+      "name": "2.0, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060150"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.0"
+        }
+      }
+    },
+    {
+      "name": "2.0, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060150"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.0"
+        }
+      }
+    },
+    {
+      "name": "2.39",
+      "in": {
+        "in": {
+          "hex": "77"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.39"
+        }
+      }
+    },
+    {
+      "name": "2.39, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060177"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.39"
+        }
+      }
+    },
+    {
+      "name": "2.39, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060177"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.39"
+        }
+      }
+    },
+    {
+      "name": "2.40",
+      "in": {
+        "in": {
+          "hex": "78"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.40"
+        }
+      }
+    },
+    {
+      "name": "2.40, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060178"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.40"
+        }
+      }
+    },
+    {
+      "name": "2.40, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060178"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.40"
+        }
+      }
+    },
+    {
+      "name": "2.47",
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.47"
+        }
+      }
+    },
+    {
+      "name": "2.47, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06017f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.47"
+        }
+      }
+    },
+    {
+      "name": "2.47, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06017f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.47"
+        }
+      }
+    },
+    {
+      "name": "2.48",
+      "in": {
+        "in": {
+          "hex": "8100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.48"
+        }
+      }
+    },
+    {
+      "name": "2.48, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06028100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.48"
+        }
+      }
+    },
+    {
+      "name": "2.48, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06028100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.48"
+        }
+      }
+    },
+    {
+      "name": "2.999",
+      "in": {
+        "in": {
+          "hex": "8837"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999"
+        }
+      }
+    },
+    {
+      "name": "2.999, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06028837"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999"
+        }
+      }
+    },
+    {
+      "name": "2.999, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06028837"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999"
+        }
+      }
+    },
+    {
+      "name": "2.999.3",
+      "in": {
+        "in": {
+          "hex": "883703"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999.3"
+        }
+      }
+    },
+    {
+      "name": "2.999.3, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "0603883703"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999.3"
+        }
+      }
+    },
+    {
+      "name": "2.999.3, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "0603883703"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999.3"
+        }
+      }
+    },
+    {
+      "name": "1.3.6.1.4.1.55555.1.1",
+      "in": {
+        "in": {
+          "hex": "2b0601040183b2030101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.3.6.1.4.1.55555.1.1"
+        }
+      }
+    },
+    {
+      "name": "1.3.6.1.4.1.55555.1.1, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060a2b0601040183b2030101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.3.6.1.4.1.55555.1.1"
+        }
+      }
+    },
+    {
+      "name": "1.3.6.1.4.1.55555.1.1, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060a2b0601040183b2030101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.3.6.1.4.1.55555.1.1"
+        }
+      }
+    },
+    {
+      "name": "2.25.329800735698586629295641978511506172918",
+      "in": {
+        "in": {
+          "hex": "6983f09da7ebcfdee0c7a1a7b2c0948cc8f9d776"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.25.329800735698586629295641978511506172918"
+        }
+      }
+    },
+    {
+      "name": "2.25.329800735698586629295641978511506172918, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06146983f09da7ebcfdee0c7a1a7b2c0948cc8f9d776"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.25.329800735698586629295641978511506172918"
+        }
+      }
+    },
+    {
+      "name": "2.25.329800735698586629295641978511506172918, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06146983f09da7ebcfdee0c7a1a7b2c0948cc8f9d776"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.25.329800735698586629295641978511506172918"
+        }
+      }
+    },
+    {
+      "name": "1.2.9999999999999999999999999999999999999999",
+      "in": {
+        "in": {
+          "hex": "2af5c6a9f8f0ebcaa5fed7b9fad89fffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.9999999999999999999999999999999999999999"
+        }
+      }
+    },
+    {
+      "name": "1.2.9999999999999999999999999999999999999999, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06142af5c6a9f8f0ebcaa5fed7b9fad89fffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.9999999999999999999999999999999999999999"
+        }
+      }
+    },
+    {
+      "name": "1.2.9999999999999999999999999999999999999999, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06142af5c6a9f8f0ebcaa5fed7b9fad89fffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.9999999999999999999999999999999999999999"
+        }
+      }
+    },
+    {
+      "name": "2.111111111111111111111111111111.5",
+      "in": {
+        "in": {
+          "hex": "acf0a7d3f5b2bfb1a3a0b8f1e41705"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.111111111111111111111111111111.5"
+        }
+      }
+    },
+    {
+      "name": "2.111111111111111111111111111111.5, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060facf0a7d3f5b2bfb1a3a0b8f1e41705"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.111111111111111111111111111111.5"
+        }
+      }
+    },
+    {
+      "name": "2.111111111111111111111111111111.5, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "060facf0a7d3f5b2bfb1a3a0b8f1e41705"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.111111111111111111111111111111.5"
+        }
+      }
+    },
+    {
+      "name": "1.2.3",
+      "in": {
+        "in": {
+          "hex": "2a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    },
+    {
+      "name": "1.2.3, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06022a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    },
+    {
+      "name": "1.2.3, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06022a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    },
+    {
+      "name": "2.16.840.1.101.3.4.2.1",
+      "in": {
+        "in": {
+          "hex": "608648016503040201"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.16.840.1.101.3.4.2.1"
+        }
+      }
+    },
+    {
+      "name": "2.16.840.1.101.3.4.2.1, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "0609608648016503040201"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.16.840.1.101.3.4.2.1"
+        }
+      }
+    },
+    {
+      "name": "2.16.840.1.101.3.4.2.1, Element only",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "0609608648016503040201"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.16.840.1.101.3.4.2.1"
+        }
+      }
+    },
+    {
+      "name": "200 arcs, Element only (a long-form length)",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "068202552a00bd6ffb5e81b94d81f73c82b52b82f31a83b10983ee7884ac6784ea5685a84585e63486a42386e21287a00187dd70889b5f88d94e89973d89d52c8a931b8ad10a8b8e798bcc688c8a578cc8468d86358dc4248e82138ec0028efd718fbb608ff94f90b73e90f52d91b31c91f10b92ae7a92ec6993aa5893e84794a63694e42595a21495e003969d7296db6197995097d73f98952e98d31d99910c99ce7b9a8c6a9aca599b88489bc6379c84269cc2159d80049dbd739dfb629eb9519ef7409fb52f9ff31ea0b10da0ee7ca1ac6ba1ea5aa2a849a2e638a3a427a3e216a4a005a4dd74a59b63a5d952a69741a6d530a7931fa7d10ea88e7da8cc6ca98a5ba9c84aaa8639aac428ab8217abc006abfd75acbb64acf953adb742adf531aeb320aef10fafae7eafec6db0aa5cb0e84bb1a63ab1e429b2a218b2e007b39d76b3db65b49954b4d743b59532b5d321b69110b6ce7fb78c6eb7ca5db8884cb8c63bb9842ab9c219ba8008babd77bafb66bbb955bbf744bcb533bcf322bdb111bdef00beac6fbeea5ebfa84dbfe63cc0a42bc0e21ac1a009c1dd78c29b67c2d956c39745c3d534c49323c4d112c58f01c5cc70c68a5fc6c84ec7863dc7c42cc8821bc8c00ac8fd79c9bb68c9f957cab746caf535cbb324cbf113ccaf02ccec71cdaa60cde84fcea63ecee42dcfa21ccfe00bd09d7ad0db69d19958d1d747d29536d2d325d39114d3cf03d48c72d4ca61d58850d5c63fd6842ed6c21dd7800cd7bd7bd7fb6ad8b959d8f748d9b537d9f326dab115daef04dbac73dbea62dca851dce640dda42fdde21edea00ddedd7cdf9b6bdfd95ae09749"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.0.7919.15838.23757.31676.39595.47514.55433.63352.71271.79190.87109.95028.102947.110866.118785.126704.134623.142542.150461.158380.166299.174218.182137.190056.197975.205894.213813.221732.229651.237570.245489.253408.261327.269246.277165.285084.293003.300922.308841.316760.324679.332598.340517.348436.356355.364274.372193.380112.388031.395950.403869.411788.419707.427626.435545.443464.451383.459302.467221.475140.483059.490978.498897.506816.514735.522654.530573.538492.546411.554330.562249.570168.578087.586006.593925.601844.609763.617682.625601.633520.641439.649358.657277.665196.673115.681034.688953.696872.704791.712710.720629.728548.736467.744386.752305.760224.768143.776062.783981.791900.799819.807738.815657.823576.831495.839414.847333.855252.863171.871090.879009.886928.894847.902766.910685.918604.926523.934442.942361.950280.958199.966118.974037.981956.989875.997794.1005713.1013632.1021551.1029470.1037389.1045308.1053227.1061146.1069065.1076984.1084903.1092822.1100741.1108660.1116579.1124498.1132417.1140336.1148255.1156174.1164093.1172012.1179931.1187850.1195769.1203688.1211607.1219526.1227445.1235364.1243283.1251202.1259121.1267040.1274959.1282878.1290797.1298716.1306635.1314554.1322473.1330392.1338311.1346230.1354149.1362068.1369987.1377906.1385825.1393744.1401663.1409582.1417501.1425420.1433339.1441258.1449177.1457096.1465015.1472934.1480853.1488772.1496691.1504610.1512529.1520448.1528367.1536286.1544205.1552124.1560043.1567962.1575881"
+        }
+      }
+    },
+    {
+      "name": "060105: Auto reads the element",
+      "in": {
+        "in": {
+          "hex": "060105"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.5"
+        }
+      }
+    },
+    {
+      "name": "060105: Content only reads the content",
+      "params": {
+        "form": "content"
+      },
+      "in": {
+        "in": {
+          "hex": "060105"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1.5"
+        }
+      }
+    },
+    {
+      "name": "06012a: Auto reads the element",
+      "in": {
+        "in": {
+          "hex": "06012a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2"
+        }
+      }
+    },
+    {
+      "name": "06012a: Content only reads the content",
+      "params": {
+        "form": "content"
+      },
+      "in": {
+        "in": {
+          "hex": "06012a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1.42"
+        }
+      }
+    },
+    {
+      "name": "06092a864886f70d01010b: Auto reads the element",
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "06092a864886f70d01010b: Content only reads the content",
+      "params": {
+        "form": "content"
+      },
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.9.42.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "06 and a length past the end: Auto reads the content",
+      "in": {
+        "in": {
+          "hex": "0601"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1"
+        }
+      }
+    },
+    {
+      "name": "06 and a length past the end, one byte: Auto reads the content",
+      "in": {
+        "in": {
+          "hex": "06022a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.2.42"
+        }
+      }
+    },
+    {
+      "name": "06 and bytes after the element: Auto reads the content",
+      "in": {
+        "in": {
+          "hex": "06012a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1.42.3"
+        }
+      }
+    },
+    {
+      "name": "empty: refused",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.empty",
+        "values": {}
+      }
+    },
+    {
+      "name": "a non-minimal arc: refused",
+      "in": {
+        "in": {
+          "hex": "2a8048"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.nonMinimal",
+        "values": {
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "a cut last arc: refused",
+      "in": {
+        "in": {
+          "hex": "2a86"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.truncated",
+        "values": {
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "a non-minimal first arc: refused",
+      "in": {
+        "in": {
+          "hex": "80"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.nonMinimal",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a cut arc after many: refused",
+      "in": {
+        "in": {
+          "hex": "2a864886f70d01010b8a"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.truncated",
+        "values": {
+          "offset": "9"
+        }
+      }
+    },
+    {
+      "name": "an element, a non-minimal arc: its offset counts the header",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06032a8048"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.nonMinimal",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "Element only, empty: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.empty"
+      }
+    },
+    {
+      "name": "Element only, an OCTET STRING: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "0403010203"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.notOidTag",
+        "values": {
+          "byte": "04"
+        }
+      }
+    },
+    {
+      "name": "Element only, the tag alone: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.headerCut"
+      }
+    },
+    {
+      "name": "Element only, a cut long length: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "0681"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.headerCut"
+      }
+    },
+    {
+      "name": "Element only, the reserved length FF: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06ff"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.lengthUnread"
+      }
+    },
+    {
+      "name": "Element only, a length past the end: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06052a03"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.elementLength",
+        "values": {
+          "length": "5",
+          "rest": "2"
+        }
+      }
+    },
+    {
+      "name": "Element only, bytes after the element: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "06012a03"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.elementLength",
+        "values": {
+          "length": "1",
+          "rest": "2"
+        }
+      }
+    },
+    {
+      "name": "Element only, a length of 0: refused",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "0600"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.elementLength",
+        "values": {
+          "length": "0",
+          "rest": "0"
+        }
+      }
+    },
+    {
+      "name": "06 81 80 and a content starting 80: Auto gives the element's refusal",
+      "in": {
+        "in": {
+          "hex": "0681808001010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+        }
+      },
+      "error": {
+        "key": "encode.oid.decode.errors.nonMinimal",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "06 81 80 and a content starting 80: Content only reads it",
+      "params": {
+        "form": "content"
+      },
+      "in": {
+        "in": {
+          "hex": "0681808001010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.2097153.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1"
+        }
+      }
+    },
+    {
+      "name": "an element with a long-form length (BER, still read): Auto",
+      "in": {
+        "in": {
+          "hex": "068200022a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    },
+    {
+      "name": "Element only, a long-form length (BER, still read)",
+      "params": {
+        "form": "element"
+      },
+      "in": {
+        "in": {
+          "hex": "068200022a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    }
+  ]
+}

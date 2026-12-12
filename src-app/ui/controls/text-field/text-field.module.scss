@@ -1,0 +1,33 @@
+// The text field (text-field.tsx): text in the edge (edge-field). Monospace, as a parameter's
+// characters are counted one by one; normal weight, as text is
+.text {
+  font-weight: normal;
+  // Room for a 32-character alphabet on one line, and a 58- or 64-character one on two
+  // (the box holds its 6 px padding on each side too)
+  min-width: calc(32ch + 12px);
+}
+
+.compact {
+  min-width: 0;
+  text-align: left;
+}
+
+.compact[role='button'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.more {
+  color: var(--joy-palette-text-tertiary);
+}
+
+// The length chip: plain, its case kept (`58 / 58`, `3 ch`); red while the value has a problem
+.length {
+  position: relative;
+  cursor: default;
+}
+
+.invalid {
+  color: #f87171;
+}

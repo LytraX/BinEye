@@ -1,0 +1,51 @@
+{
+  "title": "Number to date",
+  "description": "Read a UNIX, FILETIME, Cocoa, HFS+, GPS or packed DOS timestamp. Integers keep their full width and binary64 uses its shortest round-trip decimal. GPS uses the IERS leap-second list and holds its last offset past expiry. DOS starts as civil time without a zone.",
+  "ports": {
+    "in": {
+      "label": "Number",
+      "tooltip": "Number"
+    },
+    "out": {
+      "label": "Date",
+      "tooltip": "ISO 8601 date text"
+    }
+  },
+  "params": {
+    "epoch": {
+      "label": "Epoch",
+      "tooltip": "The epoch and unit for this timestamp",
+      "values": {
+        "unixSeconds": "UNIX s",
+        "unixMilliseconds": "UNIX ms",
+        "unixMicroseconds": "UNIX µs",
+        "unixNanoseconds": "UNIX ns",
+        "filetime": "FILETIME (100 ns since 1601)",
+        "cocoa": "Cocoa (seconds since 2001)",
+        "hfs": "HFS+ (seconds since 1904)",
+        "gps": "GPS (seconds since 1980, counting leap seconds)",
+        "dos": "DOS (packed FAT date and time)"
+      }
+    },
+    "offsetIfNone": {
+      "label": "Offset if none",
+      "tooltip": "Assign an offset to the DOS clock reading. Use none, UTC or a fixed offset such as +02:00"
+    },
+    "outputOffset": {
+      "label": "Output offset",
+      "tooltip": "Use UTC or a fixed offset such as +02:00"
+    }
+  },
+  "errors": {
+    "precision": "This value has finer precision than a nanosecond (nine decimal places in seconds)",
+    "range": "The date is outside the supported years −300,000,000,000 through +300,000,000,000",
+    "field": "The {{detail}} field is out of range or has the wrong form",
+    "dosRange": "A DOS timestamp must be an unsigned 32-bit packed integer",
+    "leapSecond": "UNIX time has no leap seconds. The leap second cannot be represented as a date on the wire",
+    "finite": "A timestamp must be finite",
+    "epoch": "Choose one of the supported epochs"
+  },
+  "examples": {
+    "unix-nanoseconds": "A UNIX timestamp past the signed 64-bit nanosecond boundary"
+  }
+}

@@ -1,0 +1,6321 @@
+{
+  "source": "Made for task 149: every expected value from scripts/bitsmixer/fast-hash-oracle.py's own xxHash, MurmurHash3 and FNV, written from their references and checked against xxHash's sanity values, SMHasher's verification values and the FNV authors' test values first; xxHash's at seed 0 compared with xxhsum and 7-Zip (fast-hash-oracle.py --xxhsum, --7z)",
+  "made": true,
+  "cases": [
+    {
+      "name": "x86v32, seed 0, 0 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 0 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b7284e51"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 0 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "396ff181"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 0 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "28c2b6eb"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 1 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b3fc81fc"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 1 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e289117"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 1 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "17176de1"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 1 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e05bbb1"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 2 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "38bd9e96"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 2 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10e423be"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 2 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "44530a53"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 2 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4234112f"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 3 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f88435d"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 3 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "83b80e56"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 3 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ce078aa5"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 3 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "14d2d7be"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 4 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6d441e78"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 4 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "13bc5259"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 4 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f09e17cb"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 4 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6624f8d6"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 5 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "512e8992"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 5 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fb842423"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 5 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0648a91c"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 5 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c29d5e6"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 7 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3f9edb15"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 7 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4ef95cec"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 7 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ca3d0699"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 7 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b07fa688"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 8 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3c182a94"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 8 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5a7d6e87"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 8 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68ff3a96"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 8 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "87ed95d9"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 9 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33b41927"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 9 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d9468bcb"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 9 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "852d38b9"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 9 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5e0673dd"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 12 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c9f6b8bb"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 12 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3ecc87a1"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 12 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a1ba6654"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 12 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5e4c2021"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 15 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "299815f0"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 15 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b96493a8"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 15 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7cd76323"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 15 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b6444a49"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 16 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90b7fe4b"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 16 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a0b5bff2"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 16 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c7e679c"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 16 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c5e71f28"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 17 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e6aa1595"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 17 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9420379"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 17 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3d741d66"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 17 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9dda6e8c"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 31 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4d40b4d9"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 31 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3978a594"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 31 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4a7dbb73"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 31 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "972211b0"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 32 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7a0efdc6"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 32 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c5915129"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 32 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "14b33c6b"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 32 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9e7a9edd"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 33 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "588d84bf"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 33 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "154f3dcf"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 33 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e990c346"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 33 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8224b27b"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 63 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9ee5d521"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 63 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0523322c"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 63 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7d915550"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 63 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a5174207"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 64 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d8b85164"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 64 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56c3cc3d"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 64 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "497f880a"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 64 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "014e7d79"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 65 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7328caa8"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 65 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d5387797"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 65 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c165a07"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 65 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "edb0f0ab"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 96 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4bd47b19"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 96 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "05517ba4"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 96 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a16b748e"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 96 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3febc820"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 97 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d2382305"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 97 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0b278e77"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 97 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2e8fd870"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 97 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4f291e0f"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 127 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4e44b9c7"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 127 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e446d7e"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 127 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "424d992f"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 127 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b27f3320"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 128 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "112ae31c"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 128 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fe1005f2"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 128 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "26ba597b"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 128 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d94e34b6"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 129 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "88044854"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 1, 129 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d9e1c78e"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 4294967295, 129 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5a844d78"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 2538058380, 129 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1752742f"
+        }
+      }
+    },
+    {
+      "name": "x86v32, seed 0, 1048583 bytes",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048586
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34b6897e"
+        }
+      }
+    },
+    {
+      "name": "x86v32, \"\"",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000"
+        }
+      }
+    },
+    {
+      "name": "x86v32, \"hello\"",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "hello"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47fa8b24"
+        }
+      }
+    },
+    {
+      "name": "x86v32, \"The quick brown fox jumps over the lazy dog\"",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23f74f2e"
+        }
+      }
+    },
+    {
+      "name": "x86v32, \"foo\"",
+      "params": {
+        "variant": "x86v32",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "foo"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "20c4a5f6"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 0 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 0 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ecadc488b901d254b901d254b901d254"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 0 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9081e05f7499d98f7499d98f7499d98"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 0 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a1d5bef71c6a575b1c6a575b1c6a575b"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 1 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5e8703a801ffac9801ffac9801ffac98"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 1 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68c3c02442f4f0ed42f4f0ed42f4f0ed"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 1 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3941e1f94235f31a4235f31a4235f31a"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 1 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0bfdc94613e1087713e1087713e10877"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 2 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d4f61431ad4a5ca6ad4a5ca6ad4a5ca6"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 2 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "386f8351a9e0282da9e0282da9e0282d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 2 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7e3c56191ef763f21ef763f21ef763f2"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 2 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "daf256a69f7252a39f7252a39f7252a3"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 3 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b579bb20bb884f75bb884f75bb884f75"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 3 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "41689848e4b4976be4b4976be4b4976b"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 3 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae641797496367684963676849636768"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 3 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5403bbce4f3d732f4f3d732f4f3d732f"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 4 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "53d14fc892127e4192127e4192127e41"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 4 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dc8b270c43eb4f5343eb4f5343eb4f53"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 4 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bad60531552fa742552fa742552fa742"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 4 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f124697bdfbe1c0bdfbe1c0bdfbe1c0b"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 5 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fa06c43ae73d2acbf456016ff456016f"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 5 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ab4b9722a0663fa2898dca45898dca45"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 5 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6b2da4a019df78032371f10d2371f10d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 5 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4ebf36c8509165ed8daf588d8daf588"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 7 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f15bda2202719c19cbaa381dcbaa381d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 7 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e308f795203d31efdbdb01efdbdb01e"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 7 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4b873f9b2f2fd680cbe509a1cbe509a1"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 7 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "88bbd2b348ad7fff5117aba95117aba9"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 8 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9439ce12b0512592995c020d995c020d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 8 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "77fef1ea39380e6e27b3b80727b3b807"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 8 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8ffe3d76a48da45d194e0ae7194e0ae7"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 8 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c6d464c127b6317ed7c2a2a1d7c2a2a1"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 9 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "661c4adc7a655197f7b1811769b2a79c"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 9 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "da19703135e7d1afd816ce653d87081d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 9 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2607d659ea4ebb4d606b8d11863ee72"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 9 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c362126ddd27e61d4c569016b8dca9e9"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 12 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0af7b7ea63f9281069a99a8c1b71f7a9"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 12 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "da4f6401b2a5f8851ca38aba592ee960"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 12 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d8780d9caaf0fe089633019868611da2"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 12 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "179445cc77653ff4fd3ed284168a3c1b"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 15 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ac0bbdee9fcc913708ca6858386223cf"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 15 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4fab6371ca96839cb9cbbe380c1672b"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 15 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bca04811743bd1c3c57940a14ec2c72d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 15 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "17d8f878adae67fb5e06b232dc9a6bab"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 16 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "916d02e61a2c335c160f318f0f36b6cd"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 16 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1c8607308535348d450c22b276089964"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 16 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e95c412d8b61106353f87e3bb717d31"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 16 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f40ffd4d95bc0797c024fdf4cef1b44f"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 17 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "852a18b30a10d5d233c3304734ee7129"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 17 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5a337925c1c5d0b3acf73630ec7d7d1f"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 17 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b7797362ee94fe6f7c6d89f7d9f8fef4"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 17 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bd005bcccaa23007e89b9f079e4162d6"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 31 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9538860882a7a8a17fcec77189f3a1d5"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 31 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e4a6542ef680d8cd16466af77c8a1289"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 31 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "76a95a3f360b94b0a5d51945bf9119bb"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 31 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b8a7753f62fd9ad0f39d58735709f007"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 32 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4bb19002328fe0cf4c2722036305a566"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 32 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a030bc8c17c991228f32d087fc7dd732"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 32 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "67725688f962617052f4517398988e35"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 32 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cf7cbff2576f415f29f9d15776dd4189"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 33 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c885cb4bdd2995010fcd0ce3f08c4000"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 33 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f9be0f307f7c666126e9492e53cfedd5"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 33 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "06e7a2dbd49749c25218f1b76f1c9174"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 33 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2f561372efb19cbeeac1cd20af3dd0ae"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 63 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4c07bbea6c2fa61ceb073c5fe6a9fd3"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 63 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34def8ef3f790e94ff52451486d3de67"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 63 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "85f29716b8e0cf897a7225a489b366ac"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 63 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8ff19af3dab7330308cfc9bebf1ca8d8"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 64 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b14cb01e1b40745ac8a15ca6ef316ecf"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 64 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b067bb2f0a6dedda3b9c1bf89482ffd6"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 64 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0d5638a330203a80810ae172c01bf2b4"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 64 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9da74293e8674ec3759bc5281a1e23d7"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 65 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dfa3f5ae29ecb72f220247d940d727cc"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 65 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ca103bf22301c06ced25070c866236db"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 65 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "513cebf83dca509d9efc6542f9240240"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 65 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "97f3955c2685f085319231a8337afca9"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 96 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "46753390a3b744e582adb0f3f1e149cd"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 96 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "960ae1e27797f775e5353cef3c848a73"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 96 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "951866968c7390bf0c64f3c785c06305"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 96 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2a7af87ef5a76e83f5b1573d8fcc62c6"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 97 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d83a284fa344cca29ccff8d3935a533e"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 97 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc2264e8d54d7fa6930fb3840405cb37"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 97 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c82192a79b4cd94f03e4bbf050cb42ff"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 97 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c706a17f04599c7b7cd1cbd38f362b6d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 127 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c001038307c14151d916e69fff216ce5"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 127 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "845872c1272bd110e56e35d8522ed8da"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 127 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2a7a6739c7e31e9b71ad63c58ed83314"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 127 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c2c951c6033391ef2cf9ba42e4e600a1"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 128 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b2525a98f160820a04a7dcdb8f3c9362"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 128 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3ff98af2f119d468af96dec960802e56"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 128 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bf82df09f3fb2ce2cee98811bbe50372"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 128 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b73d0765d45f29e0032dae0968a1ef1d"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 129 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b9d0d1b80bd82f28cb00c6b9c4013d56"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 1, 129 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fd5324c6b61562674555c2d7887ab87f"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 4294967295, 129 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "047a969fd095011b5ece6ff7880152a1"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 2538058380, 129 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f35cf626b704a9988ea77b9dbc9a0c31"
+        }
+      }
+    },
+    {
+      "name": "x86v128, seed 0, 1048583 bytes",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048586
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "30ab9302a442aa9ff443656dcce00df6"
+        }
+      }
+    },
+    {
+      "name": "x86v128, \"\"",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "x86v128, \"hello\"",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "hello"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a044242bf7de91dbb631db9ab631db9a"
+        }
+      }
+    },
+    {
+      "name": "x86v128, \"The quick brown fox jumps over the lazy dog\"",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c383152f672ceeec6cf67b5d2c1de9e5"
+        }
+      }
+    },
+    {
+      "name": "x86v128, \"foo\"",
+      "params": {
+        "variant": "x86v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "foo"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "251b7c576525b6606525b6606525b660"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 0 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 0 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b55cff6ee5ab10468335f878aa2d6251"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 0 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ecc93b9d4ddff16a6b44e61e12217485"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 0 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 3
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b3bbaa1d8a202b397a9502e38f60b093"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 1 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a27e154f002b8a0cc566bc14d81f55a2"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 1 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6eddb623c1dbd20e254c92b5a1493c16"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 1 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32e83c8ef524c4e59b51d4c29e3ee469"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 1 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 4
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f57c9c68fd0b022da67f34e90e5552e4"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 2 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bcdebd5057e0ac3d5a4c58f350cd1b1e"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 2 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "39458ef5363f4bea5419f93c108b5877"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 2 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c3c10e14d2e680a59eb88ce2fb824d09"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 2 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 5
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "993737d074f1af126a7e5e42e3d516b2"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 3 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ebf77290e2db95ed034cd9354281fff6"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 3 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7efc3d320afb7d1651a04a1d8d31aafa"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 3 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "811f7b394eeaceb0c64699f2a353fc93"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 3 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 6
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a551f79fcfc7464bc7173f5c236e7de9"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 4 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "48d074589f6c39c2c3dda041ececc1e3"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 4 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "118a12e61b48f34c5551dc5ce5a335f9"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 4 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "723f12f7ec8ecb0db16c7e4b4bac2f93"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 4 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 7
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5b34ebcf4f6e74dca29203ac1e9527ef"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 5 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7b2188f352910bfed858988cca86b377"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 5 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "42e9946636ecf22feccb51f768d1ea76"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 5 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6f0280660153509b0b4854cbb542a907"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 5 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 8
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6ff6942c2a1fd44e5eeb2d1b7eb856f9"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 7 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5405dec947dd7bba83dd7e1e566b7c85"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 7 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1020d537783335ad062f554e5e9e56de"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 7 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8543b0adaa5d227883a7d53759742589"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 7 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 10
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "72c312698968eeb96603ff3eed3ee02c"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 8 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7bef1b6321b02dda2f1601eeadb75248"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 8 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90c8ef4d37e43a7ac0d14466bea1c101"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 8 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0957904848d2c5d2fbf5a18648b853d6"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 8 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3754c0efc363dfa2823ad07462ad9b32"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 9 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "73074dec0eb04b128bb850c1a6c7a9db"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 9 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "67d4302097f748fd2d8990dc17e5dca8"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 9 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ab7cf0a64a87a290913e89f7b5eb1c1f"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 9 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "40eada8d6bb514bde1c83ad034061a1e"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 12 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "eebf2cfea62fdcc3c0402e663aa716d8"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 12 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e368c6a5a310e67caa9261b533692a4a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 12 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "93c7dae19873405493364c6fe548e513"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 12 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "19d705d9f5d5b31a8761062dbc9fa283"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 15 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cee59a256ea09d8bea6f6e892370d78d"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 15 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b0877b0f69aabbefba3cea9c9cb2ddf6"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 15 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "056b8c4379825bada69d0097208426a4"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 15 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5751c961f68749e748408e11d05b8e20"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 16 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5e394466a424c62ac3ab5f5b08d333b3"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 16 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7794dc4f6976bfde6f9f0baf16c8443a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 16 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "16647c5d5d1e1d643a860a00155f13c3"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 16 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af0a3e4289275189691e03171e279e36"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 17 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3e3660d166113b6dce2a42a82a5ae9df"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 17 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1293cebbd7c628166d52e526c8aff67e"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 17 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c281836171d44642a3378819abf3bb4a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 17 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61aad14320c1fedca26871f6b5c67380"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 31 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d1f0ea6cc502f07f4cfce0bc1820b594"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 31 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ef68fc7d695cdbfcc9423e547bb97b31"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 31 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "25886da7590989773774d625a7fd98b9"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 31 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 34
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1ad40987a72197c4dfe150561920a821"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 32 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e1faa7cddb7400a4f3a5d5ac08bc2e39"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 32 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5eaf99e42ed05d416c8417cf8f1dd7ef"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 32 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fcc2876c215656c7ff8a607e809ec94a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 32 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 35
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ea360787f66329701b032831c31d383d"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 33 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffcab9ba2679db0198b30696a58de4c0"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 33 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f090bdb86f18fc9a3d5db14abe4f6387"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 33 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "83c23ad4cd10a2a503353e8dcd20f9af"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 33 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 36
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7ea7c8ec02144463a5feb365a08fb2aa"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 63 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "158087a78efbe882da99b9da34dda8bc"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 63 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "84aa8bcde1819c995d0b1a7e7ae179eb"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 63 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4433f0d977a73b329c43c63c1c0839bb"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 63 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 66
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b034f6e8fd1e392cdf85c8c90468fd54"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 64 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "84bd212fa0ea2c36e5d8dbfa7836d1af"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 64 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "57b905cdeef64106a1f8df513c37ee16"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 64 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "15a0df7d9c356895afea000844739fb9"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 64 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 67
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f13862f50d7257a68e4fe09a4551edf7"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 65 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "55a87a014462c9b28dcae4f32ce1fb04"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 65 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ac8dcf4967728097a5785ad27a50c9e1"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 65 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8566ebad9e199316946bd75f30a7553"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 65 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 68
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "421ac15982002cf5c6fa49b2ef0f2f9e"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 96 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3a7cef44073d38331903b1c76be44bd"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 96 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "113a5dbf6a7f557ac87c3cb27b6fc917"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 96 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e3881d39ad0c65a3bbf5ae08db0713e8"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 96 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c6acc9bcb66ff1cfd2862f0359d7d9a6"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 97 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d8f62f39cfe81be6a7605179dcf81cb5"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 97 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1282de8c63220f8cb036994b51fb6566"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 97 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3eb8680f5fbb082ae846400a34252c44"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 97 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 97,
+            "seed": 100
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6da0fa68863c345f71c0707eb1c14c9e"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 127 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dcade7e13a7eecbfc2661d7bb58f6d6d"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 127 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8ed22a68ff1b6e53edcd65733d87728c"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 127 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b7718ad619f780da9e45a6c52f944fae"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 127 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 127,
+            "seed": 130
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a00fcc7ff7b912afc2dbba195699a450"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 128 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "654122d29ff6e36e87227260db6404b1"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 128 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f54082603374108ed158817db0e9261a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 128 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9b3a3017ebd5e48aaf757d7555a3745"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 128 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 128,
+            "seed": 131
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9999c78a1b33905f20a78ad162fc59b"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 129 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d9585d5f33f46a258da80e31744a9a7"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 1, 129 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ab2a5575e11c3e2313455c632de018da"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 4294967295, 129 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 4294967295
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68e13f834d2cc97629fcb1f6bcd7991a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 2538058380, 129 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 2538058380
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 129,
+            "seed": 132
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e3efdcea52ae51b6985639a66a3c4b11"
+        }
+      }
+    },
+    {
+      "name": "x64v128, seed 0, 1048583 bytes",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048586
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2ce06c2c6501deca2bf64e59ea337ecb"
+        }
+      }
+    },
+    {
+      "name": "x64v128, \"\"",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "x64v128, \"hello\"",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "hello"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "029bbd41b3a7d8cb191dae486a901e5b"
+        }
+      }
+    },
+    {
+      "name": "x64v128, \"The quick brown fox jumps over the lazy dog\"",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "The quick brown fox jumps over the lazy dog"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c1b07bc7bbc4be347939ac4a93c437a"
+        }
+      }
+    },
+    {
+      "name": "x64v128, \"foo\"",
+      "params": {
+        "variant": "x64v128",
+        "seed": 0
+      },
+      "in": {
+        "in": {
+          "text": "foo"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6145f501578671e2877dba2be487af7e"
+        }
+      }
+    }
+  ]
+}

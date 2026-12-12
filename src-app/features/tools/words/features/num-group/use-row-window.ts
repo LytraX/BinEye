@@ -1,6 +1,6 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { BlockType } from '@shared/tools/words/domain/blocks';
+import { BlockType } from '@shared/domain/blocks';
 import { ratioToPx } from '@/words/ui/blocks-minimap';
 import { blockMinWidth } from '../bitnum/block-widths';
 import { RowWindow, rowMinWidth, rowWindow, sameWindow } from './row-window';

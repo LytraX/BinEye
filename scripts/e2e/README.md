@@ -102,7 +102,8 @@ A renderer change shows up as a golden diff with unchanged scenes; a screen chan
 For each fixture:
 
 1. Commits zoom 100 % (canvases render at the settled zoom), exports SVG and PNG at 1×.
-2. Checks: the PNG is at 1× and the scene's size; no `foreignObject` in the SVG.
+2. Checks: the PNG is at 1× and the scene's size plus the watermark's band (`exportBounds`); no
+   `foreignObject` in the SVG.
 3. Captures each node with a 10 px margin at 100 % and compares it with the same region of the PNG.
    A node taller or wider than the free part of the sheet (above the minimap) is captured in tiles.
    A pixel differs when a channel differs by more than 48.

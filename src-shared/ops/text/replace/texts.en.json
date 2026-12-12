@@ -1,0 +1,33 @@
+{
+  "title": "Replace",
+  "description": "Replaces a text with another, every time it occurs or the first time only, as written: no pattern, no special characters. Ignore case matches by Unicode's simple case folding. For patterns, use Replace by regex. On a list of texts, replaces in each one.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text to change (UTF-8). Bytes: decode them first (Decode text)"
+    },
+    "out": { "label": "Replaced", "tooltip": "The text with each match replaced" }
+  },
+  "params": {
+    "find": {
+      "label": "Find",
+      "tooltip": "The text to find, as written. Matches don't overlap: in \"aaa\", \"aa\" is found once"
+    },
+    "with": {
+      "label": "Replace with",
+      "tooltip": "The text put in each match's place, as written. Empty: the matches are removed"
+    },
+    "which": {
+      "label": "Which",
+      "tooltip": "Every match, left to right, or only the first",
+      "values": { "all": "All", "first": "First" }
+    },
+    "ignoreCase": {
+      "label": "Ignore case",
+      "tooltip": "On: upper and lower case match each other, by Unicode's simple case folding (one character to one: K, k and the Kelvin sign match; ß and SS don't). No locale"
+    }
+  },
+  "errors": {
+    "findEmpty": "Find is empty: type the text to find"
+  }
+}

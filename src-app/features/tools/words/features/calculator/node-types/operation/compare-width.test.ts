@@ -1,12 +1,12 @@
 /**
- * Task T4: the four comparisons and the six width and sign operations, each against an
+ * The four comparisons and the six width and sign operations, each against an
  * independent reference. The references read a pattern with `BigInt.asIntN` / `BigInt.asUintN`,
  * never with the operation module's own `operandValue` or `widen`. The target-width control's
  * state, the ports, `create`, the copy text and the sheet's value identity are tested here too.
  * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, "Compare", "Width and sign".
  */
-import { CalculatorSheetV2, NodeV2, Resolution } from '@shared/format/document';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { CalculatorSheetV2, NodeV2, Resolution } from '@shared/format/words';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { DocumentData } from '@/words/stores/document-store';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';

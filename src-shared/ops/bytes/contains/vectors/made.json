@@ -1,0 +1,1845 @@
+{
+  "source": "Made for task 134: every expected value is from Python's standard library (scripts/bitsmixer/check-oracle.py): len() of bytes and of str, == on bytes and a loop for the first difference, str's comparison (code points), ints, floats and fractions.Fraction for Within, `in`, startswith and endswith, decode('utf-8', 'strict'), json's kinds on query-oracle.py's walker, and the summary's rule written out",
+  "made": true,
+  "cases": [
+    {
+      "name": "a PNG's signature, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "89504e470d0a1a0a"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d49484452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a PNG's signature, start",
+      "params": {
+        "pattern": {
+          "hex": "89504e470d0a1a0a"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d49484452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a PNG's signature, end",
+      "params": {
+        "pattern": {
+          "hex": "89504e470d0a1a0a"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d49484452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a GIF isn't a PNG, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "89504e470d0a1a0a"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "4749463839612e2e2e2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a GIF isn't a PNG, start",
+      "params": {
+        "pattern": {
+          "hex": "89504e470d0a1a0a"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "4749463839612e2e2e2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a GIF isn't a PNG, end",
+      "params": {
+        "pattern": {
+          "hex": "89504e470d0a1a0a"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "4749463839612e2e2e2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "the pattern is the whole input, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "the pattern is the whole input, start",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "the pattern is the whole input, end",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a pattern longer than the input, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "6162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a pattern longer than the input, start",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "6162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a pattern longer than the input, end",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "6162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "an empty input, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "61"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "an empty input, start",
+      "params": {
+        "pattern": {
+          "hex": "61"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "an empty input, end",
+      "params": {
+        "pattern": {
+          "hex": "61"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "in the middle, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "78786162637878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "in the middle, start",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "78786162637878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "in the middle, end",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "78786162637878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "at the end, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "78787878616263"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "at the end, start",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "78787878616263"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "at the end, end",
+      "params": {
+        "pattern": {
+          "hex": "616263"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "78787878616263"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a near match before the match (KMP), anywhere",
+      "params": {
+        "pattern": {
+          "hex": "61616261616162"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "61616261616261616162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a near match before the match (KMP), start",
+      "params": {
+        "pattern": {
+          "hex": "61616261616162"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "61616261616261616162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a near match before the match (KMP), end",
+      "params": {
+        "pattern": {
+          "hex": "61616261616162"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "61616261616261616162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "text bytes, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "636166c3a9"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "6e61c3af766520636166c3a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "text bytes, start",
+      "params": {
+        "pattern": {
+          "hex": "636166c3a9"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "6e61c3af766520636166c3a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "text bytes, end",
+      "params": {
+        "pattern": {
+          "hex": "636166c3a9"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "6e61c3af766520636166c3a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, across the 1 MiB chunk, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [1048573, 222],
+              [1048574, 173],
+              [1048575, 190],
+              [1048576, 239],
+              [1048577, 202],
+              [1048578, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, across the 1 MiB chunk, start",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [1048573, 222],
+              [1048574, 173],
+              [1048575, 190],
+              [1048576, 239],
+              [1048577, 202],
+              [1048578, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, across the 1 MiB chunk, end",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [1048573, 222],
+              [1048574, 173],
+              [1048575, 190],
+              [1048576, 239],
+              [1048577, 202],
+              [1048578, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, at the start, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [0, 222],
+              [1, 173],
+              [2, 190],
+              [3, 239],
+              [4, 202],
+              [5, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, at the start, start",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [0, 222],
+              [1, 173],
+              [2, 190],
+              [3, 239],
+              [4, 202],
+              [5, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, at the start, end",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [0, 222],
+              [1, 173],
+              [2, 190],
+              [3, 239],
+              [4, 202],
+              [5, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, at the end, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [3145725, 222],
+              [3145726, 173],
+              [3145727, 190],
+              [3145728, 239],
+              [3145729, 202],
+              [3145730, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, at the end, start",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [3145725, 222],
+              [3145726, 173],
+              [3145727, 190],
+              [3145728, 239],
+              [3145729, 202],
+              [3145730, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, at the end, end",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [3145725, 222],
+              [3145726, 173],
+              [3145727, 190],
+              [3145728, 239],
+              [3145729, 202],
+              [3145730, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, across a 4 KiB piece, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [20478, 222],
+              [20479, 173],
+              [20480, 190],
+              [20481, 239],
+              [20482, 202],
+              [20483, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, across a 4 KiB piece, start",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [20478, 222],
+              [20479, 173],
+              [20480, 190],
+              [20481, 239],
+              [20482, 202],
+              [20483, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, across a 4 KiB piece, end",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77,
+            "set": [
+              [20478, 222],
+              [20479, 173],
+              [20480, 190],
+              [20481, 239],
+              [20482, 202],
+              [20483, 254]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, not there, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, not there, start",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "3 MiB, not there, end",
+      "params": {
+        "pattern": {
+          "hex": "deadbeefcafe"
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145731,
+            "seed": 77
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "an empty pattern, anywhere",
+      "params": {
+        "pattern": {
+          "hex": ""
+        },
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "error": "bytes.test.contains.errors.patternEmpty"
+    },
+    {
+      "name": "an empty pattern, start",
+      "params": {
+        "pattern": {
+          "hex": ""
+        },
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "error": "bytes.test.contains.errors.patternEmpty"
+    },
+    {
+      "name": "an empty pattern, end",
+      "params": {
+        "pattern": {
+          "hex": ""
+        },
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "616263"
+        }
+      },
+      "error": "bytes.test.contains.errors.patternEmpty"
+    },
+    {
+      "name": "ignore ASCII case, a hex digest's start in upper case, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "394638364430"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "396638366430383138383463376436353961326665616130"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a hex digest's start in upper case, start",
+      "params": {
+        "pattern": {
+          "hex": "394638364430"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "396638366430383138383463376436353961326665616130"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a hex digest's start in upper case, end",
+      "params": {
+        "pattern": {
+          "hex": "394638364430"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "396638366430383138383463376436353961326665616130"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, PNG's IHDR as ihdr, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "69686472"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d49484452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, PNG's IHDR as ihdr, start",
+      "params": {
+        "pattern": {
+          "hex": "69686472"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d49484452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, PNG's IHDR as ihdr, end",
+      "params": {
+        "pattern": {
+          "hex": "69686472"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d49484452"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, upper in the input, lower in the pattern, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "68656c6c6f"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "787848454c4c4f7878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, upper in the input, lower in the pattern, start",
+      "params": {
+        "pattern": {
+          "hex": "68656c6c6f"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "787848454c4c4f7878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, upper in the input, lower in the pattern, end",
+      "params": {
+        "pattern": {
+          "hex": "68656c6c6f"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "787848454c4c4f7878"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a near match in mixed case (KMP), anywhere",
+      "params": {
+        "pattern": {
+          "hex": "61616261616162"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "41614261416241614162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a near match in mixed case (KMP), start",
+      "params": {
+        "pattern": {
+          "hex": "61616261616162"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "41614261416241614162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a near match in mixed case (KMP), end",
+      "params": {
+        "pattern": {
+          "hex": "61616261616162"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "41614261416241614162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a letter's other case first, then the letter, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "6142"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "2e2e41622e2e6162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a letter's other case first, then the letter, start",
+      "params": {
+        "pattern": {
+          "hex": "6142"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "2e2e41622e2e6162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a letter's other case first, then the letter, end",
+      "params": {
+        "pattern": {
+          "hex": "6142"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "2e2e41622e2e6162"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a pattern that starts with a digit, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "3161"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "78314178"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a pattern that starts with a digit, start",
+      "params": {
+        "pattern": {
+          "hex": "3161"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "78314178"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, a pattern that starts with a digit, end",
+      "params": {
+        "pattern": {
+          "hex": "3161"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "78314178"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, @ isn't `, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "60"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "784078"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, @ isn't `, start",
+      "params": {
+        "pattern": {
+          "hex": "60"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "784078"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, @ isn't `, end",
+      "params": {
+        "pattern": {
+          "hex": "60"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "784078"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, UTF-8's É isn't é, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "636166c3a9"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "434146c389"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, UTF-8's É isn't é, start",
+      "params": {
+        "pattern": {
+          "hex": "636166c3a9"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "434146c389"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, UTF-8's É isn't é, end",
+      "params": {
+        "pattern": {
+          "hex": "636166c3a9"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "hex": "434146c389"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, across the 1 MiB chunk, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [1048573, 113],
+              [1048574, 90],
+              [1048575, 113],
+              [1048576, 90],
+              [1048577, 113],
+              [1048578, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, across the 1 MiB chunk, start",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [1048573, 113],
+              [1048574, 90],
+              [1048575, 113],
+              [1048576, 90],
+              [1048577, 113],
+              [1048578, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, across the 1 MiB chunk, end",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [1048573, 113],
+              [1048574, 90],
+              [1048575, 113],
+              [1048576, 90],
+              [1048577, 113],
+              [1048578, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, at the start, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [0, 113],
+              [1, 90],
+              [2, 113],
+              [3, 90],
+              [4, 113],
+              [5, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, at the start, start",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [0, 113],
+              [1, 90],
+              [2, 113],
+              [3, 90],
+              [4, 113],
+              [5, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, at the start, end",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [0, 113],
+              [1, 90],
+              [2, 113],
+              [3, 90],
+              [4, 113],
+              [5, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, at the end, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [3145725, 113],
+              [3145726, 90],
+              [3145727, 113],
+              [3145728, 90],
+              [3145729, 113],
+              [3145730, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, at the end, start",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [3145725, 113],
+              [3145726, 90],
+              [3145727, 113],
+              [3145728, 90],
+              [3145729, 113],
+              [3145730, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, at the end, end",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99,
+            "set": [
+              [3145725, 113],
+              [3145726, 90],
+              [3145727, 113],
+              [3145728, 90],
+              [3145729, 113],
+              [3145730, 90]
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, not there, anywhere",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, not there, start",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore ASCII case, 3 MiB of words, not there, end",
+      "params": {
+        "pattern": {
+          "hex": "517a517a517a"
+        },
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 3145731,
+            "seed": 99
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    }
+  ]
+}

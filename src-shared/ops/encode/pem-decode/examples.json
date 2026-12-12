@@ -1,0 +1,58 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "certificate-der",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "pem": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN CERTIFICATE-----\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\nCJ+mKYRlog90gGkbawk=\n-----END CERTIFICATE-----\n",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.pem.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "pem.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The DER bytes",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3082012a3081dda00302010202022001300506032b6570301e311c301a06035504030c1342696e45796520546573742045643235353139301e170d3236303130313030303030305a170d3336303130313030303030305a301e311c301a06035504030c1342696e45796520546573742045643235353139302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917a33f303d300c0603551d130101ff04023000300e0603551d0f0101ff040403020780301d0603551d0e04160414ef097671af85ff851d1a3d32293c1df45d6042da300506032b6570034100ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b09"
+            }
+          }
+        },
+        {
+          "name": "The label",
+          "request": {
+            "node": "decode",
+            "port": "label"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "CERTIFICATE"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

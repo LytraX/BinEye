@@ -1,0 +1,44 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "naive-resume",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/normalize-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "naïve résumé", "valueType": "text" } },
+          "plain": { "type": "op", "op": "text.unicode.remove-diacritics", "opVersion": 1 }
+        },
+        "wires": [{ "from": "text.out", "to": "plain.in" }]
+      },
+      "steps": [
+        {
+          "name": "naïve résumé without its diacritics",
+          "request": { "node": "plain" },
+          "expect": { "outcome": "value", "out": { "text": "naive resume" } }
+        }
+      ]
+    },
+    {
+      "id": "kept-letters",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/normalize-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": { "text": "Ærøskøbing, Łódź, Straße", "valueType": "text" }
+          },
+          "plain": { "type": "op", "op": "text.unicode.remove-diacritics", "opVersion": 1 }
+        },
+        "wires": [{ "from": "text.out", "to": "plain.in" }]
+      },
+      "steps": [
+        {
+          "name": "ó and ź lose their accents; Æ, ø, Ł and ß stay",
+          "request": { "node": "plain" },
+          "expect": { "outcome": "value", "out": { "text": "Ærøskøbing, Łodz, Straße" } }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,499 @@
+{
+  "source": "Made for task 133: every expected list is from Python (scripts/bitsmixer/choose-oracle.py): a comprehension for Filter, sorted() (stable; Fraction for numbers, NaN last) for Sort, the first of each by the same keys for Unique, Python's own from + i * step for Range, splitlines on LF, CRLF and CR for the List input",
+  "made": true,
+  "cases": [
+    {
+      "name": "text",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "pear"
+              },
+              {
+                "text": "apple"
+              },
+              {
+                "text": "Äpfel"
+              },
+              {
+                "text": "apple"
+              },
+              {
+                "text": "Zebra"
+              },
+              {
+                "text": "zebra"
+              },
+              {
+                "text": "item10"
+              },
+              {
+                "text": "item9"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "éclair"
+              },
+              {
+                "text": "eclair"
+              },
+              {
+                "text": "😀"
+              },
+              {
+                "text": "日本"
+              },
+              {
+                "text": "apple pie"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "pear"
+              },
+              {
+                "text": "apple"
+              },
+              {
+                "text": "Äpfel"
+              },
+              {
+                "text": "Zebra"
+              },
+              {
+                "text": "zebra"
+              },
+              {
+                "text": "item10"
+              },
+              {
+                "text": "item9"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "éclair"
+              },
+              {
+                "text": "eclair"
+              },
+              {
+                "text": "😀"
+              },
+              {
+                "text": "日本"
+              },
+              {
+                "text": "apple pie"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "number",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080003"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "010140000000000000000080"
+              },
+              {
+                "hex": "0000080000"
+              },
+              {
+                "hex": "01014000000000000000f87f"
+              },
+              {
+                "hex": "00010800fb"
+              },
+              {
+                "hex": "010140000000000000000440"
+              },
+              {
+                "hex": "01014000000000000000f07f"
+              },
+              {
+                "hex": "01014000000000000000f0ff"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              },
+              {
+                "hex": "010140000000000000005044"
+              },
+              {
+                "hex": "000040000100000000002000"
+              },
+              {
+                "hex": "010140000000000000004043"
+              },
+              {
+                "hex": "00018000000000000000000000000000f0ffffff"
+              },
+              {
+                "hex": "010140009a9999999999b93f"
+              },
+              {
+                "hex": "01014000000000000000f87f"
+              },
+              {
+                "hex": "0000080007"
+              },
+              {
+                "hex": "0101400000000000000004c0"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080003"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "010140000000000000000080"
+              },
+              {
+                "hex": "01014000000000000000f87f"
+              },
+              {
+                "hex": "00010800fb"
+              },
+              {
+                "hex": "010140000000000000000440"
+              },
+              {
+                "hex": "01014000000000000000f07f"
+              },
+              {
+                "hex": "01014000000000000000f0ff"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              },
+              {
+                "hex": "000040000100000000002000"
+              },
+              {
+                "hex": "010140000000000000004043"
+              },
+              {
+                "hex": "00018000000000000000000000000000f0ffffff"
+              },
+              {
+                "hex": "010140009a9999999999b93f"
+              },
+              {
+                "hex": "0000080007"
+              },
+              {
+                "hex": "0101400000000000000004c0"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bool",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "bool": true
+              },
+              {
+                "bool": false
+              },
+              {
+                "bool": true
+              },
+              {
+                "bool": true
+              },
+              {
+                "bool": false
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "bool": true
+              },
+              {
+                "bool": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "0102"
+              },
+              {
+                "hex": "01"
+              },
+              {
+                "hex": ""
+              },
+              {
+                "hex": "ff"
+              },
+              {
+                "hex": "010200"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "0102"
+              },
+              {
+                "hex": "01"
+              },
+              {
+                "hex": ""
+              },
+              {
+                "hex": "ff"
+              },
+              {
+                "hex": "010200"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "equal by value: [1, 1.0]",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "01014000000000000000f03f"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "equal by value: [1.0, 1]",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f03f"
+              },
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f03f"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "equal by value: [-0.0, 0.0, 0]",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000080"
+              },
+              {
+                "hex": "010140000000000000000000"
+              },
+              {
+                "hex": "0000080000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "010140000000000000000080"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "equal by value: [nan, 1, nan]",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f87f"
+              },
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "01014000000000000000f87f"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f87f"
+              },
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty list",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "a list whose stride ends past 2^64 (task 150's fuzz finding)",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "ce424d4c310100012a0001000000000000010000000000000000000000000000010000000000000000000000000000000148000000480a0048484848484848487a"
+        }
+      },
+      "error": {
+        "key": "engine.errors.listInvalid",
+        "values": {
+          "what": "not a list this BitsMixer reads"
+        }
+      }
+    }
+  ]
+}

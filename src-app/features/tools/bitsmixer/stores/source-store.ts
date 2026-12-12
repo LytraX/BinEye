@@ -1,0 +1,192 @@
+/**
+ * The document's sources (bitsmixer-sources.md 1, 2; DOCUMENT.md "Sources"): each source's saved
+ * reference, as the manifest holds it and as it's written back, and what this session knows about
+ * it: its state (1.3), the value the engine reads it as, its size, the popover's detail.
+ *
+ * - `ref` changes only when the user accepted new data (a pick, a Reload, a Locate, an embed, an
+ *   edit of an Input), never because a link broke (3.3): saving writes every reference back as
+ *   it was read.
+ * - `value` is the engine's input value: `{ file }` for a linked file the host opened,
+ *   `{ entry }` for an embedded one (read in place from the document's container), `{ hex }` or
+ *   `{ text }` for typed bytes. null while there's no data (missing, awaiting approval, ...): the
+ *   nodes after it say "no input", quietly.
+ */
+import { create } from 'zustand';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { isEmbedded, type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
+
+/** A source's state (bitsmixer-sources.md 1.3) */
+export type SourceState =
+  | 'resolving'
+  | 'ready'
+  | 'changed'
+  | 'missing'
+  | 'needs-permission'
+  | 'awaiting-approval'
+  | 'unsupported-here'
+  | 'blocked'
+  | 'error';
+
+export interface SourceRuntime {
+  /** The saved reference (the manifest's), written back as it is */
+  ref: SourceDoc;
+  state: SourceState;
+  /** What the engine reads; null when there's no data */
+  value: BmInputValue | null;
+  /** The bytes' size, when known */
+  size: number | null;
+  /** The engine's file id of a linked file or a file just picked */
+  file?: string;
+  /** Identifies this open snapshot for read errors shared through the engine cache. */
+  fileStamp?: string;
+  /** The extension's token for the original file behind this local snapshot */
+  vscodeFile?: string;
+  /** Why (an error, the path that's missing, the real path a link points to) */
+  detail?: string;
+  /** For a linked file: the path the host resolved it to, and whether it's a network path */
+  resolvedPath?: string;
+  network?: boolean;
+  /** For `changed`: what the file is now */
+  now?: { size: number; mtime?: string | null };
+}
+
+const captured = new WeakMap<SourceDoc, Uint8Array>();
+
+export function isRuntimeSource(source: SourceRuntime | InlineDataDoc): source is SourceRuntime {
+  return (
+    'ref' in source && 'state' in source && typeof source.ref === 'object' && source.ref !== null
+  );
+}
+
+/** Read a bounded source without creating an engine node for its bytes. */
+export async function captureSource(
+  client: BmClient,
+  source: SourceRuntime,
+  size: number,
+  signal?: AbortSignal
+): Promise<Uint8Array | null> {
+  const cached = captured.get(source.ref);
+  if (cached?.length === size) return cached;
+  const { value } = source;
+  if (!value) return null;
+  if ('hex' in value) {
+    const bytes = hexToBytes(value.hex);
+    if (bytes.length !== size) return null;
+    captured.set(source.ref, bytes);
+    return bytes;
+  }
+  if (!('file' in value || 'entry' in value)) return null;
+  const bytes = new Uint8Array(size);
+  for (let at = 0; at < size; ) {
+    signal?.throwIfAborted();
+    const part = await client.readInputBytes(value, at, Math.min(64 * 1024, size - at));
+    if (!part.length || part.length > size - at) return null;
+    bytes.set(part, at);
+    at += part.length;
+  }
+  captured.set(source.ref, bytes);
+  return bytes;
+}
+
+/** A captured image already in memory can travel as a chain's own inline source. */
+export function sourceForChain(
+  source: Pick<SourceRuntime, 'ref'> & Partial<Pick<SourceRuntime, 'value'>>
+): SourceDoc {
+  const { ref, value } = source;
+  const bytes = captured.get(ref);
+  const hex = value && 'hex' in value ? value.hex : bytes && bytesToHex(bytes);
+  return ref.kind === 'data' && isEmbedded(ref) && hex !== undefined
+    ? {
+        id: ref.id,
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: hex,
+        name: ref.name,
+      }
+    : ref;
+}
+
+export interface SourceStoreState {
+  sources: Record<string, SourceRuntime>;
+  nextId: number;
+  /** A new source id ("src-<n>"), unique in the document */
+  newId(): string;
+  put(id: string, s: SourceRuntime): void;
+  patch(id: string, p: Partial<SourceRuntime>): void;
+  remove(id: string): void;
+  replaceAll(sources: Record<string, SourceRuntime>): void;
+  reset(): void;
+}
+
+/** Whether a node of any sheet names a source id (sheets-store.ts tells) */
+let named: (id: string) => boolean = () => false;
+
+/**
+ * A new source id never takes one a node names: a node whose source the document
+ * doesn't hold keeps its id, and a file loaded elsewhere must not become its value
+ */
+export function setSourceIdNamed(fn: (id: string) => boolean): void {
+  named = fn;
+}
+
+export const useSourceStore = create<SourceStoreState>()((set, get) => ({
+  sources: {},
+  nextId: 1,
+  newId() {
+    let n = get().nextId;
+    while (get().sources[`src-${n}`] || named(`src-${n}`)) n++;
+    set({ nextId: n + 1 });
+    return `src-${n}`;
+  },
+  put(id, s) {
+    set(st => ({ sources: { ...st.sources, [id]: s } }));
+  },
+  patch(id, p) {
+    const cur = get().sources[id];
+    if (!cur) return;
+    set(st => ({ sources: { ...st.sources, [id]: { ...cur, ...p } } }));
+  },
+  remove(id) {
+    const { [id]: _gone, ...rest } = get().sources;
+    void _gone;
+    set({ sources: rest });
+  },
+  replaceAll(sources) {
+    let n = 1;
+    for (const id of Object.keys(sources)) {
+      const m = /^src-(\d+)$/.exec(id);
+      if (m) n = Math.max(n, Number(m[1]) + 1);
+    }
+    set({ sources, nextId: n });
+  },
+  reset() {
+    set({ sources: {}, nextId: 1 });
+  },
+}));
+
+/**
+ * A node's new, empty inline source: what an Input or a List input gets when its
+ * source isn't in the document and the user types into it. Nothing is guessed or recovered: the
+ * old id stays unread. Its id
+ */
+export function emptyInlineSource(form: 'hex' | 'text'): string {
+  const store = useSourceStore.getState();
+  const id = store.newId();
+  store.put(id, {
+    ref: { id, kind: 'data', kindVersion: 1, mode: 'inline', form, value: '' },
+    state: 'ready',
+    value: { hex: '' },
+    size: 0,
+  });
+  return id;
+}
+
+/** The engine value of a source, or null (no source, or no data) */
+export function sourceValue(id: string | null | undefined): BmInputValue | null {
+  if (!id) return null;
+  return useSourceStore.getState().sources[id]?.value ?? null;
+}

@@ -1,0 +1,279 @@
+/**
+ * The frame every BitsMixer node is drawn in: the node canvas library's chrome (`NodeShell`,
+ * `NodeHeader`, `BaseNode`, the frame's styles), the header in the node's colour with the status
+ * icon right of the title (4.4) and the progress bar along its bottom edge (4.5).
+ *
+ * A selected node has a quiet outline; an op, chain or monitor node has a menu (its header's More button,
+ * a right-click on the header); a bypassed node is dimmed, its header muted, with what the node
+ * draws across itself (the pass-through line) under its rows.
+ */
+import React, { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import cc from 'classcat';
+import { themeColor } from '@shared/theme/theme';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { CopyIndicator } from '@ui/copy-feedback';
+import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/node-header';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { NodeBodyOptions } from '@features/node-canvas/engine/node-canvas-engine';
+import type { NodeProps } from '@features/node-canvas/nodes/types';
+import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { hasTwinSockets, wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
+import { nodePortHover } from './port-hover';
+import { NodeStatus, ProgressBar } from './status/node-status';
+import { SourceStatus } from './status/source-status';
+import {
+  NodeMenu,
+  type ImageCopyActions,
+  type NodeMenuAt,
+  type SaveDestinationActions,
+} from './node-menu';
+import { RepeatPopover } from './repeat-popover';
+import styles from './bm-node.module.scss';
+
+const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
+const NODE_TEXT = themeColor('tools.bitsmixer.nodes.text');
+const SELECTED = themeColor('tools.bitsmixer.nodes.selected');
+const BYPASSED_HEADER = themeColor('tools.bitsmixer.nodes.bypassedHeader');
+const BYPASSED_TEXT = themeColor('tools.bitsmixer.nodes.bypassedText');
+
+export type BmNodeProps<N extends BmUiNode = BmUiNode> = NodeProps<N>;
+
+interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
+  node: BmUiNode;
+  title: string;
+  /** The header's colour: the op's category, or the kind's */
+  accent: string;
+  /** The header's text colour (the monitors' dark header has light text); the nodes' by default */
+  textColor?: string;
+  /** A glyph before the title (the monitors' eye: a view, not an input) */
+  icon?: ReactNode;
+  /** The node's op, for its status (an op node) */
+  opId?: string;
+  /** The node's source, for its state's glyph (a file or input node) */
+  sourceId?: string | null;
+  /** A fixed width (the hex monitor, resizable); otherwise the content's */
+  width?: number;
+  /** The width it doesn't go under */
+  minWidth?: number;
+  connectionDefinitions: ConnectionPointDefinition[];
+  anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
+  layoutPorts?: NodeBodyOptions['layoutPorts'];
+  /** An op, chain or monitor node: its header has the node's menu */
+  menu?: boolean;
+  imageCopy?: ImageCopyActions;
+  saveDestination?: SaveDestinationActions;
+  /** Bypassed: dimmed, the header muted */
+  bypassed?: boolean;
+  /** Drawn across the node under its rows (a bypassed node's pass-through line) */
+  underlay?: ReactNode;
+  /** A double-click on the header (a chain instance opens; a Chain input's name is renamed) */
+  onHeaderDoubleClick?: (e: React.MouseEvent) => void;
+  actions?: NodeHeaderActions;
+  statusRows?: readonly { id: string; label: string }[];
+  children: ReactNode;
+}
+
+export function BmNodeFrame({
+  node,
+  title,
+  accent,
+  textColor = NODE_TEXT,
+  icon,
+  opId,
+  sourceId,
+  width,
+  minWidth,
+  zIndex,
+  spacePressed,
+  hoveredPointId,
+  activePortKey,
+  invalidPorts,
+  dotRadius,
+  onDragStart,
+  onConnectionMouseDown,
+  onDelete,
+  onClick,
+  connectionDefinitions,
+  anchorRefs,
+  layoutPorts,
+  menu = false,
+  imageCopy,
+  saveDestination,
+  bypassed = false,
+  underlay,
+  onHeaderDoubleClick,
+  actions,
+  statusRows,
+  children,
+}: BmNodeFrameProps) {
+  const selected = useSheetStore(s => s.selected.includes(node.id));
+  const [menuAt, setMenuAt] = useState<NodeMenuAt | null>(null);
+  // The Repeat popover: the nodes it changes, by this node's header
+  const [repeatFor, setRepeatFor] = useState<{ ids: string[]; skipped: number } | null>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  // Its ports' strength: full where a wire is, faded where none is, read from the edges
+  // here for every node kind (UI.md "Ports")
+  const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
+  const wiredPorts = useMemo(() => wiredPortsOf(wiredKey).ports, [wiredKey]);
+  // Nodes with twins use a second socket (UI.md "Twin sockets"); a twin with a wire always shows
+  const twinsKey = useSheetStore(s => wiredPortsKey(s.edges, node.id, 'twin'));
+  const twinSockets = useMemo(
+    () => ({ wired: wiredPortsOf(twinsKey).ports, titleRef }),
+    [twinsKey]
+  );
+  // A port's hover, in words from the sheet when the pointer reaches it, then the port's own
+  const { t } = useTranslation();
+  const portHover = useCallback(
+    (def: ConnectionPointDefinition) => {
+      const words = nodePortHover(useSheetStore.getState(), node.id, def.id);
+      const own = def.description ? t(def.description.key, def.description.values ?? {}) : '';
+      return [words, own].filter(Boolean).join('\n') || undefined;
+    },
+    [node.id, t]
+  );
+  return (
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={
+        {
+          '--node-background-color': NODE_BACKGROUND,
+          '--node-accent-color': bypassed ? BYPASSED_HEADER : accent,
+          '--node-text-color': bypassed ? BYPASSED_TEXT : textColor,
+          ...(width !== undefined ? { width: `${width}px` } : {}),
+          ...(minWidth !== undefined ? { minWidth: `${minWidth}px` } : {}),
+          ...(selected
+            ? { outline: `1.5px solid ${SELECTED}`, outlineOffset: '3px', borderRadius: '9px' }
+            : {}),
+        } as React.CSSProperties
+      }
+    >
+      {/* A right-click on the header opens the node's menu (contents: no box of its own) */}
+      <div
+        ref={headerRef}
+        className={styles.headerHit}
+        data-bm-node-header={node.id}
+        data-bm-header-actions={actions ? '' : undefined}
+        onDoubleClick={
+          onHeaderDoubleClick
+            ? e => {
+                // The header's status and actions handle their own clicks.
+                if ((e.target as Element).closest('button, [role="button"], [data-export="skip"]'))
+                  return;
+                onHeaderDoubleClick(e);
+              }
+            : undefined
+        }
+        onContextMenu={
+          menu
+            ? e => {
+                e.preventDefault();
+                setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
+              }
+            : undefined
+        }
+      >
+        <NodeHeader
+          nodeId={node.id}
+          backgroundColor="var(--node-accent-color)"
+          textColor="var(--node-text-color)"
+          spacePressed={spacePressed}
+          onDragStart={onDragStart}
+          actions={{
+            left: [
+              ...(menu
+                ? [
+                    {
+                      id: 'more',
+                      icon: (
+                        <CopyIndicator>
+                          <LuEllipsisVertical />
+                        </CopyIndicator>
+                      ),
+                      hint: t('tools.bitsmixer.nodes.header.more'),
+                      menuExpanded: menuAt !== null,
+                      onClick: (e: React.MouseEvent<HTMLButtonElement>) =>
+                        setMenuAt({ anchor: e.currentTarget }),
+                    },
+                  ]
+                : []),
+              ...(actions?.left ?? []),
+            ],
+            right: [
+              ...(actions?.right ?? []),
+              ...(onDelete
+                ? [
+                    {
+                      id: 'close',
+                      icon: <LuX />,
+                      hint: t('tools.bitsmixer.nodes.header.close'),
+                      onClick: (e: React.MouseEvent<HTMLButtonElement>) => onDelete(e, node.id),
+                    },
+                  ]
+                : []),
+            ],
+          }}
+        >
+          {icon && <span className={styles.headerMark}>{icon}</span>}
+          <span ref={titleRef} className={styles.headerTitle} data-node-canvas-title>
+            {title}
+          </span>
+          {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
+          <NodeStatus nodeId={node.id} opId={opId} title={title} rows={statusRows} />
+          <ProgressBar nodeId={node.id} />
+        </NodeHeader>
+      </div>
+      {menu && (
+        <NodeMenu
+          nodeId={node.id}
+          at={menuAt}
+          imageCopy={imageCopy}
+          saveDestination={saveDestination}
+          onClose={() => setMenuAt(null)}
+          onRepeat={(ids, skipped) => setRepeatFor(ids.includes(node.id) ? { ids, skipped } : null)}
+        />
+      )}
+      {repeatFor && (
+        <RepeatPopover
+          nodeId={node.id}
+          ids={repeatFor.ids}
+          skipped={repeatFor.skipped}
+          anchorEl={(headerRef.current?.firstElementChild as HTMLElement | null) ?? null}
+          onClose={() => setRepeatFor(null)}
+        />
+      )}
+      <BaseNode
+        nodeId={node.id}
+        spacePressed={spacePressed}
+        connectionDefinitions={connectionDefinitions}
+        anchorRefs={anchorRefs}
+        layoutPorts={layoutPorts}
+        hoveredPointId={hoveredPointId}
+        activePortKey={activePortKey}
+        invalidPorts={invalidPorts}
+        wiredPorts={wiredPorts}
+        portGround={NODE_BACKGROUND}
+        portHover={portHover}
+        twinSockets={hasTwinSockets(node.kind) ? twinSockets : undefined}
+        dotRadius={dotRadius}
+        onDragStart={onDragStart}
+        onConnectionMouseDown={onConnectionMouseDown}
+      >
+        <div
+          className={cc([nodesStyles.container, bypassed && styles.bypassed])}
+          data-bm-bypassed={bypassed ? '' : undefined}
+        >
+          {underlay}
+          {children}
+        </div>
+      </BaseNode>
+    </NodeShell>
+  );
+}

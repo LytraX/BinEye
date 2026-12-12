@@ -1,0 +1,12 @@
+{
+  "title": "Kinds of the matches",
+  "description": "The kind of each match of a Query (internal: the Check monitor's *is of type*): a list of texts, one a match, in the matches' order. JSON, YAML and TOML: string, number, bool, null, object, array. XML and HTML: element, attribute, text (a CDATA section too), comment, instruction, doctype, document. A record that isn't a Query's matches gives its root's kind alone.",
+  "ports": {
+    "in": { "label": "Matches", "tooltip": "A Query's matches, or any record" },
+    "out": { "label": "Kinds", "tooltip": "A list of texts: each match's kind" }
+  },
+  "params": {},
+  "errors": {
+    "notRecord": "This isn't a record"
+  }
+}

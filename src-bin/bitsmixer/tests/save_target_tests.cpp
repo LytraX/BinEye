@@ -1,0 +1,418 @@
+// A save target (the host's `open` with `create` and `target: "save"`) is never a file the
+// host holds open for the engine to read: a picked input, a document, by any name of it. Its
+// create would empty the file under the reads (POSIX locks nothing), and a failed save would
+// delete it; on Windows the share mode would refuse it in less clear words. The host is driven as
+// a page drives it, with no engine started. Built on request (`cmake --build <dir> --target
+// bm-save-target-tests`), run with no arguments: prints each check, exits 0 when all pass.
+#include "../EngineHost.h"
+#include "../../infrastructure/AtomicFile.h"
+
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <mutex>
+#include <string>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
+namespace fs = std::filesystem;
+using bineye::bitsmixer::host::EngineHost;
+
+static int failures = 0;
+static int checks = 0;
+
+static void check(bool ok, const std::string& what) {
+    ++checks;
+    if (!ok) ++failures;
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", what.c_str());
+    std::fflush(stdout);
+}
+
+static std::string u8s(const fs::path& p) {
+    auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
+static std::string esc(const std::string& s) {
+    std::string r;
+    for (char c : s) {
+        if (c == '\\' || c == '"') r.push_back('\\');
+        r.push_back(c);
+    }
+    return r;
+}
+
+// One reply, waited for (every op here answers at once)
+static std::string docFile(const std::string& json) {
+    std::mutex mu;
+    std::condition_variable cv;
+    bool done = false;
+    std::string reply;
+    EngineHost::instance().docFile(json, [&](const std::string& r) {
+        std::lock_guard<std::mutex> l(mu);
+        reply = r;
+        done = true;
+        cv.notify_all();
+    });
+    std::unique_lock<std::mutex> l(mu);
+    if (!cv.wait_for(l, std::chrono::seconds(30), [&] { return done; })) return "(no answer)";
+    return reply;
+}
+
+static bool ok(const std::string& r) {
+    return r.find("\"ok\": true") != std::string::npos ||
+           r.find("\"ok\":true") != std::string::npos;
+}
+
+static std::string fileId(const std::string& reply) {
+    const auto key = reply.find("\"file\"");
+    const auto from = key == std::string::npos ? key : reply.find('"', reply.find(':', key)) + 1;
+    return from == std::string::npos ? std::string()
+                                     : reply.substr(from, reply.find('"', from) - from);
+}
+
+static std::string slurp(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+
+#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+static int replaceCalls;
+static DWORD replaceError;
+static bool holdStaging;
+static HANDLE stagingHandle = INVALID_HANDLE_VALUE;
+
+static DWORD interruptedReplace(const fs::path& temp, const fs::path& target) {
+    std::ofstream(temp, std::ios::binary) << "completed output";
+    if (holdStaging)
+        stagingHandle = CreateFileW(temp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (!DeleteFileW(target.c_str())) return GetLastError();
+    return replaceError;
+}
+
+static DWORD deniedOnce(const fs::path& temp, const fs::path& target) {
+    if (++replaceCalls == 1) return ERROR_ACCESS_DENIED;
+    return ReplaceFileW(target.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)
+               ? ERROR_SUCCESS
+               : GetLastError();
+}
+
+static DWORD mappedFile(const fs::path&, const fs::path&) {
+    ++replaceCalls;
+    return ERROR_UNABLE_TO_REMOVE_REPLACED;
+}
+#endif
+
+int main(int argc, char** argv) {
+    // The host starts its engine as this program with --engine (removeSaved closes the engine's
+    // handle first): no engine here, so that start ends at once
+    for (int i = 1; i < argc; ++i)
+        if (std::strcmp(argv[i], "--engine") == 0) return 0;
+    const fs::path dir =
+        fs::temp_directory_path() /
+        ("bm-save-target-tests-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir / "work");
+    auto& host = EngineHost::instance();
+    host.setWorkDir(u8s(dir / "work"));
+
+    // A picked input, open for the engine to read
+    const fs::path inPath = dir / "input.bin";
+    const std::string bytes = "the input's bytes";
+    {
+        std::ofstream(inPath, std::ios::binary) << bytes;
+    }
+    const std::string in = u8s(inPath);
+    host.approvePath(in);
+    check(ok(host.openFile(in)), "a picked input is open for the engine");
+
+    // A document, open as the page opens its file
+    const fs::path docPath = dir / "A.bitsmixer.bineye";
+    {
+        std::ofstream(docPath, std::ios::binary) << "A's bytes";
+    }
+    const std::string doc = u8s(docPath);
+    host.approvePath(doc);
+    std::string r = docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) + "\"}");
+    check(ok(r), "the document's file is open: " + r);
+
+    auto saveOpen = [&](const std::string& p) {
+        host.approveSavePath(p);
+        return docFile("{\"op\":\"open\",\"path\":\"" + esc(p) +
+                       "\",\"create\":true,\"target\":\"save\"}");
+    };
+    auto refused = [](const std::string& reply) {
+        return !ok(reply) && reply.find("being-read") != std::string::npos;
+    };
+
+    r = saveOpen(in);
+    check(refused(r), "a save into the picked input is refused: " + r);
+#ifdef _WIN32
+    std::string other = in;
+    other.replace(other.rfind("input.bin"), 9, "INPUT.BIN");
+    const std::string how = "its name in other letters";
+#else
+    const fs::path link = dir / "input-link.bin";
+    fs::create_symlink(inPath, link);
+    const std::string other = u8s(link);
+    const std::string how = "a symbolic link to it";
+#endif
+    r = saveOpen(other);
+    check(refused(r), "a save into the input by " + how + " is refused: " + r);
+    r = saveOpen(u8s(dir / "work" / ".." / "input.bin"));
+    check(refused(r), "a save into the input by a path through another folder is refused: " + r);
+    // A hard link is another name of the same file: its path says nothing, its identity does
+    const fs::path hard = dir / "input-hard.bin";
+    std::error_code linked;
+    fs::create_hard_link(inPath, hard, linked);
+    check(!linked, "a hard link to the input is made: " + linked.message());
+    r = saveOpen(u8s(hard));
+    check(refused(r), "a save into the input by a hard link to it is refused: " + r);
+    r = saveOpen(doc);
+    check(refused(r), "a save into the open document's file is refused: " + r);
+    check(slurp(inPath) == bytes, "the input keeps its bytes");
+    check(slurp(docPath) == "A's bytes", "the document keeps its bytes");
+
+    // Another file is a save target as before, and its failed save removes it
+    const fs::path savedPath = dir / "saved.bin";
+    r = saveOpen(u8s(savedPath));
+    check(ok(r) && fs::exists(savedPath), "a save into another file opens: " + r);
+    const std::string id = fileId(r);
+    r = docFile("{\"op\":\"removeSaved\",\"file\":\"" + esc(id) + "\"}");
+    check(ok(r) && !fs::exists(savedPath), "the other file's save is removed: " + r);
+    // A file that isn't open for reading, though it exists, is a save target too
+    const fs::path oldPath = dir / "old.bin";
+    {
+        std::ofstream(oldPath, std::ios::binary) << "old";
+    }
+    r = saveOpen(u8s(oldPath));
+    check(ok(r), "a save over a file the engine doesn't read opens: " + r);
+    check(saveOpen(u8s(oldPath)).find("being-written") != std::string::npos,
+          "a second save cannot replace a writer's handle");
+
+    const fs::path bound = dir / "bound.bin";
+    const fs::path copied = dir / "B.bitsmixer.bineye";
+    std::ofstream(copied, std::ios::binary) << "A's bytes";
+    const auto request = [&](const std::string& action, const std::string& owner,
+                             const std::string& extra = "") {
+        return docFile("{\"op\":\"" + action +
+                       "\",\"doc\":\"sheet\",\"node\":\"save\",\"docPath\":\"" + esc(owner) + "\"" +
+                       extra + "}");
+    };
+    check(!ok(request("saveOpen", doc, ",\"path\":\"" + esc(u8s(bound)) + "\"")),
+          "a page cannot supply a path for a destination");
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(bound)) && !fs::exists(bound),
+          "the dialog binds a destination without writing it");
+    host.approvePath(u8s(copied));
+    r = request("saveStatus", u8s(copied));
+    check(ok(r) && r.find("\"offer\"") != std::string::npos &&
+              r.find("\"path\"") == std::string::npos,
+          "a copy sees only the offered name");
+    check(!ok(request("saveOpen", u8s(copied))) && !fs::exists(bound),
+          "an offered destination cannot open for writing");
+    check(ok(request("saveAdopt", u8s(copied))) && !fs::exists(bound),
+          "adopting a destination grants it without writing");
+    std::ofstream(bound, std::ios::binary) << "the previous output";
+    const auto openBound = [&] { return request("saveOpen", u8s(copied)); };
+    const auto finish = [&](const std::string& action, const std::string& opened) {
+        return docFile("{\"op\":\"" + action + "\",\"file\":\"" + esc(fileId(opened)) + "\"}");
+    };
+    const auto staging = [&] {
+        for (const auto& entry : fs::directory_iterator(dir)) {
+            if (entry.path().filename().u8string().rfind("bound.bin.", 0) == 0) return entry.path();
+        }
+        return fs::path{};
+    };
+    r = openBound();
+    check(ok(r) && !staging().empty() && slurp(bound) == "the previous output",
+          "the bound write stages beside the old output");
+    check(ok(finish("saveAbort", r)) && staging().empty() && slurp(bound) == "the previous output",
+          "an aborted write leaves the old bytes and removes its staging file");
+    r = openBound();
+    check(ok(r) && ok(docFile("{\"op\":\"page\"}")) && staging().empty() &&
+              slurp(bound) == "the previous output",
+          "a page reload discards the interrupted write");
+    check(!ok(finish("saveCommit", r)), "a reloaded page cannot commit its discarded write");
+    r = openBound();
+    check(ok(r) && ok(finish("saveCommit", r)) && fs::exists(bound) && slurp(bound).empty() &&
+              staging().empty(),
+          "after reload a completed empty write replaces all old bytes");
+
+    std::ofstream(bound, std::ios::binary) << "old bytes";
+    r = openBound();
+    host.approvePath(u8s(bound));
+    const auto reader = docFile("{\"op\":\"open\",\"path\":\"" + esc(u8s(bound)) + "\"}");
+    check(ok(r) && ok(reader) && refused(finish("saveCommit", r)) && slurp(bound) == "old bytes" &&
+              staging().empty(),
+          "a reader that arrives during streaming prevents replacement");
+    docFile("{\"op\":\"close\",\"file\":\"" + esc(fileId(reader)) + "\"}");
+
+#ifdef _WIN32
+    const auto pid = GetCurrentProcessId();
+    const auto dead = 4294967292UL;
+    r = openBound();
+    const auto held = CreateFileW(bound.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                  nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const auto locked = finish("saveCommit", r);
+    if (held != INVALID_HANDLE_VALUE) CloseHandle(held);
+    check(ok(r) && held != INVALID_HANDLE_VALUE &&
+              locked.find("save-file-open") != std::string::npos && slurp(bound) == "old bytes",
+          "a program that holds the file without delete sharing prevents replacement: " + locked);
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    r = openBound();
+    replaceError = ERROR_UNABLE_TO_MOVE_REPLACEMENT;
+    holdStaging = false;
+    AtomicFile::setReplaceFileHook(interruptedReplace);
+    const auto recovered = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(ok(r) && ok(recovered) && slurp(bound) == "completed output" && staging().empty(),
+          "a partial replacement with a missing destination publishes the staged bytes");
+
+    r = openBound();
+    const auto kept = staging();
+    replaceError = ERROR_UNABLE_TO_MOVE_REPLACEMENT_2;
+    holdStaging = true;
+    AtomicFile::setReplaceFileHook(interruptedReplace);
+    const auto retained = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    if (stagingHandle != INVALID_HANDLE_VALUE) CloseHandle(stagingHandle);
+    check(ok(r) && stagingHandle != INVALID_HANDLE_VALUE && !ok(retained) && !fs::exists(bound) &&
+              slurp(kept) == "completed output" &&
+              retained.find("save-stage-kept") != std::string::npos &&
+              retained.find(esc(u8s(kept))) != std::string::npos,
+          "a blocked recovery keeps the complete staging file and reports its path: " + retained);
+    const auto recoveryFile = dir / ("bound.bin." + std::to_string(dead) + "-023456789abc.tmp");
+    fs::rename(kept, recoveryFile);
+    check(
+        host.rememberSaveDestination("sheet", doc, "save", u8s(bound)) && fs::exists(recoveryFile),
+        "sweeping a missing destination keeps a complete staging file from a dead process");
+    fs::remove(recoveryFile);
+
+    std::ofstream(bound, std::ios::binary) << "old bytes";
+    r = openBound();
+    replaceCalls = 0;
+    AtomicFile::setReplaceFileHook(deniedOnce);
+    const auto retried = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(ok(r) && ok(retried) && replaceCalls == 2,
+          "replacement retries a transient access denial");
+
+    std::ofstream(bound, std::ios::binary) << "old bytes";
+    r = openBound();
+    replaceCalls = 0;
+    AtomicFile::setReplaceFileHook(mappedFile);
+    const auto mapped = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(ok(r) && replaceCalls > 1 && mapped.find("save-file-open") != std::string::npos &&
+              slurp(bound) == "old bytes",
+          "a mapped destination is retried and then reported as open");
+#endif
+#else
+    const auto pid = getpid();
+    const auto dead = 2147483647UL;
+    const auto real = dir / "work" / "real.bin";
+    const auto alias = dir / "alias.bin";
+    std::ofstream(real, std::ios::binary) << "old bytes at the link's target";
+    ::chmod(real.c_str(), 0640);
+    fs::create_symlink(fs::path("work") / "real.bin", alias);
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(alias)),
+          "bind a relative symbolic link");
+    r = request("saveOpen", doc);
+    check(ok(r) && r.find("real.bin.") != std::string::npos && slurp(alias).size() > 0 &&
+              ok(finish("saveCommit", r)) && fs::is_symlink(alias) && slurp(real).empty(),
+          "a symbolic link keeps pointing to the file beside which the write stages");
+    struct stat mode{};
+    check(::stat(real.c_str(), &mode) == 0 && (mode.st_mode & 0777) == 0640,
+          "the destination keeps its permission mode");
+    const auto fresh = dir / "new.bin";
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(fresh)),
+          "bind a destination without existing permissions");
+    const auto oldMask = ::umask(0027);
+    r = request("saveOpen", doc);
+    ::umask(oldMask);
+    check(ok(r) && ok(finish("saveCommit", r)) && ::stat(fresh.c_str(), &mode) == 0 &&
+              (mode.st_mode & 0777) == 0640,
+          "a new destination receives the normal creation mode");
+    const auto denied = dir / "denied";
+    fs::create_directory(denied);
+    const auto deniedFile = denied / "keep.bin";
+    std::ofstream(deniedFile, std::ios::binary) << "keep these bytes";
+    ::chmod(denied.c_str(), 0555);
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(deniedFile)),
+          "bind a file whose parent disallows staging");
+    r = request("saveOpen", doc);
+    ::chmod(denied.c_str(), 0755);
+    check(!ok(r) && r.find("save-folder") != std::string::npos &&
+              slurp(deniedFile) == "keep these bytes",
+          "a folder without create permission is refused before writing");
+#endif
+
+    const auto lexical = dir / "work" / ".." / "lexical.bin";
+    std::error_code destinationError;
+    check(AtomicFile::destination(lexical, destinationError) == lexical && !destinationError &&
+              host.rememberSaveDestination("sheet", doc, "save", u8s(lexical)),
+          "a chosen absolute path without a final symbolic link is kept as supplied");
+    r = request("saveOpen", doc);
+    check(ok(r) && r.find("lexical.bin.") != std::string::npos && ok(finish("saveCommit", r)) &&
+              fs::is_regular_file(lexical),
+          "a bound write stages and publishes through the supplied absolute path");
+
+    const auto longPath = dir / std::string(250, 'a');
+#ifdef _WIN32
+    const auto longTarget = fs::path(L"\\\\?\\" + longPath.wstring());
+#else
+    const auto& longTarget = longPath;
+#endif
+    std::ofstream(longTarget, std::ios::binary) << "original bytes";
+    check(slurp(longTarget) == "original bytes" &&
+              host.rememberSaveDestination("sheet", doc, "save", u8s(longTarget)),
+          "a destination name fits while its staging name is too long");
+    r = request("saveOpen", doc);
+    check(!ok(r) && r.find("open-failed") != std::string::npos &&
+              r.find("save-folder") == std::string::npos && slurp(longTarget) == "original bytes",
+          "a staging name that is too long is an open error: " + r);
+    fs::remove(longTarget);
+
+    const auto abandoned = dir / ("bound.bin." + std::to_string(dead) + "-0123456789ab.tmp");
+    const auto active = dir / ("bound.bin." + std::to_string(pid) + "-0123456789ab.tmp");
+    const auto unrelated = dir / ("other.bin." + std::to_string(dead) + "-0123456789ab.tmp");
+    const auto malformed = dir / ("bound.bin." + std::to_string(dead) + "-not-ours.tmp");
+    for (const auto& file : {abandoned, active, unrelated, malformed})
+        std::ofstream(file, std::ios::binary) << "staging data";
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(bound)) &&
+              !fs::exists(abandoned) && fs::exists(active) && fs::exists(unrelated) &&
+              fs::exists(malformed),
+          "choosing a file only sweeps its own abandoned staged files");
+    std::ofstream(abandoned, std::ios::binary) << "staging data";
+    r = request("saveOpen", doc);
+    check(ok(r) && !fs::exists(abandoned) && fs::exists(active) && ok(finish("saveAbort", r)),
+          "a bound write sweeps abandoned staging left after it was chosen");
+
+    const auto blocked = dir / "directory-target";
+    fs::create_directory(blocked);
+    std::ofstream(blocked / "keep", std::ios::binary) << "keep these bytes";
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(blocked)),
+          "bind the path to test a failed replacement");
+    r = request("saveOpen", doc);
+    check(ok(r) && !ok(finish("saveCommit", r)) && slurp(blocked / "keep") == "keep these bytes",
+          "a failed replacement keeps the destination as it was");
+
+    host.shutdown();
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    std::printf("%d of %d passed\n", checks - failures, checks);
+    return failures ? 1 : 0;
+}

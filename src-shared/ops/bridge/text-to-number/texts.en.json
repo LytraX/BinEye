@@ -1,0 +1,61 @@
+{
+  "title": "Text to number",
+  "description": "Reads a number from a text: white space around it, a sign, decimal digits (with a fraction and an exponent) or 0x, 0o, 0b and their digits. Nothing else: cut currency signs, units and % first. The decimal mark and the group separator are chosen, never guessed. On a list of texts it reads each one.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The number's text, or a list of texts"
+    },
+    "out": {
+      "label": "Number",
+      "tooltip": "An integer (up to 1024 bits) or a binary64 float"
+    }
+  },
+  "params": {
+    "mark": {
+      "label": "Decimal mark",
+      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
+      "values": {
+        "dot": "Dot (1.5)",
+        "comma": "Comma (1,5)"
+      }
+    },
+    "group": {
+      "label": "Group separator",
+      "tooltip": "A character allowed between the digits of the whole part (1,000,000), dropped as it's read. It can't be the decimal mark",
+      "values": {
+        "none": "None",
+        "comma": "Comma (1,000)",
+        "dot": "Dot (1.000)",
+        "space": "Space (1 000)",
+        "apostrophe": "Apostrophe (1'000)",
+        "underscore": "Underscore (1_000)"
+      }
+    },
+    "as": {
+      "label": "As",
+      "tooltip": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
+      "values": {
+        "automatic": "Auto",
+        "integer": "Integer",
+        "floating": "Float"
+      }
+    },
+    "misfit": {
+      "label": "Items that don't fit",
+      "tooltip": "On a list: Stop at the first text that isn't a number, naming it; or Skip it, leaving it out of the list (the strip says how many). On one text it's always an error",
+      "values": {
+        "stop": "Stop",
+        "skip": "Skip"
+      }
+    }
+  },
+  "errors": {
+    "sameMarks": "The decimal mark and the group separator are both “{{mark}}”: choose another separator",
+    "empty": "“{{text}}” has no number in it: it's empty or white space",
+    "notNumber": "“{{text}}” isn't a number: {{found}} at character {{position}} can't be part of one",
+    "fraction": "“{{text}}” has a fractional part, and As is Integer: nothing is rounded",
+    "tooWide": "“{{text}}” needs {{bits}} bits, and an integer holds at most 1024",
+    "floatRange": "“{{text}}” is past a float's range (binary64, up to about 1.8e308)"
+  }
+}

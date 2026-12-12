@@ -1,0 +1,254 @@
+/**
+ * The views on a list (UI.md, "Lists"): a view's node and its sidebar tab show the same item, a
+ * step in either moves both; Save, from the bar or the node's menu, writes the item shown; the
+ * Entropy view measures the item shown; Save to file refuses a list in words and writes nothing.
+ */
+import '@i18n';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ComponentType, ReactNode } from 'react';
+import { LIST_ENTRY, LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
+import { entropyItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
+import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
+import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
+import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
+import { SaveNode } from '@/bitsmixer/features/save/save-node';
+import { saveNodeHost } from '@/bitsmixer/features/save/save-node-host';
+import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
+
+const mockRequest = jest.fn();
+
+jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
+  BmNodeFrame: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+jest.mock('@features/node-canvas/engine/engine-context', () => ({
+  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
+  useNodeLayout: () => null,
+}));
+jest.mock('@/bitsmixer/features/document/links', () => ({}));
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  HEAD_BYTES: 64,
+  runtime: new Proxy(
+    {},
+    {
+      get: (_target, key) =>
+        key === 'onSyncChange'
+          ? () => () => undefined
+          : () =>
+              key === 'ensureClient'
+                ? Promise.resolve({ request: mockRequest })
+                : new Promise(() => undefined),
+    }
+  ),
+}));
+jest.mock('@ui/edit-popper', () => ({
+  useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
+}));
+jest.mock('@/bitsmixer/features/document/document', () => ({
+  onInputFlush: () => () => undefined,
+  documents: { saveNodeScope: () => ({ doc: 'sheet', path: '', slot: null, file: null }) },
+}));
+jest.mock('@/bitsmixer/features/save/save-node-host', () => ({ saveNodeHost: jest.fn() }));
+jest.mock('@/bitsmixer/features/save/save-monitor', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/features/save/save-monitor'),
+  saveMonitorDataFromMenu: jest.fn(),
+}));
+
+/** A list of bytes items over a source, as Parse media's Pictures is */
+function listOver(file: Uint8Array, items: readonly { offset: number; length: number }[]) {
+  const end = file.length + items.length * LIST_ENTRY;
+  const bytes = new Uint8Array(end + LIST_TRAILER);
+  bytes.set(file);
+  const view = new DataView(bytes.buffer);
+  items.forEach((item, i) => {
+    view.setBigUint64(file.length + i * LIST_ENTRY, BigInt(item.offset), true);
+    view.setBigUint64(file.length + i * LIST_ENTRY + 8, BigInt(item.length), true);
+  });
+  bytes.set(new TextEncoder().encode('BML1'), end);
+  view.setUint16(end + 4, 1, true);
+  bytes[end + 6] = 1;
+  bytes[end + 7] = 1;
+  view.setBigUint64(end + 8, BigInt(items.length), true);
+  view.setBigUint64(end + 16, BigInt(file.length), true);
+  return bytes;
+}
+
+const FILE = new TextEncoder().encode('head:first item|the second item, longer|tail');
+const ITEMS = [
+  { offset: 5, length: 10 },
+  { offset: 16, length: 23 },
+];
+
+let parse = '';
+
+function serve(value: Uint8Array, keys: string[] = []) {
+  mockRequest.mockImplementation(
+    (_node: string, _port: string, offset: number, length: number) => ({
+      result: Promise.resolve({
+        bytes: value.subarray(offset, offset + length),
+        size: value.length,
+      }),
+      cancel: jest.fn(),
+    })
+  );
+  act(() =>
+    useEngineStore
+      .getState()
+      .setKeys(Object.fromEntries([parse, ...keys].map(k => [k, `k${value.length}`])))
+  );
+}
+
+/** A monitor wired to Parse media's Pictures */
+function monitor(kind: 'monitor.hex' | 'monitor.text' | 'monitor.entropy' | 'monitor.save') {
+  const sheet = useSheetStore.getState();
+  const id = sheet.addNode({ kind }, { x: 0, y: 0 });
+  expect(sheet.connect({ node: parse, port: 'pictures' }, { node: id, port: 'in' })).toBe(true);
+  return id;
+}
+
+/** The view rendered twice for one node: on the sheet and in its sidebar tab */
+function nodeAndTab(id: string, View: ComponentType<never>) {
+  const node = useSheetStore.getState().nodes.find(n => n.id === id);
+  const Node = View as unknown as ComponentType<{ node: typeof node }>;
+  const sheet = render(
+    <div data-testid="node">
+      <Node node={node} />
+    </div>
+  );
+  const tab = render(
+    <div data-testid="tab">
+      <Node node={node} />
+    </div>
+  );
+  return [sheet.getByTestId('node'), tab.getByTestId('tab')] as const;
+}
+
+const stepper = (root: HTMLElement) =>
+  root.querySelector('[data-bm-list-stepper]')?.textContent ?? '';
+
+beforeEach(() => {
+  window.matchMedia ??= ((query: string) => ({
+    media: query,
+    matches: true,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  })) as unknown as typeof window.matchMedia;
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  useSheetStore.getState().reset();
+  useEngineStore.getState().reset();
+  usePinDrafts.setState({ steps: {} });
+  mockRequest.mockReset();
+  jest.mocked(saveMonitorDataFromMenu).mockClear();
+  jest.mocked(saveNodeHost).mockReturnValue({
+    status: () => Promise.resolve({ kind: 'ready', file: { name: 'out.bin' } }),
+    choose: jest.fn(),
+    adopt: jest.fn(),
+    forget: jest.fn(),
+    write: jest.fn(),
+  });
+  const sheet = useSheetStore.getState();
+  const source = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
+  parse = sheet.addNode({ kind: 'op', op: 'parse.media.parse' }, { x: 0, y: 0 });
+  expect(sheet.connect({ node: source, port: 'out' }, { node: parse, port: 'in' })).toBe(true);
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+describe.each([
+  ['the Hex view', 'monitor.hex', HexMonitorNode],
+  ['the Text view', 'monitor.text', TextMonitorNode],
+] as const)('%s’s node and its sidebar tab', (_name, kind, View) => {
+  it('show the same item: a step in either moves both', async () => {
+    const id = monitor(kind);
+    serve(listOver(FILE, ITEMS));
+    const [node, tab] = nodeAndTab(id, View as ComponentType<never>);
+    await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
+    expect(stepper(tab)).toContain('1 / 2');
+
+    fireEvent.click(within(node).getByRole('button', { name: 'The next item' }));
+    await waitFor(() => expect(stepper(tab)).toContain('2 / 2'));
+    expect(stepper(node)).toContain('2 / 2');
+
+    fireEvent.click(within(tab).getByRole('button', { name: 'The item before' }));
+    await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
+    expect(stepper(tab)).toContain('1 / 2');
+  });
+});
+
+describe('the Hex view’s Save on a list', () => {
+  async function onItem2() {
+    const id = monitor('monitor.hex');
+    serve(listOver(FILE, ITEMS));
+    const [node] = nodeAndTab(id, HexMonitorNode as ComponentType<never>);
+    await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
+    fireEvent.click(within(node).getByRole('button', { name: 'The next item' }));
+    await waitFor(() => expect(stepper(node)).toContain('2 / 2'));
+    return { id, node };
+  }
+
+  it('writes the item shown from the bar', async () => {
+    const { id, node } = await onItem2();
+    const save = within(node).getByRole('button', { name: 'Save the data as a file…' });
+    await waitFor(() => expect(save).not.toHaveAttribute('aria-disabled', 'true'));
+    fireEvent.click(save);
+    expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id, undefined, ITEMS[1]);
+  });
+
+  it('writes the item shown from the node’s menu', async () => {
+    const { id } = await onItem2();
+    render(<NodeMenu nodeId={id} at={{ anchor: { x: 10, y: 10 } }} onClose={jest.fn()} />);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Save the data as a file…/ }));
+    expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id, undefined, ITEMS[1]);
+  });
+});
+
+describe('the Entropy view on a list', () => {
+  it('steps through the items and measures the one shown, its own Item at', async () => {
+    const id = monitor('monitor.entropy');
+    const item = entropyItemId(id);
+    serve(listOver(FILE, ITEMS), [item]);
+    act(() =>
+      useEngineStore.getState().setResult(item, {
+        head: FILE.subarray(5, 15),
+        size: 10,
+        known: 10,
+        state: 'done',
+      })
+    );
+    const [node, tab] = nodeAndTab(id, EntropyMonitorNode as ComponentType<never>);
+    await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
+    expect(usePinDrafts.getState().steps[id] ?? 0).toBe(0);
+
+    fireEvent.click(within(node).getByRole('button', { name: 'The next item' }));
+    await waitFor(() => expect(stepper(tab)).toContain('2 / 2'));
+    // The step reaches the engine's graph: its hidden Item at takes the item shown
+    await waitFor(() => expect(usePinDrafts.getState().steps[id]).toBe(1));
+
+    const save = within(node).getByRole('button', { name: 'Save the data as a file…' });
+    await waitFor(() => expect(save).not.toHaveAttribute('aria-disabled', 'true'));
+    fireEvent.click(save);
+    expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id, undefined, ITEMS[1]);
+  });
+});
+
+describe('Save to file on a list', () => {
+  it('refuses it in words and writes nothing', async () => {
+    const id = monitor('monitor.save');
+    serve(listOver(FILE, ITEMS));
+    const node = useSheetStore.getState().nodes.find(n => n.id === id);
+    const Node = SaveNode as unknown as ComponentType<{ node: typeof node }>;
+    render(<Node node={node} />);
+    const words =
+      'Save to file writes one value, not a list. Pick an item with Item at, or put the items ' +
+      'together with Join.';
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(words));
+    const write = await screen.findByRole('button', { name: 'Write' });
+    expect(write).toHaveAttribute('aria-disabled', 'true');
+    expect(write).toHaveAttribute('aria-description', words);
+    fireEvent.click(write);
+    expect(jest.mocked(saveNodeHost).mock.results[0].value.write).not.toHaveBeenCalled();
+  });
+});

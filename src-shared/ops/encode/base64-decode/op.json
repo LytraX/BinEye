@@ -1,0 +1,78 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.base64.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["b64", "atob", "from base64"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "alphabet",
+      "type": "enum",
+      "values": ["standard", "url", "imap", "crypt", "custom"],
+      "default": "standard",
+      "control": "choice"
+    },
+    {
+      "id": "custom",
+      "type": "text",
+      "default": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
+      "control": "text",
+      "visibleWhen": {
+        "param": "alphabet",
+        "equals": "custom"
+      },
+      "alphabet": {
+        "size": 64,
+        "exclude": "="
+      }
+    },
+    {
+      "id": "strict",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "ignore",
+      "type": "enum",
+      "values": ["whitespace", "nothing", "nonAlphabet"],
+      "default": "whitespace",
+      "control": "choice",
+      "advanced": true
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [3, 4],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "failsWith": "strict",
+  "purity": "pure",
+  "notes": []
+}

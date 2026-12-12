@@ -1,0 +1,210 @@
+.report {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--joy-palette-text-primary);
+}
+
+.bar {
+  min-height: 34px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.output {
+  font:
+    11px ui-monospace,
+    monospace;
+  color: var(--joy-palette-text-secondary);
+  margin-inline: 3px 4px;
+}
+
+.content,
+.panes {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.portRail {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: stretch;
+  width: 108px;
+  min-width: 0;
+  padding: 6px 6px 8px 11px;
+  border-inline-end: 1px solid var(--joy-palette-divider);
+}
+
+.slotBar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 3px 10px;
+  max-height: 64px;
+  overflow: auto;
+  border-bottom: 1px solid var(--joy-palette-divider);
+}
+
+.slotSetting {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+}
+
+.slotSetting > button {
+  max-width: 100%;
+}
+
+.blockFrame {
+  margin-block-end: 0.85em;
+  padding-right: 12px;
+
+  &:has(> pre) {
+    background: var(--report-soft);
+    border-radius: 4px;
+  }
+
+  > .blockContent {
+    box-sizing: border-box;
+    margin-block-end: 0;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+}
+
+.slotView {
+  min-width: 0;
+  margin-block-end: 0.85em;
+  overflow: clip;
+  border: 1px solid var(--report-rule);
+  border-radius: 4px;
+}
+
+.editPane,
+.preview {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.editPane {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px 6px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding-block-end: 4px;
+  align-items: center;
+}
+
+.editorFrame {
+  flex: 1;
+  min-height: 0;
+}
+
+.preview {
+  --report-fg: var(--joy-palette-text-primary);
+  --report-bg: transparent;
+  --report-rule: var(--joy-palette-neutral-700);
+  --report-soft: var(--joy-palette-background-level1);
+  --report-link: var(--joy-palette-primary-300);
+  --report-error: var(--joy-palette-danger-400);
+  --report-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo;
+
+  // The pane's size comes from the node, never its content: without this the row measures the
+  // content again at every layout, long code blocks and their coloured spans included
+  contain: size;
+  overflow: auto;
+  padding: 14px 16px;
+  scrollbar-width: thin;
+}
+
+[data-mode='split'] > .preview {
+  border-inline-start: 1px solid var(--joy-palette-divider);
+}
+
+.slotMark {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.slotMark[data-warning] {
+  text-decoration: underline dotted var(--joy-palette-warning-400);
+}
+
+.slotJump {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 2px 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.slotJump:hover {
+  background: var(--joy-palette-neutral-softHoverBg);
+}
+
+.slotOptionsSurface.slotOptionsSurface {
+  width: min(320px, calc(100vw - 24px));
+}
+
+.slotOptions {
+  display: grid;
+  gap: 8px;
+
+  p {
+    margin: 0;
+    color: var(--joy-palette-text-secondary);
+  }
+}
+
+.slotOptionRow {
+  display: grid;
+  grid-template-columns: minmax(74px, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+}
+
+.markdownMark {
+  color: var(--joy-palette-primary-300);
+}
+
+.codeMark {
+  color: var(--joy-palette-warning-300);
+}
+
+.placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px dashed var(--report-rule);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.placeholder button {
+  padding: 2px 6px;
+  color: var(--joy-palette-text-primary);
+  border: 1px solid var(--joy-palette-divider);
+  border-radius: 4px;
+  background: var(--joy-palette-background-level1);
+  font: inherit;
+  cursor: pointer;
+}

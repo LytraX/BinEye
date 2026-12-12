@@ -1,0 +1,71 @@
+// The canvas's legend of the ports: one small panel on the menu's surface
+.panel {
+  // The ground hollow shapes and list outlines are drawn on, as a node's
+  --node-background-color: var(--menu-bg-primary);
+
+  width: 268px;
+  padding: 8px 10px 10px;
+  color: var(--menu-text-primary);
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.title {
+  margin-bottom: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+
+// Two samples side by side (free, wired) touch, as one strip of node ground
+.shape + .shape {
+  margin-left: -8px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+// A shape's tile: a piece of a node's ground (as the shapes are on a node), room for a list's
+// outline, so every row's text lines up
+.shape {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+// The list row's four samples: one strip of node ground, a little room between
+// the outlines (a diamond's reaches its tile's edges)
+.strip {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  border-radius: 4px;
+
+  .shape + .shape {
+    margin-left: 0;
+  }
+}
+
+.also,
+.hint {
+  color: var(--menu-text-secondary);
+}
+
+.hint {
+  line-height: 1.35;
+}

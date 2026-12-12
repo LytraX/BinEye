@@ -1,0 +1,133 @@
+{
+  "source": "Made for task 131; every expected value is from Python's bytes operations (scripts/bitsmixer/list-oracle.py: splitlines, split, join, len, indexing, slicing)",
+  "made": true,
+  "cases": [
+    {
+      "name": "first (text)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zero"
+        }
+      }
+    },
+    {
+      "name": "first (bytes)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "first (number)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "first (bool)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "an empty list",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.first.errors.empty",
+        "values": {}
+      }
+    }
+  ]
+}

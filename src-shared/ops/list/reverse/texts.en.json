@@ -1,0 +1,16 @@
+{
+  "title": "Reverse list",
+  "description": "The list's items in the other order, the last first. The items themselves are unchanged, and not copied.",
+  "ports": {
+    "in": {
+      "label": "List",
+      "tooltip": "A list of any type"
+    },
+    "out": {
+      "label": "Reversed",
+      "tooltip": "The same items, last first"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

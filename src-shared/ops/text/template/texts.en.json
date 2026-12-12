@@ -1,0 +1,54 @@
+{
+  "title": "Template",
+  "description": "Fills a text's slots with the values wired into them: each slot is an input, named by its slot. The slots are written ${name} by default, or in another well-known syntax: the shell's dollar sign, the single braces of Python, C# and Rust, Mustache's double braces, or the percent signs of Windows batch files. A value can be escaped for its place: inside a JSON string, in XML text or an XML attribute, or in a URL. Numbers go in as their exact text, true or false as words, bytes as Base64, Hex or UTF-8 text. On a list, fills the text once for each item.",
+  "ports": {
+    "slot": {
+      "label": "Slot",
+      "tooltip": "The value for a slot in the template"
+    },
+    "out": {
+      "label": "Text",
+      "tooltip": "The template with every slot filled in"
+    }
+  },
+  "params": {
+    "template": {
+      "label": "Template",
+      "tooltip": "The text, with a slot for each value to put in, written in the template's syntax. A slot's name is a letter or _ first, then letters, digits or _. A name used twice is one input"
+    },
+    "syntax": {
+      "label": "Syntax",
+      "tooltip": "How the template writes its slots, so a template from elsewhere works as it is. Changing it reads the text again: a slot whose name is still there keeps its wire",
+      "values": {
+        "dollar": "Dollar and braces",
+        "shell": "Shell",
+        "brace": "Braces",
+        "mustache": "Mustache",
+        "percent": "Percent signs"
+      }
+    },
+    "slots": {
+      "label": "Slots",
+      "tooltip": "Each slot's rules, in the template's order (written by the node)"
+    }
+  },
+  "errors": {
+    "templateSize": "The template is more than {{limit}} of text",
+    "templateSlotsMax": "The template has more than {{limit}} slots",
+    "slotUnclosed": "The slot opened at character {{position}} needs a closing {{close}}. Write {{escape}} for a literal {{open}}.",
+    "slotUnclosedTag": "The slot opened at character {{position}} needs a closing {{close}}",
+    "slotName": "The slot at character {{position}} needs a name: a letter or _ first, then letters, digits or _",
+    "slotStray": "The {{char}} at character {{position}} closes no slot. Write {{escape}} for a literal {{char}}.",
+    "slotTag": "The tag at character {{position}} isn't a slot: Mustache sections, partials, comments, delimiter changes and triple braces aren't supported",
+    "templateSlots": "The slots' rules don't match the template's slots ({{reason}})",
+    "slotMissing": "Slot {{slot}}: its input gives no value (its source failed, or nothing is wired). Make the slot Optional to go on without it",
+    "slotNotUtf8": "Slot {{slot}}: the text isn't valid UTF-8, which {{escape}} can't hold",
+    "slotBytesNotUtf8": "Slot {{slot}}: the bytes aren't valid UTF-8 text: put them in as Base64 or Hex",
+    "slotXmlChar": "Slot {{slot}}: {{char}} can't be in XML 1.0, escaped or not"
+  },
+  "examples": {
+    "greeting": "Fills the slot ${name} with the wired text.",
+    "json-escape": "Escapes each value for inside a JSON string, so quotes and line breaks in it keep the JSON valid.",
+    "brace-syntax": "Reads a template written with single braces, as Python's, C#'s and Rust's formats write a slot."
+  }
+}

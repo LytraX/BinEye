@@ -1,0 +1,23 @@
+{
+  "title": "Diff's answer",
+  "description": "A Diff monitor's outputs (internal: not in the picker): the line diff's when it's wired and both values read as text, else the byte diff's. In Auto both diffs are gated by the same verdicts, so only the chosen one runs.",
+  "ports": {
+    "textA": {
+      "label": "A is text",
+      "tooltip": "Detect encoding's verdict on A; not wired: A is a text"
+    },
+    "textB": {
+      "label": "B is text",
+      "tooltip": "Detect encoding's verdict on B; not wired: B is a text"
+    },
+    "linesSame": { "label": "Lines: same", "tooltip": "The line diff's Same" },
+    "linesChanges": { "label": "Lines: changes", "tooltip": "The line diff's Changes" },
+    "bytesSame": { "label": "Bytes: same", "tooltip": "The byte diff's Same" },
+    "bytesChanges": { "label": "Bytes: changes", "tooltip": "The byte diff's Changes" },
+    "same": { "label": "Same", "tooltip": "The chosen diff's Same" },
+    "changes": { "label": "Changes", "tooltip": "The chosen diff's Changes" },
+    "lines": { "label": "Lines", "tooltip": "True when the line diff was chosen" }
+  },
+  "params": {},
+  "errors": {}
+}

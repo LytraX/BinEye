@@ -1,5 +1,5 @@
 /*
- * Sheet ids and types. The sheets themselves are document v2 data (@shared/format/document), as
+ * Sheet ids and types. The sheets themselves are document v2 data (@shared/format/words), as
  * the document store holds them (src-app/features/tools/words/stores/document-store.ts).
  */
 

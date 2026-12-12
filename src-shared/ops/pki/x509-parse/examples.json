@@ -1,0 +1,81 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "subject-validity",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "pem": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN CERTIFICATE-----\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\nCJ+mKYRlog90gGkbawk=\n-----END CERTIFICATE-----\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "pki.x509.parse",
+            "opVersion": 1
+          },
+          "subject": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.subject.text"
+            }
+          },
+          "until": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.validity.notAfter"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pem.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "subject.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "until.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The subject as RFC 4514 text",
+          "request": {
+            "node": "subject"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "CN=BinEye Test Ed25519"
+            }
+          }
+        },
+        {
+          "name": "The end of its validity",
+          "request": {
+            "node": "until"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2036-01-01T00:00:00Z"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,12 +6,8 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md ("Number sheets").
  */
 import { useShallow } from 'zustand/react/shallow';
-import { NumberDefinition, NumberSheetV2 } from '@shared/format/document';
-import {
-  BitIntResolution,
-  BlockType,
-  DefaultIntConverters,
-} from '@shared/tools/words/domain/blocks';
+import { NumberDefinition, NumberSheetV2 } from '@shared/format/words';
+import { BitIntResolution, BlockType, DefaultIntConverters } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { DocumentData, selectNumberSheet, useDocumentStore } from './document-store';
 import { selectSheetView, useViewStateStore, ViewState } from './view-state-store';

@@ -1,0 +1,187 @@
+{
+  "source": "Made for task 141 fix 1 by scripts/bitsmixer/archive-oracle.py: Detect's signatures by Python's own checks (tarfile.nti and tarfile.calc_chksums on the first header, ustar's and GNU's magic; the end record found as APPNOTE lays it out, zipfile.is_zipfile agreeing), on archives made by zipfile and tarfile",
+  "made": true,
+  "cases": [
+    {
+      "name": "a ZIP",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "a ZIP with a comment",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b05060000000001000100330000007800000009006120636f6d6d656e74"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "an empty ZIP",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "504b0506000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "a ustar tar",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "not-a-zip-a-tar-057ea695.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tar-ustar"
+        }
+      }
+    },
+    {
+      "name": "a GNU tar",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "a-gnu-tar-16a4ec43.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tar-gnu"
+        }
+      }
+    },
+    {
+      "name": "a pax tar (ustar's magic)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "a-pax-tar-ustar-s-magic-04798e97.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tar-ustar"
+        }
+      }
+    },
+    {
+      "name": "both a ZIP and a tar",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "both-a-zip-and-a-tar-387b38be.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.detectBoth",
+        "values": {
+          "offset": "683",
+          "kind": "ustar"
+        }
+      }
+    },
+    {
+      "name": "neither: text",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.detectNone",
+        "values": {
+          "head": "41 6E 20 61 72 63 68 69"
+        }
+      }
+    },
+    {
+      "name": "neither: gzip",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "1f8b080000000000000a73cc53482c4acec82c4b55c8c8cf49295648cbcc492db656f0c92c2e81cba403896285cc1220ce4b49add05170ad28294a4c2e012b56c8cf4b5548cd2b29aa542f5648aa2c492dd60300d35cb59d55000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.detectNoneIs",
+        "values": {
+          "head": "1F 8B 08 00 00 00 00 00",
+          "other": "gzip"
+        }
+      }
+    },
+    {
+      "name": "an old tar, before ustar",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "an-old-tar-before-ustar-no-signature-447bb322.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.detectNone",
+        "values": {
+          "head": "61 2E 74 78 74 00 00 00"
+        }
+      }
+    },
+    {
+      "name": "a ZIP cut short",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172"
+        }
+      },
+      "error": "compress.archive.detect.errors.noEnd"
+    },
+    {
+      "name": "a tar's first header with a bad checksum",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "a-tar-s-first-header-with-a-bad-checksum-501bdf35.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.detectNone",
+        "values": {
+          "head": "61 5A 74 78 74 00 00 00"
+        }
+      }
+    },
+    {
+      "name": "empty input",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": "compress.archive.detect.errors.empty"
+    }
+  ]
+}

@@ -6,9 +6,69 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+/** The code the monitor sidebar draws or calls while it runs */
+const BM = 'src-app/features/tools/bitsmixer';
+const SIDEBAR_REACH = [
+  `${BM}/features/sidebar/**/*.{ts,tsx}`,
+  ...['hex', 'text', 'tree', 'image', 'entropy', 'check', 'diff', 'report', 'lists', 'query'].map(
+    dir => `${BM}/features/${dir}/**/*.{ts,tsx}`
+  ),
+  `${BM}/features/encoding-picker/**/*.{ts,tsx}`,
+  ...[
+    'hex-monitor-node.tsx',
+    'text-monitor-node.tsx',
+    'tree-monitor-node.tsx',
+    'monitor-copy-button.tsx',
+    'monitor-header.tsx',
+    'monitor-size-chip.tsx',
+    'monitor-view.tsx',
+    'node-menu.tsx',
+    'regex-field.tsx',
+    'record-in-view.tsx',
+    'status/**/*.{ts,tsx}',
+  ].map(file => `${BM}/features/nodes/${file}`),
+  `${BM}/features/save/monitor-save-button.tsx`,
+  `${BM}/features/document/history-controls.ts`,
+  `${BM}/features/sheets/bitsmixer-sheet/sheet-keys.ts`,
+  `${BM}/stores/history.ts`,
+  `${BM}/stores/row-selection.ts`,
+  ...[
+    'side-panel',
+    'tab-strip',
+    'menu',
+    'popover',
+    'edit-popper',
+    'flexy-scrollbar',
+    'canvas',
+    'owner-window',
+    'window-portal',
+    'controls/hint-tooltip',
+    'controls/splitter',
+    'controls/text-field',
+    'controls/edge-field',
+    'controls/edge-frame',
+    'controls/bytes-field',
+    'controls/number-field',
+    'controls/segmented',
+  ].map(dir => `src-app/ui/${dir}/**/*.{ts,tsx}`),
+  'src-app/ui/copy-feedback.tsx',
+  'src-app/ui/clipboard.ts',
+  'src-app/features/node-canvas/geometry/use-row-drag.ts',
+];
+const OWNER_WINDOW_MESSAGE =
+  'The sidebar can be drawn into another window: use useOwnerWindow() or ownerWindowOf(el) from @ui/owner-window, or say why the main page’s is meant (eslint-disable-next-line).';
+
 export default tseslint.config(
   {
-    ignores: ['node_modules/', 'dist/', 'build/', 'coverage/', '**/*.min.js'],
+    ignores: [
+      'node_modules/',
+      'dist/',
+      'build/',
+      'coverage/',
+      '**/*.min.js',
+      // json5-tests' files (task 127): data, byte for byte as downloaded, never code to lint or run
+      'src-shared/json5/json5-tests/',
+    ],
   },
 
   // Base ESLint rules for all files
@@ -77,6 +137,69 @@ export default tseslint.config(
       react: {
         version: 'detect',
       },
+    },
+  },
+  {
+    // The shared node canvas library and the crafted controls serve every tool: they never import
+    // from Words (docs/en/architecture/node-canvas/README.md)
+    files: ['src-app/features/node-canvas/**/*.{ts,tsx}', 'src-app/ui/controls/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // `@/words/...`, `@features/tools/words/...`, or a relative path into it
+              // (`../tools/words/...`, `../../features/tools/words/...`)
+              regex:
+                '^@/words(/|$)|^@features/tools/words(/|$)|^(\\.\\.?/)+(features/)?tools/words(/|$)',
+              message:
+                'The node canvas library and ui/controls are shared: they never import from Words (features/tools/words).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The code the monitor sidebar draws or calls can be drawn into another window (UI.md, "Drawn
+    // in another window"): it listens, measures and focuses in the window it's drawn in
+    // (`useOwnerWindow()`, `ownerWindowOf(el)` from ui/owner-window), never the global one. A use
+    // that is the main page's on purpose says why in an eslint-disable-next-line comment
+    files: SIDEBAR_REACH,
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...['addEventListener', 'removeEventListener', 'getComputedStyle', 'matchMedia'].map(
+          property => ({ object: 'window', property, message: OWNER_WINDOW_MESSAGE })
+        ),
+        ...['addEventListener', 'removeEventListener', 'activeElement', 'body'].map(property => ({
+          object: 'document',
+          property,
+          message: OWNER_WINDOW_MESSAGE,
+        })),
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'getComputedStyle',
+          'matchMedia',
+          'ResizeObserver',
+          'MutationObserver',
+          'IntersectionObserver',
+        ].map(name => ({ name, message: OWNER_WINDOW_MESSAGE })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          // An element of another window isn't an instance of this window's classes
+          selector:
+            'BinaryExpression[operator="instanceof"][right.name=/^(Node|Element|HTML\\w*Element|SVG\\w*Element|Text|Document)$/]',
+          message:
+            'An element drawn in another window is that window’s: use isNode, isElement or isHTMLElement from @ui/owner-window.',
+        },
+      ],
     },
   },
   {

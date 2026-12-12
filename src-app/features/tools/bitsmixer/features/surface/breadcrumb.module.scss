@@ -1,0 +1,198 @@
+// The breadcrumb (breadcrumb.tsx): in the shared tab strip,
+// as the tabs are drawn there: its parts left, its bar right, one line, cut before it wraps
+
+.root {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  max-width: 60%;
+  height: 36px;
+  padding-inline: 4px 12px;
+  font-size: 0.875rem;
+}
+
+.parts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partItem {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.separator {
+  flex: none;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 14px;
+}
+
+.root .part {
+  --Button-gap: 6px;
+  --Button-minHeight: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 260px;
+  height: 28px;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.6);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// The level shown uses the chain's colour.
+.root .current {
+  color: rgba(0, 0, 0, 0.82);
+  background: var(--part-colour, #9aa5b1);
+  border-color: color-mix(in srgb, var(--part-colour, #9aa5b1) 80%, #000);
+  opacity: 0.9;
+}
+
+.mark {
+  flex: none;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.chain:not(.current) .mark {
+  color: var(--part-colour);
+  opacity: 1;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+// Allow status lines to shrink before the stepper and action buttons.
+.bar > [data-bm-breadcrumb-note] {
+  flex: 0 1 auto;
+}
+
+.copyOuter {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A refused edit: the line flashes once
+.flash {
+  animation: flash 0.7s ease-out 1;
+}
+
+@keyframes flash {
+  0%,
+  40% {
+    background: rgba(251, 191, 36, 0.32);
+    color: #fff;
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.bar .action {
+  --Button-minHeight: 26px;
+  flex: none;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+// The chain's menu, after the last part: quiet on the dark row until hovered
+.root .more {
+  --IconButton-size: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin-inline-start: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+}
+
+// The stepper of an instance run per item or repeating: "‹ item 1 of 40 ›", on the row's dark
+// ground as the parts are
+.stepper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: 28px;
+  padding: 0 2px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.root .stepButton,
+.bar .stepButton {
+  --IconButton-size: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.72);
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  &:disabled {
+    color: rgba(255, 255, 255, 0.25);
+  }
+}
+
+// Positioned: its hover text is anchored over it (HoverHint's contract)
+.stepText {
+  position: relative;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}

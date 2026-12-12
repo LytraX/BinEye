@@ -1,0 +1,53 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "subject-utf8-b",
+      "source": "written by hand; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py (and Python's email.header)",
+      "graph": {
+        "nodes": {
+          "header": {
+            "type": "input",
+            "value": {
+              "text": "Subject: =?UTF-8?B?zprOsc67z47PgiDOv8+Bzq/Pg86xz4TOtQ==?=",
+              "valueType": "text"
+            }
+          },
+          "decoded": { "type": "op", "op": "encode.mime.decode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "header.out", "to": "decoded.in" }]
+      },
+      "steps": [
+        {
+          "name": "the word decoded, the rest kept",
+          "request": { "node": "decoded" },
+          "expect": { "outcome": "value", "out": { "text": "Subject: Καλώς ορίσατε" } }
+        }
+      ]
+    },
+    {
+      "id": "folded-split-character",
+      "source": "written by hand; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py (and Python's email.header)",
+      "graph": {
+        "nodes": {
+          "header": {
+            "type": "input",
+            "value": {
+              "text": "Subject: =?UTF-8?Q?Caf=C3?=\r\n =?UTF-8?Q?=A9_menu?=",
+              "valueType": "text"
+            }
+          },
+          "decoded": { "type": "op", "op": "encode.mime.decode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "header.out", "to": "decoded.in" }]
+      },
+      "steps": [
+        {
+          "name": "é split across two words on a folded line, joined",
+          "request": { "node": "decoded" },
+          "expect": { "outcome": "value", "out": { "text": "Subject: Café menu" } }
+        }
+      ]
+    }
+  ]
+}

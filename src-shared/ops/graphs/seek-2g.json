@@ -1,0 +1,69 @@
+{
+  "source": "made: windows in the middle of 2 GiB generated values, computed alone by seekable ops (14.5.2); expected values from scripts/bitsmixer/graph-oracle.mjs (seek)",
+  "graph": {
+    "nodes": {
+      "count": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "counter", "size": 2147483648 } }
+      },
+      "mix": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "mix", "size": 2147483648, "seed": 9 } }
+      },
+      "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "aes": {
+        "type": "op",
+        "op": "cipher.aes.decrypt",
+        "opVersion": 1,
+        "params": {
+          "key": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "iv": { "hex": "00000000000000000000000000000000" },
+          "padding": "none"
+        }
+      }
+    },
+    "wires": [
+      { "from": "count.out", "to": "rev.in" },
+      { "from": "mix.out", "to": "aes.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Reverse at 1 GiB: a window straight from its input, no pass",
+      "request": { "node": "rev", "offset": 1073741824, "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0"
+        },
+        "seeks": { "rev": 1 },
+        "runs": { "rev": 0 },
+        "status": { "rev": "idle" }
+      }
+    },
+    {
+      "name": "AES-CBC at 1 GiB + 5: from its block, the block before as the IV",
+      "request": { "node": "aes", "offset": 1073741829, "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "03c41c87ce35e698245a239861a4668b9c922c454a0dcfa40ec836711699a670e5eff9fb05b7fcb451ae00624e8305aa6505fb4699d075dfbbd0a5ec385057ba"
+        },
+        "seeks": { "aes": 1 },
+        "runs": { "aes": 0 }
+      }
+    },
+    {
+      "name": "the start of AES: a prefix run, paused after it",
+      "request": { "node": "aes", "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "78da13f8112152802fb107c281494570c9029d8d6821a69847260d944bfe740a97694c5c8cb295c58ef8bb066ae485144dedf8882ca4b6ff09b1bb684a521b10"
+        },
+        "runs": { "aes": 1 },
+        "status": { "aes": "partial" }
+      }
+    }
+  ]
+}

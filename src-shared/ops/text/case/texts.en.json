@@ -1,0 +1,25 @@
+{
+  "title": "Change case",
+  "description": "Changes a text to upper case, lower case or title case, or its first letter alone, by Unicode's full mappings (Unicode 18): ß becomes SS, so a text can get longer. Lowercase Σ at a word's end becomes ς. No locale: Turkish dotted and dotless i and the like follow the default rules, the same on every machine. On a list of texts, changes each one.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text (UTF-8). Bytes: decode them first (Decode text)"
+    },
+    "out": { "label": "Changed", "tooltip": "The text in the new case" }
+  },
+  "params": {
+    "to": {
+      "label": "To",
+      "tooltip": "Upper: every letter to its uppercase (ß to SS). Lower: every letter to its lowercase, Σ at a word's end to ς. Title: each word's first cased letter to its titlecase (Ǆ to ǅ, ß to Ss), the rest of the word lowered. A word is a run of letters, marks, digits and apostrophes (' and ’), so don't stays one word; anything else ends it. Simpler than Unicode's word boundaries on purpose. Upper first: the text's first letter to its titlecase (ǆ to ǅ, ß to Ss), everything else lowered, so hELLO wORLD becomes Hello world and \"hello becomes \"Hello. Lower first: the first letter to its lowercase, everything else uppered (Hello to hELLO). The first letter is of the whole text, not of each line: split the lines first to do each. A text with no letter is all lowered (Upper first) or all uppered (Lower first). No locale: Turkish and Lithuanian rules aren't applied",
+      "values": {
+        "upper": "Upper",
+        "lower": "Lower",
+        "title": "Title",
+        "upperFirst": "Upper first",
+        "lowerFirst": "Lower first"
+      }
+    }
+  },
+  "errors": {}
+}

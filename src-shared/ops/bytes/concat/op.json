@@ -1,0 +1,24 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.join.concat",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": ["append", "join", "cat", "combine"],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "a", "type": "bytes" },
+    { "id": "b", "type": "bytes" }
+  ],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "failsOnInput": false,
+  "passThrough": { "from": "a", "to": "out" },
+  "notes": []
+}

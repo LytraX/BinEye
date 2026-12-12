@@ -1,0 +1,71 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "json-line-break-emoji",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py (Python's json.loads)",
+      "graph": {
+        "nodes": {
+          "escaped": {
+            "type": "input",
+            "value": { "text": "Hi\\nthere \\ud83d\\ude00", "valueType": "text" }
+          },
+          "text": { "type": "op", "op": "encode.string.unescape", "opVersion": 1 }
+        },
+        "wires": [{ "from": "escaped.out", "to": "text.in" }]
+      },
+      "steps": [
+        {
+          "name": "A line break, and a surrogate pair as one emoji",
+          "request": { "node": "text" },
+          "expect": { "outcome": "value", "out": { "text": "Hi\nthere 😀" } }
+        }
+      ]
+    },
+    {
+      "id": "c-xff",
+      "source": "written by hand from the op's description; the expected bytes from scripts/bitsmixer/escapes-oracle.py (its C unescape, by C11 6.4.4.4)",
+      "graph": {
+        "nodes": {
+          "escaped": { "type": "input", "value": { "text": "ab\\xff\\0\\n", "valueType": "text" } },
+          "bytes": {
+            "type": "op",
+            "op": "encode.string.unescape",
+            "opVersion": 1,
+            "params": { "style": "c" }
+          }
+        },
+        "wires": [{ "from": "escaped.out", "to": "bytes.in" }]
+      },
+      "steps": [
+        {
+          "name": "\\xff is the byte ff, \\0 the byte 00",
+          "request": { "node": "bytes" },
+          "expect": { "outcome": "value", "out": { "hex": "6162ff000a" } }
+        }
+      ]
+    },
+    {
+      "id": "unknown-escape",
+      "source": "written by hand from RFC 8259 section 7, which has no \\q; the refusal's place from scripts/bitsmixer/escapes-oracle.py, which json.loads refuses too",
+      "graph": {
+        "nodes": {
+          "escaped": { "type": "input", "value": { "text": "ok \\q", "valueType": "text" } },
+          "text": { "type": "op", "op": "encode.string.unescape", "opVersion": 1 }
+        },
+        "wires": [{ "from": "escaped.out", "to": "text.in" }]
+      },
+      "steps": [
+        {
+          "name": "\\q refused at its backslash",
+          "request": { "node": "text" },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.string.unescape.errors.unknownEscape",
+            "errorValues": { "offset": "3", "escape": "\\q" }
+          }
+        }
+      ]
+    }
+  ]
+}

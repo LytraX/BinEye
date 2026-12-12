@@ -1,0 +1,506 @@
+// The core's own tests: what the vectors can't reach
+#include "check.h"
+#include "core/chunk_sink.h"
+#include "core/number.h"
+#include "core/number_text.h"
+#include "core/numeric.h"
+#include "core/wide.h"
+#include "engine/op.h"
+#include "engine/params.h"
+#include "core/rope.h"
+#include "engine/run.h"
+#include "core/store.h"
+#include "engine/value_pool.h"
+#include "uuid/uuid.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstring>
+#include <fstream>
+#include <numeric>
+#include <thread>
+#include <vector>
+
+namespace bineye::bitsmixer::test {
+
+namespace {
+
+std::vector<uint8_t> bytes(size_t n, uint8_t seed) {
+    std::vector<uint8_t> v(n);
+    uint32_t x = seed * 2654435761u + 1;
+    for (auto& b : v) {
+        x = x * 1664525u + 1013904223u;
+        b = static_cast<uint8_t>(x >> 24);
+    }
+    return v;
+}
+
+std::vector<uint8_t> all(const Rope& r) {
+    std::vector<uint8_t> v(static_cast<size_t>(r.size()));
+    r.read(0, v.size(), v.data());
+    return v;
+}
+
+template <class F>
+std::string errorOf(F&& f) {
+    try {
+        f();
+    } catch (const OpError& e) {
+        return e.id().name;
+    } catch (const std::exception& e) {
+        return std::string("other: ") + e.what();
+    }
+    return "";
+}
+
+StoreConfig config(uint64_t budget, size_t chunk, const std::string& root) {
+    StoreConfig c;
+    c.memoryBudget = budget;
+    c.chunkSize = chunk;
+    c.spillRoot = root;
+    c.waitMs = 20;
+    return c;
+}
+
+void ropes(Tally& t, const std::string& root) {
+    Store s(config(64 << 20, 1000, root));
+    auto data = bytes(10'000, 1);
+    Rope r = ropeFromBytes(s, data.data(), data.size());
+    t.check(r.size() == 10'000 && r.pieceCount() == 10, "a rope of 10 chunks");
+    t.check(all(r) == data, "a rope reads back its bytes");
+    Rope sl = r.slice(995, 3010);
+    std::vector<uint8_t> want(data.begin() + 995, data.begin() + 3010);
+    t.check(all(sl) == want && sl.pieceCount() == 4, "a slice across chunks, zero copy");
+    Rope cat = Rope::concat(r.slice(0, 5000), r.slice(5000, 10'000));
+    t.check(all(cat) == data, "concat of two slices");
+    uint8_t buf[20];
+    t.check(r.read(9990, 20, buf) == 10 && std::memcmp(buf, data.data() + 9990, 10) == 0,
+            "a read past the end stops at the end");
+
+    // Scheme A: the same op output twice has the same key; the same bytes cut differently don't
+    Rope again = ropeFromBytes(s, data.data(), data.size());
+    t.check(r.key() == again.key(), "the same bytes, the same chunking: the same key");
+    Rope other = ropeFromBytes(s, data.data(), data.size(), 999);
+    t.check(r.key() != other.key(), "the same bytes, chunked differently: another key (a miss)");
+    t.check(cat.key() == r.key(),
+            "slices on chunk boundaries, concatenated: the same pieces, the same key");
+    Rope cut = Rope::concat(r.slice(0, 4500), r.slice(4500, 10'000));
+    t.check(all(cut) == data && cut.key() != r.key(),
+            "cut inside a chunk: other pieces, another key");
+    t.check(r.slice(0, 1000).key() == again.slice(0, 1000).key(), "equal slices, equal keys");
+    auto changed = data;
+    changed[5] ^= 1;
+    t.check(ropeFromBytes(s, changed.data(), changed.size()).key() != r.key(),
+            "one bit changed: another key");
+
+    // Each store has its own secret: the same chunk hashes differently
+    Store s2(config(64 << 20, 1000, root));
+    Rope r2 = ropeFromBytes(s2, data.data(), data.size());
+    t.check(r.piece(0).chunk->hash() != r2.piece(0).chunk->hash(),
+            "another launch, another chunk hash");
+    t.check(r.key() != r2.key(), "another launch, another key");
+}
+
+void budgetAndSpill(Tally& t, const std::string& root) {
+#ifndef __EMSCRIPTEN__
+    {
+        // 32 chunks of 64 KiB through a budget of 4: they spill and come back
+        Store s(config(4 * 65536, 65536, root));
+        t.check(!s.spillFolder().empty() && plat::exists(s.spillFolder() + "/lock"),
+                "the spill folder and its lock exist");
+        auto data = bytes(32 * 65536, 2);
+        Rope r = ropeFromBytes(s, data.data(), data.size());
+        auto st = s.stats();
+        t.check(st.peak <= 4 * 65536, "the peak stays within the budget");
+        t.check(st.spillWrites >= 28, "what doesn't fit is spilled");
+        t.check(all(r) == data, "spilled chunks read back the same");
+        t.check(s.stats().spillReads > 0, "and were read back from the spill");
+        std::string folder = s.spillFolder();
+        t.check(Store::sweepStaleSpill(root).empty() && plat::exists(folder),
+                "a live store's folder isn't swept");
+    }
+    {
+        // A crashed engine's folder: a lock nobody holds
+        std::string stale = root + "/bm-spill-1-deadbeef";
+        plat::makeDir(stale);
+        std::ofstream(stale + "/lock") << "";
+        std::ofstream(stale + "/spill.bin") << "left behind";
+        Store s(config(1 << 20, 65536, root)); // opening sweeps
+        t.check(!plat::exists(stale), "a stale spill folder is swept when a store opens");
+    }
+    {
+        // A closed store removes its folder
+        std::string folder;
+        {
+            Store s(config(2 * 65536, 65536, root));
+            folder = s.spillFolder();
+        }
+        t.check(!folder.empty() && !plat::exists(folder),
+                "a closed store removes its spill folder");
+    }
+    {
+        // Spill off: a node error, never a crash, and the next request works
+        StoreConfig c = config(2 * 65536, 65536, root);
+        c.spill = false;
+        Store s(c);
+        auto d = bytes(4 * 65536, 4);
+        std::string e = errorOf([&] { Rope r = ropeFromBytes(s, d.data(), d.size()); });
+        t.check(e == "limitSpillOff", "spill off: LimitError limitSpillOff (" + e + ")");
+        Rope small = ropeFromBytes(s, d.data(), 65536);
+        t.check(small.size() == 65536, "the next request works");
+    }
+    {
+        // The disk cap without a pool: the spill limit's error
+        StoreConfig c = config(2 * 65536, 65536, root);
+        c.spillLimit = 4 * 65536;
+        Store s(c);
+        auto d = bytes(8 * 65536, 5);
+        std::string e = errorOf([&] { Rope r = ropeFromBytes(s, d.data(), d.size()); });
+        t.check(e == "limitSpill", "the disk cap reached: LimitError limitSpill (" + e + ")");
+        t.check(s.stats().spillFileBytes <= 4 * 65536, "the spill file stays within its cap");
+    }
+#endif
+    {
+        // Memory only (WebAssembly's store; natively with spill off): values over the budget fail
+        StoreConfig c = config(4 * 65536, 65536, root);
+        c.spill = false;
+        Store s(c);
+        auto d = bytes(3 * 65536, 6);
+        Rope r = ropeFromBytes(s, d.data(), d.size());
+        t.check(all(r) == d, "memory only: what fits works");
+        std::string e = errorOf([&] { Rope more = ropeFromBytes(s, d.data(), d.size()); });
+        t.check(e == "limitSpillOff", "memory only: over the budget is a LimitError (" + e + ")");
+    }
+}
+
+void diskCap(Tally& t, const std::string& root) {
+    // The cache's values under a disk cap: whole values go, least recently used first, never a
+    // held one; their chunks free their memory and their spill space
+    StoreConfig c = config(4 * 65536, 65536, root);
+    c.spillLimit = 8 * 65536;
+    Store s(c);
+    ValuePool pool(s);
+    std::vector<ValueKey> keys;
+    std::vector<std::vector<uint8_t>> values;
+    for (int i = 0; i < 12; ++i) {
+        values.push_back(bytes(2 * 65536, static_cast<uint8_t>(10 + i)));
+        Rope r = ropeFromBytes(s, values.back().data(), values.back().size());
+        keys.push_back(r.key());
+        pool.put(keys.back(), std::move(r));
+        if (i == 0) pool.hold(keys[0]); // a monitor shows the first value
+    }
+    auto st = s.stats();
+    t.check(pool.dropped() > 0, "values were dropped to stay under the caps");
+    t.check(st.spillFileBytes <= 8 * 65536 && st.peak <= 4 * 65536,
+            "memory and spill stay within their caps (spill " + std::to_string(st.spillFileBytes) +
+                ")");
+    Rope first;
+    t.check(pool.get(keys[0], first) && all(first) == values[0], "a held value is never dropped");
+    Rope last;
+    t.check(pool.get(keys[11], last) && all(last) == values[11], "the newest value is there");
+    t.check(!pool.contains(keys[1]), "the least recently used unheld value went first");
+#ifndef __EMSCRIPTEN__
+    // Everything held, and no room: the store's error, not a dropped held value
+    for (auto& k : keys) pool.hold(k);
+    auto big = bytes(16 * 65536, 30);
+    std::string e = errorOf([&] { Rope r = ropeFromBytes(s, big.data(), big.size()); });
+    t.check(e == "limitSpill" || e == "limitMemory", "everything held: a LimitError (" + e + ")");
+    t.check(pool.get(keys[0], first) && all(first) == values[0], "and the held values are intact");
+#endif
+}
+
+void sink(Tally& t, const std::string& root) {
+    Store s(config(64 << 20, 1000, root));
+    ChunkSink out(s, 2500);
+    auto d = bytes(2500, 7);
+    out.write(d.data(), 1200);
+    size_t room;
+    uint8_t* p = out.space(room);
+    t.check(room == 800, "space() offers the rest of the chunk");
+    std::memcpy(p, d.data() + 1200, 800);
+    out.commit(800);
+    out.write(d.data() + 2000, 500);
+    std::string e = errorOf([&] { out.put(1); });
+    t.check(e == "limitOutput", "the output budget is a LimitError (" + e + ")");
+    Rope r = out.finish();
+    t.check(r.size() == 2500 && r.pieceCount() == 3 && all(r) == d, "chunks cut from the start");
+}
+
+void params(Tally& t) {
+    const OpSpec* spec = findOp("bytes.order.reverse");
+    if (!t.check(spec != nullptr, "the table has bytes.order.reverse")) return;
+    ParamSet p = ParamSet::validate(*spec, {});
+    t.check(p.get("unit").i == 1, "a missing parameter takes its default");
+    t.check(errorOf([&] { ParamSet::validate(*spec, {{"unit", RawParam::ofNumber(1.5)}}); }) ==
+                "paramType",
+            "an int parameter refuses 1.5");
+    t.check(ParamSet::validate(*spec, {{"unit", RawParam::ofNumber(4)}}).get("unit").i == 4,
+            "an int parameter takes 4.0");
+    const OpSpec* aes = findOp("cipher.aes.decrypt");
+    if (!t.check(aes != nullptr, "the table has cipher.aes.decrypt")) return;
+    t.check(aes->param("key")->wirable && aes->param("key")->portConstraint.lenSet.size() == 3,
+            "the key is a parameter and a port, with its constraint");
+    // SeekableWhen and holdOutput, by the mode
+    auto mode = [](const char* m) { return RawParams{{"mode", RawParam::ofString(m)}}; };
+    t.check(aes->seekableFor({}) && aes->seekableFor(mode("ecb")) &&
+                aes->seekableFor(mode("ctr")) && !aes->seekableFor(mode("ofb")) &&
+                !aes->seekableFor(mode("gcm")),
+            "AES decrypt seeks in ECB, CBC (the default) and CTR, not in OFB or GCM");
+    t.check(aes->holdsFor(mode("gcm")) && !aes->holdsFor({}) && !aes->holdsFor(mode("ctr")),
+            "AES decrypt holds its output in GCM only");
+    // A hidden parameter's length isn't checked: GCM's empty tag in CBC mode
+    t.check(errorOf([&] {
+                ParamSet::validate(*aes, {{"key", RawParam::ofBytes(std::vector<uint8_t>(16))}});
+            }).empty(),
+            "a hidden parameter's length isn't checked (the empty tag in CBC)");
+    t.check(errorOf([&] {
+                ParamSet::validate(*aes, {{"key", RawParam::ofBytes(std::vector<uint8_t>(16))},
+                                          {"mode", RawParam::ofString("gcm")}});
+            }) == "constraintLen",
+            "a shown one's is (the empty tag in GCM)");
+}
+
+void cancel(Tally& t, const std::string& root) {
+    Store s(config(64 << 20, 65536, root));
+    const OpSpec* spec = findOp("bytes.order.reverse");
+    auto d = bytes(1 << 20, 8);
+    RunInputs in{{"in", ropeFromBytes(s, d.data(), d.size())}};
+    CancelToken token;
+    token.cancel();
+    RunOptions opt;
+    opt.cancel = &token;
+    std::string e = errorOf([&] { runOp(s, *spec, {}, in, opt); });
+    t.check(e == "cancelled", "a cancelled run ends with Cancelled (" + e + ")");
+    const OpSpec* b64 = findOp("encode.base64.decode");
+    std::string text(1 << 20, 'A');
+    RunInputs in2{
+        {"in", ropeFromBytes(s, reinterpret_cast<const uint8_t*>(text.data()), text.size())}};
+    e = errorOf([&] { runOp(s, *b64, {}, in2, opt); });
+    t.check(e == "cancelled", "a cancelled streaming run too (" + e + ")");
+    // A long Range under the time limit (CI run 45344424562's input, From 1 to
+    // 7777777): it ends as limitTime, soon after the limit, never building the whole list. The
+    // fuzz target sets a limit too: without one, it would run on to the spill's cap past
+    // libFuzzer's 10 s
+    {
+        const OpSpec* range = findOp("generate.list.range");
+        CancelToken deadline;
+        deadline.setDeadline(50);
+        RunOptions o;
+        o.cancel = &deadline;
+        auto t0 = std::chrono::steady_clock::now();
+        e = errorOf([&] { runOp(s, *range, {{"to", RawParam::ofString("7777777")}}, {}, o); });
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                      std::chrono::steady_clock::now() - t0)
+                      .count();
+        t.check(e == "limitTime" && ms < 5000,
+                "Range 1 to 7777777 under a 50 ms limit ends as limitTime (" + e + ", " +
+                    std::to_string(ms) + " ms)");
+    }
+    Progress progress;
+    RunOptions withProgress;
+    withProgress.progress = &progress;
+    runOp(s, *b64, {}, in2, withProgress);
+    t.check(progress.done() == text.size() && progress.total() == text.size(),
+            "progress reaches the total");
+}
+
+void inputs(Tally& t, const std::string& root) {
+#ifndef __EMSCRIPTEN__
+    // An input file: plain reads into budgeted chunks, dropped as soon as nothing pins them
+    std::string folder = root + "/bm-test-input-" + std::to_string(plat::processId());
+    plat::makeDir(folder);
+    auto d = bytes(5 * 65536 + 17, 9);
+    {
+        std::ofstream f(folder + "/in.bin", std::ios::binary);
+        f.write(reinterpret_cast<const char*>(d.data()), static_cast<std::streamsize>(d.size()));
+    }
+    {
+        Store s(config(2 * 65536, 65536, root));
+        plat::File f = plat::openFile(folder + "/in.bin", plat::OpenMode::Read);
+        t.check(f.ok() && f.size == d.size(), "an input file opens");
+        {
+            Rope r = ropeOverFile(s, f);
+            t.check(r.pieceCount() == 6, "a rope over the file, in chunks");
+            t.check(all(r) == d, "reads the file's bytes within a 2-chunk budget");
+            auto st = s.stats();
+            t.check(st.sourceDrops >= 6 && st.spillWrites == 0,
+                    "input chunks are dropped, never spilled");
+            Rope again = ropeOverFile(s, f);
+            t.check(r.key() == again.key(), "the same file, the same key");
+        }
+        plat::closeFile(f);
+    }
+    plat::removeTree(folder);
+#else
+    (void)t, (void)root;
+#endif
+}
+
+} // namespace
+
+// The wide integers against 64-bit arithmetic; Number to text's Shortest read back by the
+// one reader (the round trip, every output); a signed value that's positive read as positive
+void numbers(Tally& t) {
+    uint64_t s = 0x9E3779B97F4A7C15ull;
+    auto next = [&] {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        return s;
+    };
+    int wideBad = 0;
+    for (int k = 0; k < 20000; ++k) {
+        auto a = static_cast<int64_t>(next() >> (next() % 64));
+        auto b = static_cast<int64_t>(next() >> (next() % 64)) | 1;
+        if (next() & 1) a = -a;
+        if (next() & 1) b = -b;
+        wide::Int wa = wide::fromI64(a), wb = wide::fromI64(b), q, r;
+        wide::divide(wa, wb, q, r);
+        bool ok = wide::compare(wide::sub(wide::add(wa, wb), wb), wa) == 0 &&
+                  wide::compare(wide::add(wide::mul(q, wb), r), wa) == 0;
+        ok = ok && wide::compare(q, wide::fromI64(a / b)) == 0 &&
+             wide::compare(r, wide::fromI64(a % b)) == 0 &&
+             wide::compare(wa, wb) == (a < b   ? -1
+                                       : a > b ? 1
+                                               : 0) &&
+             wide::toDecimal(wa) == std::to_string(a);
+        if (!ok) ++wideBad;
+    }
+    t.check(wideBad == 0, "wide integers: 20000 random pairs equal 64-bit arithmetic (" +
+                              std::to_string(wideBad) + " differ)");
+    int tripBad = 0, trips = 0;
+    number::TextOptions o;
+    for (int k = 0; k < 200000; ++k) {
+        uint64_t bits = next();
+        double d;
+        std::memcpy(&d, &bits, 8);
+        if (!std::isfinite(d)) continue;
+        std::vector<uint8_t> v = number::writeFloat(d);
+        number::ReadResult rr = number::read(v);
+        std::string text;
+        number::toText(rr.value, o, text);
+        number::Options ro;
+        ro.as = number::As::Float;
+        number::TextResult back = number::fromText(text, ro);
+        ++trips;
+        if (back.value != v) ++tripBad;
+    }
+    t.check(tripBad == 0,
+            "Number to text's Shortest reads back to the same float: " + std::to_string(trips) +
+                " random floats (" + std::to_string(tripBad) + " differ)");
+    // A signed 16-bit 5 (byte 1 set, top bit clear): every reader reads 5
+    uint8_t five[2] = {5, 0};
+    std::vector<uint8_t> sv = number::integerAt(five, 16, true, true);
+    numeric::Num n;
+    unsigned kind = 0;
+    numeric::read(sv.data(), sv.size(), n, kind);
+    t.check(number::text(sv) == "5" && wide::toDecimal(n.i) == "5" && n.isSigned && n.widthChosen,
+            "a positive signed value at a chosen width reads positive");
+    for (unsigned bit = 2; bit < 8; ++bit) {
+        sv[1] = static_cast<uint8_t>(number::kIntegerFlags | (1u << bit));
+        t.check(number::read(sv).why == "numberInvalid" &&
+                    std::string(numeric::read(sv.data(), sv.size(), n, kind)) == "numberInvalid",
+                "number readers refuse unknown integer flag bit " + std::to_string(bit));
+    }
+    const uint8_t legacy[] = {0, 1, 16, 0, 200, 0};
+    numeric::read(legacy, sizeof legacy, n, kind);
+    auto rd = number::read(legacy, sizeof legacy);
+    t.check(rd.why.empty() && rd.value.width == 8 && !rd.value.negative &&
+                rd.value.bits == std::vector<uint8_t>{200} && n.width == 8 && !n.isSigned &&
+                wide::toDecimal(n.i) == "200",
+            "readers normalize an adapted positive signed pattern without changing its value");
+    t.check(number::integerAt(legacy + 4, 16, true) == std::vector<uint8_t>{0, 0, 8, 0, 200},
+            "the pattern writer narrows an adapted positive signed integer");
+}
+
+// An error's values are capped where the error is made: a long one keeps its first characters,
+// cut on a whole one, and says its full length
+void errorValues(Tally& t) {
+    const std::string e9 = "\xC3\xA9", u10000 = "\xF0\x90\x80\x80", more = "\xE2\x80\xA6";
+    t.check(cappedErrorValue("short") == "short", "a short value is unchanged");
+    const std::string a300(300, 'a');
+    t.check(cappedErrorValue(a300) == std::string(256, 'a') + more + "(300 characters)",
+            "300 characters keep 256 and say 300");
+    std::string e256;
+    for (int i = 0; i < 256; ++i) e256 += e9;
+    t.check(cappedErrorValue(e256) == e256, "exactly 256 characters (512 bytes): not capped");
+    const std::string cut = std::string(255, 'a') + u10000 + u10000 + "b";
+    t.check(cappedErrorValue(cut) == std::string(255, 'a') + u10000 + more + "(258 characters)",
+            "a four-byte character at the cut is kept whole");
+    t.check(cappedErrorValue(std::string(255, 'a') + e9 + e9) ==
+                std::string(255, 'a') + e9 + more + "(257 characters)",
+            "a two-byte character at the cut is kept whole");
+    t.check(cappedErrorValue(std::string(300, 'x'), 52'428'800) ==
+                std::string(256, 'x') + more + "(52,428,800 characters)",
+            "a value's start and its full length: grouped by thousands");
+    t.check(cappedErrorValue("whole", 5) == "whole", "a length within the cap: the value as it is");
+    // Bytes that start no well-formed sequence (Latin-1 text read as UTF-8) count one each
+    std::string latin1;
+    for (int i = 0; i < 300; ++i) latin1 += static_cast<char>(0x80 + i % 0x40);
+    t.check(utf8Chars(latin1) == 300, "300 stray continuation bytes are 300 characters");
+    t.check(cappedErrorValue(latin1) == latin1.substr(0, 256) + more + "(300 characters)",
+            "300 stray continuation bytes keep 256 and say 300");
+    std::string leads;
+    for (int i = 0; i < 150; ++i) leads += std::string("\xE9") + "x";
+    t.check(utf8Chars(leads) == 300 &&
+                cappedErrorValue(leads) == leads.substr(0, 256) + more + "(300 characters)",
+            "a lead byte without its continuations is one character, the byte after it another");
+    t.check(utf8Chars("\xC0\x80\xED\xA0\x80\xF4\x90\x80\x80") == 9,
+            "an overlong form, a surrogate and a code point past U+10FFFF: one per byte");
+    t.check(utf8Chars(std::string(255, 'a') + "\xE2\x82") == 257 &&
+                utf8Prefix(std::string(255, 'a') + "\xE2\x82", 256) == 256,
+            "a sequence cut at the end: each of its bytes alone");
+    const std::string once = cappedErrorValue(std::string(300, 'z'), 1'234'567);
+    t.check(cappedErrorValue(once) == once && cappedErrorValues({{"v", once}}).at(0).value == once,
+            "a capped value capped again is unchanged");
+    const std::string lookalike = std::string(256, 'z') + more + "(1234 characters)";
+    t.check(cappedErrorValue(lookalike) == std::string(256, 'z') + more + "(274 characters)",
+            "words not grouped as a capped value's are capped as any value");
+    const InputError e(ErrorId{"x", false},
+                       {{"path", a300}, {"text", std::string(300, 'y'), 1'000'000}, {"n", "1"}});
+    t.check(e.value("path") == std::string(256, 'a') + more + "(300 characters)" &&
+                e.value("text") == std::string(256, 'y') + more + "(1,000,000 characters)" &&
+                e.value("n") == "1",
+            "an error caps its values where it is made");
+}
+
+void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
+    // Each group on its own: an unexpected exception fails that group, not the run
+    auto group = [&](const char* name, auto&& f) {
+        item(std::string("core/") + name, [&] {
+            try {
+                f();
+            } catch (const std::exception& e) {
+                t.check(false, std::string(name) + " threw: " + e.what());
+            }
+        });
+    };
+    group("ropes", [&] { ropes(t, spillRoot); });
+    group("budget-and-spill", [&] { budgetAndSpill(t, spillRoot); });
+    group("disk-cap", [&] { diskCap(t, spillRoot); });
+    group("sink", [&] { sink(t, spillRoot); });
+    group("params", [&] { params(t); });
+    group("cancel", [&] { cancel(t, spillRoot); });
+    group("inputs", [&] { inputs(t, spillRoot); });
+    group("numbers", [&] { numbers(t); });
+    group("error-values", [&] { errorValues(t); });
+    group("uuid", [&] {
+        uuid::Bytes bytes{};
+        uuid::read("919108f7-52d1-3320-5bac-f847db4148a8", bytes);
+        uuid::layout(bytes, 4);
+        t.check(uuid::format(bytes, "-") == "919108f7-52d1-4320-9bac-f847db4148a8",
+                "RFC 9562 Appendix A.3 maps the random bytes to version 4");
+        uuid::read("2489e9ad-2ee2-0e00-0ec9-32d5f69181c0", bytes);
+        uuid::layout(bytes, 8);
+        t.check(uuid::format(bytes, "-") == "2489e9ad-2ee2-8e00-8ec9-32d5f69181c0",
+                "RFC 9562 Appendix B.1 maps custom bytes to version 8");
+        uuid::read("017f22e2-79b0-7aff-bfff-ffffffffffff", bytes);
+        t.check(uuid::incrementRandom(bytes) &&
+                    uuid::format(bytes, "-") == "017f22e2-79b0-7b00-8000-000000000000",
+                "v7 random carry skips the variant and leaves the version and time intact");
+        uuid::read("017f22e2-79b0-7fff-bfff-ffffffffffff", bytes);
+        t.check(!uuid::incrementRandom(bytes), "v7 random overflow is refused");
+    });
+}
+
+} // namespace bineye::bitsmixer::test

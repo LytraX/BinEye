@@ -1,0 +1,84 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.float.convert",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": [
+    "float conversions",
+    "convert",
+    "cast",
+    "to float",
+    "to integer",
+    "round toward zero"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["toFloat", "toInteger"],
+      "default": "toFloat",
+      "control": "segmented",
+      "picks": {
+        "toFloat": ["int to float", "integer to float", "itof", "to float", "ITOF"],
+        "toInteger": [
+          "float to int",
+          "float to integer",
+          "ftoi",
+          "to integer",
+          "truncate float",
+          "FTOI"
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "type": "enum",
+      "values": ["w8", "w16", "w32", "w64", "w128", "w256", "w512", "w1024"],
+      "default": "w32",
+      "control": "choice",
+      "visibleWhen": {
+        "param": "operation",
+        "equals": "toInteger"
+      }
+    },
+    {
+      "id": "isSigned",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "operation",
+        "equals": "toInteger"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

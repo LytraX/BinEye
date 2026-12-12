@@ -1,0 +1,66 @@
+{
+  "title": "CRC",
+  "description": "A cyclic redundancy check, by the CRC RevEng catalogue's model: one of its presets (CRC-32/ISO-HDLC by default, zlib's and PNG's), or Custom (width, poly, init, refin, refout, xorout, the catalogue's terms). The value is a number, as the catalogue writes it (its check is the CRC of \"123456789\"), so it compares in a Check and writes with Write number. A checksum against accidental change only: anyone can make data with any CRC.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to check (a text as its UTF-8 bytes), or a list of them, each checked"
+    },
+    "out": {
+      "label": "CRC",
+      "tooltip": "An unsigned integer at the CRC's chosen width, rounded up to 8, 16, 32 or 64 bits"
+    }
+  },
+  "params": {
+    "preset": {
+      "label": "Preset",
+      "tooltip": "The CRC RevEng catalogue's name, its other names after it",
+      "values": {
+        "crc32IsoHdlc": "CRC-32/ISO-HDLC (zlib, gzip, PNG, ZIP, Ethernet)",
+        "crc32Iscsi": "CRC-32/ISCSI (CRC-32C, Castagnoli: iSCSI, SCTP, ext4, Btrfs)",
+        "crc32Bzip2": "CRC-32/BZIP2 (bzip2, AAL5)",
+        "crc32Mpeg2": "CRC-32/MPEG-2 (MPEG-2 transport streams)",
+        "crc32Jamcrc": "CRC-32/JAMCRC (ISO-HDLC without its final inversion)",
+        "crc24Openpgp": "CRC-24/OPENPGP (OpenPGP's armour)",
+        "crc16Arc": "CRC-16/ARC (CRC-16, LHA)",
+        "crc16Ibm3740": "CRC-16/IBM-3740 (CRC-16/CCITT-FALSE)",
+        "crc16Xmodem": "CRC-16/XMODEM (ZMODEM, CRC-16/ACORN)",
+        "crc16Modbus": "CRC-16/MODBUS (Modbus RTU)",
+        "crc16Kermit": "CRC-16/KERMIT (CRC-16/CCITT, CRC-CCITT (true))",
+        "crc16Usb": "CRC-16/USB (USB data packets)",
+        "crc8Smbus": "CRC-8/SMBUS (CRC-8, SMBus PEC)",
+        "crc8MaximDow": "CRC-8/MAXIM-DOW (Dallas/Maxim 1-Wire)",
+        "crc64Xz": "CRC-64/XZ (CRC-64/GO-ECMA: xz)",
+        "crc64Ecma182": "CRC-64/ECMA-182 (ECMA-182)",
+        "custom": "Custom"
+      }
+    },
+    "width": {
+      "label": "Width",
+      "tooltip": "The CRC's width in bits, 1 to 64"
+    },
+    "poly": {
+      "label": "Poly",
+      "tooltip": "The generator polynomial without its top bit, as hex, most significant byte first (0x04C11DB7 is 04 c1 1d b7)"
+    },
+    "init": {
+      "label": "Init",
+      "tooltip": "The register's value before the first byte, unreflected, as hex"
+    },
+    "refin": {
+      "label": "Reflect in",
+      "tooltip": "Each byte is read least significant bit first"
+    },
+    "refout": {
+      "label": "Reflect out",
+      "tooltip": "The register is reflected before the final XOR"
+    },
+    "xorout": {
+      "label": "XOR out",
+      "tooltip": "XORed into the CRC at the end, as hex"
+    }
+  },
+  "errors": {
+    "tooWide": "{{name}} has {{bits}} significant bits: a {{width}}-bit CRC takes at most {{width}}"
+  }
+}

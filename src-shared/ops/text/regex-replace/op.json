@@ -1,0 +1,44 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.regex.replace",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "regex replace",
+    "replace by regex",
+    "regular expression",
+    "sub",
+    "gsub",
+    "re.sub",
+    "sed",
+    "substitute",
+    "re2",
+    "replaceAll"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes", "typeOf": "in" }],
+  "params": [
+    { "id": "pattern", "type": "regex", "default": "", "control": "regex" },
+    { "id": "with", "type": "text", "default": "", "control": "text" },
+    {
+      "id": "which",
+      "type": "enum",
+      "values": ["all", "first"],
+      "default": "all",
+      "control": "segmented"
+    },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" },
+    { "id": "multiLine", "type": "bool", "default": false, "control": "toggle" },
+    { "id": "dotAll", "type": "bool", "default": false, "control": "toggle", "advanced": true }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": 1073741824 },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -108,7 +108,7 @@ Two limits remain, and both are follow-ups, not part of this spec:
   although the core now parses binary256.
 
 **The Number monitor's FLOAT row** reads the same default format: `compactNumberText` picks E4M3
-at 8 bits and IEEE otherwise (`ui/compact-number/shared/utils.ts:292`). It leaves the bits sheet's
+at 8 bits and IEEE otherwise (`src-app/ui/controls/compact-number/shared/utils.ts:292`). It leaves the bits sheet's
 `BF16` and `E5M2` formats out (`ui/monitors/number-monitor/number-monitor-rows.ts:42-43`).
 
 **Values are bit patterns.** A value is `{ value, bits, signed }` (`ComputedValue`,

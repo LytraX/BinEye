@@ -1,0 +1,88 @@
+{
+  "source": "made: one chain instance inlined (bitsmixer-chains.md 3.1): Base64 encode then Hex encode inside a definition, its inner nodes under path ids, one fused run with the Hex encode before it outside; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.inline)",
+  "graph": {
+    "chains": {
+      "sha256:b64hex": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "b64.out", "to": "hex.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "hex.out", "valueType": "bytes" }],
+        "params": [],
+        "pair": null
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "hello" } },
+      "up": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 },
+      "n5": { "type": "chain", "chain": "sha256:b64hex", "params": {} },
+      "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "src.out", "to": "up.in" },
+      { "from": "up.out", "to": "n5.i1" },
+      { "from": "n5.o1", "to": "rev.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the instance's output is its inner Hex encode's: one fused run across the boundary",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "4e6a67324e545a6a4e6d4d325a673d3d" },
+        "runs": { "up": 1, "n5/b64": 1, "n5/hex": 1 },
+        "fused": { "up": 1, "n5/b64": 1, "n5/hex": 1 },
+        "status": { "n5": "done", "n5/b64": "done", "n5/hex": "done" }
+      }
+    },
+    {
+      "name": "the port by name is the same value",
+      "request": { "node": "n5", "port": "o1" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "4e6a67324e545a6a4e6d4d325a673d3d" },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "a monitor inside reads the inner node by its path id",
+      "request": { "node": "n5/b64" },
+      "expect": { "outcome": "value", "out": { "text": "Njg2NTZjNmM2Zg==" }, "totalRuns": 0 }
+    },
+    {
+      "name": "what reads the instance outside reads its inner source",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "d3d376a523d4d6e4a6a545e42376a6e4" },
+        "runs": { "rev": 1, "n5/b64": 0, "n5/hex": 0 },
+        "status": { "rev": "done" }
+      }
+    },
+    {
+      "name": "an unknown port of the instance",
+      "request": { "node": "n5", "port": "o9" },
+      "expect": { "outcome": "error", "error": "engine.errors.graphUnknownPort", "errorNode": "n5" }
+    },
+    {
+      "name": "the outside input changes: the inner nodes are stale",
+      "edit": { "setInput": { "node": "src", "value": { "text": "world" } } },
+      "expect": { "status": { "n5": "stale", "n5/b64": "stale", "n5/hex": "stale" } }
+    },
+    {
+      "name": "and run again",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "4e7a63325a6a63794e6d4d324e413d3d" },
+        "runs": { "n5/b64": 1, "n5/hex": 1 }
+      }
+    }
+  ]
+}

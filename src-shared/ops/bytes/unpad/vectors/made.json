@@ -1,0 +1,137 @@
+{
+  "source": "Made from RFC 5652 section 6.3 (PKCS #7) and ISO/IEC 7816-4's padding indicator; every output is from a Python implementation of those rules (scripts/bitsmixer/op-oracle.py, which also makes padded-random.bin), and the PKCS #7 16-byte cases also from Node's crypto (AES-128-CBC, decrypted with its padding removed; op-oracle.mjs)",
+  "made": true,
+  "cases": [
+    {
+      "name": "PKCS #7: a whole block of padding",
+      "params": {},
+      "in": { "in": { "hex": "10101010101010101010101010101010" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "PKCS #7: one byte",
+      "params": {},
+      "in": { "in": { "hex": "aa0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f" } },
+      "out": { "out": { "hex": "aa" } }
+    },
+    {
+      "name": "PKCS #7: three blocks and one byte",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "PKCS #7: the last block alone holds the padding",
+      "params": {},
+      "in": { "in": { "hex": "0101010101010101010101010101010177777777777777777777777777777701" } },
+      "out": { "out": { "hex": "01010101010101010101010101010101777777777777777777777777777777" } }
+    },
+    {
+      "name": "PKCS #7, 8-byte blocks",
+      "params": { "scheme": "pkcs7", "block": 8 },
+      "in": { "in": { "hex": "222222222222222222222222222222222222222222030303" } },
+      "out": { "out": { "hex": "222222222222222222222222222222222222222222" } }
+    },
+    {
+      "name": "ISO/IEC 7816-4: a whole block",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "hex": "444444444444444444444444444444448000000000000000" } },
+      "out": { "out": { "hex": "44444444444444444444444444444444" } }
+    },
+    {
+      "name": "ISO/IEC 7816-4: 0x80 last",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "hex": "44444444444444444444444444444480" } },
+      "out": { "out": { "hex": "444444444444444444444444444444" } }
+    },
+    {
+      "name": "zeros: trailing zeros of the last block",
+      "params": { "scheme": "zeros", "block": 8 },
+      "in": { "in": { "hex": "55555555555555555555555555000000" } },
+      "out": { "out": { "hex": "55555555555555555555555555" } }
+    },
+    {
+      "name": "zeros: at most a block less one",
+      "params": { "scheme": "zeros", "block": 8 },
+      "in": { "in": { "hex": "55555555555555550000000000000000" } },
+      "out": { "out": { "hex": "555555555555555500" } }
+    },
+    {
+      "name": "zeros: nothing stays nothing",
+      "params": { "scheme": "zeros", "block": 8 },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "PKCS #7: Python's padding of 10,007 random bytes, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "file": "padded-random.bin" } },
+      "out": { "out": { "generate": { "pattern": "random", "size": 10007, "seed": 133 } } }
+    },
+    {
+      "name": "not whole blocks",
+      "params": {},
+      "in": { "in": { "hex": "0000000000000000000000000000000000" } },
+      "error": {
+        "key": "bytes.pad.unpad.errors.notWholeBlocks",
+        "values": { "size": "17", "block": "16" }
+      }
+    },
+    {
+      "name": "PKCS #7: nothing",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7: a last byte of 0",
+      "params": {},
+      "in": { "in": { "hex": "00000000000000000000000000000000" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7: a last byte past the block",
+      "params": {},
+      "in": { "in": { "hex": "1111111111111111111111111111111111111111111111111111111111111111" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7: the padding bytes differ",
+      "params": {},
+      "in": { "in": { "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaa030203" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7: padding over two blocks isn't one",
+      "params": {},
+      "in": { "in": { "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaa121212121212121212121212121212121212" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "ISO/IEC 7816-4: no 0x80",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "hex": "4444444444440000" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "ISO/IEC 7816-4: all zeros",
+      "params": { "scheme": "iso7816", "block": 8 },
+      "in": { "in": { "hex": "0000000000000000" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    },
+    {
+      "name": "ISO/IEC 7816-4: the 0x80 is in the block before",
+      "params": { "scheme": "iso7816", "block": 4 },
+      "in": { "in": { "hex": "1111800000000000" } },
+      "error": "bytes.pad.unpad.errors.badPadding"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { BitIntResolution, NumberBase, SignMode } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, NumberBase, SignMode } from '@shared/domain/blocks';
 import { printToBase } from './convert';
 
 interface ValidationResult {

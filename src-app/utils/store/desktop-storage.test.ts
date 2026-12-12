@@ -1,8 +1,9 @@
 /**
  * The desktop storage (desktop-storage.ts) with a fake `writeStorage` binding: reads from memory,
- * coalesced writes, writes one at a time, flush, and failed writes.
+ * coalesced writes, writes one at a time, flush, failed writes, and other windows' writes taken
+ * in.
  */
-import type { WriteResult } from '@shared/host/bindings';
+import type { HostStorageRead, WriteResult } from '@shared/host/bindings';
 import { createDesktopStorage } from './desktop-storage';
 
 /** A fake binding whose writes finish when the test says so */
@@ -132,7 +133,7 @@ describe('desktop storage', () => {
   it('a failed write is reported, and the next flush writes everything again', async () => {
     const binding = fakeBinding();
     const onError = jest.fn();
-    const storage = createDesktopStorage({ a: '1' }, binding.write, onError);
+    const storage = createDesktopStorage({ a: '1' }, binding.write, { onError });
 
     storage.setItem('b', '2');
     const first = storage.flush();
@@ -158,7 +159,7 @@ describe('desktop storage', () => {
   it('a binding that rejects is reported, and flush still resolves', async () => {
     const binding = fakeBinding();
     const onError = jest.fn();
-    const storage = createDesktopStorage({}, binding.write, onError);
+    const storage = createDesktopStorage({}, binding.write, { onError });
 
     storage.setItem('a', '1');
     const flushed = storage.flush();
@@ -167,4 +168,117 @@ describe('desktop storage', () => {
     await expect(flushed).resolves.toBeUndefined();
     expect(onError).toHaveBeenCalledWith(new Error('binding failed'));
   });
+
+  it("a refresh takes in other windows' keys, and keeps the ones changed here and not written", async () => {
+    const binding = fakeBinding();
+    const file = diskFile({ a: '1', b: '2', c: '3' });
+    const storage = createDesktopStorage(file.content(), binding.write, file.options());
+    const taken: string[][] = [];
+    storage.onTakenIn(keys => taken.push(keys));
+
+    storage.setItem('a', 'mine');
+    file.set({ a: 'theirs', b: 'theirs', d: 'new' });
+    expect(storage.refresh().sort()).toEqual(['b', 'c', 'd']);
+    expect(taken).toEqual([['b', 'c', 'd']]);
+    expect([storage.getItem('a'), storage.getItem('b'), storage.getItem('c')]).toEqual([
+      'mine',
+      'theirs',
+      null,
+    ]);
+
+    // Written: the key is this window's no more, and the next refresh takes it in
+    jest.advanceTimersByTime(0);
+    await settle();
+    binding.writes[0].finish();
+    await settle();
+    file.set({ ...file.content(), a: 'later' });
+    expect(storage.refresh()).toEqual(['a']);
+  });
+
+  it('a write first takes in what other windows wrote, so it never puts back an old copy', async () => {
+    const binding = fakeBinding();
+    const file = diskFile({ words: 'w1', bm: 'b1' });
+    const storage = createDesktopStorage(file.content(), binding.write, file.options());
+    const taken: string[][] = [];
+    storage.onTakenIn(keys => taken.push(keys));
+
+    file.set({ words: 'w1', bm: 'b2' });
+    storage.setItem('words', 'w2');
+    jest.advanceTimersByTime(0);
+    await settle();
+    expect(binding.values(0)).toEqual({ words: 'w2', bm: 'b2' });
+    expect(taken).toEqual([['bm']]);
+  });
+
+  it('a file gone (deleted, or unreadable and kept aside) takes in nothing; the next write puts all back', async () => {
+    const binding = fakeBinding();
+    const file = diskFile({ session: 'the session', 'tool-bitsmixer-settings': '{"version":1}' });
+    const storage = createDesktopStorage(file.content(), binding.write, file.options());
+
+    file.set(null);
+    // The window gets the focus: nothing to take in
+    expect(storage.refresh()).toEqual([]);
+    expect(storage.getItem('session')).toBe('the session');
+    // An edit: its write still holds the session
+    storage.setItem('words', 'an edit');
+    jest.advanceTimersByTime(0);
+    await settle();
+    expect(binding.values(0)).toEqual({
+      session: 'the session',
+      'tool-bitsmixer-settings': '{"version":1}',
+      words: 'an edit',
+    });
+  });
+
+  it('reads the file only when its stamp moved since this window last read or wrote it', async () => {
+    const binding = fakeBinding();
+    const file = diskFile({ a: '1' });
+    const storage = createDesktopStorage(file.content(), binding.write, file.options());
+
+    storage.refresh();
+    storage.refresh();
+    expect(file.reads()).toBe(0);
+    file.set({ a: '2' });
+    expect(storage.refresh()).toEqual(['a']);
+    expect(storage.refresh()).toEqual([]);
+    expect(file.reads()).toBe(1);
+
+    // Its own write: the stamp the host answers is the one the next read compares
+    storage.setItem('a', '3');
+    jest.advanceTimersByTime(0);
+    await settle();
+    binding.writes[0].finish({ success: true, data: file.write(binding.values(0)) } as never);
+    await settle();
+    storage.refresh();
+    expect(file.reads()).toBe(1);
+  });
 });
+
+/** The storage file as the host reads it: its content (null: no file) and its change stamp */
+function diskFile(initial: Record<string, string> | null) {
+  let content = initial;
+  let stamp = 1;
+  let reads = 0;
+  return {
+    content: () => ({ ...(content ?? {}) }),
+    set(next: Record<string, string> | null) {
+      content = next;
+      stamp++;
+    },
+    /** Another write, as the host does it: the new stamp */
+    write(next: unknown) {
+      content = next as Record<string, string>;
+      return String(++stamp);
+    },
+    reads: () => reads,
+    options: () => ({
+      stamp: String(stamp),
+      read: (since: string | null): HostStorageRead => {
+        if (content === null) return { status: 'none' };
+        if (since === String(stamp)) return { status: 'unchanged' };
+        reads++;
+        return { status: 'changed', storage: { ...content }, stamp: String(stamp) };
+      },
+    }),
+  };
+}

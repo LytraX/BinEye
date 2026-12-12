@@ -1,0 +1,46 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "analyse.bytes.distance",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "analyse",
+  "aliases": [
+    "distance",
+    "hamming",
+    "hamming distance",
+    "levenshtein",
+    "edit distance",
+    "compare bytes",
+    "diff distance"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "a", "type": "bytes" },
+    { "id": "b", "type": "bytes" }
+  ],
+  "outputs": [{ "id": "distance", "type": "number" }],
+  "params": [
+    {
+      "id": "measure",
+      "type": "enum",
+      "values": ["hammingBits", "hammingBytes", "levenshtein"],
+      "default": "hammingBits",
+      "control": "segmented"
+    },
+    {
+      "id": "unit",
+      "type": "enum",
+      "values": ["characters", "bytes"],
+      "default": "characters",
+      "control": "segmented",
+      "visibleWhen": { "param": "measure", "equals": "levenshtein" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

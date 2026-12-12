@@ -1,0 +1,29 @@
+{
+  "title": "Slice list",
+  "description": "The items from one index up to another, as Python's list[start:end]: a negative index counts from the end, and an index past either end stops there (an empty list, never an error). The items aren't copied.",
+  "ports": {
+    "in": {
+      "label": "List",
+      "tooltip": "A list of any type"
+    },
+    "out": {
+      "label": "Items",
+      "tooltip": "The items in the range, in order"
+    }
+  },
+  "params": {
+    "start": {
+      "label": "From",
+      "tooltip": "The first item's index from 0; from the end when negative"
+    },
+    "toEnd": {
+      "label": "To the end",
+      "tooltip": "Take every item from From on"
+    },
+    "end": {
+      "label": "Up to",
+      "tooltip": "The index the range stops before; from the end when negative (-1: all but the last)"
+    }
+  },
+  "errors": {}
+}

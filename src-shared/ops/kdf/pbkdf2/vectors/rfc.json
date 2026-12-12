@@ -1,0 +1,173 @@
+{
+  "source": "RFC 6070 (PBKDF2-HMAC-SHA1: its six cases, 16,777,216 iterations and a password with a zero byte among them) and RFC 7914 section 11 (PBKDF2-HMAC-SHA256)",
+  "cases": [
+    {
+      "name": "RFC 6070: c = 1, 8-byte password",
+      "params": {
+        "salt": {
+          "text": "salt"
+        },
+        "iterations": 1,
+        "hash": "sha1",
+        "length": 20
+      },
+      "in": {
+        "in": {
+          "text": "password"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c60c80f961f0e71f3a9b524af6012062fe037a6"
+        }
+      }
+    },
+    {
+      "name": "RFC 6070: c = 2, 8-byte password",
+      "params": {
+        "salt": {
+          "text": "salt"
+        },
+        "iterations": 2,
+        "hash": "sha1",
+        "length": 20
+      },
+      "in": {
+        "in": {
+          "text": "password"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957"
+        }
+      }
+    },
+    {
+      "name": "RFC 6070: c = 4096, 8-byte password",
+      "params": {
+        "salt": {
+          "text": "salt"
+        },
+        "iterations": 4096,
+        "hash": "sha1",
+        "length": 20
+      },
+      "in": {
+        "in": {
+          "text": "password"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4b007901b765489abead49d926f721d065a429c1"
+        }
+      }
+    },
+    {
+      "name": "RFC 6070: c = 16777216, 8-byte password",
+      "params": {
+        "salt": {
+          "text": "salt"
+        },
+        "iterations": 16777216,
+        "hash": "sha1",
+        "length": 20
+      },
+      "in": {
+        "in": {
+          "text": "password"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "eefe3d61cd4da4e4e9945b3d6ba2158c2634e984"
+        }
+      }
+    },
+    {
+      "name": "RFC 6070: c = 4096, 24-byte password",
+      "params": {
+        "salt": {
+          "text": "saltSALTsaltSALTsaltSALTsaltSALTsalt"
+        },
+        "iterations": 4096,
+        "hash": "sha1",
+        "length": 25
+      },
+      "in": {
+        "in": {
+          "text": "passwordPASSWORDpassword"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3d2eec4fe41c849b80c8d83662c0e44a8b291a964cf2f07038"
+        }
+      }
+    },
+    {
+      "name": "RFC 6070: c = 4096, 9-byte password",
+      "params": {
+        "salt": {
+          "hex": "7361006c74"
+        },
+        "iterations": 4096,
+        "hash": "sha1",
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "7061737300776f7264"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56fa6aa75548099dcc37d7f03425e0c3"
+        }
+      }
+    },
+    {
+      "name": "RFC 7914 section 11: c = 1",
+      "params": {
+        "salt": {
+          "text": "salt"
+        },
+        "iterations": 1,
+        "hash": "sha256",
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "text": "passwd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783"
+        }
+      }
+    },
+    {
+      "name": "RFC 7914 section 11: c = 80000",
+      "params": {
+        "salt": {
+          "text": "NaCl"
+        },
+        "iterations": 80000,
+        "hash": "sha256",
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "text": "Password"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56a1d425a1225833549adb841b51c9b3176a272bdebba1d078478f62b397f33c8d"
+        }
+      }
+    }
+  ]
+}

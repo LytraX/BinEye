@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { blockTypeCaption } from '@utils/string';
-import { BlockType } from '@shared/tools/words/domain/blocks';
+import { BlockType } from '@shared/domain/blocks';
 import styles from './label.module.scss';
 
 interface LabelProps {

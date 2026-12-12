@@ -1,0 +1,276 @@
+{
+  "source": "Made for task 146: every expected value from scripts/bitsmixer/legacy-oracle.py's own MD4, RIPEMD-160, Whirlpool, DES, Triple DES and Blowfish, written from their standards and checked against their vectors first; the system's openssl (with its legacy provider) compared on Ubuntu and macOS (legacy-oracle.py --openssl)",
+  "made": true,
+  "cases": [
+    {
+      "name": "0 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c1185a5c5e9fc54612808977ee8f548b2258d31"
+        }
+      }
+    },
+    {
+      "name": "1 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cba513890be774d80d897e6fee6b841a33996f0f"
+        }
+      }
+    },
+    {
+      "name": "7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "3681df431c74bb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "36fa3e39caeef4be65e4fe65c0cfb26800eb2c64"
+        }
+      }
+    },
+    {
+      "name": "8 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "73c7da6484f7c432"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6330ccd5da1b9a5c6b9f7673e0cfb1c20089f05b"
+        }
+      }
+    },
+    {
+      "name": "9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "01017b7d07ee24c851"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e0554ad2903939aa4fbce1875d7e3303a95848b1"
+        }
+      }
+    },
+    {
+      "name": "15 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "d0b51bd7f01152c6c4069cea568e9a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12357648c56f5c954c0c3501560221f89b972bb8"
+        }
+      }
+    },
+    {
+      "name": "16 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "92664a58953ce5adee9c210909f4623c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b927a0c8ecf618fab9eee064c468361f82b09ba4"
+        }
+      }
+    },
+    {
+      "name": "17 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "75bd7cc55fa86b98a5e7bf62665fee2ba0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dd0cf3fff672cbf60f9812f3e15e10ee1fbcab82"
+        }
+      }
+    },
+    {
+      "name": "55 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "f8579b6f11ec0f295bc62a8fa631385347bb6e91722265ee94c9feada805a39ad8e10c46815275604267629cff46916cad9132b9853f37"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "454d736b362c6eb2f622a7f8f7acab63013da7cb"
+        }
+      }
+    },
+    {
+      "name": "56 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "278f93286fef608658d702dc575579e0bcac8dddc43924a0806f657efa8f03cb67737b8fe9425cc7a6c042a08ea6d580ad3d387d6eb8517b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "59c33548520de257d66c19c9e7934f3b8d5c72c2"
+        }
+      }
+    },
+    {
+      "name": "63 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "b582a8bf29cfb650f52e0624309dbff62fa33d25d720e8c4646cce3f94ed31c04ba624a20231c594d4c71aae2a4191175c6f1c7d808b7abcd0e69d31e1c358"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f8d5b5f73cd3050882b299e732bbc1fdb92f3be"
+        }
+      }
+    },
+    {
+      "name": "64 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "9bd299b5c3ec2c81243e2e4f036e2374a2c90c1020eeab5092124d2457a344496663eb1c055c5181924b31cdcc43356fdcf80294bd884947fba038c531092a2b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "308011d8c73d28e9ac8d21f3375ea1de6ecc71a4"
+        }
+      }
+    },
+    {
+      "name": "65 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "68fcb0d2c8ec4d23b8825a936d8dcbaaca9ff47673e7bc84b3f49340969d861d6a21bec044e46d755f4706c11beff306284504a72c30f2c0e72c511d1c1f370415"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c367c4189d869ad863d241f2ec7cfc5e9860527"
+        }
+      }
+    },
+    {
+      "name": "119 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "65e7197f90f4914de49f71502fccab065bf0d2dce33ad1348ddcbef6b82092835603d2a0e3a2ee8c93031e4731daee8277d58df0251edc4a990805540bcc11441d2ebb6223cf3216f2846a5e504ab9e5924d31682bdfa672bce99f4104b7b414fa3fb2d0c70c0e397d3f98f1f41535943cadad96621c94"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "726cfab72d5524b56520040295e8e28fca8a7f54"
+        }
+      }
+    },
+    {
+      "name": "120 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6b2c68fd62896292cbcad302d0f4bf1fad303c459ffe0a4a48e011fa285667847482f5e5c2f5438ebcfe32b3b54a54c9e19ef11752ca74c0d1494b1594ba896"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "42edcb783d0d88ebfd899bd22f6bf25313598e42"
+        }
+      }
+    },
+    {
+      "name": "127 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6da098e5d4dced1118262eab734ba950964c4c64eda248f43b02b20509257c9a3c142262e4ee72aea494a05d9380b8f94bd4c2781af07e6d73eda24d30cf6d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a62fe8464acc5fe9550e6868712e8f7c00a8300d"
+        }
+      }
+    },
+    {
+      "name": "128 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "6c816b732e93657eea70c89e672229d5ae712aefa379dfc251c4be5dcafec3cc2c5dcbd7ea4b3767b6a8d475aac0536096fdda67e98960d2e8b2c771111448836979e4d4cda504033fa7b597fd83125b28849016950e5afc9aec89c6b9c692c3397f235091cfded85aa4c88f9c3f1250198aeda01f9fdb25f2c3237551c9be29"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "27a801ed1414861c8575f895f42e2961f8376d45"
+        }
+      }
+    },
+    {
+      "name": "129 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "bf232dc9730e8958a5a03e12179d6e5d18d006bef8cbd73ae49b12b3821cf51ee38ebef24c9a30d89a46949a85b4fa76d6509da5929ddcbc696cd0c551a2a8f4b58d141fbb1263b93f657ab5028bebc4c8bccdc397726ea2af5f6ec322722b8d9a11477ce9657838ac6ebc7b57fd1554569a567cab386089b5a32c10f46bec1aeb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c74265eaf687f6b8941453ba68e1be6089584160"
+        }
+      }
+    },
+    {
+      "name": "1048579 bytes (past 1 MiB)",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048579,
+            "seed": 1462
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d4441804a211d7377131747e00f8a02e6865aa26"
+        }
+      }
+    }
+  ]
+}

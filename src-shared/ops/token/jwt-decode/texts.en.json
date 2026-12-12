@@ -1,0 +1,44 @@
+{
+  "title": "JWT Decode",
+  "description": "Reads a JSON Web Token (a compact JWS: header.payload.signature, each base64url) into its header and payload records, without checking the signature: not verified. White space around the token and a leading \"Bearer \" are left out. JWT Verify checks the signature and the claims.",
+  "ports": {
+    "in": {
+      "label": "Token",
+      "tooltip": "The JWT: three base64url parts separated by dots"
+    },
+    "header": {
+      "label": "Header",
+      "tooltip": "The JOSE header (alg, typ, kid…) as a record. Not verified"
+    },
+    "payload": {
+      "label": "Payload",
+      "tooltip": "The claims as a record, when the payload is JSON. Not verified"
+    },
+    "payloadBytes": {
+      "label": "Payload bytes",
+      "short": "Raw payload",
+      "tooltip": "The payload's bytes, JSON or not (a token with cty set may carry anything)"
+    },
+    "signature": {
+      "label": "Signature",
+      "tooltip": "The signature's bytes, as the token carries them"
+    },
+    "signingInput": {
+      "label": "Signing input",
+      "short": "Signed input",
+      "tooltip": "The header and payload parts as written, with their dot: the bytes the signature covers"
+    }
+  },
+  "params": {},
+  "errors": {
+    "notThreeParts": "A JWT has three parts separated by dots; this has {{count}}",
+    "encrypted": "An encrypted token (JWE, five parts) can't be read",
+    "badPart": "The {{part}} isn't base64url: the URL alphabet (A–Z, a–z, 0–9, - and _), no padding, no spaces",
+    "headerNotObject": "The header isn't a JSON object",
+    "payloadNotJson": "The payload isn't JSON: read it from Payload bytes"
+  },
+  "examples": {
+    "rfc7519": "RFC 7519's example token: its header and claims, not verified",
+    "bearer": "An Authorization header's value: \"Bearer \" is left out"
+  }
+}

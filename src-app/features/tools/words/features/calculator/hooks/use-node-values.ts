@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import type { FloatFormatName } from '@utils/float/formats';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '../graph/edges';
+import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '@features/node-canvas/graph/edges';
 import { isKind, modelOf } from '../node-types/models';
 import type { NodeInputs, NumberReferences } from '../node-types/types';
 

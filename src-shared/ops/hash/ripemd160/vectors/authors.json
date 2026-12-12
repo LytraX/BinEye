@@ -1,0 +1,135 @@
+{
+  "source": "The RIPEMD-160 page (Bosselaers, homes.esat.kuleuven.be/~bosselae/ripemd160.html), its table of hash results: the authors' test set, the million \"a\"s generated",
+  "cases": [
+    {
+      "name": "RIPEMD-160 (\"\" (empty string))",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c1185a5c5e9fc54612808977ee8f548b2258d31"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (\"a\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0bdc9d2d256b3ee9daae347be6f4dc835a467ffe"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (\"abc\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (\"message digest\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "message digest"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5d0689ef49d2fae572b881b123a85ffa21595f36"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (\"a...z\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f71c27109c692c1b56bbdceb5b9d2865b3708dbc"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (\"abcdbcde...nopq\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12a053384a9c0c88e405a06c27dcf49ada62eb2b"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (\"A...Za...z0...9\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b0e20b6e3116640286ed3a87a5713079b21f5189"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (8 times \"1234567890\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9b752e45573d4b39f4dbd3323cab82bf63326bfb"
+        }
+      }
+    },
+    {
+      "name": "RIPEMD-160 (1 million times \"a\")",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "a",
+            "size": 1000000
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "52783243c1697bdbe16d37f97f68f08325dc1528"
+        }
+      }
+    }
+  ]
+}

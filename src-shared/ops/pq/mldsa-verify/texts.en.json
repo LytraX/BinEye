@@ -1,0 +1,44 @@
+{
+  "title": "ML-DSA verify",
+  "description": "Verifies an ML-DSA signature (FIPS 204, ML-DSA.Verify: pure, with a context) of the input: true, or false with its reason in words. HashML-DSA, the pre-hash variant, isn't here.",
+  "ports": {
+    "in": {
+      "label": "Message",
+      "tooltip": "The signed bytes"
+    },
+    "publicKey": {
+      "label": "Public key",
+      "tooltip": "As ML-DSA key generation gives it"
+    },
+    "signature": {
+      "label": "Signature",
+      "tooltip": "As ML-DSA sign gives it"
+    },
+    "valid": {
+      "label": "Valid",
+      "tooltip": "True when the signature is the key's for this message and context"
+    },
+    "reason": {
+      "label": "Reason",
+      "tooltip": "Why it's false, in words; empty when it's true"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 204's: ML-DSA-44, -65 (the default) or -87. The keys and the signature are each set's own",
+      "values": {
+        "mldsa44": "ML-DSA-44",
+        "mldsa65": "ML-DSA-65",
+        "mldsa87": "ML-DSA-87"
+      }
+    },
+    "context": {
+      "label": "Context",
+      "tooltip": "FIPS 204's context string, 0 to 255 bytes, empty by default: the verification needs the same. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "pkLength": "An {{set}} public key is {{want}} bytes; this is {{got}}"
+  }
+}

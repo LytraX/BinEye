@@ -1,0 +1,46 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pki.x509.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pki",
+  "aliases": [
+    "x509",
+    "x.509",
+    "parse x.509 certificate",
+    "certificate",
+    "cert",
+    "crt",
+    "crl",
+    "csr",
+    "certificate request",
+    "revocation list",
+    "pem",
+    "der",
+    "san",
+    "subject alternative name",
+    "fingerprint",
+    "ssl",
+    "tls"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "record", "ownBytes": true }],
+  "params": [
+    {
+      "id": "kind",
+      "type": "enum",
+      "values": ["auto", "certificate", "crl", "csr"],
+      "default": "auto",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

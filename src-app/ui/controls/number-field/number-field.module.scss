@@ -1,0 +1,79 @@
+// A number field (number-field.tsx): the edge field, with a quiet pair of spin buttons inside the
+// frame's right edge. The buttons show on the field's hover and focus, in the frame's amber; each
+// is half the frame's height, a chevron in its middle
+
+.root {
+  display: flex;
+  min-width: 0;
+}
+
+// The number: tabular figures, read from the right
+.value {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.spins {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  flex: none;
+  width: 14px;
+  // The value's bottom padding keeps clear of the edge's pill; the buttons span the frame
+  margin: 1px 1px 1px 0;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+
+  .root:hover &,
+  .root:focus-within & {
+    opacity: 1;
+  }
+}
+
+.spin {
+  appearance: none;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--joy-palette-text-secondary);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+
+  svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fbbf24;
+    background-color: rgba(245, 158, 11, 0.15);
+  }
+
+  &:active:not(:disabled) {
+    background-color: rgba(245, 158, 11, 0.28);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.3;
+  }
+}
+
+.up {
+  border-radius: 3px 3px 0 0;
+}
+
+.down {
+  border-radius: 0 0 3px 3px;
+}

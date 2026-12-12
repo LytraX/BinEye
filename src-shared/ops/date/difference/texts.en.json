@@ -1,0 +1,41 @@
+{
+  "title": "Date difference",
+  "description": "Subtract date A from B as exact seconds, a signed ISO duration, or a calendar duration with the largest whole months first. For dates with offsets, calendar arithmetic uses A's fixed offset. The result can feed Shift date when written as a duration.",
+  "ports": {
+    "a": {
+      "label": "Date A",
+      "tooltip": "ISO 8601 date text"
+    },
+    "b": {
+      "label": "Date B",
+      "tooltip": "ISO 8601 date text"
+    },
+    "out": {
+      "label": "Difference",
+      "tooltip": "Difference"
+    }
+  },
+  "params": {
+    "form": {
+      "label": "Form",
+      "tooltip": "Write exact seconds, an ISO duration in days and time, or a calendar duration with years and months",
+      "values": {
+        "seconds": "Seconds",
+        "duration": "ISO duration",
+        "calendar": "Calendar duration"
+      }
+    }
+  },
+  "errors": {
+    "wire": "Use ISO 8601 calendar date and time, extended or basic. Run other forms through Parse date first",
+    "precision": "This value has finer precision than a nanosecond (nine decimal places in seconds)",
+    "range": "The date is outside the supported years −300,000,000,000 through +300,000,000,000",
+    "field": "The {{detail}} field is out of range or has the wrong form",
+    "leapSecond": "UNIX time has no leap seconds. The leap second cannot be represented as a date on the wire",
+    "conflict": "The date's fields disagree",
+    "mixed": "One date has an offset and the other does not. Use Offset if none in Parse date or Number to date to assign the missing offset"
+  },
+  "examples": {
+    "feed-shift": "The largest whole months, followed by days, can feed Shift date"
+  }
+}

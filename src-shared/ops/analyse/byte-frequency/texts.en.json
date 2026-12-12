@@ -1,0 +1,13 @@
+{
+  "title": "Byte frequency",
+  "description": "How often each byte value occurs: a list of 256 numbers, the count of byte 0x00 first and of 0xFF last. An empty input gives 256 zeros",
+  "ports": {
+    "in": { "label": "Input", "tooltip": "The bytes to count" },
+    "counts": {
+      "label": "Counts",
+      "tooltip": "A list of 256 numbers: item n is how many bytes of value n there are"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

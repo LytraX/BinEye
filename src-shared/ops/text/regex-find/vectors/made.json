@@ -1,0 +1,2809 @@
+{
+  "source": "Every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
+  "made": true,
+  "cases": [
+    {
+      "name": "digits 1",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": "a1b22c333"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "1"
+              },
+              {
+                "text": "22"
+              },
+              {
+                "text": "333"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "digits 2",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": "no digits"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "digits 3",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "digits 4",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": "٣ isn't an ASCII digit 3"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "3"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "words 1",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "one, two; three"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "words 2",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "café au lait"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "caf"
+              },
+              {
+                "text": "au"
+              },
+              {
+                "text": "lait"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "words 3",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 1",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org, bob@mail.example"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ada@example.org"
+              },
+              {
+                "text": "bob@mail.example"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 1, group 1",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "group": "1"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org, bob@mail.example"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ada"
+              },
+              {
+                "text": "bob"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 1, group user",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "group": "user"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org, bob@mail.example"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ada"
+              },
+              {
+                "text": "bob"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 2",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+      },
+      "in": {
+        "in": {
+          "text": "nobody here"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 2, group 1",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "group": "1"
+      },
+      "in": {
+        "in": {
+          "text": "nobody here"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 2, group user",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "group": "user"
+      },
+      "in": {
+        "in": {
+          "text": "nobody here"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 3",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+      },
+      "in": {
+        "in": {
+          "text": "x@y"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "x@y"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 3, group 1",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "group": "1"
+      },
+      "in": {
+        "in": {
+          "text": "x@y"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "named groups 3, group user",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)",
+        "group": "user"
+      },
+      "in": {
+        "in": {
+          "text": "x@y"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 1",
+      "params": {
+        "pattern": "(a)|(b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 1, group 1",
+      "params": {
+        "pattern": "(a)|(b)",
+        "group": "1"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 2",
+      "params": {
+        "pattern": "(a)|(b)"
+      },
+      "in": {
+        "in": {
+          "text": "ba"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "b"
+              },
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 2, group 1",
+      "params": {
+        "pattern": "(a)|(b)",
+        "group": "1"
+      },
+      "in": {
+        "in": {
+          "text": "ba"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": ""
+              },
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 3",
+      "params": {
+        "pattern": "(a)|(b)"
+      },
+      "in": {
+        "in": {
+          "text": "c"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 3, group 1",
+      "params": {
+        "pattern": "(a)|(b)",
+        "group": "1"
+      },
+      "in": {
+        "in": {
+          "text": "c"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "empty matches 1",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "text": "abxd"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080005"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": ""
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "x"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "empty matches 2",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "empty matches 3",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "text": "xx"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "xx"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "multi-line anchors 1",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "multi-line anchors 2",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "2020696e64656e7465640a6e657874"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "next"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "without multi-line 1",
+      "params": {
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "without multi-line 2",
+      "params": {
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "  indented"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "$ at each line 1",
+      "params": {
+        "multiLine": true,
+        "pattern": "\\w+$"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot and newlines 1",
+      "params": {
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "hex": "610a632061626320612063"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "abc"
+              },
+              {
+                "text": "a c"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot and newlines 2",
+      "params": {
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "text": "axc"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "axc"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot matches newline 1",
+      "params": {
+        "dotAll": true,
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "hex": "610a632061626320612063"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "hex": "610a63"
+              },
+              {
+                "text": "abc"
+              },
+              {
+                "text": "a c"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot matches newline 2",
+      "params": {
+        "dotAll": true,
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "text": "axc"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "axc"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot on code points 1",
+      "params": {
+        "pattern": "."
+      },
+      "in": {
+        "in": {
+          "text": "a😀é"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "😀"
+              },
+              {
+                "text": "é"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot on code points 2",
+      "params": {
+        "pattern": "."
+      },
+      "in": {
+        "in": {
+          "text": "Ωμ"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "Ω"
+              },
+              {
+                "text": "μ"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "non-greedy 1",
+      "params": {
+        "pattern": "<.+?>"
+      },
+      "in": {
+        "in": {
+          "text": "<a><b>text</b>"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "<a>"
+              },
+              {
+                "text": "<b>"
+              },
+              {
+                "text": "</b>"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "non-greedy 2",
+      "params": {
+        "pattern": "<.+?>"
+      },
+      "in": {
+        "in": {
+          "text": "<>"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "leftmost first 1",
+      "params": {
+        "pattern": "ab|a"
+      },
+      "in": {
+        "in": {
+          "text": "abab a"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "ab"
+              },
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "leftmost first 2",
+      "params": {
+        "pattern": "ab|a"
+      },
+      "in": {
+        "in": {
+          "text": "b"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "repeats 1",
+      "params": {
+        "pattern": "[0-9]{2,3}"
+      },
+      "in": {
+        "in": {
+          "text": "1 12 123 1234 12345"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080005"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "12"
+              },
+              {
+                "text": "123"
+              },
+              {
+                "text": "123"
+              },
+              {
+                "text": "123"
+              },
+              {
+                "text": "45"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a negated class 1",
+      "params": {
+        "pattern": "[^,]+"
+      },
+      "in": {
+        "in": {
+          "text": "a,b,,c"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              },
+              {
+                "text": "c"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a negated class 2",
+      "params": {
+        "pattern": "[^,]+"
+      },
+      "in": {
+        "in": {
+          "text": ",,"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "word boundaries 1",
+      "params": {
+        "pattern": "\\bcat\\b"
+      },
+      "in": {
+        "in": {
+          "text": "cat concat cat. cats"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "cat"
+              },
+              {
+                "text": "cat"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "word boundaries 2",
+      "params": {
+        "pattern": "\\bcat\\b"
+      },
+      "in": {
+        "in": {
+          "text": "Cat"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "ignore case ASCII 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "the"
+      },
+      "in": {
+        "in": {
+          "text": "The THE the tHe"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080004"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "The"
+              },
+              {
+                "text": "THE"
+              },
+              {
+                "text": "the"
+              },
+              {
+                "text": "tHe"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ignore case Greek 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "σοφος"
+      },
+      "in": {
+        "in": {
+          "text": "ΣΟΦΟΣ Σοφος σοφος"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "ΣΟΦΟΣ"
+              },
+              {
+                "text": "Σοφος"
+              },
+              {
+                "text": "σοφος"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ignore case Cyrillic 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "привет"
+      },
+      "in": {
+        "in": {
+          "text": "Привет ПРИВЕТ привет"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "Привет"
+              },
+              {
+                "text": "ПРИВЕТ"
+              },
+              {
+                "text": "привет"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Greek text 1",
+      "params": {
+        "pattern": "κ[αά]λ\\S*"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα καλημέρα κάλλος"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "καλημέρα"
+              },
+              {
+                "text": "κάλλος"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: a PNG signature 1",
+      "params": {
+        "pattern": "\\x89PNG"
+      },
+      "in": {
+        "in": {
+          "hex": "474946383961000189504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "89504e47"
+              },
+              {
+                "hex": "89504e47"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: a PNG signature 2",
+      "params": {
+        "pattern": "\\x89PNG"
+      },
+      "in": {
+        "in": {
+          "hex": "6e6f20706e67"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: a PNG signature 3",
+      "params": {
+        "pattern": "\\x89PNG"
+      },
+      "in": {
+        "in": {
+          "hex": "89504e"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: high bytes 1",
+      "params": {
+        "pattern": "[\\x80-\\xff]+"
+      },
+      "in": {
+        "in": {
+          "hex": "474946383961000189504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080006"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "89"
+              },
+              {
+                "hex": "fffe89"
+              },
+              {
+                "hex": "89"
+              },
+              {
+                "hex": "c3a9"
+              },
+              {
+                "hex": "e9"
+              },
+              {
+                "hex": "e9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: high bytes 2",
+      "params": {
+        "pattern": "[\\x80-\\xff]+"
+      },
+      "in": {
+        "in": {
+          "hex": "6173636969206f6e6c79"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: dot is any byte but a newline 1",
+      "params": {
+        "pattern": "."
+      },
+      "in": {
+        "in": {
+          "hex": "6100ff620a63"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080005"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "61"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "ff"
+              },
+              {
+                "hex": "62"
+              },
+              {
+                "hex": "63"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: dot matches newline 1",
+      "params": {
+        "dotAll": true,
+        "pattern": "."
+      },
+      "in": {
+        "in": {
+          "hex": "6100ff620a63"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080006"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "61"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "ff"
+              },
+              {
+                "hex": "62"
+              },
+              {
+                "hex": "0a"
+              },
+              {
+                "hex": "63"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ASCII digits and words 1",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "636166e9206175203132b2205f78"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080004"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "636166"
+              },
+              {
+                "hex": "6175"
+              },
+              {
+                "hex": "3132"
+              },
+              {
+                "hex": "5f78"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ASCII digits and words 2",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "c3a974c3a9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "74"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ASCII white space 1",
+      "params": {
+        "pattern": "\\s+"
+      },
+      "in": {
+        "in": {
+          "hex": "612009a06285630d0a"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "2009"
+              },
+              {
+                "hex": "0d0a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: word boundaries 1",
+      "params": {
+        "pattern": "\\bab\\b"
+      },
+      "in": {
+        "in": {
+          "hex": "616220e96162206162e920786162"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6162"
+              },
+              {
+                "hex": "6162"
+              },
+              {
+                "hex": "6162"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: a NUL inside 1",
+      "params": {
+        "pattern": "a\\x00b"
+      },
+      "in": {
+        "in": {
+          "hex": "6100622061622061000062"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "610062"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: runs between NULs 1",
+      "params": {
+        "pattern": "[^\\x00]+"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650074776f00007468726565"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6f6e65"
+              },
+              {
+                "hex": "74776f"
+              },
+              {
+                "hex": "7468726565"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case is ASCII only 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "café"
+      },
+      "in": {
+        "in": {
+          "hex": "434146e920636166c920436166e9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "434146e9"
+              },
+              {
+                "hex": "436166e9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case in a class 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a-cà]+"
+      },
+      "in": {
+        "in": {
+          "hex": "414243616263e0c02078797a"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "414243616263e0"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case of an escape 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "\\x41\\x62"
+      },
+      "in": {
+        "in": {
+          "hex": "6162204142206142204162"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080004"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6162"
+              },
+              {
+                "hex": "4142"
+              },
+              {
+                "hex": "6142"
+              },
+              {
+                "hex": "4162"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: a character up to U+00FF is that byte 1",
+      "params": {
+        "pattern": "é"
+      },
+      "in": {
+        "in": {
+          "hex": "e920c3a9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "e9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: a character up to U+00FF is that byte 2",
+      "params": {
+        "pattern": "é"
+      },
+      "in": {
+        "in": {
+          "hex": "636166c3a9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: UTF-8 as its bytes 1",
+      "params": {
+        "pattern": "\\xc3\\xa9"
+      },
+      "in": {
+        "in": {
+          "hex": "e920c3a9"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c3a9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: empty matches step a byte 1",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "hex": "61ff7862"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080005"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": ""
+              },
+              {
+                "hex": ""
+              },
+              {
+                "hex": "78"
+              },
+              {
+                "hex": ""
+              },
+              {
+                "hex": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: empty matches step a byte 2",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: multi-line anchors 1",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776fff0a7468726565"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6f6e65"
+              },
+              {
+                "hex": "74776f"
+              },
+              {
+                "hex": "7468726565"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a [: with no :] after it 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "x[[:a-c]+"
+      },
+      "in": {
+        "in": {
+          "hex": "585b3a6142635d20783a43615b207879"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "585b3a614263"
+              },
+              {
+                "hex": "783a43615b"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a class ending in \\\\- 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a\\\\-]+"
+      },
+      "in": {
+        "in": {
+          "hex": "58415c2d59412078612d"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "415c2d"
+              },
+              {
+                "hex": "41"
+              },
+              {
+                "hex": "612d"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a range ending in - 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a+--]+"
+      },
+      "in": {
+        "in": {
+          "hex": "412b2c2d2e2f4020612e"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "412b2c2d"
+              },
+              {
+                "hex": "61"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a range ending in - 2",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a+--]+"
+      },
+      "in": {
+        "in": {
+          "hex": "2e2f40"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:upper:] then a [: with no :] 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:upper:][:-]+"
+      },
+      "in": {
+        "in": {
+          "hex": "61625b3a2d582078"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "61625b3a2d58"
+              },
+              {
+                "hex": "78"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:upper:] then [: last 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:upper:][:]+"
+      },
+      "in": {
+        "in": {
+          "hex": "625b3a2031"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "625b3a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^upper:] 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^upper:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "61314221"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "31"
+              },
+              {
+                "hex": "21"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^upper:] 2",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^upper:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^lower:] 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^lower:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "41316221"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "31"
+              },
+              {
+                "hex": "21"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^lower:] 2",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^lower:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: refused, a character past U+00FF",
+      "params": {
+        "pattern": "aΩ"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "error": {
+        "key": "text.regex.find.errors.byteChar",
+        "values": {
+          "at": "2",
+          "fragment": "Ω"
+        }
+      }
+    },
+    {
+      "name": "refused: a backreference",
+      "params": {
+        "pattern": "(a)\\1"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.backreference",
+        "values": {
+          "at": "4",
+          "fragment": "\\1"
+        }
+      }
+    },
+    {
+      "name": "refused: a named backreference",
+      "params": {
+        "pattern": "(?P<x>a)\\k<x>"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.backreference",
+        "values": {
+          "at": "9",
+          "fragment": "\\k<x>"
+        }
+      }
+    },
+    {
+      "name": "refused: lookahead",
+      "params": {
+        "pattern": "a(?=b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?="
+        }
+      }
+    },
+    {
+      "name": "refused: negative lookahead",
+      "params": {
+        "pattern": "a(?!b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?!"
+        }
+      }
+    },
+    {
+      "name": "refused: lookbehind",
+      "params": {
+        "pattern": "é(?<=é)b"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?<="
+        }
+      }
+    },
+    {
+      "name": "refused: negative lookbehind",
+      "params": {
+        "pattern": "(?<!a)b"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.lookaround",
+        "values": {
+          "at": "1",
+          "fragment": "(?<!"
+        }
+      }
+    },
+    {
+      "name": "refused: a missing paren",
+      "params": {
+        "pattern": "a(b(c)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.missingParen",
+        "values": {
+          "at": "2",
+          "fragment": "("
+        }
+      }
+    },
+    {
+      "name": "refused: a missing bracket",
+      "params": {
+        "pattern": "[ab"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.missingBracket",
+        "values": {
+          "at": "1",
+          "fragment": "[ab"
+        }
+      }
+    },
+    {
+      "name": "refused: an unexpected paren",
+      "params": {
+        "pattern": "(a)b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.unexpectedParen",
+        "values": {
+          "at": "5",
+          "fragment": ")"
+        }
+      }
+    },
+    {
+      "name": "refused: a trailing backslash",
+      "params": {
+        "pattern": "ab\\"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.trailingBackslash",
+        "values": {
+          "at": "3"
+        }
+      }
+    },
+    {
+      "name": "refused: nothing to repeat",
+      "params": {
+        "pattern": "*a"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.repeatArgument",
+        "values": {
+          "at": "1",
+          "fragment": "*"
+        }
+      }
+    },
+    {
+      "name": "refused: a repeat past 1000",
+      "params": {
+        "pattern": "a{1001}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.repeatSize",
+        "values": {
+          "at": "2",
+          "fragment": "{1001}"
+        }
+      }
+    },
+    {
+      "name": "refused: an empty pattern",
+      "params": {
+        "pattern": ""
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.patternEmpty",
+        "values": {}
+      }
+    },
+    {
+      "name": "refused: a program too large",
+      "params": {
+        "pattern": "\\pL{1000}\\pN{1000}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": "text.regex.find.errors.patternTooLarge"
+    },
+    {
+      "name": "refused: a group named text",
+      "params": {
+        "pattern": "(?P<text>a)"
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.groupReserved",
+        "values": {
+          "name": "text"
+        }
+      }
+    },
+    {
+      "name": "refused: Values' group 3 of 2",
+      "params": {
+        "pattern": "(a)(b)",
+        "group": "3"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.groupUnknown",
+        "values": {
+          "group": "3"
+        }
+      }
+    },
+    {
+      "name": "Most matches: past it",
+      "params": {
+        "pattern": "a",
+        "maxMatches": 2
+      },
+      "in": {
+        "in": {
+          "text": "aaa"
+        }
+      },
+      "types": {
+        "in": "text"
+      },
+      "error": {
+        "key": "text.regex.find.errors.limitMatches",
+        "values": {
+          "limit": "2"
+        }
+      }
+    }
+  ]
+}

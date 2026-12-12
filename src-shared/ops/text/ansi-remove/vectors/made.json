@@ -1,0 +1,1312 @@
+{
+  "source": "Made: real output of GNU ls 8.32, git 2.53 and GNU grep 3.0 with colours on, made in an empty folder and a new repository; the progress bar, the title and the OSC 8 link written by hand in the forms terminals take; every expected output by the oracle's scanner of ECMA-48 5.3 to 5.6 and ECMA-35 clause 13, and by its second reading",
+  "made": true,
+  "cases": [
+    {
+      "name": "ls --color, in columns",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "README.md  \u001b[0m\u001b[01;31marchive.tar.gz\u001b[0m  \u001b[01;32mbuild.sh\u001b[0m  \u001b[01;34mdocs\u001b[0m  notes.txt  readme-link  \u001b[01;34msrc\u001b[0m\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "README.md  archive.tar.gz  build.sh  docs  notes.txt  readme-link  src\n"
+        }
+      }
+    },
+    {
+      "name": "git log --color --graph --oneline --decorate",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "*   \u001b[33m91fb4ad\u001b[m\u001b[33m (\u001b[m\u001b[1;36mHEAD\u001b[m\u001b[33m -> \u001b[m\u001b[1;32mmain\u001b[m\u001b[33m)\u001b[m Merge branch 'feature'\n\u001b[31m|\u001b[m\u001b[32m\\\u001b[m  \n\u001b[31m|\u001b[m * \u001b[33m45fd203\u001b[m\u001b[33m (\u001b[m\u001b[1;32mfeature\u001b[m\u001b[33m)\u001b[m Add b.txt\n* \u001b[32m|\u001b[m \u001b[33m1781929\u001b[m Add c.txt\n\u001b[32m|\u001b[m\u001b[32m/\u001b[m  \n* \u001b[33m96dabc1\u001b[m\u001b[33m (\u001b[m\u001b[1;33mtag: \u001b[m\u001b[1;33mv1.0\u001b[m\u001b[33m)\u001b[m Add a.txt\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "*   91fb4ad (HEAD -> main) Merge branch 'feature'\n|\\  \n| * 45fd203 (feature) Add b.txt\n* | 1781929 Add c.txt\n|/  \n* 96dabc1 (tag: v1.0) Add a.txt\n"
+        }
+      }
+    },
+    {
+      "name": "git log --color",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "\u001b[33mcommit 91fb4ad1cbf6f43cd384ca692930d20d11ab5466\u001b[m\nMerge: 1781929 45fd203\nAuthor: A U Thor <author@example.com>\nDate:   Thu Jan 8 10:00:00 2026 +0000\n\n    Merge branch 'feature'\n\n\u001b[33mcommit 1781929255b911c6ea5483dff6d2b9797b7d2bcc\u001b[m\nAuthor: A U Thor <author@example.com>\nDate:   Wed Jan 7 10:00:00 2026 +0000\n\n    Add c.txt\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "commit 91fb4ad1cbf6f43cd384ca692930d20d11ab5466\nMerge: 1781929 45fd203\nAuthor: A U Thor <author@example.com>\nDate:   Thu Jan 8 10:00:00 2026 +0000\n\n    Merge branch 'feature'\n\ncommit 1781929255b911c6ea5483dff6d2b9797b7d2bcc\nAuthor: A U Thor <author@example.com>\nDate:   Wed Jan 7 10:00:00 2026 +0000\n\n    Add c.txt\n"
+        }
+      }
+    },
+    {
+      "name": "grep --color: SGR and erase in line",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "warning: \u001b[01;31m\u001b[Kunused\u001b[m\u001b[K variable\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "warning: unused variable\n"
+        }
+      }
+    },
+    {
+      "name": "a progress bar: CR and ESC [K, the CRs kept",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Downloading  10% [==>                       ]\r\u001b[KDownloading  55% [=============>           ]\r\u001b[KDownloading 100% [=========================]\r\u001b[KDone.\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Downloading  10% [==>                       ]\rDownloading  55% [=============>           ]\rDownloading 100% [=========================]\rDone.\n"
+        }
+      }
+    },
+    {
+      "name": "a window title set with OSC 0, ended by BEL",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "\u001b]0;user@host: ~/project\u0007$ make\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "$ make\n"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link keeps its text",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "See \u001b]8;;https://example.com/docs\u001b\\the docs\u001b]8;;\u001b\\ for more.\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "See the docs for more.\n"
+        }
+      }
+    },
+    {
+      "name": "an OSC ended by ST, a BEL inside a DCS isn't its end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b]2;t\u001b\\b\u001bPx\u0007y\u001b\\c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "SOS, PM and APC strings",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1\u001bXsos\u001b\\2\u001b^pm\u001b\\3\u001b_apc\u001b\\4"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234"
+        }
+      }
+    },
+    {
+      "name": "ESC 7, ESC 8, ESC =, ESC >, ESC c, ESC M",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b7b\u001b8c\u001b=d\u001b>e\u001bcf\u001bMg"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcdefg"
+        }
+      }
+    },
+    {
+      "name": "ESC ( B and ESC ) 0, with intermediate bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "x\u001b(By\u001b)0z\u001b$(Dw"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "xyzw"
+        }
+      }
+    },
+    {
+      "name": "a lone ST",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b\\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "CSI with intermediate bytes: a cursor style, CSI 2 SP q",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b[2 qb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "CSI with no parameters: cursor home, CSI H",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "\u001b[H\u001b[2Jtop"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "top"
+        }
+      }
+    },
+    {
+      "name": "a line break inside a CSI ends it there and is kept",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b[31\nm"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\nm"
+        }
+      }
+    },
+    {
+      "name": "a parameter byte after an intermediate ends the CSI there",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b[1 2m"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a2m"
+        }
+      }
+    },
+    {
+      "name": "an ESC inside a CSI starts the next sequence",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b[3\u001b[0mb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an ESC inside an OSC ends it and starts the next sequence",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b]0;t\u001b[31mX"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aX"
+        }
+      }
+    },
+    {
+      "name": "ESC ESC: the first is lone, the second starts a sequence",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b\u001b[1mb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a lone ESC before a control: the control is kept",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001b\rb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\rb"
+        }
+      }
+    },
+    {
+      "name": "a lone ESC before UTF-8: the character is kept",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001bé"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aé"
+        }
+      }
+    },
+    {
+      "name": "a lone ESC before DEL: DEL is kept",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\u001bb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "the 8-bit CSI 9B isn't read: in UTF-8 it's a continuation byte",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "e2809b71756f746564e280ba9b33316d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e2809b71756f746564e280ba9b33316d"
+        }
+      }
+    },
+    {
+      "name": "other controls are kept: CR, backspace, tab, BEL",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a\bb\tc\rd\u0007"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\bb\tc\rd\u0007"
+        }
+      }
+    },
+    {
+      "name": "no sequences",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "plain text\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "plain text\n"
+        }
+      }
+    },
+    {
+      "name": "an empty input",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "an ESC alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 1 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 2 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b["
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 3 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 4 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[1;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 5 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[1;3"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 6 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[1;31"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an SGR colour, CSI 1;31 m: the input ends after 7 of its 7 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[1;31m"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a private mode, CSI ? 25 l: the input ends after 1 of its 6 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a private mode, CSI ? 25 l: the input ends after 2 of its 6 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b["
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a private mode, CSI ? 25 l: the input ends after 3 of its 6 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[?"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a private mode, CSI ? 25 l: the input ends after 4 of its 6 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[?2"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a private mode, CSI ? 25 l: the input ends after 5 of its 6 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[?25"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a private mode, CSI ? 25 l: the input ends after 6 of its 6 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b[?25l"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 1 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 2 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 3 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 4 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 5 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;i"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 6 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 7 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 8 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 9 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 10 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;h"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 11 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;ht"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 12 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;htt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 13 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;http"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 14 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 15 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https:"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 16 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https:/"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 17 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 18 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 19 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://ex"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 20 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://exa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 21 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://exam"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 22 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://examp"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 23 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://exampl"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 24 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 25 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example."
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 26 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example.c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 27 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example.co"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 28 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example.com"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 29 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example.com\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "an OSC 8 link's opening, ended by ST: the input ends after 30 of its 30 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]8;id=1;https://example.com\u001b\\"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 1 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 2 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 3 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 4 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 5 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 6 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;bu"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 7 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;bui"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 8 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;buil"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 9 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;build"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a title, OSC 0, ended by BEL: the input ends after 10 of its 10 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b]0;build\u0007"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a character set, ESC ( B: the input ends after 1 of its 3 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a character set, ESC ( B: the input ends after 2 of its 3 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b("
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a character set, ESC ( B: the input ends after 3 of its 3 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b(B"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 1 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 2 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 3 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 4 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1$"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 5 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1$r"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 6 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1$r0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 7 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1$r0m"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 8 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1$r0m\u001b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "a DCS string: the input ends after 9 of its 9 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ab\u001bP1$r0m\u001b\\"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "1.1 MB of coloured lines, cut inside a sequence at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "\u001b[1;32mok\u001b[0m test \u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\ \u001b[33m1.5s\u001b[m\r\n",
+            "size": 1100017
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7d882601094c7510b50d40583e2d18cb84e5658b546c85769bd40c0416a00635"
+        }
+      }
+    }
+  ]
+}

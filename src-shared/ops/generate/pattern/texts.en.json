@@ -1,0 +1,15 @@
+{
+  "title": "Pattern",
+  "description": "Makes bytes by repeating a pattern to a size; the last repeat is cut where the size ends.",
+  "ports": {
+    "out": { "label": "Bytes", "tooltip": "The pattern, repeated" }
+  },
+  "params": {
+    "pattern": {
+      "label": "Pattern",
+      "tooltip": "At least one byte. It can be wired from another node"
+    },
+    "size": { "label": "Size", "tooltip": "How many bytes, up to 1 GiB" }
+  },
+  "errors": {}
+}

@@ -1,0 +1,20 @@
+// Positioned by the node canvas engine through `transform: translate(x, y)`
+.root {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+}
+
+.container {
+  width: 100%;
+  height: 100%;
+  background-color: var(--node-background-color);
+  border: 1px solid var(--node-accent-color);
+  border-radius: 0 0 8px 8px;
+  border-top: none;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}

@@ -1,0 +1,260 @@
+{
+  "source": "Made from each alphabet's definition (src-shared/cpp/bineye/core/alphabet.h names them); outputs from Python (scripts/bitsmixer/op-oracle.py: base64's RFC 4648 encodings with the letters translated, Python's integers for Base58), which checks them; the spec cases cite their source in their name",
+  "made": true,
+  "cases": [
+    {
+      "name": "crockford: every byte value",
+      "params": {
+        "alphabet": "crockford"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000G40R40M30E209185GR38E1W8124GK2GAHC5RR34D1P70X3RFJ08924CJ2A9H750MJMASC5MQ2YC1H68SK8D9P6WW3JEHV7GYKWFT085146H258S3MGJAA9D64TKJFA18N4MTMANB5EP2SB9DNRQAYBXG62RK3CHJPCSV8D5N6PV3DDSQQ0WBJEDT7AXKQF1WQMYVWFNZ7Z041GA1R91C6GY48K2MBHJ6RX3WGJ699754NJTBSH6CTKEE9V7MZM2GT58X4MPKAFA59NANTSBDENYRB3CNKPJTVDDXRQ6XBQF5XQTZW1GE2RF2CBHP7S34WNJYCSQ7CZM6HTB9X9NEPTZCDKPPVVKEXXQZ0W7HE7S75WVKYHTFAXFPEVVQFY3RZ5WZMYQVFFY7SZBXZSZFYZW"
+        }
+      }
+    },
+    {
+      "name": "crockford: 10007 random bytes",
+      "params": {
+        "alphabet": "crockford"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 10007,
+            "seed": 601
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "325590371030364857646eec998beb05b54d0cbafdee9679fa4c9e8a0b0b3f7b"
+        }
+      }
+    },
+    {
+      "name": "zbase32: every byte value",
+      "params": {
+        "alphabet": "zbase32"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "yyyoryarywdyqnyjbefoadeqbhebnrounoktcfaadrpbs8y7dax1yejnrc1nkjt8fyw1wk3cfwzn6cbtge3uepjsghhd1qt58o6uhx4yefbrgtnfe3dwo1kkjpgr4u1xkbeirw4wkimfqsn3mjpiazk6m7ognaudct1sc35epfigs5dpp3zzyhm1qp48k7uzxbhzw65hxi989yrbokbajbcgo6reunwmt1ga7dho1gjj8fri14m3tgc4uqqj58w9wno4fe7rwsukxkfjiki43mpqi6amdcius145pp7azg7mzxf7z49hboqnaxncmts83drhi16c3z8c9wgt4mj7jiqs49cpuss55uq77z9yh8tq838fh5u6t4xk7xsq55zx6da9fh9w6z5xx6839m7939x69h"
+        }
+      }
+    },
+    {
+      "name": "zbase32: 10007 random bytes",
+      "params": {
+        "alphabet": "zbase32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 10007,
+            "seed": 602
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "697db33d7835f0989885a6583e81a1bf5543c93eb90098dc126c5a53c546150d"
+        }
+      }
+    },
+    {
+      "name": "geohash: every byte value",
+      "params": {
+        "alphabet": "geohash"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000h40s40n30f209185hs38f1w8124hm2hbjd5ss34e1q70x3sgk08924dk2b9j750nknbtd5nr2yd1j68tm8e9q6ww3kfjv7hymwgu085146j258t3nhkbb9e64umkgb18p4nunbpc5fq2tc9epsrbycxh62sm3djkqdtv8e5p6qv3eetrr0wckfeu7bxmrg1wrnyvwgpz7z041hb1s91d6hy48m2ncjk6sx3whk699754pkuctj6dumff9v7nzn2hu58x4nqmbgb59pbputcefpysc3dpmqkuveexsr6xcrg5xruzw1hf2sg2dcjq7t34wpkydtr7dzn6juc9x9pfquzdemqqvvmfxxrz0w7jf7t75wvmyjugbxgqfvvrgy3sz5wznyrvggy7tzcxztzgyzw"
+        }
+      }
+    },
+    {
+      "name": "geohash: 10007 random bytes",
+      "params": {
+        "alphabet": "geohash"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 10007,
+            "seed": 603
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b04a8f4f23980e75c279d72ede20b7d71cace558136e55ac04bc19e016057196"
+        }
+      }
+    },
+    {
+      "name": "custom: every byte value",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM234567"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "QQQJTQNTQXRQGEQPWOYJNROGW4OWETJZEJAKDYNNRTFWVIQ5RNHLQOPETDLEAPKIYQXLXAMDYXBE6DWKUOMZOFPVU44RLGK3IJ6Z4H2QOYWTUKEYOMRXJLAAPFUT2ZLHAWOCTX2XACSYGVEMSPFCNBA6S5JUENZRDKLVDM3OFYCUV3RFFMBBQ4SLGF2IA5ZBHW4BX634HC7I7QTWJAWNPWDUJ6TOZEXSKLUN5R4JLUPPIYTCL2SMKUD2ZGGP3IX7XEJ2YO5TXVZAHAYPCAC2MSFGC6NSRDCZVL23FF5NBU5SBHY5B274WJGENHEDSKVIMRT4CL6DMBID7XUK2SP5PCGV27DFZVV33ZG55B7Q4IKGIMIY43Z6K2HA5HVG33BH6RN7Y47X6B3HH6IM7S57M7H674======"
+        }
+      }
+    },
+    {
+      "name": "custom: 10007 random bytes",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM234567"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 10007,
+            "seed": 604
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d4adc1719217b35c8fbb0308a82de5c2e76808cc54f25aa3322a8c867460023b"
+        }
+      }
+    },
+    {
+      "name": "zbase32: no padding, whatever Padding says",
+      "params": {
+        "alphabet": "zbase32",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "text": "f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ca"
+        }
+      }
+    },
+    {
+      "name": "custom: too short",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM23456"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base32.encode.errors.alphabetLength",
+        "values": {
+          "length": "31",
+          "size": "32"
+        }
+      }
+    },
+    {
+      "name": "custom: a character twice",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM23456Q"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base32.encode.errors.alphabetRepeat",
+        "values": {
+          "char": "Q"
+        }
+      }
+    },
+    {
+      "name": "custom: a space",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM23456 "
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base32.encode.errors.alphabetAscii",
+        "values": {
+          "char": "U+0020"
+        }
+      }
+    },
+    {
+      "name": "custom: a letter that isn’t ASCII",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM23456é"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base32.encode.errors.alphabetAscii",
+        "values": {
+          "char": "é"
+        }
+      }
+    },
+    {
+      "name": "custom: the padding =",
+      "params": {
+        "alphabet": "custom",
+        "custom": "QWERTYUIOPASDFGHJKLZXCVBNM23456="
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base32.encode.errors.alphabetPad",
+        "values": {
+          "char": "="
+        }
+      }
+    }
+  ]
+}

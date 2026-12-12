@@ -1,0 +1,50 @@
+{
+  "title": "ML-DSA sign",
+  "description": "Signs the input with ML-DSA (FIPS 204, ML-DSA.Sign: pure, with a context). Deterministic by default (rnd of 32 zero bytes); Hedged takes 32 bytes of randomness. HashML-DSA, the pre-hash variant, isn't here.",
+  "ports": {
+    "in": {
+      "label": "Message",
+      "tooltip": "The bytes to sign, of any length"
+    },
+    "privateKey": {
+      "label": "Private key",
+      "tooltip": "As ML-DSA key generation gives it"
+    },
+    "signature": {
+      "label": "Signature",
+      "tooltip": "2,420, 3,309 or 4,627 bytes"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 204's: ML-DSA-44, -65 (the default) or -87. The keys and the signature are each set's own",
+      "values": {
+        "mldsa44": "ML-DSA-44",
+        "mldsa65": "ML-DSA-65",
+        "mldsa87": "ML-DSA-87"
+      }
+    },
+    "context": {
+      "label": "Context",
+      "tooltip": "FIPS 204's context string, 0 to 255 bytes, empty by default: the verification needs the same. It can be wired from another node"
+    },
+    "randomness": {
+      "label": "Randomness",
+      "tooltip": "FIPS 204's rnd: Deterministic is 32 zero bytes, so a message gives the same signature each time; Hedged takes Rnd",
+      "values": {
+        "deterministic": "Deterministic",
+        "hedged": "Hedged"
+      }
+    },
+    "rnd": {
+      "label": "Rnd",
+      "tooltip": "32 bytes of randomness for a hedged signature. Generate, enter or wire the randomness.",
+      "empty": "Press Generate or supply bytes"
+    }
+  },
+  "errors": {
+    "skLength": "An {{set}} private key is {{want}} bytes; this is {{got}}",
+    "badPrivateKey": "Not an {{set}} private key: OpenSSL refused it"
+  }
+}

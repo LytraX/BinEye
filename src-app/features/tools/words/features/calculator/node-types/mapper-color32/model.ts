@@ -1,14 +1,14 @@
 import { nanoid } from 'nanoid';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import type { ColorRGBAKey } from '@shared/domain/colors';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeMapperTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import { Edge, edgeTo, portKey } from '../../graph/edges';
-import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import { Edge, edgeTo, portKey } from '@features/node-canvas/graph/edges';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { NodeKindModel } from '../types';
 import { isKind } from '../models';

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.join.join",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["concatenate", "implode", "glue", "unsplit", "merge"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "list",
+      "items": ["bytes", "text"]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes",
+      "typeOf": "in"
+    }
+  ],
+  "params": [
+    {
+      "id": "separator",
+      "type": "bytes",
+      "default": {
+        "hex": "0a"
+      },
+      "control": "bytes",
+      "constraint": {
+        "len": {
+          "max": 4096
+        }
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

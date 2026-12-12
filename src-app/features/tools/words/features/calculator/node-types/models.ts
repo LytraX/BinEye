@@ -6,7 +6,7 @@
  * Kind modules may import this module, but must not read from it while they load (only inside
  * functions): it imports them.
  */
-import { NODE_SUBTYPES } from '@shared/format/document';
+import { NODE_SUBTYPES } from '@shared/format/words';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NodeKindModel } from './types';
 import { numberModel } from './number/model';

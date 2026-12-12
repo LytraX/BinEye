@@ -10,7 +10,7 @@ import {
   useCalculatorStore,
   useNumberSheetList,
 } from '@/words/stores';
-import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import {
   PaletteButton,
@@ -77,7 +77,7 @@ function PaletteButtonMenu({ button }: { button: PaletteButton }) {
   const { t } = useTranslation();
   const sheets = useNumberSheetList();
   const addNode = useCalculatorStore(state => state.addNode);
-  const engine = useCalculatorEngine();
+  const engine = useNodeCanvasEngine();
   const {
     anchorEl,
     dropPosition,

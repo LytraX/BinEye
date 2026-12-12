@@ -1,0 +1,42 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "generate.random.bytes",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "generate",
+  "aliases": ["random", "prng", "xoshiro", "noise", "seeded"],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "size",
+      "type": "int",
+      "default": 256,
+      "min": 0,
+      "max": 1073741824,
+      "control": "number",
+      "unit": "bytes",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "seed",
+      "action": "generate",
+      "actionBytes": 8,
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": "0xFFFFFFFFFFFFFFFF",
+      "control": "number",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null, "outputBudget": { "absolute": 1073741824 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "seeded",
+  "notes": []
+}

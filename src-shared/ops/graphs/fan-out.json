@@ -1,0 +1,114 @@
+{
+  "source": "made: a fan-out with three readers of one Base64 decode, two of them identical; expected values from scripts/bitsmixer/graph-oracle.mjs (fanout)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": { "generate": { "pattern": "base64", "size": 3000, "seed": 3, "lineLength": 76 } }
+      },
+      "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
+      "revA": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "revB": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": { "unit": 1 }
+      },
+      "rev3": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1, "params": { "unit": 3 } }
+    },
+    "wires": [
+      { "from": "in.out", "to": "b64.in" },
+      { "from": "b64.out", "to": "revA.in" },
+      { "from": "b64.out", "to": "revB.in" },
+      { "from": "b64.out", "to": "rev3.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "three readers at once: Base64 runs once; revA and revB are the same work, run once",
+      "requests": [{ "node": "revA" }, { "node": "revB" }, { "node": "rev3" }],
+      "expect": {
+        "status": { "b64": "done", "revA": "done", "revB": "done", "rev3": "done" },
+        "runs": { "b64": 1, "revA": 1, "revB": 1, "rev3": 1 },
+        "fused": { "b64": 0 },
+        "totalRuns": 3
+      },
+      "expectEach": [
+        {
+          "outcome": "value",
+          "size": 3000,
+          "out": { "sha256": "e067eb9d5baa2979655d6ffb8a54c88db8d1922d8c12f8607e96df130c85d035" }
+        },
+        {
+          "outcome": "value",
+          "out": { "sha256": "e067eb9d5baa2979655d6ffb8a54c88db8d1922d8c12f8607e96df130c85d035" }
+        },
+        {
+          "outcome": "value",
+          "out": { "sha256": "894f73007e030dfc9b38ef73198fd106b031d6d2eabc2127f9e2246337ad81ae" }
+        }
+      ]
+    },
+    {
+      "name": "asked again: a hit",
+      "request": { "node": "revB" },
+      "expect": { "outcome": "value", "hits": { "revB": 1 }, "totalRuns": 0 }
+    },
+    {
+      "name": "remove one of the two identical nodes",
+      "edit": { "removeNode": "revA" },
+      "expect": { "status": { "revA": "idle", "revB": "done" } }
+    },
+    {
+      "name": "the removed node is gone",
+      "request": { "node": "revA" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphUnknownNode",
+        "errorNode": "revA"
+      }
+    },
+    {
+      "name": "the other keeps the value they shared",
+      "request": { "node": "revB" },
+      "expect": { "outcome": "value", "hits": { "revB": 1 }, "totalRuns": 0 }
+    },
+    {
+      "name": "an output a node doesn't have",
+      "request": { "node": "revB", "port": "nope" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphUnknownPort",
+        "errorNode": "revB"
+      }
+    },
+    {
+      "name": "a new reader of Base64 later: a hit, Base64 doesn't run again",
+      "edit": {
+        "addNode": {
+          "id": "rev2",
+          "type": "op",
+          "op": "bytes.order.reverse",
+          "params": { "unit": 2 },
+          "wires": [{ "from": "b64.out", "to": "rev2.in" }]
+        }
+      }
+    },
+    {
+      "name": "a window of it: Reverse is seekable and its input is finished, so the window is computed alone",
+      "request": { "node": "rev2", "length": 16 },
+      "expect": { "outcome": "value", "seeks": { "rev2": 1 }, "totalRuns": 0 }
+    },
+    {
+      "name": "all of it: it runs alone",
+      "request": { "node": "rev2" },
+      "expect": {
+        "outcome": "value",
+        "size": 3000,
+        "runs": { "b64": 0, "rev2": 1 },
+        "hits": { "b64": 1 },
+        "totalRuns": 1
+      }
+    }
+  ]
+}

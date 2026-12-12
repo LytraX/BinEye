@@ -1,0 +1,280 @@
+.row {
+  --tab-radius: 6px;
+  --tab-gap: 4px;
+  --tab-max-width: 240px;
+  --tab-surface: var(--tab-strip-surface, var(--joy-palette-background-level1));
+  --tab-surface-text: var(--tab-strip-surface-text, var(--joy-palette-text-primary));
+  display: flex;
+  align-items: center;
+  gap: var(--tab-gap);
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 3px 4px 0;
+  background-color: var(--joy-palette-background-surface);
+  user-select: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.regular {
+  --tab-max-width: 320px;
+  height: calc(32px + 1.2 * var(--joy-spacing, 8px));
+  padding-top: calc(0.6 * var(--joy-spacing, 8px));
+
+  .tab {
+    font-size: var(--joy-fontSize-sm, 0.875rem);
+    font-weight: 400;
+  }
+}
+
+.stripBox {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.fit {
+  flex: 0 1 auto;
+  // Let the add button start beside the tab while the scroll area still contains the flare.
+  margin-inline-end: calc(-1 * var(--tab-radius));
+}
+
+.strip {
+  isolation: isolate;
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  gap: var(--tab-gap);
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-inline-end: var(--tab-radius);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  max-width: var(--tab-max-width);
+  padding: 0 8px 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--tab-radius) var(--tab-radius) 0 0;
+  color: var(--joy-palette-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+
+  &:hover:not(.active) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &.active {
+    z-index: 1;
+    color: var(--tab-surface-text);
+    background-color: var(--tab-surface);
+
+    // The scroll viewport clips the flare at its edge.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto calc(-1 * var(--tab-radius)) 0;
+      height: var(--tab-radius);
+      background:
+        radial-gradient(
+            circle var(--tab-radius) at 0 0,
+            transparent calc(100% - 0.5px),
+            var(--tab-surface) 100%
+          )
+          left,
+        radial-gradient(
+            circle var(--tab-radius) at 100% 0,
+            transparent calc(100% - 0.5px),
+            var(--tab-surface) 100%
+          )
+          right;
+      background-size: var(--tab-radius) var(--tab-radius);
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+  }
+
+  // Tabs without a colour mark use a separator in the gap between them.
+  &:not(:last-child, .active, .accent, :hover, :has(+ .tab:is(.active, .accent, :hover)))::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: -3px;
+    top: 50%;
+    width: 1px;
+    height: 1em;
+    transform: translateY(-50%);
+    background-color: color-mix(in srgb, var(--joy-palette-text-secondary) 22%, transparent);
+    pointer-events: none;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &.active {
+    .button {
+      visibility: visible;
+    }
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--joy-palette-focusVisible);
+  }
+}
+
+.accent {
+  --tab-mark-inset: 18px;
+  padding-inline-start: var(--tab-mark-inset);
+
+  .title::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 1em;
+    border-radius: 2px;
+    background-color: var(--tab-accent);
+    pointer-events: none;
+  }
+
+  &.active::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border-top: 2px solid var(--tab-accent);
+    pointer-events: none;
+  }
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: var(--tab-accent, currentColor);
+}
+
+.temporary .title {
+  font-style: italic;
+}
+
+// A title too long for the tab is cut with "…" (the tab's hover text reads it whole)
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// What tells two tabs of one title apart: quiet, after the title, cut before it is
+.description {
+  flex: 0 4 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.note {
+  flex: none;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 11px;
+}
+
+// The owner's status (a monitor's header icon): its own size and colours
+.status {
+  display: flex;
+  align-items: center;
+  flex: none;
+  font-style: normal;
+}
+
+// A tab's buttons: pin and close on hover and on the active tab; a pinned tab's pin always
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 16px;
+  visibility: hidden;
+  color: var(--joy-palette-text-tertiary);
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+.active {
+  .description,
+  .note,
+  .button {
+    color: color-mix(in srgb, var(--tab-surface-text) 68%, var(--tab-surface));
+  }
+
+  .button:hover {
+    background-color: color-mix(in srgb, var(--tab-surface-text) 14%, transparent);
+    color: var(--tab-surface-text);
+  }
+}
+
+// A pinned tab's pin: shown always, quieter than the title
+.shown {
+  visibility: visible;
+}
+
+.add {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--joy-palette-text-secondary);
+  font-size: 15px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}

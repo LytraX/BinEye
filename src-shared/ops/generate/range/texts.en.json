@@ -1,0 +1,28 @@
+{
+  "title": "Range",
+  "description": "A list of numbers from From to To, To included, by Step: 1 to 10 is ten numbers. Each item is From + i × Step, never a running sum, so floats don't drift. Integers give integers; a float among the three gives floats. A Step that points away from To gives an empty list.",
+  "ports": {
+    "out": { "label": "Numbers", "tooltip": "The list of numbers" }
+  },
+  "params": {
+    "from": {
+      "label": "From",
+      "tooltip": "The first number, as Text to number reads it (a dot for the decimals; 0x, 0b and 0o)"
+    },
+    "to": {
+      "label": "To",
+      "tooltip": "The last number, included when a step lands on it; past it, nothing"
+    },
+    "step": {
+      "label": "Step",
+      "tooltip": "What each next item adds, from From: negative to count down. 0 is an error"
+    }
+  },
+  "errors": {
+    "notNumber": "{{name}} “{{text}}” isn't a number",
+    "notFinite": "{{name}} is {{value}}: Range takes finite numbers",
+    "stepZero": "Step is 0: the list would never reach To",
+    "tooMany": "From {{from}} to {{to}} by {{step}} is {{count}} items, past a list's 16,777,216",
+    "tooWide": "An item, {{value}}, needs more than 1024 bits"
+  }
+}

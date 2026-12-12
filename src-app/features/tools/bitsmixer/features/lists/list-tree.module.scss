@@ -1,0 +1,166 @@
+// The Tree view on a list: the Tree view's monospace and tones, a row an item
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  background-color: var(--node-background-color);
+  font:
+    12px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+}
+
+.scroller {
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  color: var(--joy-palette-neutral-300);
+  cursor: default;
+
+  &:hover {
+    background-color: rgba(148, 163, 184, 0.08);
+  }
+}
+
+.selected,
+.selected:hover {
+  background-color: rgba(96, 165, 250, 0.16);
+}
+
+// A pinned row: the record tree's quiet mark at its left edge
+.pinned::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background-color: #fbbf24;
+}
+
+// The row's pin button, after its value, as a record row's: on hover and on the selected row
+.pin {
+  flex: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  cursor: pointer;
+  font-size: 12px;
+
+  &:hover {
+    color: #fbbf24;
+    background-color: rgba(251, 191, 36, 0.12);
+  }
+}
+
+.row:hover .pin,
+.selected .pin {
+  display: inline-flex;
+}
+
+.index {
+  flex: none;
+  text-align: right;
+  color: var(--joy-palette-neutral-500);
+}
+
+.value {
+  // Fills the row, so the pin button sits at its right edge as on a record row
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #a5d6a7;
+}
+
+.hex {
+  color: var(--joy-palette-neutral-300);
+}
+
+.reading {
+  color: var(--joy-palette-neutral-400);
+}
+
+.footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  font-family: inherit;
+}
+
+.footerText {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--joy-palette-neutral-500);
+}
+
+.copy {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  cursor: pointer;
+
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+.row:hover [data-bm-row-actions],
+.row:focus-within [data-bm-row-actions],
+.selected [data-bm-row-actions] {
+  display: inline-flex;
+}
+
+@media (any-pointer: coarse) {
+  .row [data-bm-row-actions] {
+    display: inline-flex;
+  }
+}

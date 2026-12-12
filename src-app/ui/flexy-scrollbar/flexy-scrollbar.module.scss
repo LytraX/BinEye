@@ -15,7 +15,8 @@
     opacity: 1;
   }
 
-  &.dragging {
+  &.dragging,
+  &.hasOverflow.scrolling {
     opacity: 1 !important;
   }
 }
@@ -32,8 +33,9 @@
   // }
 }
 
-// Container needs hover support
-.scrollContainer {
+// The track's parent: the track's place, and its hover shows the bar. An attribute, not a class:
+// the parent's own render rewrites its class list, never an attribute it doesn't set
+[data-flexy-scroll-container] {
   position: relative;
 
   &:hover {
@@ -41,6 +43,27 @@
       opacity: 1;
     }
   }
+}
+
+// Over the content's edge: the track lets the pointer through to the content; the thumb takes it
+// only while it is shown (hovered, scrolling, dragged)
+.scrollbarTrack.overlay {
+  pointer-events: none;
+
+  .scrollbarThumb {
+    pointer-events: none;
+  }
+
+  &.hasOverflow.scrolling .scrollbarThumb,
+  &.dragging .scrollbarThumb {
+    pointer-events: auto;
+  }
+}
+
+[data-flexy-scroll-container]:hover
+  .scrollbarTrack.overlay.hasOverflow.visibleOnHover
+  .scrollbarThumb {
+  pointer-events: auto;
 }
 
 // Hide native scrollbar

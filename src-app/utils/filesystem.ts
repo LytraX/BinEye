@@ -1,5 +1,5 @@
 import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
-import { requestPickSaveFile, requestWriteSaveFile } from '@services/vscode/requests';
+import { requestPickSaveFile, requestWriteSaveFile } from '@features/tools/words/vscode/requests';
 import { isCppBackend, isVSCode } from './system';
 
 /**
@@ -19,6 +19,18 @@ export interface BinEyeFileHandle {
 export interface OpenFileResult {
   fileHandle: BinEyeFileHandle;
   content: string;
+}
+
+/**
+ * A file the user picked, not read yet: its path (the desktop), or its File and, with the File
+ * System Access API, its handle (the web). The app's Open tells the tool from its first bytes
+ * before reading it as text (a BitsMixer document is binary and can be gigabytes).
+ */
+export interface PickedFile {
+  name: string;
+  path?: string;
+  file?: File;
+  handle?: FileSystemFileHandle;
 }
 
 /**
@@ -130,6 +142,65 @@ export class FileSystemAdapter {
     } else {
       return this.openFileLegacy(filter);
     }
+  }
+
+  /**
+   * The open dialog only: the file the user picked, not read (see PickedFile). `readPicked` then
+   * reads it as `openFile` does.
+   */
+  async pickFile(filter?: FileFilter): Promise<PickedFile> {
+    if (isCppBackend) {
+      if (!window.showOpenDialog) throw new Error('C++ backend file dialog binding not available');
+      const cppExtensions = filter?.extensions.map(ext => `*${ext}`).join(';');
+      const result: DialogResult = await window.showOpenDialog(filter?.name, cppExtensions);
+      if (!result.success) {
+        if (result.error === 'user-cancelled') throw new Error('user-cancelled');
+        throw new Error(result.error || 'Failed to open file');
+      }
+      if (!result.path) throw new Error('No file path returned');
+      return { name: result.path.split(/[/\\]/).pop() || 'unknown', path: result.path };
+    }
+    if (isVSCode) throw new Error('VSCode file opening should be handled by the extension');
+    if (this.supportsFSA) {
+      const [handle] = await window.showOpenFilePicker({
+        types: fileTypes(filter),
+        multiple: false,
+      });
+      const file = await handle.getFile();
+      return { name: file.name, file, handle };
+    }
+    return new Promise((resolve, reject) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = filter?.extensions ? filter.extensions.join(',') : '*';
+      input.onchange = e => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) reject(new Error('No file selected'));
+        else resolve({ name: file.name, file });
+      };
+      input.oncancel = () => reject(new Error('user-cancelled'));
+      input.click();
+    });
+  }
+
+  /** Reads a picked file as text, as `openFile` gives it */
+  async readPicked(picked: PickedFile): Promise<OpenFileResult> {
+    if (picked.path !== undefined) {
+      if (!window.readFile) throw new Error('C++ backend file dialog binding not available');
+      const readResult: ReadFileResult = await window.readFile(picked.path);
+      if (!readResult.success) throw new Error(readResult.error || 'Failed to read file');
+      return {
+        fileHandle: { path: picked.path, name: picked.name },
+        content: readResult.data || '',
+      };
+    }
+    if (!picked.file) throw new Error('No file selected');
+    return {
+      fileHandle: picked.handle
+        ? { name: picked.name, handle: picked.handle }
+        : { name: picked.name },
+      content: await picked.file.text(),
+    };
   }
 
   /**

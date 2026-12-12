@@ -3,7 +3,7 @@
  * monitor. Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, "The Switch node".
  */
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge } from '../graph/edges';
+import { Edge } from '@features/node-canvas/graph/edges';
 import { computeNodeValues } from '../hooks/use-node-values';
 import { NODE_MODELS } from './models';
 import { switchCopyText, switchModel, SwitchNode } from './switch/model';

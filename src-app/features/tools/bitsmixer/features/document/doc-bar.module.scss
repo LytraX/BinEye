@@ -1,0 +1,19 @@
+// The document's toolbar: the app's file row (ui/file-toolbar), with BitsMixer's marks
+.root {
+  flex: none;
+  border-bottom: 1px solid var(--joy-palette-divider);
+}
+
+// The web's "saved in the browser" mark: quiet, an outline and small text
+.browserMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  border-radius: 10px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: default;
+}

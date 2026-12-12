@@ -1,0 +1,53 @@
+.paste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(392px, calc(100vw - 32px));
+  padding: 14px;
+}
+
+.title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.frame {
+  padding: 8px;
+}
+
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+  max-height: 45vh;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font: 12px / 1.5 monospace;
+  tab-size: 2;
+}
+
+.warning,
+.problem {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: var(--app-warning-color, #dfb674);
+}
+
+.problem {
+  color: var(--app-error-color, #f39898);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-start;
+}

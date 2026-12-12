@@ -1,0 +1,22 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "analyse.format.detect",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "analyse",
+  "aliases": ["detect file type", "magic bytes", "signature", "identify format"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "matches", "type": "record" },
+    { "id": "format", "type": "text" }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

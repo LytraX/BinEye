@@ -1,0 +1,33 @@
+{
+  "title": "Normalise Unicode",
+  "description": "Puts a text in one of Unicode's four normal forms (UAX #15, Unicode 18), so that texts that look the same have the same bytes: é typed as one character and as e with a combining accent both become one form. NFC composes (é as one character), NFD decomposes (e and the accent). NFKC and NFKD also replace compatibility characters with their plain ones: the ligature ﬁ becomes f i, ① becomes 1, full-width Ａ becomes A. The text is read as UTF-8; bytes that aren't UTF-8 are refused at their place.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text, as UTF-8 bytes"
+    },
+    "out": {
+      "label": "Normalised",
+      "tooltip": "The text in the normal form, as UTF-8 bytes"
+    }
+  },
+  "params": {
+    "form": {
+      "label": "Form",
+      "tooltip": "NFC: canonical decomposition, then composition: é as one character, the form most text is in and the web's choice. NFD: canonical decomposition: é as e and a combining acute accent, marks in a standard order. NFKC and NFKD: the same, after compatibility decomposition too, which loses distinctions on purpose: ﬁ to f i, ① to 1, ² to 2, full-width and half-width forms to the plain ones. Use NFKC to compare or search text, not to keep it",
+      "values": {
+        "nfc": "NFC",
+        "nfd": "NFD",
+        "nfkc": "NFKC",
+        "nfkd": "NFKD"
+      }
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. Normalise Unicode reads UTF-8: Decode text can read another encoding first"
+  },
+  "examples": {
+    "e-acute-two-ways": "é as one character and as e with a combining accent: the same bytes under NFC",
+    "fi-ligature-nfkc": "The ligature ﬁ under NFKC: the two letters f and i"
+  }
+}

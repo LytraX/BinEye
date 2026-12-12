@@ -1,0 +1,69 @@
+{
+  "source": "made (task 122): a graph that bypasses an op with no pair (Parse JSON: bytes in, record out; a hand edit or a later spec) loads, not refused as a whole: the node gives no value and fails with bypassNoPair, the nodes after it with its error, the rest of the graph runs; turning it on is the way out, turning it on again is refused (bitsmixer-nodes.md 2.10)",
+  "graph": {
+    "nodes": {
+      "in": { "type": "input", "value": { "text": "[1,2]" } },
+      "parse": { "type": "op", "op": "parse.json.parse", "opVersion": 1, "bypass": true },
+      "format": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1,
+        "params": { "style": "minified" }
+      },
+      "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "in.out", "to": "parse.in" },
+      { "from": "parse.out", "to": "format.in" },
+      { "from": "in.out", "to": "rev.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the node bypassed without a pair: its error, nothing runs",
+      "request": { "node": "parse" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.bypassNoPair",
+        "errorNode": "parse",
+        "status": { "parse": "error" },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "after it: the same error, from it",
+      "request": { "node": "format" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.bypassNoPair",
+        "errorNode": "parse",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "the rest of the graph runs",
+      "request": { "node": "rev" },
+      "expect": { "outcome": "value", "out": { "text": "]2,1[" }, "runs": { "rev": 1 } }
+    },
+    {
+      "name": "turning it on again is refused, the graph as it was",
+      "edit": { "setBypass": { "node": "parse", "bypass": true } },
+      "expect": { "refused": "engine.errors.bypassNoPair" }
+    },
+    {
+      "name": "turned on: it runs",
+      "edit": { "setBypass": { "node": "parse", "bypass": false } },
+      "expect": {}
+    },
+    {
+      "name": "Parse JSON and Format JSON run",
+      "request": { "node": "format" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "[1,2]" },
+        "status": { "parse": "done" },
+        "runs": { "parse": 1, "format": 1 }
+      }
+    }
+  ]
+}

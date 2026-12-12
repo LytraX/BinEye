@@ -1,0 +1,34 @@
+{
+  "source": "Made (no standard); every output is from Python's rot_13 codec (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "the alphabet",
+      "params": {},
+      "in": { "in": { "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz" } },
+      "out": { "out": { "text": "NOPQRSTUVWXYZABCDEFGHIJKLM nopqrstuvwxyzabcdefghijklm" } }
+    },
+    {
+      "name": "only letters change",
+      "params": {},
+      "in": { "in": { "text": "Hello, World! 123 café" } },
+      "out": { "out": { "text": "Uryyb, Jbeyq! 123 pnsé" } }
+    },
+    {
+      "name": "every byte value",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "942e3a36a3963cb4d20486c2e573bd4a165b906d01a40771d67cfa2634743698" }
+      }
+    },
+    {
+      "name": "3 MiB and 1 byte, across chunks",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 161 } } },
+      "out": {
+        "out": { "sha256": "4a6650b3481c0ebea20f4f12efa070a6ec3a60ac81e0261f51efd8d264b382af" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,3607 @@
+{
+  "source": "Made from RFC 8259 7, ECMA-262 12.9.4, C11 6.4.4.4 and Python's str literal: JSON by json.dumps (ensure_ascii for Non-ASCII too); Python by the oracle's escape, read back by ast.literal_eval and equal to ascii()/repr() where they choose the same quote; JavaScript and C by the oracle's escape, read back by its unescape",
+  "made": true,
+  "cases": [
+    {
+      "name": "json, needed, double quote: ASCII",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: Latin-1",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: Greek",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: CJK",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: euro and BMP symbols",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: mixed",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: controls",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del, ff\\f, vt\\u000b, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: quotes and a backslash",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: a Windows path",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "json, needed, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "json",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: ASCII",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: Latin-1",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: Greek",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: CJK",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: euro and BMP symbols",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac 9,99 \\u2014 \\u00bd \\u2713"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: mixed",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: controls",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: quotes and a backslash",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: a Windows path",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\u2028b\\u2029c"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\u0085b\\u009fc"
+        }
+      }
+    },
+    {
+      "name": "json, nonAscii, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u00e91 \\u00e9a \\u00ffF \\u01000"
+        }
+      }
+    },
+    {
+      "name": "json, Non-ASCII too: 12 KB of mixed text",
+      "params": {
+        "style": "json",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713\\n\\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7\\nZo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\u00bd \\u2713 \\ud83d\\ude00 \\ud83d\\udc4d\\ud83c\\udffd \\ud83c\\uddec\\ud83c\\uddf7 Zo\\u00eb said \\u201chi\\u201d \\ud83d\\udc4b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\u0007, nul\\u0000, esc\\u001b, del\\u007f, ff\\f, vt\\u000b, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\u00e9 cr\\u00e8me, na\\u00efve, \\u00c6r\\u00f8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 "
+        }
+      }
+    },
+    {
+      "name": "json: 1.1 MB of words",
+      "params": {
+        "style": "json"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 40
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "aa84da3f7e8027c4fe1f29e88f1844ccbea96995fba0b7ebdfabf66f63b747db"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: ASCII",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: Latin-1",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: Greek",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: CJK",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: euro and BMP symbols",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: mixed",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: controls",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: quotes and a backslash",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: a Windows path",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: ASCII",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: Latin-1",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: Greek",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: CJK",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: euro and BMP symbols",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: emoji, past U+FFFF",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: mixed",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: controls",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: quotes and a backslash",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \"it\\'s\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: a Windows path",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "javascript, needed, single quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "javascript",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: ASCII",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: Latin-1",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: Greek",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: CJK",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: euro and BMP symbols",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac 9,99 \\u2014 \\xbd \\u2713"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: mixed",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: controls",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: quotes and a backslash",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: a Windows path",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\u2028b\\u2029c"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\x85b\\x9fc"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe91 \\xe9a \\xffF \\u01000"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: ASCII",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: Latin-1",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: Greek",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: CJK",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: euro and BMP symbols",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac 9,99 \\u2014 \\xbd \\u2713"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: emoji, past U+FFFF",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: mixed",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: controls",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: quotes and a backslash",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \"it\\'s\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: a Windows path",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\u2028b\\u2029c"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\x85b\\x9fc"
+        }
+      }
+    },
+    {
+      "name": "javascript, nonAscii, single quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe91 \\xe9a \\xffF \\u01000"
+        }
+      }
+    },
+    {
+      "name": "javascript, Non-ASCII too: 12 KB of mixed text",
+      "params": {
+        "style": "javascript",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7}\\nZo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\u{1f600} \\u{1f44d}\\u{1f3fd} \\u{1f1ec}\\u{1f1f7} Zo\\xeb said \\u201chi\\u201d \\u{1f44b} at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 "
+        }
+      }
+    },
+    {
+      "name": "javascript: 1.1 MB of words",
+      "params": {
+        "style": "javascript"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 40
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "aa84da3f7e8027c4fe1f29e88f1844ccbea96995fba0b7ebdfabf66f63b747db"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: ASCII",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: Latin-1",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: Greek",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: CJK",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: euro and BMP symbols",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: mixed",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: controls",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: quotes and a backslash",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: a Windows path",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "c, needed, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: ASCII",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: Latin-1",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: Greek",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: CJK",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: euro and BMP symbols",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: emoji, past U+FFFF",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: mixed",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: controls",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: quotes and a backslash",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \"it\\'s\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: a Windows path",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "c, needed, single quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "c",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: ASCII",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: Latin-1",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: Greek",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: CJK",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: euro and BMP symbols",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: mixed",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: controls",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: quotes and a backslash",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: a Windows path",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\xe2\\x80\\xa8\\142\\xe2\\x80\\xa9\\143"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\xc2\\x85\\142\\xc2\\x9f\\143"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xc3\\xa9\\061 \\xc3\\xa9\\141 \\xc3\\xbf\\106 \\xc4\\x80\\060"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: ASCII",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: Latin-1",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: Greek",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: CJK",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: euro and BMP symbols",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: emoji, past U+FFFF",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: mixed",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: controls",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: quotes and a backslash",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \"it\\'s\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: a Windows path",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\xe2\\x80\\xa8\\142\\xe2\\x80\\xa9\\143"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\xc2\\x85\\142\\xc2\\x9f\\143"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii, single quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "c",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xc3\\xa9\\061 \\xc3\\xa9\\141 \\xc3\\xbf\\106 \\xc4\\x80\\060"
+        }
+      }
+    },
+    {
+      "name": "c, Non-ASCII too: 12 KB of mixed text",
+      "params": {
+        "style": "c",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93\\n\\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82\\n\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 \\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7\\nZo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac tab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8 \\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88\\n\\xe2\\x82\\xac 9,99 \\xe2\\x80\\x94 \\xc2\\xbd \\xe2\\x9c\\x93 \\xf0\\x9f\\x98\\x80 \\xf0\\x9f\\x91\\x8d\\xf0\\x9f\\x8f\\xbd \\xf0\\x9f\\x87\\xac\\xf0\\x9f\\x87\\xb7 Zo\\xc3\\xab said \\xe2\\x80\\x9chi\\xe2\\x80\\x9d \\xf0\\x9f\\x91\\x8b at 5 \\xe2\\x82\\xac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\a, nul\\x00, esc\\x1b, del\\x7f, ff\\f, vt\\v, bs\\b He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xc3\\xa9 cr\\xc3\\xa8me, na\\xc3\\xafve, \\xc3\\x86r\\xc3\\xb8\\n\\xce\\x9f\\xce\\xb4\\xcf\\x85\\xcf\\x83\\xcf\\x83\\xce\\xb5\\xcf\\x8d\\xcf\\x82 \\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9e\\xe3\\x81\\xae\\xe3\\x83\\x86\\xe3\\x82\\xad\\xe3\\x82\\xb9\\xe3\\x83\\x88 "
+        }
+      }
+    },
+    {
+      "name": "c: 1.1 MB of words",
+      "params": {
+        "style": "c"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 40
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "aa84da3f7e8027c4fe1f29e88f1844ccbea96995fba0b7ebdfabf66f63b747db"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: ASCII",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: Latin-1",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: Greek",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: CJK",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: euro and BMP symbols",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: mixed",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: controls",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: quotes and a backslash",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: a Windows path",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "python, needed, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: ASCII",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: Latin-1",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: Greek",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: CJK",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: euro and BMP symbols",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: emoji, past U+FFFF",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: mixed",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: controls",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: quotes and a backslash",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \"it\\'s\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: a Windows path",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a b c"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "python, needed, single quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "python",
+        "what": "needed",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: ASCII",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: Latin-1",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: Greek",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: CJK",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: euro and BMP symbols",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac 9,99 \\u2014 \\xbd \\u2713"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: emoji, past U+FFFF",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: mixed",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: controls",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: quotes and a backslash",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \\\"it's\\\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: a Windows path",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\u2028b\\u2029c"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\x85b\\x9fc"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, double quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "double"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe91 \\xe9a \\xffF \\u01000"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: ASCII",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: Latin-1",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "café crème, naïve, Ærø"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: Greek",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Οδυσσεύς"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: CJK",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "日本語のテキスト"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: euro and BMP symbols",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u20ac 9,99 \\u2014 \\xbd \\u2713"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: emoji, past U+FFFF",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: mixed",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: controls",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: quotes and a backslash",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "He said \"it's\" and \\ left"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He said \"it\\'s\" and \\\\ left"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: a Windows path",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "C:\\Users\\me\\file.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "C:\\\\Users\\\\me\\\\file.txt"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: U+2028 and U+2029 (line and paragraph separators)",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "a b c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\u2028b\\u2029c"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: C1 controls (U+0085, U+009F)",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\\x85b\\x9fc"
+        }
+      }
+    },
+    {
+      "name": "python, nonAscii, single quote: hex digits after a non-ASCII character",
+      "params": {
+        "style": "python",
+        "what": "nonAscii",
+        "quote": "single"
+      },
+      "in": {
+        "in": {
+          "text": "é1 éa ÿF Ā0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xe91 \\xe9a \\xffF \\u01000"
+        }
+      }
+    },
+    {
+      "name": "python, Non-ASCII too: 12 KB of mixed text",
+      "params": {
+        "style": "python",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "file": "mixed-text.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713\\n\\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08\\nHe said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41\\nHello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2\\n\\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 \\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7\\nZo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac tab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left\\nC:\\\\path\\\\to\\\\file.txt U+0041 &amp; %41 Hello, World!\\ncaf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8 \\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8\\n\\u20ac 9,99 \\u2014 \\xbd \\u2713 \\U0001f600 \\U0001f44d\\U0001f3fd \\U0001f1ec\\U0001f1f7 Zo\\xeb said \\u201chi\\u201d \\U0001f44b at 5 \\u20ac\\ntab\\there, line\\nbreak, cr\\rlf, bell\\x07, nul\\x00, esc\\x1b, del\\x7f, ff\\x0c, vt\\x0b, bs\\x08 He said \\\"it's\\\" and \\\\ left C:\\\\path\\\\to\\\\file.txt\\nU+0041 &amp; %41 Hello, World! caf\\xe9 cr\\xe8me, na\\xefve, \\xc6r\\xf8\\n\\u039f\\u03b4\\u03c5\\u03c3\\u03c3\\u03b5\\u03cd\\u03c2 \\u65e5\\u672c\\u8a9e\\u306e\\u30c6\\u30ad\\u30b9\\u30c8 "
+        }
+      }
+    },
+    {
+      "name": "python: 1.1 MB of words",
+      "params": {
+        "style": "python"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 1100000,
+            "seed": 40
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "aa84da3f7e8027c4fe1f29e88f1844ccbea96995fba0b7ebdfabf66f63b747db"
+        }
+      }
+    },
+    {
+      "name": "c, needed: bytes that aren't UTF-8",
+      "params": {
+        "style": "c",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "hex": "fffe0041807a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fffe5c7830305c313031807a"
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii: bytes that aren't UTF-8",
+      "params": {
+        "style": "c",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "hex": "fffe0041807a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xff\\xfe\\x00\\101\\x80z"
+        }
+      }
+    },
+    {
+      "name": "c: a hex digit after \\xff is written in octal",
+      "params": {
+        "style": "c",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "hex": "ff616263"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\xff\\141bc"
+        }
+      }
+    },
+    {
+      "name": "c: an F after \\x7f, a 9 after a tab",
+      "params": {
+        "style": "c"
+      },
+      "in": {
+        "in": {
+          "text": "F\t9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\x7f\\106\\t9"
+        }
+      }
+    },
+    {
+      "name": "c, needed: a ? after a ? (a trigraph's start)",
+      "params": {
+        "style": "c",
+        "what": "needed"
+      },
+      "in": {
+        "in": {
+          "text": "What??! Really??? ??="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "What?\\?! Really?\\?\\? ?\\?="
+        }
+      }
+    },
+    {
+      "name": "c, nonAscii: a ? after a ? (a trigraph's start)",
+      "params": {
+        "style": "c",
+        "what": "nonAscii"
+      },
+      "in": {
+        "in": {
+          "text": "What??! Really??? ??="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "What?\\?! Really?\\?\\? ?\\?="
+        }
+      }
+    },
+    {
+      "name": "json: a byte that isn't UTF-8",
+      "params": {
+        "style": "json"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20c328"
+        }
+      },
+      "error": {
+        "key": "encode.string.escape.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "json: a character cut short at the end",
+      "params": {
+        "style": "json"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20f09f98"
+        }
+      },
+      "error": {
+        "key": "encode.string.escape.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "javascript: a byte that isn't UTF-8",
+      "params": {
+        "style": "javascript"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20c328"
+        }
+      },
+      "error": {
+        "key": "encode.string.escape.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "javascript: a character cut short at the end",
+      "params": {
+        "style": "javascript"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20f09f98"
+        }
+      },
+      "error": {
+        "key": "encode.string.escape.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "python: a byte that isn't UTF-8",
+      "params": {
+        "style": "python"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20c328"
+        }
+      },
+      "error": {
+        "key": "encode.string.escape.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "python: a character cut short at the end",
+      "params": {
+        "style": "python"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20f09f98"
+        }
+      },
+      "error": {
+        "key": "encode.string.escape.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    }
+  ]
+}

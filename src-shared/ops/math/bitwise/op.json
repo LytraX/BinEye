@@ -1,0 +1,54 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.bits.bitwise",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["bitwise", "bit logic", "mask"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    },
+    {
+      "id": "b",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["and", "or", "xor"],
+      "default": "and",
+      "control": "segmented",
+      "picks": {
+        "and": ["and", "bitwise and", "&", "AND"],
+        "or": ["or", "bitwise or", "|", "OR"],
+        "xor": ["xor", "bitwise xor", "exclusive or", "^", "XOR"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

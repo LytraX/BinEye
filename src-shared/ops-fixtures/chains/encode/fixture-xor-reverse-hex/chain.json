@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../ops/chain.schema.json",
+  "id": "encode.fixture.xor-reverse-hex",
+  "category": "encode",
+  "since": "4.3.0",
+  "hash": "sha256:3f5cbb0d91740f8d6db921a7677156131ed76ec38189711ed9dcc7753bc2b9ff",
+  "history": []
+}

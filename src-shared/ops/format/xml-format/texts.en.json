@@ -1,0 +1,55 @@
+{
+  "title": "Format XML",
+  "description": "Writes a data tree as XML by the chosen convention, or writes a parsed XML document with its markup and text intact.",
+  "ports": {
+    "in": { "label": "Tree", "tooltip": "A data tree or a parsed XML document" },
+    "out": { "label": "XML", "tooltip": "The XML text, in UTF-8" }
+  },
+  "params": {
+    "convention": {
+      "label": "Convention",
+      "tooltip": "How to read element names, attributes and text in a data tree. Ignored for a parsed XML document.",
+      "values": { "xmltodict": "xmltodict-style", "badgerfish": "BadgerFish", "jsonml": "JsonML" }
+    },
+    "rootName": {
+      "label": "Root name",
+      "tooltip": "The wrapper element for a data tree that needs a single root. Array items use the name item."
+    },
+    "style": {
+      "label": "Style",
+      "tooltip": "Pretty puts each child element on its own indented line. Minified removes the white space between elements. Mixed content, CDATA and xml:space=\"preserve\" stay as they are. As written keeps a parsed XML document byte for byte.",
+      "values": { "pretty": "Pretty", "minified": "Minified", "asWritten": "As written" }
+    },
+    "indent": {
+      "label": "Indent",
+      "tooltip": "Each level's indent in pretty XML",
+      "values": { "two": "2 spaces", "four": "4 spaces", "tab": "Tab" }
+    },
+    "declaration": {
+      "label": "Declaration",
+      "tooltip": "Include an XML declaration. As written preserves whether the source had one when this is on."
+    }
+  },
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
+    "htmlTree": "HTML isn't XML. Use XML to JSON to convert the HTML into a data tree first.",
+    "xmlDocument": "The XML record needs a document or an element at {{path}}",
+    "xmlName": "The name {{text}} at {{path}} isn't an XML name",
+    "xmlChar": "The value at {{path}} contains a character XML 1.0 can't hold ({{text}})",
+    "complexKey": "The name at {{path}} is a mapping or a list ({{text}}), and XML names are strings",
+    "nonFinite": "The number {{text}} at {{path}} is infinite or not a number, and JSON has neither",
+    "xmlArray": "The array at {{path}} is inside another array. Use named elements or JsonML tags.",
+    "xmlAttribute": "The attribute at {{path}} needs a scalar value",
+    "xmlDuplicateAttribute": "The attribute {{text}} at {{path}} appears twice on the same element",
+    "xmlText": "The text at {{path}} needs a scalar value",
+    "xmlBadgerFish": "BadgerFish needs an object at {{path}}",
+    "xmlJsonML": "JsonML needs a tag array or a string child at {{path}}",
+    "xmlRoot": "The data tree needs an object or an array at {{path}}",
+    "xmlStyle": "As written needs a parsed XML document",
+    "tooDeep": "The tree nests more than {{limit}} levels"
+  },
+  "examples": {
+    "pretty-document": "Lays out a one-line XML document, one element a line, indented by two spaces, after an XML declaration.",
+    "json-as-xml": "Writes a JSON tree as XML by the xmltodict-style convention: a name with @ is an attribute, and an array repeats its element."
+  }
+}

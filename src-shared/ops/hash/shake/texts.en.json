@@ -1,0 +1,29 @@
+{
+  "title": "SHAKE",
+  "description": "SHAKE128 or SHAKE256 (FIPS 202), the extendable-output functions of SHA-3: as many bytes as asked, up to 1 MiB. A shorter output is the start of a longer one.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Output",
+      "tooltip": "Length bytes"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "SHAKE128 or SHAKE256: their security, 128 or 256 bits",
+      "values": {
+        "shake128": "SHAKE128",
+        "shake256": "SHAKE256"
+      }
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "The output's size in bytes, 1 to 1,048,576. It can be wired from another node"
+    }
+  },
+  "errors": {}
+}

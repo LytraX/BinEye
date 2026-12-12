@@ -1,0 +1,57 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "negative-millisecond",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.epoch.to-number",
+            "opVersion": 1,
+            "params": {
+              "epoch": "unixMilliseconds"
+            }
+          },
+          "input": {
+            "type": "input",
+            "value": {
+              "text": "1969-12-31T23:59:59.999Z",
+              "valueType": "text"
+            }
+          },
+          "reader": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "dateOp.in"
+          },
+          {
+            "from": "dateOp.out",
+            "to": "reader.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Show the signed timestamp",
+          "request": {
+            "node": "reader"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "-1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Filter",
+  "description": "Keeps a list's items where a list of true or false says so, whole and in their order: wire Contains text, Matches regex, Is number or Compare, run on the same list, into Keep. Both lists are taken whole, and they must be the same length.",
+  "ports": {
+    "in": { "label": "Items", "tooltip": "The list to filter" },
+    "keep": {
+      "label": "Keep",
+      "tooltip": "One true or false per item, in the same order: usually a test run on the same list (Contains text, Matches regex, Is number, Compare)"
+    },
+    "out": { "label": "Kept", "tooltip": "The items kept, whole, in their order" }
+  },
+  "params": {
+    "which": {
+      "label": "Keep",
+      "tooltip": "Matching: the items whose Keep is true. Not matching: those whose Keep is false",
+      "values": { "matching": "Matching", "notMatching": "Not matching" }
+    }
+  },
+  "errors": {
+    "lengths": "The lists don't pair: Items has {{count}} items and Keep has {{keep}}. Keep needs one true or false per item"
+  }
+}

@@ -1,13 +1,14 @@
 import React from 'react';
 import { Option, Select } from '@mui/joy';
 import { useTranslation } from '@i18n';
-import { COMPOSER_WORD_BITS, COMPOSER_WORD_COUNTS } from '@shared/format/document';
+import { COMPOSER_WORD_BITS, COMPOSER_WORD_COUNTS } from '@shared/format/words';
 import type { ComposerWordBits, ComposerWordCount } from '@shared/tools/words/domain/nodes';
 import {
   ComposerWords,
   composerOutputBits,
   isComposerWordsValid,
 } from '../../node-types/composer-integer-words/words';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import styles from './composer-node.module.scss';
 
 /** The chevron is an action control: not exported (EXPORT.md, open question 1); the value is */
@@ -33,7 +34,7 @@ function IntegerWordsComposerControlsComponent({
       <div className={styles.wordsRow}>
         <Select<ComposerWordCount>
           size="sm"
-          className={styles.select}
+          className={selectStyles.select}
           slotProps={SELECT_SLOT_PROPS}
           value={words.wordCount}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordCount')}
@@ -53,7 +54,7 @@ function IntegerWordsComposerControlsComponent({
         <span>×</span>
         <Select<ComposerWordBits>
           size="sm"
-          className={styles.select}
+          className={selectStyles.select}
           slotProps={SELECT_SLOT_PROPS}
           value={words.wordBits}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordBits')}
