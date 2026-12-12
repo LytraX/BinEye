@@ -31,7 +31,7 @@ import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { OpNode } from '@/bitsmixer/features/nodes/op-node';
+import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';

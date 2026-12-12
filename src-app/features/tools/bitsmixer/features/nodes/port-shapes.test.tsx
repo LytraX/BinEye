@@ -19,7 +19,7 @@ import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { numberInputHex } from '@shared/tools/bitsmixer/projection/number-input';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
-import { OpNode } from './op-node';
+import { OpNode } from './op-node/op-node';
 import { OpaqueFrame } from './opaque-node';
 import { FileNode } from './file-node';
 import { InputNode } from './input-node';

@@ -4056,7 +4056,7 @@ The ops are ENGINE.md's ("7z and RAR"); the page draws them from their specs, wi
   its bytes read as UTF-8 text) and a fourth output, **Archive**: a tree of one object, the
   archive's own facts (its format, version, solid, locked, recovery record, headers encrypted, its
   comment). Its strip is a record's (its size and JSON), not the matches' count: only the first
-  record output of an op with a Count is its matches (`op-node.tsx`).
+  record output of an op with a Count is its matches (`query-strips.tsx`).
 - **Entries' hover** says what a 7z's and a RAR's entries add: `solid` (extracting it decodes its
   block from its start), a 7z's `anti`, the method in words, a RAR's `version`, a CRC-32 of `null`
   when there's none, and that `start` and `end` are there only where the entry's bytes are its own
@@ -5151,7 +5151,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   42 % and brought up to 80 % under the pointer or the focus: the parameters still read and change,
   and a change is kept for when it's turned on. A quiet curve in the wire's colour goes from the
   main input's row at the left edge to the output's row at the right, under the rows
-  (`PassLine` in `op-node.tsx`, measured from the rows and again when the node's size changes).
+  (`PassLine` in `pass-line.tsx`, measured from the rows and again when the node's size changes).
   The result strip shows the value going out (the input's), dimmed. The status icon says
   _Bypassed_ with _Turn on_ (above).
 - **The other outputs** (Query's `count`) say "no value while bypassed". Their wires aren't the
