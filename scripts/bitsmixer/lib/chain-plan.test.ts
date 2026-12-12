@@ -211,22 +211,19 @@ describe("the engine workflow's paths", () => {
     return [...seen].sort();
   }
 
-  /** The paths a trigger of the workflow lists */
-  function paths(trigger: 'pull_request' | 'push'): string[] {
+  /** The paths the workflow's pull requests trigger on */
+  function paths(): string[] {
     const text = fs.readFileSync(path.join(REPO, '.github/workflows/bitsmixer-engine.yml'), 'utf8');
-    const block = text.slice(text.indexOf(`  ${trigger}:\n`)).split(/\n {2}\w/)[0];
+    const block = text.slice(text.indexOf('  pull_request:\n')).split(/\n {2}\w/)[0];
     return Array.from(block.matchAll(/^ {6}- '([^']+)'$/gm), m => m[1]);
   }
 
   const covers = (list: string[], file: string) =>
     list.some(p => (p.endsWith('/**') ? file.startsWith(p.slice(0, -2)) : file === p));
 
-  it.each(['pull_request', 'push'] as const)(
-    '%s lists every module the chain plan runs',
-    trigger => {
-      const list = paths(trigger);
-      expect(list.length).toBeGreaterThan(10);
-      expect(closure().filter(f => !covers(list, f))).toEqual([]);
-    }
-  );
+  it('lists every module the chain plan runs', () => {
+    const list = paths();
+    expect(list.length).toBeGreaterThan(10);
+    expect(closure().filter(f => !covers(list, f))).toEqual([]);
+  });
 });

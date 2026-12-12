@@ -9248,8 +9248,8 @@ never lists it.
   its `history` (and a new hash in `chain.json`), so a document holding the base's version is told
   "newer in BinEye". A new chain, or a change to the card, the texts or the layout (positions, the
   viewport, the ports' names and order), passes: its hash is the same. An inner op's bump needs
-  nothing more. The base is the commit before the push, as for an op's bump, so a definition
-  changed in two pushes before a release has both hashes in its history. That costs history slots
+  nothing more. The base is the pull request's, as for an op's bump, so a definition changed in
+  two pull requests before a release has both hashes in its history. That costs history slots
   only: a document only ever holds a hash a release shipped. Both definitions, the base's and the
   tree's, are parsed with the document's schema before they're hashed: a malformed one is a `FAIL`
   line naming the folder, the file and the field. The base's `chain.json` is read for its `hash`
@@ -9318,7 +9318,7 @@ checks the vectors files against it.
 ## The checks, and how to run them locally
 
 Every check is a script in `scripts/bitsmixer/`. The workflow `.github/workflows/bitsmixer-engine.yml`
-runs the same scripts on pull requests into `feature/bitsmixer`.
+runs the same scripts on pull requests into `master` and the `release/**` branches.
 
 | Check | Command |
 | --- | --- |
@@ -9419,26 +9419,24 @@ share, the size with every op minus the size without it. One build per op measur
 every op on every push grew with each op added: 78.5 of the job's 83 minutes in the last full run
 (`b48c0741`, 144 builds of about 33 s each on `bineye-linux`).
 
-- **On a push or a PR** (task 150), only the ops whose folder's built files changed are measured
+- **On a PR** (task 150), only the ops whose folder's built files changed are measured
   (`--base`): its `.cpp`, `.h`, `op.json` or `texts.en.json`, not its vectors. The base is the
-  version bump's: the push's `before`, or the PR's base (`lib/changes.mjs`'s `changedFiles` and
+  version bump's: the PR's base, or the manual run's (`lib/changes.mjs`'s `changedFiles` and
   `opFolder`). An `op.json` whose `version` alone was raised isn't a change: the version check
   asks for that raise when a shared file the op includes changes, and it adds nothing of the op's
   own. Shared code that changed outside an op's folder isn't chased: the whole engine's size covers
   it, and one line names the shared engine files that changed (`src-shared/cpp/bineye/`) and how
   many ops include them (`sharedChanges`). The build count is 1 plus the ops changed
   (`wasm-size.mjs` prints each build's minutes and the total).
-- **No op changed:** the step says so and gives only the whole engine. A push that creates the
-  branch has no commit before it: the same.
+- **No op changed:** the step says so and gives only the whole engine.
 - **Every op** (`--all`, also the engine with no op, the core): the manual run's input
   `sizes: all`, about 85 minutes:
-  `gh workflow run bitsmixer-engine.yml --ref feature/bitsmixer -f sizes=all` (add `-f runners=self`
-  for the self-hosted runners). `workflow_dispatch` works only once the workflow is on the default
-  branch, as the fuzz job's `minutes`.
+  `gh workflow run bitsmixer-engine.yml --ref <branch> -f sizes=all` (add `-f runners=self` for the
+  self-hosted runners).
 - **The 100 KB limit:** an op measured whose share is over 100 KB gzipped is listed ("needs the
   size-ok label"), as before; the table goes to the run's summary.
 - **The job's timeout:** 30 minutes (150 with `sizes: all`). About 5 minutes go to the steps before
-  the size step and about half a minute to each build there: a push changing a few ops takes about
+  the size step and about half a minute to each build there: a PR changing a few ops takes about
   10 minutes. 149's three ops and the whole engine built in 4.3 minutes on this PC.
 
 ### The fuzz job
@@ -9448,13 +9446,12 @@ target per op for 60 s, one after another, grows past any job's timeout as ops a
 would take about 50 minutes), and every other Linux job waits behind it on `bineye-linux`.
 
 - **What changed** is compared as the version bump compares (`scripts/bitsmixer/lib/changes.mjs`,
-  which both use): against the push's `before`, or the PR's base, with the working tree's files.
+  which both use): against the PR's base, or the manual run's, with the working tree's files.
   - An op whose folder changed: that op, for 60 s.
   - The engine's core, the fuzz harness (`tests/fuzz_op.cpp`, `fuzz.mjs`, `lib/`), the build
     (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
     workflow: every op, for 10 s.
   - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
-  - A push that creates the branch has nothing to compare with: every op for 10 s.
 - **In parallel:** up to 8 targets at once, or half the runner's cores if that's fewer
   (`bineye-linux` sees 56 cores and 64 GB, but it's the user's workstation, so 8 is the cap), each
   with `-rss_limit_mb=2048` and a deadline of its time plus 2 minutes.
@@ -9470,9 +9467,8 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   refusal, rather than as libFuzzer's `-timeout`.
 - **A crash's input** (and the run's JSON) is uploaded as the artifact `bitsmixer-fuzz-crashes`.
 - **The weekly long run:** a `schedule` (Sundays) fuzzes every op for 10 minutes with `-fork=2`,
-  and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers
-  `workflow_dispatch`, only from the default branch: both start once the workflow is on master.
-  The schedule runs no other job.
+  and a manual run with `minutes` does the same for that long. The schedule runs from
+  `master`, and no other job.
 
 **A repeating node** is a target beside the ops, `repeat` (`tests/fuzz_repeat.cpp`, task 123,
 above in "Repeat"). It runs with every op when the core changes, and alone when its harness changes;
@@ -9570,7 +9566,7 @@ It opens the file read-only (the manifest, every entry's head), then writable, a
 crash, no leak, no hang, no exception but a `ContainerError`. It runs with every op when the core
 changes, and alone when its harness changes; `--op container` runs it.
 
-Locally: `node scripts/bitsmixer/fuzz.mjs --plan --base <ref>` says what a push from `<ref>` would
+Locally: `node scripts/bitsmixer/fuzz.mjs --plan --base <ref>` says what a PR into `<ref>` would
 fuzz; `--build <fuzz dir> --base <ref>` runs it, `--all` every op, `--op <id>` one, with
 `--corpus <dir>` to keep the corpus.
 

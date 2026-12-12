@@ -1,8 +1,8 @@
 name: BitsMixer engine
 
 # The checks of BitsMixer's engine and ops (bitsmixer-nodes.md 3.6; docs/en/architecture/bitsmixer/
-# ENGINE.md), on pushes to feature/bitsmixer and pull requests into it that touch the engine, the
-# ops, their scripts or this file.
+# ENGINE.md), on pull requests into master and the release branches that touch the engine, the ops,
+# their scripts or this file.
 # Every step is one of scripts/bitsmixer/*.mjs (and scripts/check-comments.mjs), the same scripts a
 # contributor runs locally.
 # Where it runs: the runners input of a manual run, else the repository variable RUNNERS, else
@@ -10,47 +10,13 @@ name: BitsMixer engine
 
 on:
   pull_request:
-    branches: [feature/bitsmixer]
+    branches: [master, 'release/**']
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
       # The test fixture's chains, and the page's code that makes the chains' graph forms
       # (scripts/bitsmixer/lib/chain-plan.mjs) with every module it imports: a change there
       # changes what the chain vectors run. chain-plan.test.ts holds the lists to that closure
-      - 'src-shared/ops-fixtures/**'
-      - 'src-shared/typescript/tools/bitsmixer/projection/**'
-      - 'src-shared/typescript/tools/bitsmixer/number-value.ts'
-      - 'src-shared/typescript/tools/bitsmixer/encodings/**'
-      - 'src-shared/typescript/tools/bitsmixer/chain-entry.ts'
-      - 'src-shared/typescript/tools/bitsmixer/chain-spec.ts'
-      - 'src-shared/typescript/tools/bitsmixer/client/types.ts'
-      - 'src-shared/typescript/tools/bitsmixer/list-types.ts'
-      - 'src-shared/typescript/tools/bitsmixer/op-folders.ts'
-      - 'src-shared/typescript/tools/bitsmixer/op-spec.ts'
-      - 'src-shared/typescript/format/bitsmixer/chain-constants.ts'
-      - 'src-shared/typescript/format/bitsmixer/chains.ts'
-      - 'src-shared/typescript/format/bitsmixer/schema.ts'
-      - 'src-shared/typescript/format/bitsmixer/sha256.ts'
-      - 'src-shared/typescript/format/bitsmixer/source-references.ts'
-      - 'src-shared/typescript/format/common/int-schema.ts'
-      - 'src-shared/typescript/format/common/int-value.ts'
-      - 'src-shared/typescript/format/common/junction.ts'
-      - 'src-shared/typescript/format/common/jsonpath.ts'
-      - 'src-shared/typescript/format/detection/types.ts'
-      - 'src-shared/typescript/format/words/**'
-      - 'src-shared/typescript/format/__frozen__/document-v1.ts'
-      - 'scripts/bitsmixer/**'
-      - 'scripts/ci/setup-ccache.sh'
-      - 'vcpkg.json'
-      - 'vcpkg-configuration.json'
-      - '.github/workflows/bitsmixer-engine.yml'
-  # Agents commit on the branch directly, so its pushes run the checks too. (workflow_dispatch
-  # only works once the file is on the default branch.)
-  push:
-    branches: [feature/bitsmixer]
-    paths:
-      - 'src-shared/cpp/**'
-      - 'src-shared/ops/**'
       - 'src-shared/ops-fixtures/**'
       - 'src-shared/typescript/tools/bitsmixer/projection/**'
       - 'src-shared/typescript/tools/bitsmixer/number-value.ts'
@@ -88,7 +54,7 @@ on:
       base:
         description: The ref the version bump is checked against
         type: string
-        default: feature/bitsmixer
+        default: master
       minutes:
         description: The fuzz job's long run, minutes per op (every op, with -fork); empty fuzzes what changed against base
         type: string
@@ -98,10 +64,10 @@ on:
         type: choice
         options: [changed, all]
         default: changed
-  # The weekly long fuzz run (the fuzz job). GitHub runs schedules only from the default branch, so
-  # this starts once the file is on master; the other jobs don't run on it.
+  # The weekly long fuzz run (the fuzz job), from master; the other jobs don't run on it. In the
+  # afternoon in Greece: the self-hosted runner is a workstation, asleep at night
   schedule:
-    - cron: '17 3 * * 0'
+    - cron: '17 12 * * 0'
 
 permissions:
   contents: read
@@ -170,22 +136,11 @@ jobs:
       - name: Comments
         run: node scripts/check-comments.mjs
 
-      # Against the PR's base, the manual run's base, or on a push the commit before it. A push
-      # that creates the branch has no commit before it (all zeros): nothing to compare.
+      # Against the PR's base, or the manual run's
       - name: The version bump
         env:
           BASE: ${{ github.base_ref || inputs.base }}
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
-        run: |
-          if [ -n "$BEFORE" ]; then
-            if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              echo "A new branch: no commit before this push to compare with"
-              exit 0
-            fi
-            node scripts/bitsmixer/check-version-bump.mjs --base "$BEFORE"
-          else
-            node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
-          fi
+        run: node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
 
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
@@ -391,24 +346,17 @@ jobs:
             node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/report-wasm.jsonl"
           done
 
-      # The whole engine, and the size each op adds: on a push or a PR only the ops whose folder's
-      # code changed (comments aside) against the version bump's base (the commit before the push,
-      # the PR's base); the manual run's sizes: all measures every op. A push that creates the
-      # branch has no commit before it: only the whole engine.
+      # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
+      # changed (comments aside) against the version bump's base; the manual run's sizes: all
+      # measures every op.
       - name: The size each op adds to the .wasm
         env:
           SIZES: ${{ inputs.sizes || 'changed' }}
           BASE: ${{ github.base_ref || inputs.base }}
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
           set -o pipefail
           if [ "$SIZES" = "all" ]; then
             which=(--all)
-          elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            echo "A new branch: no commit before this push to compare with"
-            which=(--base HEAD)
-          elif [ -n "$BEFORE" ]; then
-            which=(--base "$BEFORE")
           else
             which=(--base "origin/$BASE")
           fi
@@ -490,14 +438,11 @@ jobs:
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
 
   # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
-  # - a push or a PR fuzzes only what changed against the push's `before` or the PR's base (the
-  #   version bump's comparison): an op whose folder changed for 60 s; a change to the engine's
-  #   core, the fuzz harness, the build or the vcpkg ports every op for 10 s; nothing changed, the
-  #   job ends before it builds anything;
-  # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork.
-  #   GitHub runs schedules, and offers workflow_dispatch, only from the default branch: both
-  #   start once this file is on master. A manual run without `minutes` fuzzes what changed
-  #   against its `base`;
+  # - a PR fuzzes only what changed against its base (the version bump's comparison): an op whose
+  #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
+  #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
+  # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork. A
+  #   manual run without `minutes` fuzzes what changed against its `base`;
   # - up to 12 targets at once, bounded by the job's available CPU and memory. Each target
   #   uses -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
@@ -538,15 +483,9 @@ jobs:
         env:
           LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
           BASE: ${{ github.base_ref || inputs.base }}
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
           if [ -n "$LONG" ]; then
             node scripts/bitsmixer/fuzz.mjs --plan --all --github-output
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            node scripts/bitsmixer/fuzz.mjs --plan --base "$BEFORE" --github-output
-          elif [ -n "$BEFORE" ]; then
-            # A push that creates the branch: nothing to compare with, so every op briefly
-            node scripts/bitsmixer/fuzz.mjs --plan --all --seconds 10 --github-output
           else
             node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
           fi
