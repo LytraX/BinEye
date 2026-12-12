@@ -68,11 +68,11 @@ export function portColor(
 export interface PortShapeProps {
   type: PortType;
   subType?: PortSubtype;
-  /** The shape; a circle by default (a mapper's: a diamond) */
+  /** The shape; a circle by default */
   glyph?: PortGlyph;
   /** A list: the glyph's outline around it */
   stacked?: boolean;
-  /** Full strength when wired, faded (`FREE_STRENGTH`) when free; full by default (Words' ports) */
+  /** Full strength when wired, faded (`FREE_STRENGTH`) when free; full by default */
   wired?: boolean;
   /** The ground a faded port's colour is mixed with: the node's (a plain colour) */
   ground?: string;
@@ -111,13 +111,13 @@ export function PortShape({
 }: PortShapeProps) {
   const side = color ?? portColor(type, subType);
   const c = wired ? side : mixWithGround(side, ground, FREE_STRENGTH);
-  const diamond = glyph === 'diamond' || (glyph === undefined && subType === 'mapper');
+  const diamond = glyph === 'diamond';
   const square = glyph === 'square' || glyph === 'hollowSquare' || glyph === 'framedSquare';
   return (
     <div
       onMouseDown={onMouseDown}
       title={title}
-      data-port-glyph={glyph ?? (diamond ? 'diamond' : 'circle')}
+      data-port-glyph={glyph ?? 'circle'}
       data-port-side={type}
       data-port-stacked={stacked ? '' : undefined}
       data-port-wired={wired ? '' : undefined}
@@ -155,12 +155,9 @@ export interface ConnectionDotProps {
   id: string;
   type: PortType;
   subType?: PortSubtype;
-  /** The dot's shape; a circle by default (a mapper's: a diamond) */
+  /** The dot's shape; a circle by default */
   glyph?: PortGlyph;
-  /**
-   * Whether a wire is on the port: full strength when wired, faded when free. Absent,
-   * full strength (a tool whose ports don't say it: Words)
-   */
+  /** Whether a wire is on the port: full strength when wired (the default), faded when free */
   wired?: boolean;
   /** The node's ground, a faded port's colour is mixed with */
   ground?: string;
@@ -183,12 +180,12 @@ export interface ConnectionDotProps {
   /** The port's long name, shown as the dot's tooltip */
   description?: PortDescription;
   /**
-   * The tooltip in words, in place of `description` (a tool's own: BitsMixer's), asked
+   * The tooltip in words, in place of `description` (a tool's own), asked
    * by the port's id when the pointer reaches the dot, so it says what's wired then
    */
   hover?: (portId: string) => string | undefined;
   showHoverHint?: boolean;
-  /** The tooltip shown instead while the port is invalid */
+  /** What's wrong with it, shown while the port is invalid: before `hover`'s words, or alone */
   invalidDescription?: PortDescription;
   /**
    * The port's twin socket (on the node's top or bottom edge): a press starts from `twinPortId`
@@ -247,13 +244,18 @@ function ConnectionDotComponent({
   const invalidTip = isInvalid ? invalidDescription : undefined;
   const described = description ? t(description.key, description.values ?? {}) : undefined;
   const tooltip = invalidTip ? t(invalidTip.key, invalidTip.values ?? {}) : described;
+  // An invalid port says what's wrong first, then its words
+  const wordsNow = () => {
+    const words = hover?.(id);
+    return words && invalidTip ? `${tooltip}\n${words}` : words || tooltip;
+  };
   // The words when the pointer arrives, before the browser shows the title
   const onMouseEnter =
-    (hover && !invalidTip && !showHoverHint) || onLinkChange
+    (hover && !showHoverHint) || onLinkChange
       ? (e: React.MouseEvent<HTMLDivElement>) => {
           onLinkChange?.(id, true);
-          if (!hover || invalidTip || showHoverHint) return;
-          const words = hover(id);
+          if (!hover || showHoverHint) return;
+          const words = wordsNow();
           if (words) e.currentTarget.title = words;
         }
       : undefined;
@@ -329,10 +331,7 @@ function ConnectionDotComponent({
         }}
       />
       {showHoverHint && (
-        <HoverHint
-          hint={() => (!invalidTip && hover?.(id)) || tooltip || null}
-          disabled={spacePressed || isHovered}
-        />
+        <HoverHint hint={() => wordsNow() || null} disabled={spacePressed || isHovered} />
       )}
       {label && (
         <span className={styles.label} style={getLabelStyle()}>

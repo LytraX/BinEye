@@ -248,28 +248,15 @@ export default {
         record: 'records',
       },
     },
-    in: '{{types}} in',
-    out: '{{types}} out',
     // An output whose type follows its input's (Replace by regex: bytes or text)
     follows: '{{types}} out, as what goes in',
-    // A port among others on its side: "Passed: true or false out"
-    named: '{{label}}: {{sentence}}',
     param: '{{label}}: {{types}}',
-    free: 'Not wired.',
-    wiredFrom: 'Wired from {{source}}.',
     // A wire with a converter that runs on it
     wiredThrough: 'Wired from {{source}}, through {{converter}}.',
-    wiredTo: 'Wired to {{targets}}.',
     paramFree: 'Not wired: the value typed here is used.',
     paramWired: 'Wired from {{source}}: its value is used.',
     // A Check letter whose wire was removed, kept while a row uses it
     kept: 'Not wired: its checks wait until something is wired here again.',
-    // Past three targets: "Hex view, Text view and 2 more"
-    more: '{{count}} more',
-    // Words in a list: "bytes, text or a number", "Hex view and Text view"
-    comma: ', ',
-    or: '{{list}} or {{last}}',
-    and: '{{list}} and {{last}}',
     // The canvas's legend (the ? beside its zoom controls)
     legend: {
       button: 'What the ports mean',

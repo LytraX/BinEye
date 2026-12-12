@@ -1,4 +1,5 @@
 import { MapperNode } from '../../nodes/mapper/mapper-node';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { bitsMapperModel, BitsMapperNode } from './model';
 
@@ -6,7 +7,7 @@ export const bitsMapperDefinition: NodeKindDefinition<'mapper.bits', BitsMapperN
   ...bitsMapperModel,
   view: {
     component: MapperNode,
-    titleKey: 'tools.words.nodes.mapperBits',
+    titleKey: NODE_TITLE_KEYS['mapper.bits'],
     colorToken: 'mapper',
     minSize: { width: 360, height: 158 },
   },

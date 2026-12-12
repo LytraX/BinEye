@@ -1,5 +1,6 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { numberMonitorCopyText, numberMonitorModel, NumberMonitorNode } from './model';
 
@@ -11,7 +12,7 @@ export const numberMonitorDefinition: NodeKindDefinition<
   ...numberMonitorModel,
   view: {
     component: MonitorNode,
-    titleKey: 'tools.words.nodes.monitorNumber',
+    titleKey: NODE_TITLE_KEYS['monitor.number'],
     colorToken: 'monitor',
     moreMenu: MonitorNodeMoreMenu,
     minSize: { width: 202, height: 108 },

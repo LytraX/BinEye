@@ -60,6 +60,12 @@ export default {
     untitled: 'Node',
     unknownKind: 'Unknown node type',
     mapperPort: 'Mapper',
+    // What a port carries, in its hover ("One bit: yes or no, out."); the comma sets its side apart
+    portCarries: {
+      number: 'a number',
+      bit: 'one bit: yes or no,',
+      mapper: 'a mapper link',
+    },
     integerWords: {
       noInput: 'No input connected',
       hi: 'Hi (bits {{range}})',

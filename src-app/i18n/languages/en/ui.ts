@@ -74,6 +74,23 @@ export default {
     searchPlaceholder: 'Search…',
     none: 'Nothing fits here',
   },
+  // A port's hover (features/node-canvas/nodes/port-hover.ts): `types` is what it carries, in the
+  // tool's words ("a number")
+  ports: {
+    in: '{{types}} in',
+    out: '{{types}} out',
+    // A port among others on its side: "Passed: true or false out"
+    named: '{{label}}: {{sentence}}',
+    free: 'Not wired.',
+    wiredFrom: 'Wired from {{source}}.',
+    wiredTo: 'Wired to {{targets}}.',
+    // Past three targets: "Hex view, Text view and 2 more"
+    more: '{{count}} more',
+    // Words in a list: "bytes, text or a number", "Hex view and Text view"
+    comma: ', ',
+    or: '{{list}} or {{last}}',
+    and: '{{list}} and {{last}}',
+  },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {
     turn: 'Turn a quarter',

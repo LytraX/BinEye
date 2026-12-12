@@ -3,6 +3,7 @@ import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { OperatorNode } from '../../nodes/operator/operator-node';
 import { gateIconKind, gateMenuIcon } from '../../nodes/operator/gate-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition, PaletteGroup, PaletteItem } from '../types';
 import {
   OperationCreateOptions,
@@ -159,7 +160,7 @@ export const operationDefinition: NodeKindDefinition<
   copyText: operationCopyText,
   view: {
     component: OperatorNode,
-    titleKey: 'tools.words.nodes.operation',
+    titleKey: NODE_TITLE_KEYS.operation,
     colorToken: 'operationBitwise',
     // the monitors' menu: Copy All Values (we have `copyText`), Remove; no formats section here
     moreMenu: MonitorNodeMoreMenu,

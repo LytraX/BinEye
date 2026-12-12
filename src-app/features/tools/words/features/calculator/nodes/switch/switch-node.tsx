@@ -7,10 +7,10 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { switchModel } from '../../node-types/switch/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import styles from './switch-node.module.scss';
 
 /**
@@ -90,7 +90,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
+      <NodeBody {...baseProps} node={node} connectionDefinitions={connectionDefinitions}>
         <div className={cc([nodesStyles.container, styles.container])}>
           <div className={styles.control} onMouseDown={handleMouseDown}>
             <Switch
@@ -103,7 +103,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
             />
           </div>
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

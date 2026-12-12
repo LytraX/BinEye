@@ -4,10 +4,10 @@ import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { endiannessRows, swapBytes } from '../../node-types/converter-endianness/model';
 import { modelOf } from '../../node-types/models';
 import type { KindNodeProps } from '../../node-types/types';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useNodeColors } from '../use-node-colors';
 import styles from './converter-node.module.scss';
 
@@ -64,7 +64,7 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
+      <NodeBody {...baseProps} node={node} connectionDefinitions={connectionDefinitions}>
         <div className={nodesStyles.container}>
           {rows ? (
             <div className={styles.rows}>
@@ -77,7 +77,7 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
             <div className={styles.empty}>{t('tools.words.nodes.monitorEmpty.noValue')}</div>
           )}
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

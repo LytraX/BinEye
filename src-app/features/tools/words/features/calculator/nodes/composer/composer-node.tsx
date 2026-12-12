@@ -13,10 +13,10 @@ import {
   composerWordsBodyMinHeight,
 } from '../../node-types/composer-integer-words/words';
 import { isKind, modelOf } from '../../node-types/models';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useNodeColors } from '../use-node-colors';
 import type { KindNodeProps } from '../../node-types/types';
 import styles from './composer-node.module.scss';
@@ -111,9 +111,9 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <BaseNode
+      <NodeBody
         {...baseProps}
-        nodeId={node.id}
+        node={node}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >
@@ -140,7 +140,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
             </div>
           )}
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

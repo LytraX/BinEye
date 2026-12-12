@@ -1,4 +1,5 @@
 import { MapperNode } from '../../nodes/mapper/mapper-node';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { color32MapperModel, Color32MapperNode } from './model';
 
@@ -10,7 +11,7 @@ export const color32MapperDefinition: NodeKindDefinition<
   ...color32MapperModel,
   view: {
     component: MapperNode,
-    titleKey: 'tools.words.nodes.mapperColor32',
+    titleKey: NODE_TITLE_KEYS['mapper.color32'],
     colorToken: 'mapper',
     minSize: { width: 384, height: 375 },
   },

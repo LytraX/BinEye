@@ -34,7 +34,7 @@ export interface BaseNodeProps {
   invalidPorts: ReadonlySet<string>;
   /**
    * The ids of this node's ports that have a wire: drawn at full strength, the others
-   * faded. Absent, every port at full strength (a tool whose ports don't say it: Words)
+   * faded. Absent, every port at full strength
    */
   wiredPorts?: ReadonlySet<string>;
   /** The node's ground (a plain colour): a free port's colour is mixed with it */

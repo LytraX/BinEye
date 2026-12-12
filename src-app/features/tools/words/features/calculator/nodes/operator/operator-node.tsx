@@ -28,7 +28,6 @@ import {
   TargetWidthControlState,
   operationFlagLabelKey,
   operationFlagMark,
-  operationLabelKey,
   operationModel,
 } from '../../node-types/operation/model';
 import {
@@ -39,8 +38,8 @@ import {
 import { hasRoundingRow, isFloatOperation } from '../../node-types/operation/float-operations';
 import { FLOAT_FORMAT_ORDER } from '../../node-types/operation/float-format';
 import { DynamicConnectionSpinner } from '@features/node-canvas/ui/dynamic-connection-spinner';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useNodeColors } from '../use-node-colors';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
@@ -50,6 +49,7 @@ import { useAmountControl } from './use-amount-control';
 import { useTargetWidthControl } from './use-target-width-control';
 import { useFloatControls } from './use-float-controls';
 import styles from './operator-node.module.scss';
+import { nodeTitle } from '../../node-types/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 
 /**
@@ -277,7 +277,6 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   }, [node, floatInvalid]);
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
-  const operatorLabel = t(operationLabelKey(node.operation));
   const iconKind = gateIconKind(node.operation);
   // The options under the value (OPERATION.md, "The node body"): the amount stepper on the six
   // amount operations, the Wrap switch on the six wrapping ones, and one flag row per flag.
@@ -358,12 +357,12 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={baseProps.onMoreMenu}
         onDeletePress={onDelete}
       >
-        {operatorLabel}
+        {nodeTitle(node)}
       </NodeHeader>
 
-      <BaseNode
+      <NodeBody
         {...baseProps}
-        nodeId={node.id}
+        node={node}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >
@@ -550,7 +549,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
             </span>
           )}
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

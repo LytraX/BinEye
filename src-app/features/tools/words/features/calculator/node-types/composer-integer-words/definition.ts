@@ -1,4 +1,5 @@
 import { ComposerNode } from '../../nodes/composer/composer-node';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { integerWordsComposerModel, IntegerWordsComposerNode } from './model';
 
@@ -10,7 +11,7 @@ export const integerWordsComposerDefinition: NodeKindDefinition<
   ...integerWordsComposerModel,
   view: {
     component: ComposerNode,
-    titleKey: 'tools.words.nodes.composerIntegerWords',
+    titleKey: NODE_TITLE_KEYS['composer.integer-words'],
     colorToken: 'composer',
     minSize: { width: 300, height: 141 },
   },

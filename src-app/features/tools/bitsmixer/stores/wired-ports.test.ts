@@ -6,7 +6,8 @@ import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { useBmSettings } from './bm-settings';
-import { converterOf, wiredPortsKey, wiredPortsOf } from './ports';
+import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
+import { converterOf } from './ports';
 
 beforeEach(() => {
   useBmSettings.getState().setSheetSetting('insertConverters', true);

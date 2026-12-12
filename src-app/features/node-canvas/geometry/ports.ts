@@ -38,13 +38,13 @@ export function defaultPortAngle(relativeX: number): number {
   return relativeX < 0.5 ? 180 : 0;
 }
 
-/** A port drawn as a diamond: a mapper's port */
+/** A port with a colour of its own (`nodeCanvas.connections.mapper`): a mapper's input */
 export type PortSubtype = 'mapper';
 
 /**
- * The shape of a port's dot, when a tool's ports say their value's type by it (BitsMixer:
- * bitsmixer-nodes.md 4.1, `bytes` a square, `text` a hollow square: a ring in the port's colour
- * with the node's ground inside); a circle by default
+ * The shape of a port's dot: it says what the port carries, as each tool means it (BitsMixer:
+ * `bytes` a square, `text` a hollow square: a ring in the port's colour with the node's ground
+ * inside; Words: one bit a diamond, a Mapper's link a square); a circle by default
  */
 export type PortGlyph = 'circle' | 'square' | 'hollowSquare' | 'framedSquare' | 'diamond';
 
@@ -56,7 +56,7 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   showHoverHint?: boolean;
   type: PortType;
   subType?: PortSubtype;
-  /** The dot's shape (a circle when absent; a mapper's is a diamond) */
+  /** The dot's shape (a circle when absent) */
   glyph?: PortGlyph;
   /** Outline the glyph to show a list of its type. */
   stacked?: boolean;

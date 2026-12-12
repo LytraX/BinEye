@@ -22,13 +22,14 @@ import {
   numberNodeEntry,
   NumberNodeEntryState,
 } from '../../node-types/number/entry';
+import { nodeTitle } from '../../node-types/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 import { Label } from '../../ui/connected-controls/label';
 import { useNodeColors } from '../use-node-colors';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import styles from './number-node.module.scss';
 
 type NumberInputChange = Parameters<NonNullable<CompactNumberInputProps['onChange']>>[1];
@@ -36,7 +37,6 @@ type NumberInputChange = Parameters<NonNullable<CompactNumberInputProps['onChang
 const NumberNodeComponent: React.FC<KindNodeProps> = ({
   node,
   colorToken,
-  titleKey,
   zIndex,
   onMoreMenu,
   onDelete,
@@ -193,16 +193,12 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        {refNumber
-          ? `"${refNumber.displayName}"`
-          : isReferenceMissing
-            ? t('tools.words.nodes.numberLink')
-            : t(titleKey)}
+        {nodeTitle(node, refNumber?.displayName)}
       </NodeHeader>
 
-      <BaseNode
+      <NodeBody
         {...baseProps}
-        nodeId={node.id}
+        node={node}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >
@@ -293,7 +289,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
             {t('tools.words.nodes.mapperPort')}
           </Label>
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };
