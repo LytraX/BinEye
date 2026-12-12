@@ -281,7 +281,8 @@ first, the row's actions after them, and at the row's far end the monitor sideba
 (`SidebarControls`, where the host has it: "The sidebar's window") and toggle. They're
 never hidden in the "⋯" menu: the group fits the room they leave. The same button opens and closes
 its panel, its icon (`LuPanelLeftOpen` / `LuPanelLeftClose`, `LuPanelRightOpen` /
-`LuPanelRightClose`) and hover text saying which; a collapsed panel takes no width (no rail). The
+`LuPanelRightClose`) and hover text saying which; a collapsed panel takes no width (no rail). A
+button is filled while what it opens is open, the window's too, as Drag Lock is while on. The
 panels have no collapse buttons of their own. Search opens the operations panel with its search box
 focused (again when it's open already). The keys: the toggles are in the row's Tab order; the
 sidebar's toggle pressed with Enter or Space opens the panel with the focus on its active tab (or

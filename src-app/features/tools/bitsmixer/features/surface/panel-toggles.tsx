@@ -1,7 +1,8 @@
 /**
  * The panels' toggles in the canvas toolbar (UI.md, "The monitor sidebar"): the operations panel's
  * and its search at the row's start, the monitor sidebar's at its far end. A collapsed panel takes
- * no width; the same button opens and closes it, its icon and hover text saying which.
+ * no width; the same button opens and closes it, its icon and hover text saying which. What's open
+ * has its button filled, as the toolbar's toggles (Drag Lock) are while on.
  * - **Search** opens the operations panel with its search box focused (focused again when the
  *   panel is open already).
  * - **The sidebar's toggle** opened from the keys moves the focus into the panel (its active tab, or
@@ -12,6 +13,7 @@
  */
 import React from 'react';
 import { ButtonGroup, IconButton } from '@mui/joy';
+import type { Theme } from '@mui/joy/styles';
 import { useTranslation } from 'react-i18next';
 import {
   LuPanelLeftClose,
@@ -42,14 +44,33 @@ export function askPickerSearch(): void {
 /** The toggles' width: narrow, so the row fits the canvas's 240 px at its narrowest */
 const ICON = { position: 'relative', minWidth: 28, width: 28 } as const;
 
-/** An icon button of the toolbar with its hover text (shown on hover and keyboard focus) */
+/** Joy's look of a pressed outlined button, what its toggle group gives one that's on */
+const on = (theme: Theme) => ({
+  ...ICON,
+  '&, &:hover': theme.variants.outlinedActive?.primary,
+});
+
+/**
+ * An icon button of the toolbar with its hover text (shown on hover and keyboard focus), filled
+ * while what it opens is open
+ */
 function ToolbarIcon({
   label,
+  shown = false,
   children,
   ...rest
-}: { label: string; children: React.ReactNode } & React.ComponentProps<typeof IconButton>) {
+}: {
+  label: string;
+  shown?: boolean;
+  children: React.ReactNode;
+} & React.ComponentProps<typeof IconButton>) {
   return (
-    <IconButton aria-label={label} sx={ICON} {...rest}>
+    <IconButton
+      aria-label={label}
+      sx={shown ? on : ICON}
+      data-bm-shown={shown || undefined}
+      {...rest}
+    >
       {children}
       <HoverHint hint={() => label} />
     </IconButton>
@@ -65,6 +86,7 @@ export function PickerToggles() {
     <ButtonGroup size="sm" variant="outlined" color="primary" data-bm-picker-toggles>
       <ToolbarIcon
         label={label}
+        shown={open}
         aria-expanded={open}
         data-keep-value-popover
         data-bm-picker-toggle={open ? 'close' : 'open'}
@@ -97,6 +119,7 @@ export function SidebarControls() {
       variant="outlined"
       color="primary"
       label={t(open ? 'tools.bitsmixer.sidebar.close' : 'tools.bitsmixer.sidebar.open')}
+      shown={open}
       aria-expanded={open}
       data-keep-value-popover
       data-bm-sidebar-toggle={open ? 'close' : 'open'}
@@ -115,6 +138,7 @@ export function SidebarControls() {
     <ButtonGroup size="sm" variant="outlined" color="primary">
       <ToolbarIcon
         label={t(`tools.bitsmixer.sidebar.window.${inWindow ? 'showSidebar' : 'openSidebar'}`)}
+        shown={inWindow}
         data-keep-value-popover
         data-bm-sidebar-window-button
         onClick={() => openSidebarWindow()}

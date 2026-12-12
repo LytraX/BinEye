@@ -3,9 +3,10 @@
  * saying which; Search opens the operations panel and asks for its search box; the sidebar's
  * toggle used from the keys asks for the focus in the panel, by the pointer it doesn't.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
+import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { PickerToggles, SidebarControls, usePanelAsks } from './panel-toggles';
 
 // The app's texts loaded, for the buttons' names
@@ -52,4 +53,26 @@ it('marks the ends of the sidebar’s pair, whose outer corners its group rounds
     [true, false],
     [false, true],
   ]);
+});
+
+it('fills the button of what is open, and only that', () => {
+  const { container } = render(
+    <>
+      <PickerToggles />
+      <SidebarControls />
+    </>
+  );
+  const filled = () =>
+    [...container.querySelectorAll('[data-bm-shown]')].map(b => b.getAttribute('aria-label'));
+  expect(filled()).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Open the operations panel' }));
+  expect(filled()).toEqual(['Close the operations panel']);
+  fireEvent.click(screen.getByRole('button', { name: 'Open the monitor sidebar' }));
+  expect(filled()).toEqual(['Close the operations panel', 'Close the monitor sidebar']);
+  fireEvent.click(screen.getByRole('button', { name: 'Close the operations panel' }));
+  expect(filled()).toEqual(['Close the monitor sidebar']);
+  act(() => useSidebarWindow.setState({ win: window }));
+  expect(filled()).toEqual(['Show the sidebar’s window', 'Close the monitor sidebar']);
+  act(() => useSidebarWindow.setState({ win: null }));
+  expect(filled()).toEqual(['Close the monitor sidebar']);
 });
