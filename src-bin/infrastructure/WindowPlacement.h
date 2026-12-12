@@ -66,13 +66,17 @@ constexpr double kSidebarMinHeight = 313;
 constexpr double kTitleBarHeight = 32;
 constexpr double kReachWidth = 120;
 constexpr double kReachHeight = 24;
+// A window that fills its screen's height or is docked to an edge is this much past the work area at
+// most: Windows counts the invisible border it's resized by in its bounds (7 px at 100 %)
+constexpr double kBorder = 8;
 
 // `saved` checked against `monitors` (`primary` indexes the primary one):
 // - no stored window: `defaultSize`, centred on the primary monitor;
 // - the monitor it lands on: the one whose work area overlaps the stored bounds most, or the
 //   primary when none does;
 // - the size is at least `minimum`'s and at most that monitor's work area; a size that changed
-//   keeps its top-left inside the work area and is moved in so the window fits;
+//   keeps its top-left inside the work area and is moved in so the window fits; one that's past
+//   that area by its invisible border only (kBorder) fits as it is;
 // - the place is kept while the title bar, at that size, is reachable (see above), otherwise the
 //   window is centred on that monitor;
 // - a stored window without a place (Wayland) is centred on that monitor (the compositor places

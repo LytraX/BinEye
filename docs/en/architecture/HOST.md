@@ -477,7 +477,10 @@ the last one to write wins.
 
 - **Windows** reads the normal bounds from `GetWindowPlacement` (`rcNormalPosition`, converted from
   workspace to screen coordinates), so a maximized or minimized window gives the size it returns
-  to, and `WPF_RESTORETOMAXIMIZED` says a minimized window was maximized.
+  to, and `WPF_RESTORETOMAXIMIZED` says a minimized window was maximized. A window docked to a part
+  of the screen (Win+arrow, a drag to an edge, the snap layouts: `IsWindowArranged`) still has the
+  bounds it had before as its normal ones, so its own rectangle is kept instead. It opens there
+  again as an ordinary window of that place and size: no call docks a window.
 - **macOS and Linux** have no restored bounds: the host keeps the record itself
   (`WindowPlacement::Tracker`), and the timer only writes it. Each move or resize notification
   reads the window once it has settled: a normal window's frame becomes its normal bounds, a
@@ -506,7 +509,8 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
    moves to another monitor.
 2. **The size:** at least 640 × 480 (the app sets no minimum of its own), at most that monitor's
    work area (the work area wins). A size that changed keeps its top-left inside the work area,
-   and the window is moved in so it fits.
+   and the window is moved in so it fits. A window past that area by at most 8 logical px on any
+   side fits as it is: Windows counts the invisible border of a docked window in its bounds.
 3. **Reachable:** the title bar's grip, the top 32 logical px of the middle half of its width, must
    have at least 120 × 24 logical px inside one work area, at the size from step 2. If not (a
    monitor unplugged, a resolution lowered, a layout changed), the window is centred on the

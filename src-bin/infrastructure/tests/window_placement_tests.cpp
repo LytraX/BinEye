@@ -1,6 +1,7 @@
 // Where the window opens (WindowPlacement.h): placeWindow's rules against the monitors there are,
-// and window.json's records; and the sidebar's own window (SidebarRules.h). Built on request (`cmake --build <dir> --target
-// window-placement-tests`), run with no arguments: prints each check, exits 0 when all pass.
+// and window.json's records; and the sidebar's own window (SidebarRules.h). Built on request
+// (`cmake --build <dir> --target window-placement-tests`), run with no arguments: prints each check,
+// exits 0 when all pass.
 #include "../SidebarRules.h"
 #include "../WindowPlacement.h"
 
@@ -51,6 +52,21 @@ int main() {
         const auto p = placeWindow(at(300, 200, 1000, 700), desk, 0);
         check(p.restored && p.monitor == 0 && same(p.bounds, {300, 200, 1000, 700}),
               "the same monitor: the same place and size");
+    }
+    {
+        // Docked by Windows: the invisible border, 7 px, is past the work area
+        const Rect leftHalf{-7, 0, 1294, 1039};
+        const auto p = placeWindow(at(-7, 0, 1294, 1039), desk, 0);
+        check(p.restored && p.monitor == 0 && same(p.bounds, leftHalf),
+              "docked to the left half: the same place and size");
+        const auto q = placeWindow(at(1273, 0, 1294, 1039), desk, 0);
+        check(q.restored && q.monitor == 0 && same(q.bounds, {1273, 0, 1294, 1039}),
+              "docked to the right half, its border on the next monitor: the same");
+        const auto r = placeWindow(at(-3845, 0, 1107, 1191), desk, 0);
+        check(r.restored && r.monitor == 1 && same(r.bounds, {-3845, 0, 1107, 1191}),
+              "docked on the scaled monitor: the same");
+        const auto s = placeWindow(at(-7, 0, 1294, 1060), desk, 0);
+        check(near(s.bounds.height, 1032), "taller than the border explains: shrunk to fit");
     }
     {
         const auto p = placeWindow(at(2700, 100, 900, 700), {primary}, 0);

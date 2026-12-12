@@ -308,6 +308,8 @@ struct Kept {
     const char* role;
     HWND window = nullptr;
     WNDPROC originalProc = nullptr;
+    // Where it's docked, as last seen: a minimized window doesn't say
+    std::optional<RECT> docked;
 };
 static Kept mainWindow{MAIN_ROLE};
 static Kept sidebarWindow{SIDEBAR_ROLE};
@@ -345,11 +347,30 @@ static Rect logicalRect(const RECT& rect, Monitor& on) {
             (rect.bottom - rect.top) / scale};
 }
 
-static void save(const Kept& kept) {
+// Docked to a part of the screen by Windows (Win+arrow, a drag to an edge, the snap layouts)
+static bool isDocked(HWND window) {
+    using IsWindowArrangedFn = BOOL(WINAPI*)(HWND);
+    static const auto isWindowArranged = reinterpret_cast<IsWindowArrangedFn>(reinterpret_cast<void*>(
+        GetProcAddress(GetModuleHandleW(L"user32.dll"), "IsWindowArranged")));
+    return isWindowArranged && isWindowArranged(window);
+}
+
+static void save(Kept& kept) {
     RECT normal{};
     Saved saved;
     if (!normalBounds(kept.window, normal, saved.maximized)) {
         return;
+    }
+    // A docked window's normal bounds are the ones it had before: where it's docked is its place
+    if (!IsIconic(kept.window)) {
+        RECT rect{};
+        kept.docked.reset();
+        if (!saved.maximized && isDocked(kept.window) && GetWindowRect(kept.window, &rect)) {
+            kept.docked = rect;
+        }
+    }
+    if (kept.docked && !saved.maximized) {
+        normal = *kept.docked;
     }
     Monitor monitor;
     saved.bounds = logicalRect(normal, monitor);
@@ -447,6 +468,7 @@ void sidebarGone(bool closedByUser) {
     SetWindowLongPtrW(sidebarWindow.window, GWLP_WNDPROC,
                       reinterpret_cast<LONG_PTR>(sidebarWindow.originalProc));
     sidebarWindow.window = nullptr;
+    sidebarWindow.docked.reset();
 }
 
 #elif defined(__APPLE__)

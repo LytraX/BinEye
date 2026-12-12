@@ -53,6 +53,12 @@ static double fitLength(double length, double minimum, double available) {
     return std::min(std::max(length, minimum), available);
 }
 
+// Inside the work area, but for the window's invisible border
+static bool fitsWithBorder(const Rect& bounds, const Rect& work) {
+    return bounds.x >= work.x - kBorder && bounds.y >= work.y - kBorder &&
+           bounds.right() <= work.right() + kBorder && bounds.bottom() <= work.bottom() + kBorder;
+}
+
 // The primary's index, the first monitor when it isn't known, -1 without monitors
 static int validPrimary(int primary, const std::vector<Monitor>& monitors) {
     if (primary >= 0 && primary < static_cast<int>(monitors.size())) {
@@ -104,8 +110,10 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
     }
     const Rect& work = monitors[target].work;
 
-    const double width = fitLength(saved->bounds.width, minimum.width, work.width);
-    const double height = fitLength(saved->bounds.height, minimum.height, work.height);
+    const double border =
+        saved->hasPosition && !moved && fitsWithBorder(saved->bounds, work) ? 2 * kBorder : 0;
+    const double width = fitLength(saved->bounds.width, minimum.width, work.width + border);
+    const double height = fitLength(saved->bounds.height, minimum.height, work.height + border);
     result.maximized = saved->maximized;
     result.monitor = target;
 
