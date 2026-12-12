@@ -69,7 +69,8 @@ import {
 } from '@/bitsmixer/stores/ports';
 import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover';
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
-import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
+import { useEntries } from '@/bitsmixer/features/picker/use-entries';
+import { Glyph } from '@/bitsmixer/features/picker/glyph';
 import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
 import { applyDropAdd } from './apply-drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
