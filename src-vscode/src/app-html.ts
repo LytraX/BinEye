@@ -62,10 +62,10 @@ export function newNonce(): string {
  * The dev server gets the same, from its origin instead, plus its HMR socket.
  *
  * A webview shows Words' editor by default. BitsMixer's adds what its engine needs (WEB.md, "VS
- * Code"), and only there: its tool's
- * chunk from the resource origin, `blob:` for the engine's worker and its glue (a webview's worker
- * can't come from the resource origin), `'wasm-unsafe-eval'` to compile the `.wasm`, and `blob:`
- * images for the Image view (an SVG is shown as an image from a `blob:` URL, never put in the page).
+ * Code"), and only there: its tool's chunk from the resource origin, `blob:` for the engine's
+ * worker and its glue (a webview's worker can't come from the resource origin),
+ * `'wasm-unsafe-eval'` to compile the `.wasm`, and `blob:` images for the Image view (an SVG is
+ * shown as an image from a `blob:` URL, never put in the page).
  */
 export function contentSecurityPolicy(
   nonce: string,
