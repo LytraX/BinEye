@@ -6,7 +6,7 @@
  * - Choosing one monitor (a selection of exactly one, or *Show in sidebar*) activates its pinned
  *   tab, or its temporary tab, or makes it the temporary tab.
  * - Pinning moves the temporary tab to the end of the pinned ones; unpinning makes a pinned tab
- *   the temporary one (replacing the one there was), active.
+ *   the temporary one (replacing the one there was), active unless a lock holds another.
  * - Closing a tab activates the one to its right, else the one to its left, else none.
  * - A tab whose monitor is gone (deleted, or never there: a stored pin) is dropped as a close is.
  * - **The lock** keeps the view, as a pin keeps the tab: a selection on the canvas leaves a locked
@@ -68,10 +68,14 @@ export function pinTab(s: SheetTabs, id: string): SheetTabs {
   return { ...s, pinned: [...s.pinned, id], temporary: null };
 }
 
-/** A pinned tab unpinned: it becomes the temporary tab (the one there was goes), active */
+/**
+ * A pinned tab unpinned: it becomes the temporary tab (the one there was goes), active. A lock on
+ * another tab keeps that one shown, and pinned
+ */
 export function unpinTab(s: SheetTabs, id: string): SheetTabs {
   if (!s.pinned.includes(id)) return s;
-  return { ...s, pinned: s.pinned.filter(p => p !== id), temporary: id, active: id };
+  const at = s.locked && s.active !== id ? hold(s) : { ...s, active: id };
+  return { ...at, pinned: at.pinned.filter(p => p !== id), temporary: id };
 }
 
 /** A tab closed: the next one to its right is active, else the one to its left, else none */

@@ -84,8 +84,10 @@ class Model {
   unpin(place: Place, id: string) {
     const v = this.view(place);
     if (!v.tabs.some(t => t.id === id && t.pinned)) return;
+    const held = v.locked && v.shown !== id;
+    if (held && v.shown !== null) this.pin(place, v.shown);
     v.tabs = [...v.tabs.filter(t => t.pinned && t.id !== id), { id, pinned: false }];
-    v.shown = id;
+    if (!held) v.shown = id;
   }
   close(place: Place, id: string) {
     const v = this.view(place);

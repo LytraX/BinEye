@@ -1528,7 +1528,7 @@ Code's custom editor).
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
   first active, no temporary tab. A lock is kept with the pin of the tab it holds: that tab is active
   then, and locked. What the reader asks for while the pins are read stays; a selection made meanwhile
-  gives way to a kept lock. A locked tab that was unpinned isn't kept, nor is its lock.
+  gives way to a kept lock. Unpinning another tab leaves the locked one shown. A locked tab that was unpinned isn't kept, nor is its lock.
   Each sheet has its own. Save As copies them to the new file. The
   active and temporary tabs are the session's; so are an Untitled document's pins until its first
   save writes them, and the tabs on a chain definition's level. Each load of a document starts
@@ -1618,8 +1618,8 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
   80 px past the output (under the node for a twin socket), placed by drop-to-add's rule
   (`place-new.ts`), wired from the same socket. The add and the wire are one undoable edit; a wire
   the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
-- It works before the value is ready: the view shows its waiting state. It opens the panel, or shows
-  the value in the sidebar's window while that's open.
+- It works before the value is ready: the view shows its waiting state. It shows the value
+  in the sidebar's window while that's open and not locked, else in the panel, opened.
 
 ### One monitor in two places
 

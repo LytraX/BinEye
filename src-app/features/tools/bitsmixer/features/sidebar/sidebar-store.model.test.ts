@@ -14,7 +14,7 @@
  */
 import { SidebarTabs, tabKey, type PinsBackend, type ShownSheet } from './sidebar-store';
 import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
-import { lockTabs, NO_TABS, tabOrder, unlockTabs } from './tab-model';
+import { lockTabs, NO_TABS, tabOrder, unlockTabs, unpinTab } from './tab-model';
 
 /** A small seeded generator, so a failing sequence can be run again */
 function generator(seed: number): () => number {
@@ -583,6 +583,17 @@ describe('the lock on the view shown', () => {
     }
     tabs.show(level, live);
     expect(tabs.state.tabs).toMatchObject({ active: 'm3', locked: true });
+  });
+
+  it('keeps the view when another tab is unpinned', () => {
+    const locked = { pinned: ['m1', 'm2'], temporary: null, active: 'm1', locked: true };
+    expect(unpinTab(locked, 'm2')).toEqual({ ...locked, pinned: ['m1'], temporary: 'm2' });
+    // The tab it holds unpinned before: pinned again, so it isn't the one replaced
+    expect(unpinTab({ ...locked, pinned: ['m2'], temporary: 'm1' }, 'm2')).toEqual({
+      ...locked,
+      pinned: ['m1'],
+      temporary: 'm2',
+    });
   });
 
   it('goes with the last tab, and stays with a tab unpinned for the session only', async () => {
