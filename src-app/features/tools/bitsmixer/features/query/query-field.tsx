@@ -361,10 +361,7 @@ export function QueryField({
           : countText(t as never, count)}
         {count.state === 'running' && count.last !== null && ' …'}
         {invalid && (
-          <span className={styles.countStale}>
-            {' '}
-            Ξ’Β· {t('tools.bitsmixer.nodes.query.lastValid')}
-          </span>
+          <span className={styles.countStale}> · {t('tools.bitsmixer.nodes.query.lastValid')}</span>
         )}
       </span>
     );

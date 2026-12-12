@@ -68,7 +68,6 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  HEAD_BYTES: 64,
   runtime: new Proxy(
     {},
     {

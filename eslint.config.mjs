@@ -17,7 +17,7 @@ const SIDEBAR_REACH = [
   ...[
     'hex-monitor-node.tsx',
     'text-monitor-node.tsx',
-    'tree-monitor-node.tsx',
+    'tree-monitor-node/**/*.{ts,tsx}',
     'monitor-copy-button.tsx',
     'monitor-header.tsx',
     'monitor-size-chip.tsx',

@@ -57,6 +57,10 @@ src-app/features/tools/bitsmixer/
       document-errors.ts what an open or a save that failed says
       claim-page.ts      one document of the page's window, also over a hot update
       input-flush.ts     the fields that write their typing before a save
+      document-limits.ts when the working copy is written, and the sizes that change how
+      patch-fold.ts      when an Input value's patch is folded into a new entry
+      file-stamp.ts      what tells a picked File from another
+      random-seed.ts     a new random seed
       manifest-glue.ts   the sheet and the sources as the manifest, and back
       links.ts           linked sources: resolving, focus checks, the states' actions
       web-storage.ts     the web's OPFS working copies and its kept file handles (IndexedDB);
@@ -1175,7 +1179,7 @@ The one home of the ports' rules: every node kind, the picker and the canvas's l
 the colour says the side.
 
 **The shape is the type**, on every input, output, parameter port and Check letter, wired or not,
-and in the picker (`glyphOf`, `portGlyph` in `op-node.tsx`; the library's `glyph` and `stacked`):
+and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `glyph` and `stacked`):
 
 | Type                                    | Shape                                                                                                                                                                                   |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

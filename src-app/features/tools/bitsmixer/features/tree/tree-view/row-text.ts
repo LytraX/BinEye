@@ -34,7 +34,7 @@ import {
 } from '@shared/tools/bitsmixer/record/fields-text';
 import type { RecordView } from '../use-record';
 // For the cascade's order alone: the engine reads rows as text, so this file loads before the nodes'
-// components, and the tree's rules must come before theirs
+// components, which keeps the tree's rules before theirs in the built CSS
 import '../tree-view.module.scss';
 
 /** The bytes a row reads of a name, and of a value's start */
