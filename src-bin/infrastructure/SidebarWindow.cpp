@@ -99,9 +99,14 @@ static bool raise() {
     [NSApp activateIgnoringOtherApps:YES];
     [window makeKeyAndOrderFront:nil];
 #elif defined(__linux__)
-    // With the time of the press that asked, or the window manager may only mark the window as
-    // wanting attention. On Wayland the compositor decides either way
-    gtk_window_present_with_time(GTK_WINDOW(sidebarWindow), gtk_get_current_event_time());
+    // A window manager honours this only with a recent time, or it may only mark the window as wanting
+    // attention. The page's request has none: GTK asks an X11 server for it, and on Wayland it's the
+    // monotonic clock's, as the input events' times are
+    GtkWindow* window = GTK_WINDOW(sidebarWindow);
+    const bool wayland = g_strcmp0(G_OBJECT_TYPE_NAME(gtk_widget_get_display(GTK_WIDGET(window))),
+                                   "GdkWaylandDisplay") == 0;
+    gtk_window_present_with_time(
+        window, wayland ? static_cast<guint32>(g_get_monotonic_time() / 1000) : GDK_CURRENT_TIME);
 #endif
     return true;
 }

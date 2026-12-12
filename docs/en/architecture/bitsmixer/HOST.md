@@ -178,8 +178,10 @@ bindings for nodes absent from its manifest.
 The same map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-device map"): the
 docFile ops `savePins` (`{ doc, docPath, sheet }`, answered `{ pins }`) and `saveSetPins` (with
 `pins`, the monitors' ids in pin order) read and write a sheet's entry under the same owner, and
-`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too. A pins key
-is never a destination: `get`, `choose`, `adopt`, `forget` and the offer ignore it.
+`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too. Both ops take
+`place: "window"` for the pins of the sidebar's own window, kept under `window-pins:<sheet>` by the same
+rules. A pins key of either kind is never a destination: `get`, `choose`, `adopt`, `forget` and the
+offer ignore it.
 
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".

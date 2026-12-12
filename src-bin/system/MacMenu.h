@@ -138,6 +138,8 @@ inline void bindHistory(webview::webview& w) {
     w.bind(
         "__bmHistoryMenu",
         [&w](std::string seq, std::string args, void*) {
+            // A message still in the queue when the app quits is delivered after detachHistory
+            if (!impl::historyTarget) return;
             const auto state = nlohmann::json::parse(args, nullptr, false);
             if (!state.is_array() || state.size() != 3 || !state[0].is_boolean() ||
                 !state[1].is_boolean() || !state[2].is_boolean()) {

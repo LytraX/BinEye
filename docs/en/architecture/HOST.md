@@ -426,7 +426,8 @@ The window opens where and as large as it was left (`WindowGeometry.cpp`, the ru
 
 **The file.** `window.json`, beside [the storage file](#the-storage-file). Only the host writes it,
 whole (`AtomicFile`), so it never races the page's writes to `storage.json`. It's an object of
-records by window role; `"main"` is the app's window, and a later window adds its own role:
+records by window role; `"main"` is the app's window, `"sidebar"` [the sidebar's](#the-sidebars-window).
+Writing one record reads the file again and keeps the other:
 
 ```json
 {
@@ -464,7 +465,7 @@ drag writes once), and when the window closes or the app ends:
   window destroyed without a close writes a due record at `destroy`, as the last read left it: it
   is unmapped by then, and GTK gives an unmapped window's requested place, not its own.
 
-Never while minimized; an unchanged record isn't written again. Two BinEye windows share the file:
+Never while minimized; an unchanged record isn't written again. Two running BinEyes share the file:
 the last one to write wins.
 
 - **Windows** reads the normal bounds from `GetWindowPlacement` (`rcNormalPosition`, converted from
@@ -535,6 +536,65 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
   where GTK reports the window tiled. GNOME on X11 doesn't tell the app (the window has Mutter's
   frame there, and GTK sees no tiled state), and macOS doesn't either: there a tiled window
   reopens at its tiled frame, as an ordinary window.
+
+### The sidebar's window
+
+BitsMixer's monitor sidebar can be in a window of its own
+([bitsmixer/UI.md](bitsmixer/UI.md), "The sidebar's window"). The page opens it with `window.open`
+and draws into it, as on the web, so the app's code runs only in the main page. The host turns the
+call into a native window that keeps the link between the two documents (`SidebarWindow.cpp`, over the
+webview fork's `new_window_hook`).
+
+- **What may open one.** Only an address of the app's own origin with the path
+  `/sidebar-window.html`, and one such window at a time: a second call is refused. Any other address
+  gets what the platform does by itself: on Windows WebView2's own popup window, on macOS and Linux
+  nothing (`window.open` gives null). The app's links go through
+  [the external URL binding](#opening-an-external-url), never here.
+- **Its page** is served like the main one: by the embedded server, or by the dev server in a Debug
+  build. Neither sends an opener or an embedder policy, so the link holds. A policy added to one page
+  has to be added to the other, or the browser cuts them apart.
+- **No bindings.** The second document has no host bindings and no init scripts. WebView2 gives a new
+  browser view none. On macOS the second view would share the first one's content manager, and with it
+  the message handler and the scripts, so it gets an empty one of its own. WebKitGTK takes the
+  opener's manager whatever it's given: the fork adds the scripts with a block list for this address,
+  so none runs there, and only the raw `webkit.messageHandlers.__webview__` object is left, which
+  nothing in the document calls.
+- **Its own window.** It has no owner or parent: minimizing, restoring or raising either window leaves
+  the other as it is. It has the app's icon and is in the main window's group in the taskbar or the Dock,
+  and its title is its document's. It has the app's background until the document paints, the
+  developer tools only in a Debug build, and the scale of the screen it's on.
+- **Its place** is kept by the rules of [the window](#the-window), with the same code
+  (`WindowGeometry`, a `Kept` for each window), under `"sidebar"`. Its smallest size is 296 × 313. With no
+  record yet its content is 520 × 760, and it opens beside the main window (`placeBeside`): after it,
+  else before it, else over it at the work area's right edge. The page's own rules for its place
+  (`planOpening`, the Window Management permission, `sidebar.windowPlace`) aren't used on the desktop.
+- **Open at quit, open at the next start.** The record's `open` says whether it was open. Only the
+  window's own close button clears it; the main window's close, a quit, a logoff and a reload of the page
+  leave it. The page asks once (`sidebarWindowWasOpen`), when BitsMixer is first shown, and
+  opens the window again with `#quiet` in its address: such a window comes without the focus, behind the
+  main one. A Wayland compositor gives a new window the focus and the front, so there the main window
+  asks for them back at once. One that was minimized comes back shown. A BinEye that ends in a crash
+  leaves it recorded as open.
+- **Show** (`raiseSidebarWindow`): restored when it's minimized, raised, and given the focus. The
+  document's `focus()` doesn't restore it. On Wayland the compositor decides, and it ignores a request
+  with no recent time: the page's message has none, so the host gives the current one. GNOME then
+  restores and raises the window; another compositor may only mark it.
+- **Closing.** Its close button asks its document to close itself (`window.close()`), so its unload
+  events run and what waits in a field is written; a document that doesn't answer within a second is
+  closed anyway. The main window's close keeps its [handshake](#closing), then takes this window with
+  it. Closing this one never ends the app.
+- **Dialogs.** Open and Save dialogs belong to the window that asked, the one of the two in front: it's
+  their owner on Windows and their parent on Linux, and it has the focus again afterwards. On Windows
+  the app's other window takes no clicks meanwhile either. On macOS the panels are the app's, with no
+  parent, and the window that asked is the key window again afterwards.
+- **macOS.** ⌘Q quits through the same handshake from either window. The Edit menu acts for the key
+  window. The app's menu has no Close, so ⌘W does nothing in either. A first click on the
+  window without the focus only gives it the focus, as in any app there.
+- **The main window minimized or covered.** The app's code goes on in a page that can't be seen. A
+  minimized main window's page is hidden on Windows, macOS and X11, and on macOS a fully covered one too:
+  the engine stops its animation frames and slows its timers. So whatever the window needs is drawn
+  with the window's own frames and timers (`ui/owner-window`), which go on. On Wayland GTK isn't told
+  of a minimized window, and nothing slows down.
 
 ## VS Code
 

@@ -89,10 +89,11 @@ own; their changes are listed under the release they lead to. Versions follow
   opens the value in a Text, Tree or Hex view (or another view from Show in sidebar as…), reusing a
   monitor already on that output or adding one beside it. Both places share the monitor's settings
   and a Tree's folds, and read a large value once.
-- BitsMixer: on the web and in the installed web app, the monitor sidebar opens in a window of its own,
-  for a second screen, with its own tabs and pins: from the button beside the sidebar's on the canvas
-  toolbar, or from a monitor's title bar menu or a tab's menu to show that monitor there. The window
-  follows the sheet, and comes back where it was.
+- BitsMixer: in the desktop app, on the web and in the installed web app, the monitor sidebar opens in a
+  window of its own, for a second screen, with its own tabs and pins: from the button beside the
+  sidebar's on the canvas toolbar, or from a monitor's title bar menu or a tab's menu to show that
+  monitor there. The window follows the sheet, and comes back where it was. The desktop app opens it
+  again at the next start when it was open at the quit.
 - BitsMixer: the lock at the end of the monitor sidebar's tabs keeps the view shown while you select
   other monitors. The sidebar and its window have a lock each: with the window locked on a Report, the
   sidebar shows the monitors you select. Locks come back when the document opens again on this device.

@@ -1540,10 +1540,10 @@ Code's custom editor).
 
 ### The sidebar's window
 
-On the web and in the installed PWA the sidebar can also be in a window of its own, for a second
-screen. The desktop app and VS Code don't have it (`hasSidebarWindow`). The window holds the strip and
+On the web, in the installed PWA and in the desktop app the sidebar can also be in a window of its
+own, for a second screen. VS Code doesn't have it (`hasSidebarWindow`). The window holds the strip and
 the active tab's view at its full size, titled "‹document name› · Sidebar"; the panel stays as it is,
-open or closed.
+open or closed. What differs on the desktop is at the end of the list.
 
 - **Opening.** An icon button in the canvas toolbar, before the sidebar's toggle (`SidebarControls`),
   there whether the panel is open or closed: **Open the monitor sidebar in a window**, or **Show the
@@ -1598,11 +1598,21 @@ open or closed.
     then is kept as the reader's move; any change after it is the reader's.
   - On a screen scaled by a fraction (175 %) a size comes out a pixel or two off the one asked for.
     What the reader didn't change is kept as it was asked for, so the window never drifts.
+- **In the desktop app** the host makes the window ([HOST.md](../HOST.md), "The sidebar's window"), a
+  native one. Its place is the host's: the page doesn't place it, look where it is or ask for a
+  permission, and `sidebar.windowPlace` isn't used. *Show the sidebar's window* also restores it when
+  it's minimized (`raiseSidebarWindow`). A window open at the quit, or when the page loads again, opens
+  again once BitsMixer is shown, with its pinned tabs and without taking the focus
+  (`prepareSidebarWindow`). A save's dialog is the host's, over the window that asked. On macOS the Edit
+  menu's Undo and Redo follow the window in front (`keepHistoryMenu`, `document/history-controls.ts`):
+  the field's own in a field, else the sheet's.
 
 Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
 reloads and closing, its place, the lock, *Reveal* and undo with the tool hidden, its saves' notice),
 `sidebar/view-lock.model.test.ts` (the lock's rules in both places, against a plain model over seeded
-runs of events), `ui/window-portal/window-place.test.ts`, `ui/window-portal/window-screens.test.ts`,
+runs of events), `sidebar/sidebar-window-desktop.test.tsx` (the desktop's: not placed by the page,
+opened again at a start), `sidebar/sidebar-window-vscode.test.tsx` (VS Code hasn't it),
+`ui/window-portal/window-place.test.ts`, `ui/window-portal/window-screens.test.ts`,
 `links/save-bindings.test.ts` (the pins' key and its entries' forms).
 
 ### Show in sidebar
