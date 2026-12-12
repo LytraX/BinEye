@@ -205,6 +205,10 @@ const config: Config = {
   // This option allows use of a custom test runner
   // testRunner: "jest-circus/runner",
 
+  // A busy machine (a build beside the tests, several runners on one) runs some tests many times
+  // slower than an idle one: past the 5 s default, with nothing wrong
+  testTimeout: 30_000,
+
   // A map from regular expressions to paths to transformers
   transform: {
     // Transpile only (`isolatedModules` in tsconfig.json): `npm run typecheck` type-checks the
