@@ -3067,7 +3067,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
 
 ### The path field
 
-A pin's path is edited in place, in its row (`pins-section.tsx`): a click turns the field to an
+A pin's path is edited in place, in its row (`path-field.tsx`): a click turns the field to an
 input in the same box; Enter or a press outside ends; Escape drops the draft. A small pencil at the
 path's end, on hover only, says it's editable (task 127).
 

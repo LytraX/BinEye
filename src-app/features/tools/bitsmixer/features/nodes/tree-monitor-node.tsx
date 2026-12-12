@@ -75,7 +75,7 @@ import {
 } from '@/bitsmixer/features/tree/pin-model';
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
-import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
+import { PinsSection } from '@/bitsmixer/features/tree/pins-section/pins-section';
 import { COPY_MAX, itemValueText, type CopyWhat } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt, type QueryEntry } from '@/bitsmixer/features/tree/copy-menu';
 import { CopyIndicator, useCopyText } from '@ui/copy-feedback';

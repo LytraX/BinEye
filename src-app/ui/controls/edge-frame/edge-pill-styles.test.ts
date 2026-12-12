@@ -201,7 +201,10 @@ const ROW_CONTROLS = [
   'src-app/features/tools/bitsmixer/features/check/typed-editor.tsx',
   'src-app/features/tools/bitsmixer/features/check/what-chip.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-slots.tsx',
-  'src-app/features/tools/bitsmixer/features/tree/pins-section.tsx',
+  'src-app/features/tools/bitsmixer/features/tree/pins-section/path-field.tsx',
+  'src-app/features/tools/bitsmixer/features/tree/pins-section/pin-row.tsx',
+  'src-app/features/tools/bitsmixer/features/tree/pins-section/pins-section.tsx',
+  'src-app/features/tools/bitsmixer/features/tree/pins-section/type-chip.tsx',
 ];
 
 describe("the pills' stylesheets", () => {
