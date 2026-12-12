@@ -78,8 +78,8 @@ export function saveNoticeOf(win: Window): SaveNoticeStore {
 }
 
 /**
- * A window closed for good (not one loading again): its saves running and its offer go to the
- * page's notice. An offer the page makes already stays
+ * A window closed for good (not one loading again): its saves running, its offer and the
+ * failure it says go to the page's notice. What the page says already stays
  */
 export function saveNoticeWindowClosed(win: Window): void {
   if (win === window) return;
@@ -87,8 +87,12 @@ export function saveNoticeWindowClosed(win: Window): void {
   closed.add(win);
   others.delete(win);
   if (!notice) return;
-  const { runs, offer } = notice.getState();
-  useSaveNotice.setState(s => ({ runs: [...s.runs, ...runs], offer: s.offer ?? offer }));
+  const { runs, offer, failed } = notice.getState();
+  useSaveNotice.setState(s => ({
+    runs: [...s.runs, ...runs],
+    offer: s.offer ?? offer,
+    ...(failed !== null && s.failed === null && { failed, seq: s.seq + 1 }),
+  }));
   // What still listens here looks again, and finds the page's
   notice.setState({ runs: [], offer: null, failed: null });
 }

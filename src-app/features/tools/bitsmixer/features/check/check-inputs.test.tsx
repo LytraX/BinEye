@@ -4,14 +4,22 @@
  * port's own window (`useWiredSource`); the strip's result is the node's first output's. An error
  * on the source shows "no value".
  */
-import React from 'react';
+import React, { Activity } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { CheckMonitorNode, sameResult, useFailuresCount } from './check-monitor-node';
+import type { CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
+import { useCheckResults } from '@/bitsmixer/stores/check-results';
+import {
+  CheckMonitorNode,
+  CheckMonitorView,
+  newRow,
+  sameResult,
+  useFailuresCount,
+} from './check-monitor-node';
 
 void i18n;
 
@@ -222,4 +230,33 @@ describe('the Check’s failures output', () => {
     expect(sameResult(x, undefined)).toBe(false);
     expect(sameResult(undefined, undefined)).toBe(true);
   });
+});
+
+it('what it found stays while the page shows something else, and goes with the Check', () => {
+  const check = add({ kind: 'monitor.check' });
+  act(() => {
+    useSheetStore.getState().addCheckRow(check, newRow(['a'], { type: () => undefined }));
+  });
+  const Shown = ({ mode }: { mode: 'visible' | 'hidden' }) => {
+    const node = useSheetStore(s => s.nodes.find(n => n.id === check)) as CheckMonitorModel;
+    return (
+      <Activity mode={mode}>
+        {node && (
+          <CheckMonitorView
+            node={node}
+            place="node"
+            size={{ width: 480, height: 320, resizing: false }}
+          />
+        )}
+      </Activity>
+    );
+  };
+  const failing = () => useCheckResults.getState().failing[check];
+  const { rerender } = render(<Shown mode="visible" />);
+  expect(failing()).toHaveLength(1);
+  rerender(<Shown mode="hidden" />);
+  expect(failing()).toHaveLength(1);
+  rerender(<Shown mode="visible" />);
+  act(() => useSheetStore.getState().removeNode(check));
+  expect(failing()).toBeUndefined();
 });

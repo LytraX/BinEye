@@ -81,6 +81,17 @@ it('asks for a fresh gesture when the write loses focus', async () => {
   await expect(writeTextClipboard('second')).resolves.toBe('copied');
 });
 
+it('tells a refusal of another window, whose errors are its own class', async () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const Other = (frame.contentWindow as unknown as typeof globalThis).DOMException;
+  const denied = new Other('Document is not focused', 'NotAllowedError');
+  expect(denied).not.toBeInstanceOf(DOMException);
+  textWrite.mockRejectedValueOnce(denied);
+  await expect(writeTextClipboard('first')).resolves.toBe('retry');
+  frame.remove();
+});
+
 it('reports failure when promise clipboard items are unavailable and the legacy command fails', async () => {
   Reflect.deleteProperty(window, 'ClipboardItem');
   await expect(writeTextClipboard(Promise.resolve('tree'))).resolves.toBe('failed');

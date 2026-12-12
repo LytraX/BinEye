@@ -593,6 +593,14 @@ describe('a save asked in another window', () => {
     expect(useSaveNotice.getState().runs).toEqual([]);
   });
 
+  it('hands over a failure it was still saying', async () => {
+    mockSave.mockRejectedValueOnce(new SaveFailed(new Error('no'), 'removed'));
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(said()).toEqual([null, 'failed']));
+    close();
+    expect(said()).toEqual(['failed', null]);
+  });
+
   it('hands its offer over too, still dropped when its value changes', async () => {
     mockSave.mockRejectedValueOnce(new SaveNeedsClick('a.png', jest.fn()));
     act(() => saveMonitorDataFromMenu('v'));

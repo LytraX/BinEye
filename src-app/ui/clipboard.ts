@@ -67,8 +67,10 @@ export async function writeClipboard(
     const lostGesture = !focused || active === false || !win.document.hasFocus();
     // Report the original reader or encoder failure, which the browser may wrap as permission loss.
     if (payload) await payload;
-    if (error instanceof DOMException && error.name === 'NotAllowedError') {
-      if (lostGesture || /focus|activat|gesture|user interaction/i.test(error.message))
+    // By its name: an error of another window isn't an instance of this one's DOMException
+    const { name, message } = error as Partial<DOMException>;
+    if (name === 'NotAllowedError') {
+      if (lostGesture || /focus|activat|gesture|user interaction/i.test(message ?? ''))
         throw new ClipboardError('retry', error);
       throw refuse(error);
     }

@@ -163,8 +163,14 @@ function setup(): string[] {
 
 /** The sheet's canvas as far as the engine needs it: shown it has a size, hidden it has none */
 let canvas: NodeCanvasEngine;
+/** The nodes as the canvas last drew them: hidden, it doesn't follow the sheet */
+let drawn: ReturnType<typeof sheet>['nodes'];
 function Canvas() {
   const engine = useNodeCanvasEngine();
+  const nodes = useSheetStore(s => s.nodes);
+  useLayoutEffect(() => {
+    drawn = nodes;
+  }, [nodes]);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     canvas = engine;
@@ -192,15 +198,15 @@ function Tool() {
   );
 }
 
+/** The same element each time, as the app keeps it: a tool shown again isn't rendered anew */
+const TOOL = <Tool />;
 /** The app: the tool kept mounted and hidden while the page shows something else */
 function Routed() {
   const shown = useLocation().pathname === '/tools/bitsmixer';
   return (
     <>
       <p data-page={shown ? 'sheet' : 'other'} />
-      <Activity mode={shown ? 'visible' : 'hidden'}>
-        <Tool />
-      </Activity>
+      <Activity mode={shown ? 'visible' : 'hidden'}>{TOOL}</Activity>
       <AppWindows />
     </>
   );
@@ -767,23 +773,23 @@ describe('whatever the page shows', () => {
   });
 
   /** The window's tab of a monitor far down the sheet, revealed by its menu */
-  function revealFar(path?: string): string {
+  function revealFar(path?: string, meanwhile?: (far: string) => void): string {
     setup();
     let far = '';
     act(() => {
       far = sheet().addNode({ kind: 'monitor.hex' }, { x: 3000, y: 2000 });
     });
-    jest
-      .spyOn(canvas, 'getNodeRect')
-      .mockImplementation(id =>
-        id === far ? { x: 3000, y: 2000, width: 400, height: 300 } : null
-      );
+    jest.spyOn(canvas, 'getNodeRect').mockImplementation(id => {
+      const node = id === far ? drawn.find(n => n.id === id) : undefined;
+      return node ? { x: node.x, y: node.y, width: 400, height: 300 } : null;
+    });
     select(far);
     fireEvent.click(button());
     ready();
     act(() => showInSidebar(far));
     act(() => sheet().clearSelection());
     if (path) goTo(path);
+    act(() => meanwhile?.(far));
     const doc = latest().win.document;
     fireEvent.contextMenu(doc.querySelector(`[data-tab-id="${far}"]`) as Element);
     fireEvent.click(within(doc.body).getByText('Reveal monitor on canvas'));
@@ -800,11 +806,17 @@ describe('whatever the page shows', () => {
 
   it.each(['/settings', '/tools/words'])(
     'Reveal with the page on %s goes to the sheet, then pans by the canvas’s real size',
-    path => {
+    async path => {
       const far = revealFar(path);
       expect(document.querySelector('[data-page="sheet"]')).not.toBeNull();
-      expect(canvas.getViewport()).toEqual(revealed);
+      await waitFor(() => expect(canvas.getViewport()).toEqual(revealed));
       expect(sheet().selected).toEqual([far]);
     }
   );
+
+  it('Reveal goes to where the monitor is now, moved while the page showed the settings', async () => {
+    revealFar('/settings', far => sheet().moveNode(far, 5000, 4000));
+    const moved = { x: revealed.x - 2000, y: revealed.y - 2000, zoom: 1 };
+    await waitFor(() => expect(canvas.getViewport()).toEqual(moved));
+  });
 });

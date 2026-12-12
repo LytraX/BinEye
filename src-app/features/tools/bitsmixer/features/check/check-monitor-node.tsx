@@ -254,7 +254,6 @@ function useLetters(inputs: readonly string[]): string[] {
 /** The Check monitor's inputs, bar, rows and outputs: its node's, and the sidebar's */
 export function CheckMonitorView({
   node,
-  place,
   size: corner,
   corner: cornerHandle,
   anchors: nodeAnchors,
@@ -369,14 +368,16 @@ export function CheckMonitorView({
         notChecked: c === 'n',
       });
     });
-    // The node's view says it for the status icon: the sidebar's would clear it when it goes
-    if (place === 'node') useCheckResults.getState().setFailing(node.id, failing);
-  }, [node.rows, node.id, states, t, typing, place]);
+    useCheckResults.getState().setFailing(node.id, failing);
+  }, [node.rows, node.id, states, t, typing]);
+  // A view goes while its Check stays: the sidebar's tab closes, or the page shows something else
+  // with the tab still in the sidebar's window. What it found goes with the Check
   useEffect(
     () => () => {
-      if (place === 'node') useCheckResults.getState().setFailing(node.id, []);
+      if (!useSheetStore.getState().nodes.some(n => n.id === node.id))
+        useCheckResults.getState().setFailing(node.id, []);
     },
-    [node.id, place]
+    [node.id]
   );
 
   // A row asked from the status popover: selected, on screen

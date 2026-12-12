@@ -28,8 +28,12 @@ export function SidebarWindowHost() {
     prepareSidebarWindow();
     showAppWindow('bitsmixer-sidebar', <SidebarWindow engine={engine} />);
   }, [engine]);
-  // The page shows the sheet again: this runs at each showing, after the sheet's own effects
-  useEffect(() => revealAwaited(engine), [engine]);
+  // This runs each time the page shows the sheet again. A sheet changed while hidden (an undo in the
+  // window) is drawn as it was first, then anew: the frame after that has its nodes and viewport
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => revealAwaited(engine));
+    return () => cancelAnimationFrame(frame);
+  }, [engine]);
   return null;
 }
 
