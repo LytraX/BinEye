@@ -51,7 +51,8 @@ import { ResultStrip } from '../nodes/result-strip';
 import { useCornerResize } from '../nodes/use-corner-resize';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { layOutJson } from './json-layout';
-import { TREE_INDENT, TREE_ROW_ATTRIBUTE, TREE_WORDS, TreeRowView } from './tree-row';
+import { TREE_INDENT, TREE_ROW_ATTRIBUTE, TREE_WORDS } from './row-constants';
+import { TreeRowView } from './tree-row';
 import styles from './tree-node.module.scss';
 import { WireNotice } from '../nodes/template-slots';
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
+import { useRef, useState, type MouseEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
@@ -27,9 +27,8 @@ import {
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { foldAnchor } from '@features/node-canvas/geometry/row-anchors';
-import { WireDropCell, WireSource } from '@features/node-canvas/components/wire-cell';
+import { WireDropCell } from '@features/node-canvas/components/wire-cell';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { nodeTitle, outputLabel } from '../nodes/node-look';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
@@ -42,10 +41,10 @@ import type { TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { ChoiceChip } from '../check/choice-chip';
 import { useTreeByteHint } from './use-tree-byte-hint';
 import styles from './tree-node.module.scss';
+import { TREE_INDENT, TREE_WORDS } from './row-constants';
+import { treeSourceLabel } from './source-label';
+import { WiredCell } from './wired-cell';
 
-export const TREE_WORDS = 'tools.bitsmixer.nodes.treeBuilder';
-export const TREE_ROW_ATTRIBUTE = 'data-bm-tree-row';
-export const TREE_INDENT = 14;
 const K = TREE_WORDS;
 
 interface TreeRowProps {
@@ -565,112 +564,12 @@ export function TreeRowView({
   );
 }
 
-interface TreeSourceLabel {
-  title: string;
-  portLabel?: string;
-}
-
-function treeSourceLabel(
-  state: ReturnType<typeof useSheetStore.getState>,
-  node: string,
-  port: string
-): TreeSourceLabel | null {
-  const edge = state.edges.find(wire => wire.to.node === node && wire.to.port === port);
-  const source = state.nodes.find(candidate => candidate.id === edge?.from.node);
-  if (!source || !edge) return null;
-  const title = nodeTitle(source);
-  const label = outputLabel(source, edge.from.port);
-  return { title, ...(label !== title && { portLabel: label }) };
-}
-
 function ByteHint({ text }: { text: string }) {
   return (
     <span className={styles.byteHint} data-bm-tree-byte-hint aria-label={text} tabIndex={0}>
       <LuInfo aria-hidden />
       <HoverHint hint={() => text} />
     </span>
-  );
-}
-
-interface WiredCellProps {
-  word: 'key' | 'value';
-  value?: string;
-  source: TreeSourceLabel;
-  label: string;
-  disabled: boolean;
-  multiline?: boolean;
-  editRequest?: number;
-  check: (text: string) => string | null;
-  onDraft: (problem: string | null) => void;
-  onChange: (text: string) => void;
-  onUnwire: () => void;
-  unwireLabel: string;
-}
-
-function WiredCell({
-  word,
-  value,
-  source,
-  label,
-  disabled,
-  multiline,
-  editRequest,
-  check,
-  onDraft,
-  onChange,
-  onUnwire,
-  unwireLabel,
-}: WiredCellProps) {
-  const { t } = useTranslation();
-  const token = '$' + '{' + word + '}';
-  const text = value ?? token;
-  const match = [...text.matchAll(/\$\$\{|\$\{[^}]*\}/g)].find(part => part[0] === token);
-  const prefix = match ? text.slice(0, match.index) : text;
-  const suffix = match ? text.slice(match.index + token.length) : '';
-  const [prefixProblem, setPrefixProblem] = useState<string | null>(null);
-  const [suffixProblem, setSuffixProblem] = useState<string | null>(null);
-  useEffect(() => onDraft(prefixProblem ?? suffixProblem), [onDraft, prefixProblem, suffixProblem]);
-  useEffect(() => () => onDraft(null), [onDraft]);
-  return (
-    <div className={styles.wiredCell} data-word={word}>
-      <div className={styles.prefix} data-empty={!prefix || undefined}>
-        <InlineField
-          value={prefix}
-          compact
-          label={t(K + '.beforeSource', { label })}
-          disabled={disabled}
-          multiline={multiline}
-          fixedHeight
-          editRequest={editRequest}
-          onTyping={historyTyping}
-          check={part =>
-            part.endsWith('$') ? t(K + '.escapedSource') : check(part + token + suffix)
-          }
-          onDraft={setPrefixProblem}
-          onChange={part => onChange(part + token + suffix)}
-        />
-      </div>
-      <WireSource
-        label={source.title}
-        portLabel={source.portLabel}
-        unwireLabel={unwireLabel}
-        onUnwire={disabled ? undefined : onUnwire}
-      />
-      <div className={styles.suffix} data-empty={!suffix || undefined}>
-        <InlineField
-          value={suffix}
-          compact
-          label={t(K + '.afterSource', { label })}
-          disabled={disabled}
-          multiline={multiline}
-          fixedHeight
-          onTyping={historyTyping}
-          check={part => check(prefix + token + part)}
-          onDraft={setSuffixProblem}
-          onChange={part => onChange(prefix + token + part)}
-        />
-      </div>
-    </div>
   );
 }
 
