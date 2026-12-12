@@ -14,7 +14,8 @@
  * - On a chain's instance, its mark's actions by its case against its source (5.2): *Review
  *   update…*, *Push to library*, *Keep it here*, *Revert*, *Add to library* (never for a built-in
  *   chain), *Use a copy here*; and *Export…*, its version as a document (2.7).
- * A monitor's menu has *Save the data as a file…*: the value wired into it, greyed with the
+ * A monitor's menu has *Open in a window* (*Show in the window* while it's open), where the host has
+ * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
  */
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,8 @@ import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor'
 import { sharedListItem, sharedListKey } from '@/bitsmixer/features/lists/list-stepper';
 import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';
 import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
+import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
+import { useInWindowLabel } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { isMonitorNode } from './node-look';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isHTMLElement } from '@ui/owner-window';
@@ -139,6 +142,7 @@ export function NodeMenu({
   const selected = useSheetStore(s => s.selected);
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
+  const windowLabel = useInWindowLabel();
   if (!at || !node) return null;
   const anchorEl = isHTMLElement(at.anchor)
     ? at.anchor
@@ -213,6 +217,16 @@ export function NodeMenu({
             onAction={() => {
               onClose();
               showInSidebar(nodeId);
+            }}
+          />
+        )}
+        {hasSidebarWindow && (
+          <ContextMenu.Item
+            label={windowLabel}
+            onAction={() => {
+              // In the click itself: a browser opens a window only there
+              openSidebarWindow(nodeId);
+              onClose();
             }}
           />
         )}

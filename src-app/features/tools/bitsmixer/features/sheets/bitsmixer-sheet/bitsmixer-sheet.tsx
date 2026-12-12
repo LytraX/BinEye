@@ -93,7 +93,7 @@ import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
 import { dragFileCount, droppedFiles, planDrop } from './file-drop';
-import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
+import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
 const NO_INVALID: ReadonlySet<string> = new Set();
@@ -822,7 +822,7 @@ export function BitsMixerSheet() {
         <ViewControls
           collapsible
           start={<PickerToggles />}
-          end={<SidebarToggle />}
+          end={<SidebarControls />}
           dragLock={dragLock}
           onDragLockChange={on => useBmSettings.getState().setSheetSetting('dragLock', on)}
           toggles={[

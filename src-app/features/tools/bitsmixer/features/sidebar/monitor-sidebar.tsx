@@ -7,8 +7,9 @@
  *   with its popover) after them; the temporary one in italics. Tabs of one title have a quiet
  *   description: the source node's title, and its output's name when that is the same too. The
  *   pin is on the tab (tab-strip.tsx). Its menu (a right-click, Shift+F10): *Pin tab* or *Unpin
- *   tab*, *Close tab*, *Reveal monitor on canvas*. At the panel's strip's end, and in its tabs'
- *   menu: the sidebar's own window (sidebar-window.ts), opened or brought to the front.
+ *   tab*, *Close tab*, *Reveal monitor on canvas*, and from the panel the monitor in the sidebar's
+ *   own window (sidebar-window.ts).
+ * - **The lock,** at the strip's end while there's a tab: the view shown stays whatever is selected.
  * - **The body:** only the active tab's view is drawn (it reads the value; the others keep their
  *   reading position); "Select a monitor to show it here." when there's no tab; "Connect an
  *   input." for a monitor nothing is wired into.
@@ -29,7 +30,7 @@ import React, {
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
-import { LuPictureInPicture2 } from 'react-icons/lu';
+import { LuLock, LuLockOpen } from 'react-icons/lu';
 import { themeColor } from '@shared/theme/theme';
 import { SidePanel } from '@ui/side-panel';
 import { TabStrip, type TabMenuAnchor } from '@ui/tab-strip';
@@ -59,7 +60,7 @@ import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-no
 import { startSidebarSync, sidebarTabs, useSidebar, windowTabs } from './sidebar';
 import { tabKey, type SidebarTabs } from './sidebar-store';
 import { hasSidebarWindow, openSidebarWindow } from './sidebar-window';
-import { useSidebarWindow } from './sidebar-window-state';
+import { useInWindowLabel } from './sidebar-window-state';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
 import { watchBar } from './bar-fit';
@@ -178,32 +179,6 @@ export function MonitorSidebar() {
   );
 }
 
-/** The words of the window's button and menu item: it opens the window, or shows the open one */
-function useWindowLabel(): string {
-  const { t } = useTranslation();
-  const open = useSidebarWindow(s => s.win !== null);
-  return t(`tools.bitsmixer.sidebar.window.${open ? 'show' : 'open'}`);
-}
-
-/** The panel's strip's last control */
-function WindowButton() {
-  const label = useWindowLabel();
-  return (
-    <IconButton
-      size="sm"
-      variant="plain"
-      color="neutral"
-      aria-label={label}
-      className={styles.windowButton}
-      data-bm-sidebar-window-button
-      onClick={() => openSidebarWindow()}
-    >
-      <LuPictureInPicture2 />
-      <HoverHint hint={() => label} />
-    </IconButton>
-  );
-}
-
 /**
  * The sidebar's strip and its active tab's view in a column that fills its box: the sidebar as its
  * own window draws it, over the window's tabs, with the notice of the saves asked there
@@ -224,6 +199,28 @@ export function MonitorSidebarColumn() {
   );
 }
 
+/** The strip's last control: the view shown locked, or following the selected monitor */
+function LockButton({ locked, onChange }: { locked: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <IconButton
+      size="sm"
+      variant={locked ? 'soft' : 'plain'}
+      color={locked ? 'primary' : 'neutral'}
+      aria-label={t('tools.bitsmixer.sidebar.lock.name')}
+      aria-pressed={locked}
+      className={styles.lock}
+      data-bm-sidebar-lock
+      onClick={() => onChange(!locked)}
+    >
+      {locked ? <LuLock /> : <LuLockOpen />}
+      <HoverHint
+        hint={() => t(`tools.bitsmixer.sidebar.lock.${locked ? 'unlockHint' : 'lockHint'}`)}
+      />
+    </IconButton>
+  );
+}
+
 /**
  * The sidebar's strip, its active tab's view and the tab menu, over the tabs of the panel or of
  * the window
@@ -237,7 +234,7 @@ function useSidebarParts(
   const bodyId = useId();
   const tabs = useSidebar(store, s => s.tabs);
   const shown = useSidebar(store, s => s.shown);
-  const windowLabel = useWindowLabel();
+  const windowLabel = useInWindowLabel();
   const order = tabOrder(tabs);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
@@ -297,7 +294,9 @@ function useSidebarParts(
       controls={bodyId}
       surfaceColor={NODE_BACKGROUND}
       surfaceTextColor={MONITOR_TEXT}
-      trail={place === 'panel' && hasSidebarWindow ? <WindowButton /> : undefined}
+      trail={
+        order.length > 0 && <LockButton locked={tabs.locked} onChange={on => store.setLocked(on)} />
+      }
     />
   );
 

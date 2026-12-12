@@ -170,10 +170,20 @@ export default {
     pinHint: 'Keep this tab: the next monitor chosen opens in a tab of its own',
     unpinHint: 'Make this the tab the next monitor chosen replaces',
     reveal: 'Reveal monitor on canvas',
+    // The strip's lock on the view shown
+    lock: {
+      name: 'Lock this view',
+      lockHint: 'Lock this view: selecting monitors won’t change it',
+      unlockHint: 'Unlock: follow the selected monitor',
+    },
     // The sidebar's own window
     window: {
+      // The toolbar's button
+      openSidebar: 'Open the monitor sidebar in a window',
+      showSidebar: 'Show the sidebar’s window',
+      // A monitor's own menu and its tab's
       open: 'Open in a window',
-      show: 'Show the window',
+      show: 'Show in the window',
       title: '{{name}} · Sidebar',
       blocked:
         'The browser blocked the sidebar’s window. Allow pop-ups for this site, then open it again.',

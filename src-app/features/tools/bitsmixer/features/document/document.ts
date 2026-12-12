@@ -120,7 +120,7 @@ import {
   onChainViewChanged,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { reportPinEntries } from '@shared/tools/bitsmixer/links/save-bindings';
+import { pinEntryForms } from '@shared/tools/bitsmixer/links/save-bindings';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import {
@@ -158,8 +158,8 @@ function saveNodeIds(manifest: ManifestDoc): string[] {
 }
 
 /**
- * Each sheet's monitors the sidebar can show (Save to file isn't one), a Report's with its modes:
- * what its pins entries may name
+ * Each sheet's monitors the sidebar can show (Save to file isn't one), in every form a pin of one is
+ * stored in: what its pins entries may name
  */
 export function pinnableMonitors(manifest: ManifestDoc): Record<string, string[]> {
   return Object.fromEntries(
@@ -167,7 +167,7 @@ export function pinnableMonitors(manifest: ManifestDoc): Record<string, string[]
       sheet.id,
       sheet.nodes.flatMap(n => {
         if (n.type !== 'monitor' || n.monitorType === 'save') return [];
-        return n.monitorType === 'report' ? reportPinEntries(n.id) : [n.id];
+        return pinEntryForms(n.id, n.monitorType === 'report');
       }),
     ])
   );

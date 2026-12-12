@@ -277,7 +277,8 @@ given only the buttons it shows).
 
 **The panels' toggles** (`surface/panel-toggles.tsx`) are the row's, at its ends, through the view
 controls' `start` and `end` slots (Words passes none): `[the operations panel's toggle][Search]`
-first, the row's actions after them, and the monitor sidebar's toggle at the row's far end. They're
+first, the row's actions after them, and at the row's far end the monitor sidebar's window
+(`SidebarControls`, where the host has it: "The sidebar's window") and toggle. They're
 never hidden in the "⋯" menu: the group fits the room they leave. The same button opens and closes
 its panel, its icon (`LuPanelLeftOpen` / `LuPanelLeftClose`, `LuPanelRightOpen` /
 `LuPanelRightClose`) and hover text saying which; a collapsed panel takes no width (no rail). The
@@ -291,7 +292,8 @@ clicked), and that control hears neither key; with the pointer elsewhere, Space 
 control's (the keys' way to the toggles). Typing targets and open menus and popovers keep Space. A
 pan ends on Space's keyup wherever the focus went meanwhile, and when the window loses the keys.
 The row is compact so it fits the canvas's 240 px with both panels open: 8 px between its parts,
-the toggles 28 px wide, the "⋯" 32 px. The zoom chip and the legend come after the group (the view
+the toggles 28 px wide, the "⋯" 32 px. Where the window's button is in it, the zoom hides on a canvas
+of 280 px or less. The zoom chip and the legend come after the group (the view
 controls' `trail` slot), before the sidebar's toggle, so the Tab order is the order on screen.
 
 **The source store** (`source-store.ts`, task 112) holds each source: its reference (the
@@ -1451,6 +1453,14 @@ Code's custom editor).
     title in italics, always the last) with it. No selection, several, or a node that isn't a
     monitor leaves the tabs as they are; so does selecting Save to file, which the sidebar never
     shows. With the panel closed a selection still chooses the tab, but doesn't open the panel;
+  - **the lock on the view shown** (`data-bm-sidebar-lock`, the strip's last control, there while the
+    place has a tab: `LuLockOpen`, and `LuLock` on a filled button when locked). A locked place ignores
+    selections and keeps its tab. The lock is the place's, not a tab's, and each sheet has its own:
+    - it holds the tab shown, whichever that is. A tab asked for by name (a click on it, its keys,
+      the window's menu items, *Show in sidebar*) is shown, and the lock holds that one from then on;
+      closing the tab shown moves the lock to its neighbour;
+    - the temporary tab is pinned when the lock takes it, as nothing would replace it any more;
+    - unlocking changes nothing by itself: the next selection does. With no tab left there's no lock;
   - **pinning** (a double-click on the temporary tab, the tab's pin, the tab's menu)
     keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
   - **a Report tab's mode** (Edit, Split, Preview) is the tab's own. A pinned tab's is kept on
@@ -1516,7 +1526,10 @@ Code's custom editor).
     Poppers, flipped and kept in the window already.
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
-  first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
+  first active, no temporary tab. A lock is kept with the pin of the tab it holds: that tab is active
+  then, and locked. What the reader asks for while the pins are read stays; a selection made meanwhile
+  gives way to a kept lock. A locked tab that was unpinned isn't kept, nor is its lock.
+  Each sheet has its own. Save As copies them to the new file. The
   active and temporary tabs are the session's; so are an Untitled document's pins until its first
   save writes them, and the tabs on a chain definition's level. Each load of a document starts
   its session afresh (a copy with the same document id too): the tabs stand still while it opens,
@@ -1532,9 +1545,11 @@ screen. The desktop app and VS Code don't have it (`hasSidebarWindow`). The wind
 the active tab's view at its full size, titled "‹document name› · Sidebar"; the panel stays as it is,
 open or closed.
 
-- **Opening.** The last control of the panel's strip, an icon button: **Open in a window**, or **Show
-  the window** while it's open, which brings it to the front and never closes it. A tab's menu has the
-  same item, which opens the window on that tab. A browser opens a window only in a click's own
+- **Opening.** An icon button in the canvas toolbar, before the sidebar's toggle (`SidebarControls`),
+  there whether the panel is open or closed: **Open the monitor sidebar in a window**, or **Show the
+  sidebar’s window** while it's open, which brings it to the front and never closes it. Every monitor's
+  header menu (but Save to file's) and a tab's menu have **Open in a window**, or **Show in the
+  window**, which shows that monitor there. A browser opens a window only in a click's own
   handler, so it's opened there, before anything else; one the browser blocks is said in a notice. A
   window with no tab of its own yet starts on the panel's active monitor.
 - **Its page** is `src-app/public/sidebar-window.html`, a static page with no script of the app: the
@@ -1547,9 +1562,11 @@ open or closed.
   same nodes, so an edit in one place shows in the other. Its pins are kept beside the panel's on this
   device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"), and come back when it
   opens again. Both follow the sheet, the chain level and the document shown.
-- **What follows the canvas.** While the window is open a selection and *Show in sidebar* go to its
-  tabs, and the panel stays still; once it closes they go to the panel again. The window isn't brought
-  to the front for it.
+- **What follows the canvas.** A selection goes to one place (`followingTabs`, `sidebar/sidebar.ts`):
+  the window while it's open and not locked, else the panel when that isn't locked, else nowhere. So
+  with the window locked on a Report, the panel shows each monitor selected. *Show in sidebar* goes to
+  the same place, and with both locked to the window while it's open, else the panel (which opens for
+  it). The window isn't brought to the front for either. Each place has its own lock.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
   and typing in one is one step. They're the window's own (`installWindowHistory`,
   `document/history-controls.ts`), there while it's open, so they work whatever the page shows; the
@@ -1583,8 +1600,10 @@ open or closed.
     What the reader didn't change is kept as it was asked for, so the window never drifts.
 
 Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
-reloads and closing, its place, *Reveal* and undo with the tool hidden, its saves' notice), `ui/window-portal/window-place.test.ts`,
-`ui/window-portal/window-screens.test.ts`, `links/save-bindings.test.ts` (the pins' key).
+reloads and closing, its place, the lock, *Reveal* and undo with the tool hidden, its saves' notice),
+`sidebar/view-lock.model.test.ts` (the lock's rules in both places, against a plain model over seeded
+runs of events), `ui/window-portal/window-place.test.ts`, `ui/window-portal/window-screens.test.ts`,
+`links/save-bindings.test.ts` (the pins' key and its entries' forms).
 
 ### Show in sidebar
 

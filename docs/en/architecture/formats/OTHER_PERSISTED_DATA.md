@@ -104,7 +104,8 @@ the extension's `globalState`:
   ([BitsMixer UI](../bitsmixer/UI.md#the-sidebars-window)): `[x, y, width, height]`, the window's
   corner and its whole size, frame included, in the screens' pixels (the page's zoom aside). `[]` (the default) until the window
   is moved or resized; anything else than four numbers with a size is read as that. The web's and the
-  PWA's only.
+  PWA's only. The tabs aren't here: their pins, a Report's mode and the lock on the view shown are in
+  the per-device map ([BitsMixer documents](../bitsmixer/DOCUMENT.md)).
 
 ## Theme
 

@@ -14,7 +14,7 @@
  */
 import { SidebarTabs, tabKey, type PinsBackend, type ShownSheet } from './sidebar-store';
 import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
-import { tabOrder } from './tab-model';
+import { lockTabs, NO_TABS, tabOrder, unlockTabs } from './tab-model';
 
 /** A small seeded generator, so a failing sequence can be run again */
 function generator(seed: number): () => number {
@@ -453,5 +453,151 @@ describe('a pinned Report tab’s mode on the device', () => {
     tabs.identityChanged();
     await settle();
     expect(untitled.pins('saved', 's1')).toEqual(['m1..preview']);
+  });
+});
+
+describe('the lock on the view shown', () => {
+  const SHEET: ShownSheet = { doc: 'd', sheet: 's1', level: '' };
+  const live = (id: string) => MONITORS.includes(id);
+  const device = (pins: string[] = [], scope: string | null = 'file') => {
+    const d = new Device();
+    d.scopeNow = () => scope;
+    if (pins.length) void d.write('file', 's1', pins);
+    return d;
+  };
+  const open = (d: Device, sheet = SHEET) => {
+    const tabs = new SidebarTabs(d);
+    tabs.show(sheet, live);
+    return tabs;
+  };
+
+  it('needs a tab, pins a temporary one, and taken off leaves the tabs as they are', () => {
+    expect(lockTabs(NO_TABS)).toBe(NO_TABS);
+    const locked = lockTabs({ ...NO_TABS, temporary: 'm1', active: 'm1' });
+    expect(locked).toEqual({ pinned: ['m1'], temporary: null, active: 'm1', locked: true });
+    expect(unlockTabs(locked)).toEqual({ ...locked, locked: false });
+  });
+
+  it('comes back on its tab, with a Report’s mode, whichever the pins’ order', async () => {
+    const d = device();
+    const tabs = open(d);
+    await settle();
+    for (const id of ['m3', 'm1', 'm4']) {
+      tabs.follow(id);
+      tabs.pin(id);
+    }
+    tabs.setMode(tabKey(SHEET, 'm1'), 'preview');
+    tabs.activate('m1');
+    tabs.setLocked(true);
+    // One write after the other, one for each change
+    for (let i = 0; i < 4; i++) await settle();
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm1..preview..lock', 'm4']);
+    const again = open(d);
+    await settle();
+    expect(again.state.tabs).toMatchObject({ active: 'm1', locked: true });
+    expect(again.state.modes[tabKey(SHEET, 'm1')]).toBe('preview');
+    // The lock holds what's asked for by name, and goes there on the device too
+    again.follow('m2');
+    expect(again.state.tabs.active).toBe('m1');
+    again.choose('m2');
+    await settle();
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm1..preview', 'm4', 'm2..lock']);
+    again.setLocked(false);
+    await settle();
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm1..preview', 'm4', 'm2']);
+  });
+
+  it('isn’t there for an entry stored without it, or whose monitor is gone', async () => {
+    for (const pins of [
+      ['m3', 'm4'],
+      ['m3', 'gone..lock'],
+    ]) {
+      const tabs = open(device(pins));
+      await settle();
+      expect(tabs.state.tabs).toMatchObject({ active: 'm3', locked: false });
+    }
+  });
+
+  it('stored, wins over a selection followed while it was read', async () => {
+    const d = device(['m3', 'm1..lock']);
+    const tabs = open(d);
+    tabs.follow('m5');
+    await settle();
+    expect(tabs.state.tabs).toEqual({
+      ...{ pinned: ['m3', 'm1'], temporary: null, active: 'm1', locked: true },
+    });
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm1..lock']);
+  });
+
+  it('stored, holds what was asked for by name while it was read', async () => {
+    const d = device(['m3', 'm1..lock']);
+    const tabs = open(d);
+    tabs.choose('m5');
+    await settle();
+    expect(tabs.state.tabs).toMatchObject({ active: 'm5', locked: true });
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm1', 'm5..lock']);
+  });
+
+  it('chosen while the pins were read, is the reader’s, the sheet left meanwhile or not', async () => {
+    for (const leave of [false, true]) {
+      const d = device(['m3', 'm1..lock']);
+      const tabs = open(d);
+      tabs.follow('m5');
+      tabs.setLocked(true);
+      if (leave) tabs.show({ ...SHEET, sheet: 's2' }, live);
+      await settle();
+      expect(d.pins('file', 's1')).toEqual(['m3', 'm1', 'm5..lock']);
+      if (leave) tabs.show(SHEET, live);
+      tabs.setLocked(false);
+      await settle();
+      expect(d.pins('file', 's1')).toEqual(['m3', 'm1', 'm5']);
+    }
+  });
+
+  it('is each sheet’s and level’s own, the session’s until the document is saved', async () => {
+    let scope: string | null = null;
+    const d = new Device();
+    d.scopeNow = () => scope;
+    const tabs = open(d);
+    const other = { ...SHEET, sheet: 's2' };
+    const level = { ...SHEET, level: 'n3@chain' };
+    tabs.follow('m1');
+    tabs.setLocked(true);
+    tabs.show(other, live);
+    tabs.follow('m2');
+    tabs.pin('m2');
+    expect(tabs.state.tabs.locked).toBe(false);
+    tabs.show(level, live);
+    tabs.follow('m3');
+    tabs.setLocked(true);
+    tabs.show(SHEET, live);
+    expect(tabs.state.tabs).toMatchObject({ active: 'm1', locked: true });
+    await settle();
+    expect(d.stored.size).toBe(0);
+    // A first save, then a Save As: every sheet's, with its lock
+    for (const to of ['first', 'second']) {
+      scope = to;
+      tabs.identityChanged();
+      await settle();
+      expect([d.pins(to, 's1'), d.pins(to, 's2')]).toEqual([['m1..lock'], ['m2']]);
+    }
+    tabs.show(level, live);
+    expect(tabs.state.tabs).toMatchObject({ active: 'm3', locked: true });
+  });
+
+  it('goes with the last tab, and stays with a tab unpinned for the session only', async () => {
+    const d = device(['m1..lock', 'm2']);
+    const tabs = open(d);
+    await settle();
+    tabs.unpin('m1');
+    await settle();
+    expect(tabs.state.tabs).toEqual({
+      ...{ pinned: ['m2'], temporary: 'm1', active: 'm1', locked: true },
+    });
+    expect(d.pins('file', 's1')).toEqual(['m2']);
+    tabs.close('m1');
+    expect(tabs.state.tabs).toMatchObject({ active: 'm2', locked: true });
+    tabs.setLive(() => false);
+    expect(tabs.state.tabs).toEqual(NO_TABS);
   });
 });

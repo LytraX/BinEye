@@ -90,8 +90,12 @@ own; their changes are listed under the release they lead to. Versions follow
   monitor already on that output or adding one beside it. Both places share the monitor's settings
   and a Tree's folds, and read a large value once.
 - BitsMixer: on the web and in the installed web app, the monitor sidebar opens in a window of its own,
-  for a second screen, with its own tabs and pins. The window follows the sheet, and comes back where
-  it was.
+  for a second screen, with its own tabs and pins: from the button beside the sidebar's on the canvas
+  toolbar, or from a monitor's title bar menu or a tab's menu to show that monitor there. The window
+  follows the sheet, and comes back where it was.
+- BitsMixer: the lock at the end of the monitor sidebar's tabs keeps the view shown while you select
+  other monitors. The sidebar and its window have a lock each: with the window locked on a Report, the
+  sidebar shows the monitors you select. Locks come back when the document opens again on this device.
 - BitsMixer: Generate QR encodes data as a QR code, a PNG or SVG image and the same code drawn in
   text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
   the quiet zone and module size. Data too long for the level or version is refused with how much

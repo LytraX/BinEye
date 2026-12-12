@@ -9,6 +9,10 @@
  *   the temporary one (replacing the one there was), active.
  * - Closing a tab activates the one to its right, else the one to its left, else none.
  * - A tab whose monitor is gone (deleted, or never there: a stored pin) is dropped as a close is.
+ * - **The lock** keeps the view, as a pin keeps the tab: a selection on the canvas leaves a locked
+ *   place's tabs alone (its owner doesn't pass it on). What's asked for by name still works, and
+ *   the lock then holds the tab shown. The tab it holds is pinned, so that it stays and is stored;
+ *   only an unpin leaves it on a temporary tab. With no tab left there's no lock.
  */
 
 export interface SheetTabs {
@@ -18,9 +22,11 @@ export interface SheetTabs {
   readonly temporary: string | null;
   /** The active tab's monitor: a pinned one, the temporary one, or none */
   readonly active: string | null;
+  /** The view shown stays whatever is selected; only with an active tab */
+  readonly locked: boolean;
 }
 
-export const NO_TABS: SheetTabs = { pinned: [], temporary: null, active: null };
+export const NO_TABS: SheetTabs = { pinned: [], temporary: null, active: null, locked: false };
 
 /** The tabs in the strip's order */
 export function tabOrder(s: SheetTabs): string[] {
@@ -31,12 +37,29 @@ export function hasTab(s: SheetTabs, id: string): boolean {
   return s.temporary === id || s.pinned.includes(id);
 }
 
+/** A lock with another tab shown: that tab is pinned, or with none the lock goes */
+function hold(s: SheetTabs): SheetTabs {
+  if (!s.locked) return s;
+  if (s.active === null) return { ...s, locked: false };
+  return pinTab(s, s.active);
+}
+
 /** One monitor chosen: its pinned tab active, or it becomes (or stays) the temporary tab */
 export function chooseTab(s: SheetTabs, id: string): SheetTabs {
   if (s.pinned.includes(id) || s.temporary === id) {
-    return s.active === id ? s : { ...s, active: id };
+    return s.active === id ? s : hold({ ...s, active: id });
   }
-  return { ...s, temporary: id, active: id };
+  return hold({ ...s, temporary: id, active: id });
+}
+
+/** The view shown locked, its tab pinned; nothing to lock without a tab */
+export function lockTabs(s: SheetTabs): SheetTabs {
+  return s.locked || s.active === null ? s : hold({ ...s, locked: true });
+}
+
+/** The lock taken off: the tabs stay as they are until the next selection */
+export function unlockTabs(s: SheetTabs): SheetTabs {
+  return s.locked ? { ...s, locked: false } : s;
 }
 
 /** The temporary tab pinned: it goes to the end of the pinned tabs, and stays active if it was */
@@ -48,7 +71,7 @@ export function pinTab(s: SheetTabs, id: string): SheetTabs {
 /** A pinned tab unpinned: it becomes the temporary tab (the one there was goes), active */
 export function unpinTab(s: SheetTabs, id: string): SheetTabs {
   if (!s.pinned.includes(id)) return s;
-  return { pinned: s.pinned.filter(p => p !== id), temporary: id, active: id };
+  return { ...s, pinned: s.pinned.filter(p => p !== id), temporary: id, active: id };
 }
 
 /** A tab closed: the next one to its right is active, else the one to its left, else none */
@@ -57,13 +80,13 @@ export function closeTab(s: SheetTabs, id: string): SheetTabs {
   const order = tabOrder(s);
   const at = order.indexOf(id);
   const next: SheetTabs = {
+    ...s,
     pinned: s.pinned.filter(p => p !== id),
     temporary: s.temporary === id ? null : s.temporary,
-    active: s.active,
   };
   if (s.active !== id) return next;
   const after = order[at + 1] ?? order[at - 1] ?? null;
-  return { ...next, active: after };
+  return hold({ ...next, active: after });
 }
 
 /** Every tab whose monitor `live` doesn't accept goes, as a close would take it */
@@ -75,17 +98,47 @@ export function pruneTabs(s: SheetTabs, live: (id: string) => boolean): SheetTab
 
 /**
  * The tabs of a sheet shown again from its stored pins: the pins whose monitors are there, in
- * their order, the first active; no temporary tab
+ * their order, the one the place was locked on active and locked, else the first; no temporary tab
  */
-export function restoredTabs(pins: readonly string[], live: (id: string) => boolean): SheetTabs {
+export function restoredTabs(
+  pins: readonly string[],
+  live: (id: string) => boolean,
+  lockedOn?: string
+): SheetTabs {
   const pinned = [...new Set(pins)].filter(live);
-  return { pinned, temporary: null, active: pinned[0] ?? null };
+  const locked = lockedOn !== undefined && pinned.includes(lockedOn);
+  return { pinned, temporary: null, active: locked ? lockedOn : (pinned[0] ?? null), locked };
+}
+
+/**
+ * A sheet's stored tabs, and the ones made while they were read. What the reader asked for by name
+ * meanwhile (`asked`) stays shown, a lock holding it; a selection followed meanwhile gives way to
+ * a stored lock, which it would have been ignored by. `lock`: the reader's own choice of it
+ */
+export function mergedTabs(
+  stored: SheetTabs,
+  made: SheetTabs,
+  asked: boolean,
+  lock: boolean | undefined
+): SheetTabs {
+  const kept = stored.locked && !asked;
+  const temporary =
+    !kept && made.temporary !== null && !stored.pinned.includes(made.temporary)
+      ? made.temporary
+      : null;
+  return hold({
+    pinned: [...stored.pinned, ...made.pinned.filter(p => !stored.pinned.includes(p))],
+    temporary,
+    active: kept ? stored.active : (made.active ?? stored.active),
+    locked: lock ?? stored.locked,
+  });
 }
 
 export function sameTabs(a: SheetTabs, b: SheetTabs): boolean {
   return (
     a.temporary === b.temporary &&
     a.active === b.active &&
+    a.locked === b.locked &&
     a.pinned.length === b.pinned.length &&
     a.pinned.every((p, i) => p === b.pinned[i])
   );

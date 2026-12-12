@@ -254,10 +254,11 @@ export function sidebarWindowPageGone(): void {
   useSidebarWindow.setState({ page: 0 });
 }
 
-/** The window opened, with a tab when one is given; brought to the front when it's open already */
+/** The window opened, on a tab when one is given; brought to the front when it's open already */
 export function openSidebarWindow(id?: string): void {
   const { win: was } = useSidebarWindow.getState();
   if (was && !was.closed) {
+    if (id !== undefined) windowTabs.choose(id);
     showSidebarWindow();
     return;
   }
@@ -293,7 +294,7 @@ export function openSidebarWindow(id?: string): void {
   else {
     // With no tab of its own yet, it starts from what the panel shows
     const { active } = sidebarTabs.state.tabs;
-    if (active !== null && windowTabs.state.tabs.active === null) windowTabs.choose(active);
+    if (active !== null && windowTabs.state.tabs.active === null) windowTabs.follow(active);
   }
 }
 

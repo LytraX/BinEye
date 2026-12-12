@@ -12,7 +12,12 @@
 import { i18n } from '@i18n';
 import { createElement } from 'react';
 import { render } from '@testing-library/react';
-import { parseManifest, serializeManifest, type SourceDoc } from '@shared/format/bitsmixer';
+import {
+  parseManifest,
+  serializeManifest,
+  type ManifestDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer';
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -212,6 +217,16 @@ it('keeps sidebar pins beside the handles, copied on Save As and pruned on open'
     expect(await webPins(doc, b, 's2')).toEqual(['n8']);
     await pruneWebSaveDestinations(doc, b, ['save'], { s1: ['n4'] });
     expect(await webPins(doc, b, 's1')).toEqual(['n4']);
+    // An open names every form a monitor's pin can have: a Report's mode, and the lock of any kind
+    const monitor = (id: string, monitorType: string) => ({ id, type: 'monitor', monitorType });
+    const nodes = [monitor('n1', 'report'), monitor('n4', 'hex'), monitor('n9', 'save')];
+    const manifest = { sheets: [{ id: 's1', nodes }] } as unknown as ManifestDoc;
+    const pins = ['n4', 'n1..preview..lock'];
+    await setWebPins(doc, b, 's1', [...pins, 'n9', 'n7..lock']);
+    await setWebPins(doc, b, 's1', ['n1..edit', 'n4..lock'], 'window');
+    await pruneWebSaveDestinations(doc, b, ['save'], pinnableMonitors(manifest));
+    expect(await webPins(doc, b, 's1')).toEqual(pins);
+    expect(await webPins(doc, b, 's1', 'window')).toEqual(['n1..edit', 'n4..lock']);
     expect(await webPins(doc, b, 's2')).toEqual([]);
     expect((await webSaveDestination(doc, b, 'save')).file).toBe(target);
     expect(await webPins(doc, a, 's1')).toEqual(['n1', 'n4']);
@@ -296,7 +311,7 @@ function closeTab(n: number): void {
   for (const f of files.values()) if (f.entry?.lockedBy === n) f.entry.lockedBy = null;
 }
 
-import { Documents, docErrorText } from './document';
+import { Documents, docErrorText, pinnableMonitors } from './document';
 import { DocBar } from './doc-bar';
 import { BM_SESSION_KEY, BM_SESSION_VIEW_KEY } from './session-record';
 

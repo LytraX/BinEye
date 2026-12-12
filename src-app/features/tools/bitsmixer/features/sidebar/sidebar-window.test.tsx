@@ -25,6 +25,8 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
+import { SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
+import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { MonitorSidebar } from './monitor-sidebar';
 import { SidebarWindowHost } from './sidebar-window-view';
 import { showInSidebar, sidebarTabs, windowTabs } from './sidebar';
@@ -190,6 +192,7 @@ function Tool() {
   return (
     <NodeCanvasEngineProvider>
       <div>
+        <SidebarControls />
         <Canvas />
         <MonitorSidebar />
         <SidebarWindowHost />
@@ -268,14 +271,14 @@ it('has a page that says the word the app waits for, on the app’s own backgrou
 describe('the button', () => {
   it('opens the window in the click, and shows the open one from then on, never closing it', () => {
     setup();
-    expect(button().getAttribute('aria-label')).toBe('Open in a window');
+    expect(button().getAttribute('aria-label')).toBe('Open the monitor sidebar in a window');
     fireEvent.click(button());
     expect(open).toHaveBeenCalledWith(
       '/sidebar-window.html',
       'bineye-sidebar',
       expect.stringMatching(/^popup,left=-?\d+,top=-?\d+,width=520,height=760$/)
     );
-    expect(button().getAttribute('aria-label')).toBe('Show the window');
+    expect(button().getAttribute('aria-label')).toBe('Show the sidebar’s window');
     fireEvent.click(button());
     expect(open).toHaveBeenCalledTimes(1);
     expect(latest().focus).toHaveBeenCalledTimes(1);
@@ -296,12 +299,35 @@ describe('the button', () => {
     expect(latest().win.document.querySelector('[data-bm-sidebar-window-button]')).toBeNull();
   });
 
+  it('is there with the panel closed', () => {
+    setup();
+    act(() => useBmSettings.getState().setSidebarSetting('open', false));
+    fireEvent.click(button());
+    expect(opened).toHaveLength(1);
+  });
+
+  it('is in a monitor’s own menu, which opens the window on it, and shows it in the open one', () => {
+    const [, hex, other] = setup();
+    const menu = (id: string) =>
+      render(<NodeMenu nodeId={id} at={{ anchor: { x: 0, y: 0 } }} onClose={() => undefined} />);
+    const first = menu(hex);
+    fireEvent.click(screen.getByText('Open in a window'));
+    first.unmount();
+    ready();
+    expect(windowShows()).toBe(hex);
+    menu(other);
+    fireEvent.click(screen.getByText('Show in the window'));
+    expect(windowShows()).toBe(other);
+    expect(opened).toHaveLength(1);
+    expect(latest().focus).toHaveBeenCalledTimes(1);
+  });
+
   it('says so when the browser blocks the window, and stays a button that opens it', () => {
     setup();
     blocked = true;
     fireEvent.click(button());
     expect(snacks).toEqual([expect.stringContaining('blocked')]);
-    expect(button().getAttribute('aria-label')).toBe('Open in a window');
+    expect(button().getAttribute('aria-label')).toBe('Open the monitor sidebar in a window');
     blocked = false;
     fireEvent.click(button());
     expect(opened).toHaveLength(1);
@@ -334,7 +360,7 @@ describe('the window', () => {
       const { win } = latest();
       act(() => void win.dispatchEvent(new win.Event('pagehide')));
       expect(inWindow()).toBeNull();
-      expect(button().getAttribute('aria-label')).toBe('Show the window');
+      expect(button().getAttribute('aria-label')).toBe('Show the sidebar’s window');
       ready();
       expect(windowShows()).toBe(hex);
       expect(latest().win.document.querySelectorAll('[data-tab-id]')).toHaveLength(2);
@@ -349,7 +375,7 @@ describe('the window', () => {
     latest().win.close();
     await wait(PLACE_POLL_MS);
     expect(useSidebarWindow.getState().win).toBeNull();
-    expect(button().getAttribute('aria-label')).toBe('Open in a window');
+    expect(button().getAttribute('aria-label')).toBe('Open the monitor sidebar in a window');
     fireEvent.click(button());
     expect(opened).toHaveLength(2);
   });
@@ -471,6 +497,54 @@ describe('its own tabs', () => {
     fireEvent.click(within(win.document.body).getByRole('option', { name: to }));
     await waitFor(() => expect(modeIn(win.document)).toBe(to.toLowerCase()));
     expect({ panel: modeIn(document), node: node().mode }).toEqual(before);
+  });
+});
+
+describe('the lock on the view shown', () => {
+  const lockIn = (doc: Document) => doc.querySelector<HTMLElement>('[data-bm-sidebar-lock]');
+  const pressed = (doc: Document) => lockIn(doc)?.getAttribute('aria-pressed');
+
+  it('is at each strip’s end while it has a tab, and says its state', () => {
+    const [report] = setup();
+    expect(lockIn(document)).toBeNull();
+    select(report);
+    expect(pressed(document)).toBe('false');
+    fireEvent.click(lockIn(document) as HTMLElement);
+    expect(pressed(document)).toBe('true');
+    expect(sidebarTabs.state.tabs.pinned).toEqual([report]);
+    act(() => sidebarTabs.close(report));
+    expect(lockIn(document)).toBeNull();
+  });
+
+  it('keeps a Report in the window while the panel follows the selection, and the reverse', () => {
+    const [report, hex, other] = setup();
+    select(report);
+    act(() => useBmSettings.getState().setSidebarSetting('open', false));
+    fireEvent.click(button());
+    ready();
+    const { document: doc } = latest().win;
+    fireEvent.click(lockIn(doc) as HTMLElement);
+    for (const id of [hex, other, hex]) {
+      select(id);
+      expect([windowShows(), sidebarTabs.state.tabs.active]).toEqual([report, id]);
+    }
+    // The panel followed closed, and opens only for what's asked for by name
+    expect(useBmSettings.getState().sidebar.open).toBe(false);
+    act(() => showInSidebar(other));
+    expect(useBmSettings.getState().sidebar.open).toBe(true);
+    expect([windowShows(), shownIn(document, 'body')]).toEqual([report, other]);
+    // Both locked: a selection goes nowhere, and Show in sidebar to the window
+    fireEvent.click(lockIn(document) as HTMLElement);
+    select(hex);
+    expect([windowShows(), shownIn(document, 'body')]).toEqual([report, other]);
+    act(() => showInSidebar(hex));
+    expect([windowShows(), shownIn(document, 'body')]).toEqual([hex, other]);
+    expect(pressed(doc)).toBe('true');
+    // The window free again: it follows, the panel stays
+    fireEvent.click(lockIn(doc) as HTMLElement);
+    expect(windowShows()).toBe(hex);
+    select(report);
+    expect([windowShows(), shownIn(document, 'body')]).toEqual([report, other]);
   });
 });
 

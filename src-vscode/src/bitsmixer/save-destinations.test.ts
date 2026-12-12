@@ -2,6 +2,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { pinEntryForms } from '@shared/tools/bitsmixer/links/save-bindings';
 import { SaveDestinations } from './save-destinations';
 import { steady } from './library-host-support';
 import { assertSaveDestinationAvailable, OpenFiles } from './files';
@@ -150,6 +151,11 @@ it('keeps sidebar pins beside destinations: copied on Save As, pruned on open, k
     expect(await store.pins(b, 's1')).toEqual(['n5']);
     expect(await store.pins(b, 's2')).toEqual([]);
     expect(await store.get(b, 'save-1')).toBe(target);
+    // A Report's mode and the lock are in the entry's own letters: kept as an id is
+    await store.setPins(b, 's1', ['n1..preview..lock', 'n5']);
+    await store.prune(b, ['save-1'], { s1: ['n5', ...pinEntryForms('n1', true)] });
+    expect(await store.pins(b, 's1')).toEqual(['n1..preview..lock', 'n5']);
+    await store.setPins(b, 's1', ['n5']);
     // A prune without the sheets leaves the pins as they are
     await store.prune(a, ['save-1']);
     expect(await store.pins(a, 's2')).toEqual(['n7']);

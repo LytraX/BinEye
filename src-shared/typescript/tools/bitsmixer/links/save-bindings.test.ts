@@ -4,8 +4,8 @@
  */
 import {
   pinEntry,
+  pinEntryForms,
   readPinEntry,
-  reportPinEntries,
   bindDestination,
   bindingOffer,
   copyDestinations,
@@ -87,7 +87,7 @@ describe('the per-device map', () => {
   });
 });
 
-describe('a pinned Report’s entry', () => {
+describe('a pin’s entry', () => {
   it('holds the mode in an id’s letters, and reads back', () => {
     expect(pinEntry('n1', 'preview')).toBe('n1..preview');
     expect(pinEntry('n1')).toBe('n1');
@@ -101,15 +101,56 @@ describe('a pinned Report’s entry', () => {
   it('is the bare id when an id has no room for a mode', () => {
     const long = 'n'.repeat(60);
     expect(pinEntry(long, 'preview')).toBe(long);
-    expect(reportPinEntries(long)).toEqual([long]);
+    expect(pinEntryForms(long, true)).toEqual([long]);
   });
 
   it('survives a prune that keeps its Report, and goes with the Report', () => {
     const map: SaveBindings<string> = new Map();
     setPins(map, OWNER, 's1', [pinEntry('n1', 'preview'), 'n2']);
-    pruneDestinations(map, OWNER, [], { s1: [...reportPinEntries('n1'), 'n2'] });
+    pruneDestinations(map, OWNER, [], { s1: [...pinEntryForms('n1', true), 'n2'] });
     expect(pinsOf(map, OWNER, 's1')).toEqual(['n1..preview', 'n2']);
     pruneDestinations(map, OWNER, [], { s1: ['n2'] });
     expect(pinsOf(map, OWNER, 's1')).toEqual(['n2']);
+  });
+
+  it('holds the lock of the tab shown, after a mode or alone, and reads back', () => {
+    expect(pinEntry('n1', 'preview', true)).toBe('n1..preview..lock');
+    expect(pinEntry('n2', undefined, true)).toBe('n2..lock');
+    expect(isPinsValue('n1..preview..lock n2..lock')).toBe(true);
+    const none = () => false;
+    expect(readPinEntry('n1..preview..lock', none)).toEqual({
+      ...{ id: 'n1', mode: 'preview', locked: true },
+    });
+    expect(readPinEntry('n2..lock', none)).toEqual({ id: 'n2', locked: true });
+    // Ids that themselves end like a lock or a mode stay whole
+    expect(readPinEntry('a..lock', id => id === 'a..lock')).toEqual({ id: 'a..lock' });
+    expect(readPinEntry('a..lock..lock', id => id === 'a..lock')).toEqual({
+      ...{ id: 'a..lock', locked: true },
+    });
+    expect(readPinEntry('a..edit..lock', id => id === 'a..edit')).toEqual({
+      ...{ id: 'a..edit', locked: true },
+    });
+  });
+
+  it('leaves the mode out before the lock when an id has no room for both', () => {
+    const forms = (length: number) => {
+      const id = 'n'.repeat(length);
+      return pinEntry(id, 'preview', true).slice(length);
+    };
+    expect([49, 50, 58, 59].map(forms)).toEqual(['..preview..lock', '..lock', '..lock', '']);
+    expect(pinEntryForms('n'.repeat(58), true).every(e => e.length <= 64)).toBe(true);
+  });
+
+  it('survives a prune in every form it can have, for a monitor of any kind', () => {
+    for (const report of [false, true])
+      for (const mode of report ? ([undefined, 'edit', 'split', 'preview'] as const) : [undefined])
+        for (const locked of [false, true])
+          for (const place of ['panel', 'window'] as const) {
+            const map: SaveBindings<string> = new Map();
+            const entry = pinEntry('n1', mode, locked);
+            setPins(map, OWNER, 's1', [entry, 'n2'], place);
+            pruneDestinations(map, OWNER, [], { s1: pinEntryForms('n1', report) });
+            expect(pinsOf(map, OWNER, 's1', place)).toEqual([entry]);
+          }
   });
 });

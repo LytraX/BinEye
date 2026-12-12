@@ -15,18 +15,23 @@
  *   monitor, so it's the tab's and not the node's. It starts from the node's when the tab is
  *   first drawn, and stays while the tab is open. A pinned tab's is stored with its pin (in the
  *   same entry, so it goes when the pin does); a temporary tab's is the session's.
- * The active and temporary tabs are never stored.
+ * - **The lock** on the view shown is the sheet's in this place. It's stored in the entry of the
+ *   pinned tab it holds, so the sheet shown again comes back on that tab, locked.
+ * Apart from a locked place's, the active tab is never stored; the temporary one never is.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import {
   chooseTab,
   closeTab,
+  lockTabs,
+  mergedTabs,
   NO_TABS,
   pinTab,
   pruneTabs,
   restoredTabs,
   sameTabs,
   tabOrder,
+  unlockTabs,
   unpinTab,
   type SheetTabs,
 } from './tab-model';
@@ -40,7 +45,7 @@ export interface PinsBackend {
    * its pins are the session's then
    */
   scope(): string | null;
-  /** A sheet's pins as stored: each a monitor's id, a Report's with its mode (`pinEntry`) */
+  /** A sheet's pins as stored: each a monitor's id, with its tab's mode and lock (`pinEntry`) */
   read(scope: string, sheet: string): Promise<readonly string[] | null>;
   write(scope: string, sheet: string, pins: readonly string[]): Promise<void>;
 }
@@ -83,8 +88,11 @@ export class SidebarTabs {
   private written = new Map<string, string>();
   /** The writes, one after the other per scope and sheet */
   private queue = new Map<string, Promise<void>>();
-  /** The stored pins being read for a sheet shown for the first time */
-  private reading = new Set<string>();
+  /**
+   * The stored pins being read for a sheet shown for the first time, and what the reader did there
+   * meanwhile: asked for something by name, and the lock chosen
+   */
+  private reading = new Map<string, { asked: boolean; lock?: boolean }>();
   private lastScope: string | null = null;
   private live: (id: string) => boolean = () => false;
 
@@ -122,9 +130,16 @@ export class SidebarTabs {
     this.set(pruneTabs(this.state.tabs, live));
   }
 
-  /** One monitor chosen: a selection of exactly it, or *Show in sidebar* */
+  /** One monitor selected on the canvas: shown, unless the view is locked */
+  follow(id: string): void {
+    const { tabs } = this.state;
+    if (!tabs.locked && this.live(id)) this.set(chooseTab(tabs, id));
+  }
+
+  /** One monitor asked for by name (*Show in sidebar*, its tab): shown, the view locked or not */
   choose(id: string): void {
     if (!this.live(id)) return;
+    this.asked();
     this.set(chooseTab(this.state.tabs, id));
   }
 
@@ -133,16 +148,34 @@ export class SidebarTabs {
     this.choose(id);
   }
 
+  /** The view shown kept whatever is selected, or not */
+  setLocked(locked: boolean): void {
+    this.asked(locked);
+    this.set((locked ? lockTabs : unlockTabs)(this.state.tabs));
+  }
+
   pin(id: string): void {
+    this.asked();
     this.set(pinTab(this.state.tabs, id));
   }
 
   unpin(id: string): void {
+    this.asked();
     this.set(unpinTab(this.state.tabs, id));
   }
 
   close(id: string): void {
+    this.asked();
     this.set(closeTab(this.state.tabs, id));
+  }
+
+  /** Noted while the shown sheet's stored pins are read */
+  private asked(lock?: boolean): void {
+    const { shown } = this.state;
+    const reading = shown && this.reading.get(keyOf(shown));
+    if (!reading) return;
+    reading.asked = true;
+    if (lock !== undefined) reading.lock = lock;
   }
 
   /** The mode the tab starts with, once: later calls leave what it has */
@@ -178,9 +211,11 @@ export class SidebarTabs {
     this.lastScope = this.backend.scope();
   }
 
-  /** A sheet's pinned tabs as stored, each with its mode where it has one */
-  private entries(sheet: ShownSheet, pinned: readonly string[]): string[] {
-    return pinned.map(id => pinEntry(id, this.state.modes[tabKey(sheet, id)]));
+  /** A sheet's pinned tabs as stored, each with its mode where it has one, and the lock */
+  private entries(sheet: ShownSheet, { pinned, active, locked }: SheetTabs): string[] {
+    return pinned.map(id =>
+      pinEntry(id, this.state.modes[tabKey(sheet, id)], locked && id === active)
+    );
   }
 
   /**
@@ -195,7 +230,7 @@ export class SidebarTabs {
     for (const [key, t] of this.session) {
       const [doc, sheet, level] = key.split('\n');
       if (doc === shown.doc && level === '' && !this.reading.has(key))
-        out[sheet] = this.entries({ doc, sheet, level }, t.pinned);
+        out[sheet] = this.entries({ doc, sheet, level }, t);
     }
     return out;
   }
@@ -235,7 +270,7 @@ export class SidebarTabs {
     if (!shown || shown.level !== '') return;
     // Its stored pins aren't read yet: they'd be overwritten
     if (this.reading.has(keyOf(shown))) return;
-    this.write(shown.sheet, this.entries(shown, tabs.pinned));
+    this.write(shown.sheet, this.entries(shown, tabs));
   }
 
   private write(sheet: string, pins: readonly string[]): void {
@@ -259,7 +294,8 @@ export class SidebarTabs {
     this.lastScope = scope;
     if (!scope || sheet.level !== '') return;
     const key = keyOf(sheet);
-    this.reading.add(key);
+    const meanwhile: { asked: boolean; lock?: boolean } = { asked: false };
+    this.reading.set(key, meanwhile);
     void this.backend
       .read(scope, sheet.sheet)
       .catch(() => null)
@@ -275,7 +311,8 @@ export class SidebarTabs {
         );
         const restored = restoredTabs(
           read.map(pin => pin.id),
-          live
+          live,
+          read.find(pin => pin.locked)?.id
         );
         // The stored modes first, so a tab is never drawn without its own
         const modes = { ...this.state.modes };
@@ -284,18 +321,13 @@ export class SidebarTabs {
           if (mode && restored.pinned.includes(id) && !this.picked.has(at)) modes[at] = mode;
         }
         this.store.setState({ modes });
-        // Choices made while the pins were read stay: their temporary tab, their active one
-        const merged: SheetTabs = {
-          pinned: [...restored.pinned, ...tabs.pinned.filter(p => !restored.pinned.includes(p))],
-          temporary:
-            tabs.temporary !== null && !restored.pinned.includes(tabs.temporary)
-              ? tabs.temporary
-              : null,
-          active: tabs.active ?? restored.active,
-        };
+        const merged = mergedTabs(restored, tabs, meanwhile.asked, meanwhile.lock);
         if (here) this.set(merged);
         else this.session.set(key, merged);
         if (here) this.persist();
+        // The sheet left meanwhile: what was chosen on it is written all the same
+        else if (shown?.doc === sheet.doc && this.backend.scope() === scope)
+          this.write(sheet.sheet, this.entries(sheet, merged));
       });
   }
 }

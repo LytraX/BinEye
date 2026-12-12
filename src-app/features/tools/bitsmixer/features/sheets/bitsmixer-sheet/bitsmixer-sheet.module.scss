@@ -10,8 +10,9 @@
 
 // The view controls' row over the sheet (Words' calculator toolbar's ground and rule, slimmer)
 // The canvas's 240 px holds the row at its narrowest: the panels' toggles, the "⋯", the zoom and
-// the legend, 8 px apart
+// the legend, 8 px apart. With the sidebar's window's button there too, the zoom gives way
 .viewBar {
+  container-type: inline-size;
   flex: none;
   display: flex;
   align-items: center;
@@ -24,6 +25,12 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+
+  &:has([data-bm-sidebar-window-button]) [data-view-zoom] {
+    @container (max-width: 264px) {
+      display: none;
+    }
+  }
 }
 
 // The engine notice: a quiet line at the canvas's bottom-left, clear of the minimap

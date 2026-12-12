@@ -9,8 +9,9 @@
  *   several, another node, Save to file) leaves the tabs alone. While the panel is closed the tabs
  *   follow all the same, and the panel stays closed.
  * - **The sidebar's own window** (sidebar-window.ts) has tabs of its own over the same sheet, kept
- *   in step as the panel's are, the window open or not. A selection, and *Show in sidebar*, go to
- *   one of the two: the window while it's open, else the panel.
+ *   in step as the panel's are, the window open or not. A selection goes to one of the two: the
+ *   window while it's open and its view isn't locked, else the panel when its isn't, else nowhere.
+ *   *Show in sidebar* goes there too; with both locked, to the window while it's open.
  * - Nothing changes while a document opens; the tabs follow its sheet once it's open.
  * - The document's identity is looked at again on each change of the toolbar's document state,
  *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
@@ -45,9 +46,10 @@ export function useSidebar<T>(tabs: SidebarTabs, pick: (s: SidebarState) => T): 
   return useStore(tabs.store, pick);
 }
 
-/** Whose tabs a choice made on the canvas goes to */
-function followingTabs(): SidebarTabs {
-  return isSidebarWindowOpen() ? windowTabs : sidebarTabs;
+/** Whose tabs a selection on the canvas goes to; null when no view shown may change */
+function followingTabs(): SidebarTabs | null {
+  if (isSidebarWindowOpen() && !windowTabs.state.tabs.locked) return windowTabs;
+  return sidebarTabs.state.tabs.locked ? null : sidebarTabs;
 }
 
 function liveNow(): (id: string) => boolean {
@@ -83,13 +85,14 @@ function sync(): void {
 }
 
 /**
- * A monitor's tab shown: *Show in sidebar*, Reveal's counterpart. In the sidebar's window while
- * it's open (the panel stays as it is), else in the panel, opened
+ * A monitor's tab shown: *Show in sidebar*, Reveal's counterpart. Where a selection would go, or
+ * with every view locked in the sidebar's window while it's open; the panel opens for it
  */
 export function showInSidebar(id: string): void {
   sync();
-  followingTabs().choose(id);
-  if (!isSidebarWindowOpen() && !useBmSettings.getState().sidebar.open)
+  const tabs = followingTabs() ?? (isSidebarWindowOpen() ? windowTabs : sidebarTabs);
+  tabs.choose(id);
+  if (tabs === sidebarTabs && !useBmSettings.getState().sidebar.open)
     useBmSettings.getState().setSidebarSetting('open', true);
 }
 
@@ -140,7 +143,7 @@ export function startSidebarSync(): () => void {
         const node = useSheetStore.getState().nodes.find(n => n.id === selected[0]);
         if (!isSidebarMonitor(node)) return;
         sync();
-        followingTabs().choose(selected[0]);
+        followingTabs()?.follow(selected[0]);
       }),
     ];
     stop = () => {

@@ -6,7 +6,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { PickerToggles, SidebarToggle, usePanelAsks } from './panel-toggles';
+import { PickerToggles, SidebarControls, usePanelAsks } from './panel-toggles';
 
 // The app's texts loaded, for the buttons' names
 void i18n;
@@ -32,7 +32,7 @@ it('opens and closes the operations panel, and its search opens it with the sear
 });
 
 it('asks for the focus in the sidebar only when opened from the keys', () => {
-  render(<SidebarToggle />);
+  render(<SidebarControls />);
   fireEvent.click(screen.getByRole('button', { name: 'Open the monitor sidebar' }), { detail: 1 });
   expect(useBmSettings.getState().sidebar.open).toBe(true);
   expect(usePanelAsks.getState().sidebarFocus).toBe(0);
@@ -41,4 +41,15 @@ it('asks for the focus in the sidebar only when opened from the keys', () => {
   expect(usePanelAsks.getState().sidebarFocus).toBe(0);
   fireEvent.click(screen.getByRole('button', { name: 'Open the monitor sidebar' }), { detail: 0 });
   expect(usePanelAsks.getState().sidebarFocus).toBe(1);
+});
+
+it('marks the ends of the sidebar’s pair, whose outer corners its group rounds', () => {
+  const { container } = render(<SidebarControls />);
+  const buttons = [...container.querySelectorAll('button')];
+  expect(
+    buttons.map(b => [b.hasAttribute('data-first-child'), b.hasAttribute('data-last-child')])
+  ).toEqual([
+    [true, false],
+    [false, true],
+  ]);
 });
