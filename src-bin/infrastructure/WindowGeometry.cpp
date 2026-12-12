@@ -83,8 +83,9 @@ static std::optional<Saved> readSaved(const char* role) {
 // Whether the sidebar's window is open, for the page (sidebarWasOpen) and for the file, which says
 // it only of the last quit
 struct SidebarState {
-    bool reopen = false; // the page is to open it
-    bool isOpen = false;
+    // Open, or to be opened by the page: at a start it waits for BitsMixer to be shown, and a quit
+    // before that leaves it waiting for the next start
+    bool reopen = false;
     // The user's request to close it, kept after it has gone
     std::optional<SidebarRules::Time> closeAsked;
     std::optional<SidebarRules::Time> mainCloseAsked;
@@ -117,12 +118,10 @@ void sidebarCloseAsked() {
 
 static void sidebarInstalled() {
     sidebar.reopen = true;
-    sidebar.isOpen = true;
     sidebar.closeAsked.reset();
 }
 
 static void sidebarLeft(bool closedByUser) {
-    sidebar.isOpen = false;
     if (closedByUser) {
         sidebar.reopen = false;
     }
@@ -134,7 +133,7 @@ void quitting() {
     }
     sidebar.isQuitting = true;
     const auto mainAsked = sidebar.mainCloseAsked.value_or(std::chrono::steady_clock::now());
-    sidebar.recorded = SidebarRules::openAtQuit(sidebar.isOpen, sidebar.closeAsked, mainAsked);
+    sidebar.recorded = SidebarRules::openAtQuit(sidebar.reopen, sidebar.closeAsked, mainAsked);
     if (sidebar.closeAsked) {
         const std::chrono::duration<double, std::milli> apart = mainAsked - *sidebar.closeAsked;
         fmtprint("[Window] The sidebar's window was asked to close {:.1f} ms before the app: {}\n",

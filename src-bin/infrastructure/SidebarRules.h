@@ -33,9 +33,9 @@ using Time = std::chrono::steady_clock::time_point;
 /// window and then the other takes longer.
 constexpr std::chrono::milliseconds TOGETHER{500};
 
-/// Whether the sidebar's window counts as open when the app quits: `isOpen`, unless the user asked to
-/// close it (`sidebarAsked`), and then only when that came together with the main window's close
-/// request, or with the quit (`mainAsked`).
+/// Whether the sidebar's window counts as open when the app quits: `isOpen` (open, or still to be
+/// opened again by the page), unless the user asked to close it (`sidebarAsked`), and then only when
+/// that came together with the main window's close request, or with the quit (`mainAsked`).
 bool openAtQuit(bool isOpen, std::optional<Time> sidebarAsked, Time mainAsked);
 
 } // namespace SidebarRules

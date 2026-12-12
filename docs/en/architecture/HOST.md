@@ -580,8 +580,9 @@ webview fork's `new_window_hook`).
   - **Read once,** as the app starts, and cleared in the file then. So a second BinEye started while
     the first one runs opens only its main window.
   - **Written as the app quits:** when the main window's close goes through, at a quit, and when the
-    session ends. It's true when the window is open at that moment. The window's own close button, used
-    on its own, leaves it closed.
+    session ends. It's true when the window is open at that moment, and when it was open at the quit
+    before but BitsMixer hasn't been shown since, so it's still to be opened. The window's own close
+    button, used on its own, leaves it closed.
   - **Both asked to close at once.** The taskbar's *Close all windows* and *Quit* in GNOME's dash send
     each window its own request, in either order. Requests within half a second of each other are one
     (`SidebarRules::openAtQuit`), and the window counts as open. Closed by its own button and the app
@@ -591,8 +592,7 @@ webview fork's `new_window_hook`).
     one. A Wayland compositor gives a new window the focus and the front, so there the main window asks
     for them back at once. One that was minimized comes back shown.
   - **A reload of the page** opens it again if it was open, from the app's memory, not the file.
-  - After a crash it isn't opened. Nor after a quit before BitsMixer was shown, where it hadn't been
-    opened again yet.
+  - After a crash it isn't opened.
 - **Show** (`raiseSidebarWindow`): restored when it's minimized, raised, and given the focus. The
   document's `focus()` doesn't restore it. On Wayland the compositor decides, and it ignores a request
   with no recent time: the page's message has none, so the host gives the current one. GNOME then
