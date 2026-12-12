@@ -86,3 +86,24 @@ src-app/
   control, `services/`, `utils/`, `domain/`).
 - Aliases: `@/words/features`, `@/words/stores`, `@/words/ui` and BitsMixer's alike; the rest of a
   tool's folder through `@features/tools/<tool>/…`.
+
+## When code gets its own file
+
+- When another file uses it.
+- When it has its own tests.
+- When its file passes about 400 lines.
+
+A short hook or helper used once stays beside its component.
+
+## Before a new tool
+
+First look at what the tools there already have that the new one can share: the views, the stores,
+the canvas, the host's parts. What it can share moves out of the tool it's in, to a top-level
+folder, and then both use it. The tools' list is `domain/tools.ts`: a new one is added there, and
+the typecheck names the records and switches that need an answer for it.
+
+## In every file
+
+- Imports come first, with no code between them.
+- A text the user can read goes through i18n (`src-app/i18n/`). A console or log text may stay in
+  the code.

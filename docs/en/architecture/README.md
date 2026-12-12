@@ -1,7 +1,7 @@
 # Architecture
 
 - [STRUCTURE.md](STRUCTURE.md): `src-shared/typescript`'s folders, the rule for where code goes,
-  and the document formats' parts.
+  the document formats' parts, and the rules for a new file and a new tool.
 - [HOST.md](HOST.md): the hosts (desktop, web, VS Code).
 - [LOADING.md](LOADING.md): the app's start.
 - [STATE_MANAGEMENT.md](STATE_MANAGEMENT.md): the stores.
