@@ -4,12 +4,13 @@
  * theirs); a JSON object (`{`, after whitespace or a UTF-8 BOM) is a Words document. Anything else
  * is neither, and the app's Open says so.
  */
+import type { Tool } from '../../domain/tools';
 import { BITSMIXER_MIMETYPE } from '../bitsmixer/schema';
 
 /** Bytes enough to tell: the local header (30), "mimetype" (8) and the type (30) */
 export const DETECT_BYTES = 30 + 8 + BITSMIXER_MIMETYPE.length;
 
-export type FileKind = 'bitsmixer' | 'words' | 'unknown';
+export type FileKind = Tool | 'unknown';
 
 export function detectFileKind(head: Uint8Array): FileKind {
   if (head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4) {

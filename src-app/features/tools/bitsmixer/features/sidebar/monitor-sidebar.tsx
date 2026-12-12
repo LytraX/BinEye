@@ -27,6 +27,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { TOOL_ROUTES } from '@shared/domain/tools';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
@@ -187,7 +188,7 @@ export function MonitorSidebarColumn() {
   const engine = useNodeCanvasEngine();
   const navigate = useNavigate();
   const { header, body, menu } = useSidebarParts(windowTabs, 'window', id =>
-    revealFromWindow(engine, id, () => void navigate('/tools/bitsmixer'))
+    revealFromWindow(engine, id, () => void navigate(TOOL_ROUTES.bitsmixer))
   );
   return (
     <div className={styles.column} data-bm-sidebar-column="">

@@ -14,6 +14,7 @@
  *   shown at least {@link MIN_SHOWN_MS}, so it doesn't blink.
  */
 import { create } from 'zustand';
+import type { Tool } from '@shared/domain/tools';
 import { loadMarks, onLoadMark, type LoadStage } from '@utils/load-marks';
 
 /**
@@ -25,7 +26,7 @@ export const SHOW_AFTER_MS = 700;
 /** A loader once shown stays at least this long */
 export const MIN_SHOWN_MS = 300;
 
-export type StartTool = 'words' | 'bitsmixer' | 'index';
+export type StartTool = Tool | 'index';
 export type StartStage = 'app' | 'engine' | 'document';
 
 /**

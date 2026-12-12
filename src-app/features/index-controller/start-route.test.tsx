@@ -5,6 +5,7 @@
  * that brings a file at the file (opened by `loadFromArgs`), and no, an empty or an unrestored
  * session at the index with its snack.
  */
+import { TOOL_ROUTES, toolOfPath } from '@shared/domain/tools';
 import { closeDocument, flushSession, openDocument, useViewStateStore } from '@/words/stores';
 import { parseFixture } from '@/words/stores/format-test-utils';
 import { useEffect } from 'react';
@@ -16,20 +17,12 @@ import {
   readBmSession,
 } from '@features/tools/bitsmixer/features/document/session-record';
 import {
-  BITSMIXER_ROUTE,
   launchState,
   reopenRouteOnLaunch,
   restoredDocumentIsOpen,
   startToolNow,
-  WORDS_ROUTE,
 } from './start-route';
-import {
-  LAST_TOOL_KEY,
-  readLastTool,
-  toolOfPath,
-  useRememberLastTool,
-  writeLastTool,
-} from './last-tool';
+import { LAST_TOOL_KEY, readLastTool, useRememberLastTool, writeLastTool } from './last-tool';
 
 /** A web browser: no desktop host, not installed, not VS Code, no command line, no document */
 const webLaunch = {
@@ -58,7 +51,9 @@ afterEach(() => {
 
 describe('reopenRouteOnLaunch', () => {
   it('a desktop launch without a file reopens the restored document', () => {
-    expect(reopenRouteOnLaunch({ ...desktopLaunch, hasOpenDocument: true })).toBe(WORDS_ROUTE);
+    expect(reopenRouteOnLaunch({ ...desktopLaunch, hasOpenDocument: true })).toBe(
+      TOOL_ROUTES.words
+    );
   });
 
   it('desktop args with neither a path nor an error are still a launch without a file', () => {
@@ -68,7 +63,7 @@ describe('reopenRouteOnLaunch', () => {
         hasOpenDocument: true,
         args: { error: null, filePath: null },
       })
-    ).toBe(WORDS_ROUTE);
+    ).toBe(TOOL_ROUTES.words);
   });
 
   it('a launch that brings a file belongs to the file, not to the session', () => {
@@ -97,7 +92,9 @@ describe('reopenRouteOnLaunch', () => {
   });
 
   it('the installed web app reopens like the desktop', () => {
-    expect(reopenRouteOnLaunch({ ...installedLaunch, hasOpenDocument: true })).toBe(WORDS_ROUTE);
+    expect(reopenRouteOnLaunch({ ...installedLaunch, hasOpenDocument: true })).toBe(
+      TOOL_ROUTES.words
+    );
   });
 
   it('the plain web browser keeps the index', () => {
@@ -166,24 +163,26 @@ describe('reopenRouteOnLaunch: the last tool', () => {
     ['the installed web', installedLaunch],
   ])('%s: BitsMixer last, with a document, reopens BitsMixer', (_, launch) => {
     expect(reopenRouteOnLaunch({ ...launch, ...both, lastTool: 'bitsmixer' })).toBe(
-      BITSMIXER_ROUTE
+      TOOL_ROUTES.bitsmixer
     );
     expect(
       reopenRouteOnLaunch({ ...launch, hasBitsMixerDocument: true, lastTool: 'bitsmixer' })
-    ).toBe(BITSMIXER_ROUTE);
+    ).toBe(TOOL_ROUTES.bitsmixer);
   });
 
   it('Words last, with a document, reopens Words', () => {
-    expect(reopenRouteOnLaunch({ ...desktopLaunch, ...both, lastTool: 'words' })).toBe(WORDS_ROUTE);
+    expect(reopenRouteOnLaunch({ ...desktopLaunch, ...both, lastTool: 'words' })).toBe(
+      TOOL_ROUTES.words
+    );
   });
 
   it('the last tool with nothing to reopen falls back to the other one with a document', () => {
     expect(
       reopenRouteOnLaunch({ ...desktopLaunch, hasOpenDocument: true, lastTool: 'bitsmixer' })
-    ).toBe(WORDS_ROUTE);
+    ).toBe(TOOL_ROUTES.words);
     expect(
       reopenRouteOnLaunch({ ...desktopLaunch, hasBitsMixerDocument: true, lastTool: 'words' })
-    ).toBe(BITSMIXER_ROUTE);
+    ).toBe(TOOL_ROUTES.bitsmixer);
   });
 
   it('neither with a document: the index', () => {
@@ -192,9 +191,11 @@ describe('reopenRouteOnLaunch: the last tool', () => {
   });
 
   it('no last tool kept yet: Words first, as before, then BitsMixer', () => {
-    expect(reopenRouteOnLaunch({ ...desktopLaunch, ...both, lastTool: null })).toBe(WORDS_ROUTE);
+    expect(reopenRouteOnLaunch({ ...desktopLaunch, ...both, lastTool: null })).toBe(
+      TOOL_ROUTES.words
+    );
     expect(reopenRouteOnLaunch({ ...desktopLaunch, hasBitsMixerDocument: true })).toBe(
-      BITSMIXER_ROUTE
+      TOOL_ROUTES.bitsmixer
     );
   });
 
@@ -257,7 +258,7 @@ describe('the last tool kept (129 fix 1)', () => {
     localStorage.setItem(BM_SESSION_KEY, JSON.stringify({ docId: 'd1', name: 'a', work: true }));
     const state = launchState();
     expect(state.lastTool).toBe('bitsmixer');
-    expect(reopenRouteOnLaunch({ ...state, isDesktop: true })).toBe(BITSMIXER_ROUTE);
+    expect(reopenRouteOnLaunch({ ...state, isDesktop: true })).toBe(TOOL_ROUTES.bitsmixer);
     view.unmount();
   });
 

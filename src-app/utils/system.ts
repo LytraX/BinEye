@@ -1,3 +1,4 @@
+import { isTool, type Tool } from '@shared/domain/tools';
 import { OsPlatform, OsPlatforms, PlatformArchitecture, PlatformArchitectures } from './types';
 
 if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
@@ -12,12 +13,7 @@ export const isVSCode = vscodeApi !== null;
  * In VS Code, the tool the webview is for: the extension's HTML names BitsMixer's in a meta tag
  * (src-vscode/src/app-html.ts); Words' editor names none. Null outside VS Code.
  */
-export const vscodeTool: 'words' | 'bitsmixer' | null = !isVSCode
-  ? null
-  : typeof document !== 'undefined' &&
-      document.querySelector?.('meta[name="bineye-tool"]')?.getAttribute('content') === 'bitsmixer'
-    ? 'bitsmixer'
-    : 'words';
+export const vscodeTool: Tool | null = isVSCode ? webviewTool() : null;
 export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
@@ -25,6 +21,12 @@ export const isCppBackend = window.bineye?.backend?.implementation === 'cpp';
 export const isPWA = isPWAInstalled();
 export const isMsStorePackage = isMsPackage();
 export const supportsExternalUrlOpening = typeof window.openExternalUrl === 'function';
+
+function webviewTool(): Tool {
+  if (typeof document === 'undefined') return 'words';
+  const named = document.querySelector?.('meta[name="bineye-tool"]')?.getAttribute('content');
+  return isTool(named) ? named : 'words';
+}
 
 function isPWAInstalled() {
   if (!window.matchMedia || !window.navigator) {

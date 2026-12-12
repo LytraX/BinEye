@@ -3,6 +3,7 @@
  * manifest) or, in development, the Vite dev server, each with its Content Security Policy.
  * `view.ts` gives it the webview's URIs. See docs/en/architecture/HOST.md#loading-the-app.
  */
+import type { Tool } from '@shared/domain/tools';
 import { startLoaderHtml } from '@shared/ui/start-loader-html';
 import { SETTINGS_META, type SettingsSnapshot } from '@shared/settings/vscode-settings';
 
@@ -11,12 +12,6 @@ export interface AppEntry {
   file: string;
   css: string[];
 }
-
-/**
- * The tool a webview shows: Words' editor (the default), or BitsMixer's, whose page also runs the
- * engine's worker (docs/en/architecture/bitsmixer/VSCODE.md)
- */
-export type WebviewTool = 'words' | 'bitsmixer';
 
 /** The Vite dev server the webview loads in development (`BINEYE_DEV_SERVER_URL`) */
 export interface DevServer {
@@ -66,7 +61,8 @@ export function newNonce(): string {
  * - connect: the export's font fetch (`fonts.ts`), the same woff2 the CSS loaded.
  * The dev server gets the same, from its origin instead, plus its HMR socket.
  *
- * BitsMixer's editor adds what its engine needs (WEB.md, "VS Code"), and only there: its tool's
+ * A webview shows Words' editor by default. BitsMixer's adds what its engine needs (WEB.md, "VS
+ * Code"), and only there: its tool's
  * chunk from the resource origin, `blob:` for the engine's worker and its glue (a webview's worker
  * can't come from the resource origin), `'wasm-unsafe-eval'` to compile the `.wasm`, and `blob:`
  * images for the Image view (an SVG is shown as an image from a `blob:` URL, never put in the page).
@@ -74,7 +70,7 @@ export function newNonce(): string {
 export function contentSecurityPolicy(
   nonce: string,
   source: { cspSource: string } | { devServer: DevServer },
-  tool: WebviewTool = 'words'
+  tool: Tool = 'words'
 ): string {
   const bm = tool === 'bitsmixer';
   if ('cspSource' in source) {
@@ -129,7 +125,7 @@ function page(
   csp: string,
   head: string,
   body = '',
-  tool: WebviewTool = 'words',
+  tool: Tool = 'words',
   settings?: SettingsSnapshot
 ): string {
   // The app reads the tool from this tag at its start (`vscodeTool` in src-app/utils/system.ts)
@@ -163,7 +159,7 @@ export function bundledAppHtml(
   nonce: string,
   scriptUri: string,
   styleUris: readonly string[],
-  tool: WebviewTool = 'words',
+  tool: Tool = 'words',
   settings?: SettingsSnapshot
 ): string {
   const csp = contentSecurityPolicy(nonce, { cspSource }, tool);
@@ -178,7 +174,7 @@ export function bundledAppHtml(
 export function devServerAppHtml(
   devServer: DevServer,
   nonce: string,
-  tool: WebviewTool = 'words',
+  tool: Tool = 'words',
   settings?: SettingsSnapshot
 ): string {
   const csp = contentSecurityPolicy(nonce, { devServer }, tool);

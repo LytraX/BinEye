@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from '@i18n';
+import { toolOfPath } from '@shared/domain/tools';
 import { isCppBackend } from '@utils/system';
 import { StartLoader } from './start-loader';
 import {
@@ -21,9 +22,7 @@ import {
 } from './start-status';
 
 function toolOf(pathname: string): StartTool | null {
-  if (pathname.startsWith('/tools/bitsmixer')) return 'bitsmixer';
-  if (pathname.startsWith('/tools/words')) return 'words';
-  return pathname === '/' ? 'index' : null;
+  return toolOfPath(pathname) ?? (pathname === '/' ? 'index' : null);
 }
 
 /** "Opening Untitled": the document's name without BitsMixer's double extension */

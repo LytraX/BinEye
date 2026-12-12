@@ -1,6 +1,7 @@
 import { Link as RouterLink } from 'react-router';
 import { Button, Divider } from '@mui/joy';
 import Markdown from 'marked-react';
+import { TOOL_ROUTES } from '@shared/domain/tools';
 import { isMsStorePackage } from '@utils/system';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import toolWordsAbout from '@root/docs/en/app/tools/words/about.md?raw';
@@ -22,7 +23,7 @@ export function Welcome() {
           <Markdown openLinksInNewTab={false} renderer={markdownLinkRenderer}>
             {toolWordsAbout}
           </Markdown>
-          <Button component={RouterLink} to="/tools/words" variant="solid" color="primary">
+          <Button component={RouterLink} to={TOOL_ROUTES.words} variant="solid" color="primary">
             Open Words Tool
           </Button>
           <Divider sx={{ mt: 3 }} />

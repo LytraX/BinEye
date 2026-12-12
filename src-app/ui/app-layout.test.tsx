@@ -14,7 +14,7 @@ import {
 } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { AppRoutes } from '../app-routes';
-import { pageOfPath, toolOfPath } from './app-layout';
+import { pageOfPath } from './app-layout';
 
 /** What the stand-ins did: mounts, effects on and off, keys they heard */
 const mockLog: string[] = [];
@@ -94,15 +94,6 @@ function renderApp(path: string) {
 beforeEach(() => {
   mockLog.length = 0;
   localStorage.clear();
-});
-
-it('a tool path is a tool, the other pages are not', () => {
-  expect(toolOfPath('/tools/words')).toBe('/tools/words');
-  expect(toolOfPath('/tools/bitsmixer')).toBe('/tools/bitsmixer');
-  expect(toolOfPath('/tools/a-later-tool/more')).toBe('/tools/a-later-tool');
-  expect(toolOfPath('/')).toBeNull();
-  expect(toolOfPath('/settings')).toBeNull();
-  expect(toolOfPath('/help/windows-install')).toBeNull();
 });
 
 // First: BitsMixer's chunk is loaded once per test file (the route keeps it)

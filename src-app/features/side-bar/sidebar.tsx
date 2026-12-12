@@ -6,7 +6,13 @@ import AppIcon from '@assets/appicon.svg?react';
 import WordsIcon from '@assets/wordsicon.svg?react';
 import BitsMixerIcon from '@assets/bitsmixericon.svg?react';
 import cc from 'classcat';
+import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
 import { SETTINGS_ROUTE, type SettingsLocationState } from '@features/settings/registry';
+
+const TOOL_LINKS: Record<Tool, { Icon: typeof WordsIcon; name: string }> = {
+  words: { Icon: WordsIcon, name: 'Words' },
+  bitsmixer: { Icon: BitsMixerIcon, name: 'BitsMixer' },
+};
 
 /**
  * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the settings'
@@ -62,20 +68,19 @@ export function SideBar() {
         <IconButton className="home" component={Link} to="/">
           <AppIcon width={24} height={24} aria-label="About the app" />
         </IconButton>
-        <IconButton
-          className={cc({ active: location.pathname.endsWith('tools/words') })}
-          component={Link}
-          to="/tools/words"
-        >
-          <WordsIcon width={24} height={24} aria-label="Words" />
-        </IconButton>
-        <IconButton
-          className={cc({ active: location.pathname.endsWith('tools/bitsmixer') })}
-          component={Link}
-          to="/tools/bitsmixer"
-        >
-          <BitsMixerIcon width={24} height={24} aria-label="BitsMixer" />
-        </IconButton>
+        {TOOLS.map(tool => {
+          const { Icon, name } = TOOL_LINKS[tool];
+          return (
+            <IconButton
+              key={tool}
+              className={cc({ active: toolOfPath(location.pathname) === tool })}
+              component={Link}
+              to={TOOL_ROUTES[tool]}
+            >
+              <Icon width={24} height={24} aria-label={name} />
+            </IconButton>
+          );
+        })}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <IconButton

@@ -12,6 +12,7 @@
  * `use-index-controller-handler.ts`, which opens that file and shows its errors on the index.
  * `AppRoutes` mounts the index at `/`; this decides whether the index stays.
  */
+import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
 import { isCppBackend, isPWA, isVSCode, vscodeTool } from '@utils/system';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
@@ -19,9 +20,7 @@ import {
   bmSessionHasDocument,
   readBmSession,
 } from '@features/tools/bitsmixer/features/document/session-record';
-import { BITSMIXER_ROUTE, readLastTool, toolOfPath, WORDS_ROUTE, type Tool } from './last-tool';
-
-export { BITSMIXER_ROUTE, WORDS_ROUTE };
+import { readLastTool } from './last-tool';
 
 /** The inputs of the start-route decision, read from the running app by {@link launchState} */
 export interface LaunchState {
@@ -59,10 +58,9 @@ export function reopenRouteOnLaunch(state: LaunchState): string | null {
     words: state.hasOpenDocument,
     bitsmixer: state.hasBitsMixerDocument === true,
   };
-  const order: Tool[] =
-    state.lastTool === 'bitsmixer' ? ['bitsmixer', 'words'] : ['words', 'bitsmixer'];
-  const tool = order.find(t => has[t]);
-  return tool === 'bitsmixer' ? BITSMIXER_ROUTE : tool === 'words' ? WORDS_ROUTE : null;
+  const last = state.lastTool;
+  const tool = last && has[last] ? last : TOOLS.find(t => has[t]);
+  return tool ? TOOL_ROUTES[tool] : null;
 }
 
 /** The rehydrated stores: does the restored session have an open document? */

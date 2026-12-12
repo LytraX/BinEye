@@ -13,6 +13,7 @@
  *   (`package.json`), the welcome content's buttons run the same commands.
  */
 import * as vscode from 'vscode';
+import type { Tool } from '@shared/domain/tools';
 import {
   DocumentFile,
   DocumentItem,
@@ -44,7 +45,7 @@ class DocumentsProvider implements vscode.TreeDataProvider<DocumentItem> {
   private firstScanDone = false;
   private treeView: vscode.TreeView<DocumentItem> | undefined;
 
-  constructor(private readonly icons: { words: vscode.Uri; bitsmixer: vscode.Uri }) {}
+  constructor(private readonly icons: Record<Tool, vscode.Uri>) {}
 
   /**
    * The message keeps the view "not empty" while the first scan runs (VS Code shows the welcome

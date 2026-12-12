@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { DocumentReadError, DocumentV2, parseDocument } from '@shared/format/words';
-import { BinEyeTools } from '@shared/tools/words/bineye-tools';
+import { TOOL_ROUTES, type Tool } from '@shared/domain/tools';
 import { showSnack } from '@shared/ui/snack';
 import pkg from '@root/package.json';
 
@@ -9,7 +9,7 @@ type DocumentLoaderResult =
       success: true;
       navigationRoute: string;
     } & {
-      tool: typeof BinEyeTools.Words;
+      tool: Extract<Tool, 'words'>;
       data: DocumentV2;
     })
   | {
@@ -63,7 +63,7 @@ export function tryLoadDocumentData({
   return {
     success: true,
     data: result.document,
-    tool: BinEyeTools.Words,
-    navigationRoute: '/tools/words',
+    tool: 'words',
+    navigationRoute: TOOL_ROUTES.words,
   };
 }

@@ -7,30 +7,16 @@
  */
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
+import { isTool, toolOfPath, type Tool } from '@shared/domain/tools';
 import { isVSCode } from '@utils/system';
 import { settingsHost, type SettingsHost } from '@utils/store/settings';
 
-export type Tool = 'words' | 'bitsmixer';
-
 export const LAST_TOOL_KEY = 'bineye.lastTool';
-
-/** The tools' routes */
-export const WORDS_ROUTE = '/tools/words';
-export const BITSMIXER_ROUTE = '/tools/bitsmixer';
-
-/** The tool a route shows, or null (the index, Settings, Help) */
-export function toolOfPath(pathname: string): Tool | null {
-  if (pathname === WORDS_ROUTE || pathname.startsWith(`${WORDS_ROUTE}/`)) return 'words';
-  if (pathname === BITSMIXER_ROUTE || pathname.startsWith(`${BITSMIXER_ROUTE}/`)) {
-    return 'bitsmixer';
-  }
-  return null;
-}
 
 export function readLastTool(host: Pick<SettingsHost, 'readText'> = settingsHost): Tool | null {
   try {
     const v = host.readText(LAST_TOOL_KEY);
-    return v === 'words' || v === 'bitsmixer' ? v : null;
+    return isTool(v) ? v : null;
   } catch {
     return null;
   }

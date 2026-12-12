@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 import {
-  WebviewTool,
   bundledAppHtml,
   devServerAppHtml,
   devServerOf,
@@ -8,6 +7,7 @@ import {
   manifestEntry,
   newNonce,
 } from './app-html';
+import type { Tool } from '@shared/domain/tools';
 import type { SettingsSnapshot } from '@shared/settings/vscode-settings';
 import { logger } from './utils/logger';
 
@@ -27,7 +27,7 @@ export function appRoot(extensionUri: vscode.Uri): vscode.Uri {
 export async function getBinEyeContent(
   webview: vscode.Webview,
   context: vscode.ExtensionContext,
-  tool: WebviewTool = 'words',
+  tool: Tool = 'words',
   settings?: SettingsSnapshot
 ): Promise<string> {
   const devServerUrl = devServerSetting(context);
@@ -55,7 +55,7 @@ function devServerSetting(context: vscode.ExtensionContext): string | undefined 
 async function bundledContent(
   webview: vscode.Webview,
   root: vscode.Uri,
-  tool: WebviewTool,
+  tool: Tool,
   settings?: SettingsSnapshot
 ): Promise<string> {
   const manifestUri = vscode.Uri.joinPath(root, '.vite', 'manifest.json');

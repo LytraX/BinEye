@@ -6,6 +6,7 @@ import {
 } from '@features/tools/bitsmixer/open-request';
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
+import { TOOL_ROUTES } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { serializeDocument } from '@shared/format/words';
 import { showSnack } from '@shared/ui/snack';
@@ -65,14 +66,20 @@ export function useMainToolbarHandler() {
         : picked.file
           ? await kindOfFile(picked.file)
           : 'unknown';
-      if (kind === 'bitsmixer') {
-        requestBitsMixerOpen(
-          picked.path
-            ? { path: picked.path }
-            : { file: picked.file as File, handle: picked.handle ?? null }
-        );
-        void navigate('/tools/bitsmixer');
-        return;
+      switch (kind) {
+        case 'bitsmixer':
+          requestBitsMixerOpen(
+            picked.path
+              ? { path: picked.path }
+              : { file: picked.file as File, handle: picked.handle ?? null }
+          );
+          void navigate(TOOL_ROUTES.bitsmixer);
+          return;
+        case 'words':
+        case 'unknown':
+          break;
+        default:
+          return kind satisfies never;
       }
       const file = await fileSystem.readPicked(picked);
 

@@ -1,6 +1,5 @@
 /**
- * The app's frame: the sidebar and the page shown. A tool's route (every `/tools/<tool>`, the
- * tools to come too: no list to edit) is mounted at its first visit and stays mounted, hidden by
+ * The app's frame: the sidebar and the page shown. A tool's route (`TOOL_ROUTES`) is mounted at its first visit and stays mounted, hidden by
  * React's `<Activity>` while another page shows (docs/en/architecture/LOADING.md "Tools
  * kept alive"): a switch shows the tool as it was instead of building it again. A hidden tool's
  * effects are cleaned up (its listeners, monitors, open requests); its state, DOM and canvas
@@ -12,24 +11,18 @@
 import { Activity, useState, type ReactNode } from 'react';
 import { useLocation, useOutlet, Outlet } from 'react-router';
 import { AnimatePresence } from 'framer-motion';
+import { toolOfPath, type Tool } from '@shared/domain/tools';
 import { isVSCode } from '@utils/system';
 import { SideBar } from '@features/side-bar';
 import { Root } from './root';
-
-const TOOL_PATH = /^\/tools\/[^/]+/;
 
 /** A page's first path segment (`/settings/words`: `settings`; the index: empty) */
 export function pageOfPath(pathname: string): string {
   return pathname.split('/')[1] ?? '';
 }
 
-/** The tool a path is in (`/tools/words`), or null for the app's other pages */
-export function toolOfPath(pathname: string): string | null {
-  return TOOL_PATH.exec(pathname)?.[0] ?? null;
-}
-
 interface KeptTool {
-  tool: string;
+  tool: Tool;
   path: string;
   /** Its route's element, kept as the same object: a hidden tool isn't rendered again */
   element: ReactNode;

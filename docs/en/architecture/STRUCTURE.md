@@ -24,7 +24,8 @@ src-shared/typescript/
     vscode-view/      the VS Code view state (app-wide)
     __fixtures__/ __frozen__/ test-utils.ts    the formats' shared test data and the frozen v1
                       schema
-  domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts
+  domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts,
+                      tools.ts (the tools' identifiers and routes)
   host/               the desktop host's bindings
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
                       Code's page)
