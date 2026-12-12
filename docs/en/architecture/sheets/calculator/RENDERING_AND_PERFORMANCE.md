@@ -13,7 +13,7 @@ Words' side (paths under `src-app/features/tools/words/`):
 | `features/sheets/calculator-sheet/utils.ts` | `getOptimalNodePosition`: the visible area and node sizes for `findFreePosition` |
 | `features/calculator/nodes/base/node-header.tsx` | `NodeHeader`: the library's header, told by the calculator store whether the node's More menu is open |
 | `features/calculator/nodes/unknown/unknown-node.tsx` | `UnknownNode`: the library's frame with the kind's name (`kindName`) |
-| `features/calculator/node-types/` | One folder per node kind: ports, values, component, toolbar entries (see [Node Kinds](NODE_KINDS.md)) |
+| `features/calculator/node-types/` | One folder per node kind: ports, values, component, sidebar entries (see [Node Kinds](NODE_KINDS.md)) |
 | `features/calculator/helpers/connection-helpers.ts` | A node's ports (`getNodeConnectionDefinitions`, from its kind), validity |
 | `features/calculator/hooks/sheet-values.ts` | Document store selectors: the shown sheet, its values and invalid ports per node, Number Link sheets |
 
@@ -32,11 +32,13 @@ The sheet passes `NodeCanvas` the shown sheet's nodes and edges, its interaction
 | `onConnectionDrop` | connects when `isConnectionValid` allows (transmitter to receiver, matching data types, not a duplicate, no loop), first disconnecting a line picked up off a receiver; a picked-up line not reconnected is disconnected |
 | `edgeColor` | red when the line's receiver is invalid |
 
-`renderNode` gives each node its kind's component with its value, invalid ports, z-index and the canvas's handlers. The canvas's container is also dnd-kit's drop zone for the toolbar's buttons (`onContainerElement`), and the minimap is its child.
+`renderNode` gives each node its kind's component with its value, invalid ports, z-index and the canvas's handlers. The minimap is the canvas container's child.
+
+**The operations sidebar** ([Palette](NODE_KINDS.md#palette-palette)) is the canvas's sibling and takes no props (`CalculatorSidebar`, memoized): dragging a node, panning and zooming render none of its rows, and resizing it renders neither the canvas nor the toolbar.
 
 ## Placing new nodes
 
-A node dropped from the toolbar goes where it is dropped. A node created by clicking a toolbar button (or a menu entry) goes to a free spot found by the library's `findFreePosition` ([Placing new nodes](../../node-canvas/README.md#placing-new-nodes)): `getOptimalNodePosition` feeds it the visible area, the existing nodes with their measured size (`engine.getNodeRect`) or their kind's `minSize` before they are measured, and the new node with its kind's `minSize` (its measured default size, [Node Kinds](NODE_KINDS.md#view-view)).
+A node dragged from the sidebar goes where it is dropped. One added by a click, Enter or Space goes to a free spot found by the library's `findFreePosition` ([Placing new nodes](../../node-canvas/README.md#placing-new-nodes)): `getOptimalNodePosition` feeds it the visible area, the existing nodes with their measured size (`engine.getNodeRect`) or their kind's `minSize` before they are measured, and the new node with its kind's `minSize` (its measured default size, [Node Kinds](NODE_KINDS.md#view-view)).
 
 ## Viewport persistence
 

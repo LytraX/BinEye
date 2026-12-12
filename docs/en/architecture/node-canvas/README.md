@@ -25,11 +25,11 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance` |
 | `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), and `dissolveNodeEdges` ([below](#junctions-and-drop-to-add-task-160)) |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
-| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +) |
-| `picker/` | The drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
+| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`) and an icon button (`ToolbarIcon`) |
+| `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `placement/` | `findFreePosition` ([below](#placing-new-nodes)) |
-| `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`), and the palette's builder (`palette.ts`) ([below](#kinds)) |
+| `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas bitmaps, the watermark and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
 
 The crafted controls a node body uses are in `src-app/ui/controls/` ([below](#controls)).
@@ -270,7 +270,7 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
   background={sheetBackground}
   renderScale={persistedZoom}
   spacePressed={spacePressed} dragLock={dragLock} connectionState={connectionState}
-  containerRef={containerRef} onContainerElement={setDropZoneRef}
+  containerRef={containerRef}
   onSpacePressedChange={...} onConnectionStateChange={...} onHoveredPortChange={...}
   onNodeDragStart={...} onNodeMove={...} onConnectionDrop={...}
 >
@@ -288,7 +288,7 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
 | `renderScale` | The scale the nodes' canvases render at: the settled zoom |
 | `spacePressed`, `dragLock` | Space is held (dragging anywhere pans); dragging the empty canvas pans |
 | `connectionState` | The connection being dragged; the line it was picked up from is hidden meanwhile |
-| `containerRef`, `onContainerElement` | The container element for the tool (its minimap, its drop zone) |
+| `containerRef` | The container element for the tool (its minimap) |
 | `children` | Overlays inside the container, outside the world layer |
 
 | Callback | Called when |
@@ -396,7 +396,7 @@ fills in `NodeKindTypes` once:
 | `computeContext` | the number sheets Number Links read |
 | `validityContext` | nodes, edges, port values, bit resolutions, referenced sheets |
 | `colorToken` | `NodeColorToken`, a theme token per kind family |
-| `paletteGroup` | `PaletteGroup`, the toolbar's groups |
+| `paletteGroup` | `PaletteGroup`, the operations sidebar's groups |
 | `paletteItem` | `{ numberSheet?: boolean }`: a Number Link entry asks for a sheet first |
 
 and uses `NodeKindModel<T, K, N, O>` (create, ports, compute, value, detail, invalid ports),
@@ -406,15 +406,60 @@ and uses `NodeKindModel<T, K, N, O>` (create, ports, compute, value, detail, inv
 registry's generic one. The registry itself (which kinds exist, `kindOf`, `definitionOf`) and the
 evaluator are the tool's.
 
-`kinds/palette.ts` builds a toolbar from the definitions: `paletteEntriesOf(definition, extra)`
-gives a kind's entries (with the tool's own fields from `extra`), and `paletteBars(entries,
-groups)` the buttons per bar, from the tool's `PaletteGroupSpec`s (a group with a `menu` is one
-button opening a menu of its entries, and none while it has no entry).
+`kinds/palette.ts` lists what the definitions can create: `paletteEntriesOf(definition, extra)`
+gives a kind's entries, with the tool's own fields from `extra`. The tool puts them in its groups and
+hands them to [the operations sidebar](#the-operations-sidebar). An entry's `key` is its kind, with
+the item's `variant` after a dot (`operation.add`); the user's pins are kept by it, so it never
+changes.
+
+### The operations sidebar
+
+The panel at a sheet's left that lists what can be added to it: groups of entries with a search box
+on top (`picker/ops-sidebar.tsx`). BitsMixer ([The picker](../bitsmixer/UI.md#the-picker)) and
+Words' calculator ([Palette](../sheets/calculator/NODE_KINDS.md#palette-palette)) both use it. It
+takes data and callbacks and reads no tool's store.
+
+**What it does**, the same for every tool:
+
+- a click on a row (or Enter, or Space on a focused one) adds the entry; a drag shows a ghost and
+  adds it where it's let go over the canvas, and nowhere else;
+- the search: every word must be in an entry's title, id or aliases, else in its description; Enter
+  adds the first match (`ops-sidebar-search.ts`, tested);
+- the groups fold by their titles, and the search ignores the folding; a group without entries
+  isn't shown;
+- any entry is pinned by its row's pin or by **P**; the pinned ones are a group at the top while the
+  search is empty;
+- the right edge is a splitter, 200 to 420 px wide, 232 by default; closed, it takes no width;
+- Up and Down move through the titles and the rows.
+
+**What a tool gives it** (`OpsSidebarProps`):
+
+| Prop | What |
+| --- | --- |
+| `entries` | Every entry, in its group's order: `key`, `title`, `aliases`, `searchId` (a name it's found by as it is, or empty), `description` (also the row's hover), `group`, `color`, and optionally `note` (a line under the title) and `dividerBefore` (a thin line before it in its group) |
+| `groups` | The groups in their order: `key`, `name`, and a `hint` for the title's hover |
+| `settings`, `onSetting` | The width, open, the folded groups and the pins (`OpsSidebarSettings`): the tool keeps them in its own settings, with `defaultOpsSidebarSettings` and `readOpsSidebarSettings` |
+| `searchAsk` | A count of the toolbar's asks for the search: each new one focuses the search box |
+| `onAdd(entry, row)` | An entry clicked or chosen by the keys; `row` anchors what the tool opens beside it |
+| `onDrop(entry, at)` | An entry let go on the canvas, at `at.world` on the sheet and `at.client` in the window |
+| `arrange` | Optional: the tool's say on the groups shown (BitsMixer splits its chains in two parts) |
+| `slots` | Optional: the tool's own parts of a row or a group: `mark`, `symbol`, `title`, `trail`, `end`, `rowProps`, `before`, `groupTools`, `groupEmpty` (`ops-sidebar-parts.tsx` says what each is) |
+
+`entries` and `groups` are kept between renders (`useMemo`). The tool mounts the sidebar beside the
+canvas, inside the engine's provider, through a component that takes no props of the sheet, so a
+node drag, a pan or a zoom renders no row.
+
+**The toolbar's part** is `OpsSidebarToggles` (the panel's toggle and Search), which a tool passes
+as the view controls' `start`. The sheet's toolbar is a `ViewBar` with collapsible `ViewControls`: one
+row at any width, what doesn't fit in its "⋯" menu.
+
+Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `ops-sidebar-search.test.ts`,
+`ops-sidebar-settings.test.ts`.
 
 ### Placing new nodes
 
 `findFreePosition(size, existing, visibleArea)` (`placement/placement.ts`, pure, with its test)
-finds a spot for a node created by a click (one dropped from a toolbar goes where it is dropped),
+finds a spot for a node created by a click (one dragged from the sidebar goes where it is dropped),
 in world coordinates:
 
 - existing nodes count with their measured size (`engine.getNodeRect`), or their estimated size
@@ -515,9 +560,8 @@ tool, no types and no ordering of its own.
 **The shared search** (`picker/search.ts`, task 160): `PickerEntry` (title, aliases, `searchOnly`),
 `searchEntries`/`rank` (every word of the query must be present; a title that starts with the query
 leads, then the earliest find), and `hasAll`/`wordsOf` under a tool's own filtering. The popover
-searches with it; it's the shape of BitsMixer's picker search (which still filters its sidebar its
-own richer way, description included — `features/picker/picker-search.ts`), moved into the canvas so
-the popover and any later palette search share one rule.
+searches with it. The operations sidebar's search (`picker/ops-sidebar-search.ts`) is richer: it reads
+the descriptions too, and orders the groups.
 
 **What the tool supplies** — the whole interface between a canvas and its junctions:
 

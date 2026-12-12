@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The calculator's nodes are in a sidebar** beside the sheet, in place of the toolbar's buttons and
+  menus, with a search on top that finds an operation by its name, its mnemonic or its operator
+  (`popcnt`, `<<`, `+`). Click an entry to add it, or drag it to where you want it. Groups fold, the
+  entries you use most can be pinned at the top, and the panel resizes and closes; all of it is
+  remembered in every editor.
 - **Settings in VS Code's Settings editor:** BinEye's settings are VS Code settings now
   (`bineye.words.*` and `bineye.bitsmixer.*`), and **BinEye: Settings** opens them. A change there
   shows at once in every open BinEye editor, and a toolbar toggle changed in an editor shows there

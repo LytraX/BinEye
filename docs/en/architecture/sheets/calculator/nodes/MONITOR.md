@@ -11,9 +11,9 @@ nothing. There are four: the Number, Color, Bits and LED monitors. They are kind
 - **Input:** one receiver, `input`, on the left edge (`monitorPorts`). Any Number-typed value can be
   connected; the monitor shows the value that arrives.
 - **Outputs:** none.
-- **Created from:** the toolbar's Monitor menu (a click, or the button dropped on the canvas).
+- **Created from:** the operations sidebar's Monitors group (a click, or the entry dragged onto the canvas).
 - **Stored fields:** `converters` (format ids) and `signed`. A new monitor of any kind gets the
-  defaults (`A2`, `A8`, `A16`, signed), as the menu always created them. Only the Number monitor uses
+  defaults (`A2`, `A8`, `A16`, signed), as they were always created. Only the Number monitor uses
   them; the Color, Bits and LED monitors keep whatever they carry and save it back unchanged.
 - **Component:** `MonitorNode` (`features/calculator/nodes/monitor/`) for all four, through each
   kind's `view.component`. It reads the value from the props the sheet passes.

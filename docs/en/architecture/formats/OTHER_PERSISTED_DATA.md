@@ -42,8 +42,8 @@ in VS Code's configuration (scope `application`, the user's `settings.json`), th
 the extension's `globalState`:
 
 - `bineye.appState`: an object by storage key, holding the key's app state (for
-  `tool-bitsmixer-settings`: `picker` and `sidebar`, with the settings' leaves left out; Words has
-  none). `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
+  `tool-bitsmixer-settings`: `picker` and `sidebar`; for `tool-words-settings`:
+  `sheets.calculator.picker`), with the settings' leaves left out. `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
   document of one tool.
 - `bineye.settings.migrated`: the keys whose values were moved from a webview's `localStorage`
   (the 4.2.x place, one value per webview origin), so each moves once.
@@ -53,7 +53,16 @@ the extension's `globalState`:
 `src-app/features/tools/words/stores/words-settings.ts` (`WORDS_SETTINGS`):
 
 ```json
-{ "version": 1, "sheets": { "calculator": { "dragLock": true, "exportPngScale": 2 } } }
+{
+  "version": 1,
+  "sheets": {
+    "calculator": {
+      "dragLock": true,
+      "exportPngScale": 2,
+      "picker": { "width": 232, "open": true, "folded": [], "pinned": [] }
+    }
+  }
+}
 ```
 
 - `sheets.calculator.dragLock`: the calculator's Drag Lock (dragging the empty ground pans it),
@@ -61,6 +70,12 @@ the extension's `globalState`:
 - `sheets.calculator.exportPngScale`: the Export menu's PNG scale, 1–4, `2` by default; anything
   else reads `2`. Before 2.x it was optional (written once a scale was chosen); a value without it
   reads `2`. VS Code: `bineye.words.calculator.exportPngScale`.
+- `sheets.calculator.picker`: the calculator's operations sidebar
+  ([Palette](../sheets/calculator/NODE_KINDS.md#palette-palette)), app state, never in the document.
+  The fields and their limits are BitsMixer's `picker`'s, below. `folded` has group keys (`number`,
+  `mapper`, `operation-math`, ...; the Pinned group's is `pinned`), `pinned` entry keys (a kind, or
+  `<kind>.<variant>`: `monitor.led`, `operation.add`). A key this version doesn't know is kept. A
+  stored value without `picker` (4.2.x and older) reads the defaults; an older version ignores it.
 - Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
   top-level `await` threw and the app didn't start. Before the settings layer, the stored object
   was merged over the defaults with a **shallow** spread: a stored `sheets` without a setting lost

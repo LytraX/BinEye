@@ -387,6 +387,11 @@ red dots and lines, labels and the title come from the DOM.
 
 ## UI
 
+The toolbar is one row at any width now, since the nodes are added from the
+[operations sidebar](../../node-canvas/README.md#the-operations-sidebar): the view controls that
+don't fit go in a "⋯" menu, and Export and the zoom stay in the row. The widths below are of the
+toolbar that also had the nodes' buttons.
+
 The two Export buttons become one menu button, so the toolbar fits one row again at about
 1584 px.
 

@@ -291,6 +291,21 @@ The component must keep the walker's rules:
 
 ## 4. Menus and toolbar
 
+### The sidebar
+
+The operations are in the operations sidebar now ([Palette](../NODE_KINDS.md#palette-palette)); the
+menus and the toolbar's buttons the rest of this section specifies are gone. What stays of it is the
+entry: a symbol column, then the name, with the same icons and the same chip. What's different:
+
+- The column is as wide as the widest chip its group lists, not 73 px everywhere: the panel is
+  232 px wide by default, and Math's chips need far less than Width's. A group with icons (Logic,
+  Bits) gives the column at least 35 px, an icon's room. The names still line up down a group, in
+  the search's results too.
+- The entries are the sidebar's rows, in `features/sheets/calculator-sheet/sidebar-entries.tsx`
+  (`entrySymbol`) and `calculator-sheet.module.scss`; a row's accessible name reads `ADD Add`.
+- The thin line before the composites is drawn in the Logic group only, not among the pinned
+  entries or a search's results.
+
 ### The entry: a symbol column, then the name
 
 Every operation entry has two columns: a **symbol column** of one fixed width, then the **name**. The

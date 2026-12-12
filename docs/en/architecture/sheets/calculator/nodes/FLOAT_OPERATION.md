@@ -635,6 +635,10 @@ binary32 reads `0.10000000149011612 ≈` in binary64, and its hover reads the ex
 
 ## 5. The palette
 
+**Now:** Float is the last group of the operations sidebar, with the entries, the order and the two
+dividers below ([Palette](../NODE_KINDS.md#palette-palette)). The menu on the toolbar, which the rest
+of this section decides and measures, is gone.
+
 **A sixth menu, `Float`, on bar 1, after `Width`.** It fits.
 
 Measured in Chrome Beta against the dev build (a second dev server, a new calculator sheet, zoom

@@ -62,8 +62,8 @@ store all along, and its ports now draw them.
 | `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
 | `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
 | `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view and palette | `registry.ts` |
-| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, toolbar, minimap, palette |
-| `node-types/palette.ts` | Toolbar buttons and menus built from the definitions' `palette` and `PALETTE_GROUPS` (with the library's `paletteEntriesOf` and `paletteBars`, `features/node-canvas/kinds/palette.ts`) | toolbar, palette menus, drag-drop |
+| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, sidebar, minimap, palette |
+| `node-types/palette.ts` | `PALETTE_GROUPS` and `paletteEntries()`: what the operations sidebar lists, built from the definitions' `palette` (with the library's `paletteEntriesOf`, `features/node-canvas/kinds/palette.ts`) | `sheets/calculator-sheet/sidebar-entries.tsx` |
 
 Two lists, because the models must load without React (jest runs the evaluator and validity tests
 without a DOM stylesheet loader) and the definitions import components.
@@ -84,7 +84,7 @@ definition missing a required field doesn't compile.
 | Field | Used by | Does |
 | --- | --- | --- |
 | `kind` | everything | the kind id (the key in both lists) |
-| `create(at, options)` | toolbar, palette menus, drag-drop (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
+| `create(at, options)` | the operations sidebar (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
 | `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](../../node-canvas/README.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
@@ -103,7 +103,7 @@ monitor), and each monitor's copy text.
 | --- | --- | --- |
 | `component` | the sheet's render | the node component; it gets `KindNodeProps` (`node`, `value`, `titleKey`, `colorToken`, ...). One component may serve several kinds (`MapperNode` for both mappers) and branch with `isKind` |
 | `titleKey` | the node header | i18n key of the kind's name |
-| `colorToken` | node, toolbar button, drag overlay, minimap | `tools.words.sheets.calculator.nodes.<token>.accent` |
+| `colorToken` | node, the sidebar's bar and icon, minimap | `tools.words.sheets.calculator.nodes.<token>.accent` |
 | `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
 | `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
 | `minSize` | placement of new nodes (the library's `findFreePosition`, through `sheets/calculator-sheet/utils.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
@@ -124,24 +124,35 @@ it ([Monitor](nodes/MONITOR.md#copy-all-values)).
 
 ### Palette (`palette?`)
 
-Toolbar entries that create the kind. Each `PaletteItem` has a `group`, an `order` within the
-group, a `labelKey`, an optional `colorToken` (when the button isn't the kind's colour) and
-`options(sheetId)`, the `create` options. A `numberSheet` entry first opens a menu of the number
-sheets and passes the picked sheet to `options` (Number Link). A kind without `palette` can't be
-created from the toolbar.
+The operations sidebar's entries that create the kind. Each `PaletteItem` has:
 
-The groups and their toolbar order are in `palette.ts`:
+- `group`, and `order` within it; `dividerBefore` draws a thin line before the entry;
+- `labelKey`, the entry's text. An operation also has `nameKey`: its text is then the name, and the
+  label (its mnemonic) the chip before it, or its `icon` when it has one;
+- `variant`, when the kind has more than one entry: the entry's key is the kind, or
+  `<kind>.<variant>` (`operation.add`, `number.link`). **The pins are kept by it, so it never
+  changes**;
+- `aliasesKey`, other words the search finds it by, separated by commas (`+` finds Add);
+- `colorToken`, when the entry isn't the kind's colour;
+- `options(sheetId)`, the `create` options. A `numberSheet` entry (Number Link) first asks for a
+  number sheet, beside its row or where it was dropped, and passes the one chosen.
 
-| Group | Toolbar |
+A kind without `palette` can't be created from the sidebar.
+
+The groups and their order are in `palette.ts` (`PALETTE_GROUPS`); one without entries isn't shown:
+
+| Group | What it lists |
 | --- | --- |
-| `number` | one button per entry: Number, Number Link |
-| `mapper`, `selector`, `composer`, `converter`, `monitor` | one button (the group's label and colour) opening a menu of the entries; no button while the group has no entry (the Converter group had none until task 23) |
-| `operation` | six menus — Logic, Math, Bits, Compare, Width, Float — in a second button group; each entry shows its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) before its name (GATES.md, "Menus and toolbar"). The Float menu's entries are mnemonic chips, in three groups (arithmetic, compares, conversions) split by dividers ([Float Operation Nodes](nodes/FLOAT_OPERATION.md#5-the-palette)) |
+| `number` | Numbers: Number, Number Link and Switch |
+| `mapper`, `selector`, `composer`, `converter`, `monitor` | Mappers, Selectors, Composers, Converters, Monitors: one entry per kind |
+| `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) before its name ([The sidebar](nodes/GATES.md#the-sidebar)) |
 
-The toolbar (`calculator-sheet-toolbar.tsx`), the menus (`palette-menu.tsx`, one menu per button,
-opened by a click or by dropping the button on the canvas) and the drag overlay
-(`use-toolbar-drag-drop.tsx`) all read `paletteButtonBars()`. The store keeps one menu state,
-`paletteMenu` (`showPaletteMenu(button, anchor, dropPosition?)` / `hidePaletteMenu(button)`).
+The sidebar is the node canvas library's
+([The operations sidebar](../../node-canvas/README.md#the-operations-sidebar)), and
+`sheets/calculator-sheet/` holds Words' part: `sidebar-entries.tsx` turns the entries into rows
+(translated, with the symbol column), and `calculator-sidebar.tsx` adds the nodes, asks for a
+Number Link's sheet and keeps the panel's settings (`sheets.calculator.picker`,
+[Other Persisted Data](../../formats/OTHER_PERSISTED_DATA.md#words-settings-tool-words-settings)).
 
 ## Adding a kind
 
@@ -184,7 +195,7 @@ own). Each step says where.
    a development warning).
 3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
    reports a missing definition or field.
-4. **Text:** the i18n keys (title, palette label, empty-state text) in
+4. **Text:** the i18n keys (title, sidebar label and other search words, empty-state text) in
    `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today. No
    user-visible text is hard-coded, `aria-label`s included (export takes its text from the
    screen); console messages and thrown errors stay in English.
@@ -195,10 +206,15 @@ own). Each step says where.
    changed.
 
 A new **type** (Composer, Converter) is the same, plus `KNOWN_NODE_TYPES` and a schema in `schema.ts`.
-A new toolbar group or colour also touches `PaletteGroup` / `NodeColorToken` (`types.ts`),
-`PALETTE_GROUPS` (`palette.ts`) and the theme (`src-shared/config/theme/colors.json`).
+A new sidebar group or colour also touches `PaletteGroup` / `NodeColorToken` (`types.ts`),
+`PALETTE_GROUPS` (`palette.ts`, with its name in the i18n file) and the theme
+(`src-shared/config/theme/colors.json`).
 
 ### Files touched
+
+What some kinds touched when they were added. Creating nodes was then the toolbar's, with menus and
+buttons to drag; where a list below says the toolbar, the menus or drag-drop needed nothing, that
+holds for the sidebar.
 
 For the LED monitor (no data of its own): 2 new files in its folder (`model.ts`, `definition.ts`),
 and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `schema.ts`,

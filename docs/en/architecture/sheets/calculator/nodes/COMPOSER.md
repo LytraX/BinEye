@@ -38,7 +38,7 @@ one-in, one-out nodes, and [Node Kinds](../NODE_KINDS.md) for kinds.
 - **More menu:** none (the header's delete button removes the node), like the selectors and
   operations. The composed value is read with a monitor.
 - **Color:** amber accent `#f5a30b` (color token `composer`).
-- **Created from:** the toolbar's Composer menu (a new group, after Selector; Integer Words first,
+- **Created from:** the operations sidebar's Composers group (after Selectors; Integer Words first,
   then Color RGBA), a click or the button dropped on the canvas.
 - **Component:** `ComposerNode` (`features/calculator/nodes/composer/`) for both kinds.
 

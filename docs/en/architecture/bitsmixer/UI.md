@@ -85,7 +85,8 @@ src-app/features/tools/bitsmixer/
                          check, the key a pin by key uses, the deepest row of a byte
     hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
                          view, and the rows' renderer the view and the Input's hex editor share
-    picker/              the picker, its search and its groups' folding (pure)
+    picker/              the picker: the shared operations sidebar with BitsMixer's entries, groups,
+                         chains and glyphs
     sheets/
       bitsmixer-sheet/   the canvas, placement, the engine notice, the sources' review line, the
                          notice of a file that didn't reopen
@@ -291,7 +292,8 @@ group's first and last _shown_ buttons have its rounded corners, whatever is hid
 given only the buttons it shows).
 
 **The panels' toggles** (`surface/panel-toggles.tsx`) are the row's, at its ends, through the view
-controls' `start` and `end` slots (Words passes none): `[the operations panel's toggle][Search]`
+controls' `start` and `end` slots (Words has the first two, at `start`; they're the node canvas's
+`OpsSidebarToggles`): `[the operations panel's toggle][Search]`
 first, the row's actions after them, and at the row's far end the monitor sidebar's window
 (`SidebarControls`, where the host has it: "The sidebar's window") and toggle. They're
 never hidden in the "⋯" menu: the group fits the room they leave. The same button opens and closes
@@ -980,7 +982,7 @@ version a click or a drop adds and where it goes:
 
 **The entries** (`features/picker/chain-entries.ts`) are picker entries as an op's are (`key`
 `chain:<id>`, the title, the card's keywords as `aliases`, the description, the signature from the
-interface's ports), so the search (`picker-search.ts`'s rules and order), Quick add and drop-to-add
+interface's ports), so the search (`ops-sidebar-search.ts`'s rules and order), Quick add and drop-to-add
 find and offer them with no rules of their own. A user chain is found by its name and keywords,
 then its description, never by its random id (`searchId` empty); a built-in chain by the same fields
 as an op, its id included. A built-in chain is placed among its category's ops before the first
@@ -5273,6 +5275,13 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 ## The picker
 
 `features/picker/` (4.6, its first half): a sidebar of the op categories with a search box on top.
+The panel itself is the node canvas's, shared with Words' calculator
+([The operations sidebar](../node-canvas/README.md#the-operations-sidebar)): the list, the search, the
+folding, the pins, the width, the keys and the drag. BitsMixer gives it its entries
+(`use-entries.ts`, `chain-entries.ts`), its groups (`use-picker-groups.ts`) and, through the slots
+(`picker.tsx`), the port glyphs, the monitors' icons, the chain rows with their hover and menu, and
+_New chain_.
+
 After Extract, three sections group the structured-data ops in this order:
 
 - **Parse** reads JSON, YAML, TOML, XML, HTML and media into records. CSV and P-list parsers will
@@ -5280,8 +5289,8 @@ After Extract, three sections group the structured-data ops in this order:
 - **Records** holds Tree, Query, Set at path, Delete at path, Merge and XML to JSON.
 - **Format** writes records as JSON, YAML or TOML text. Format XML and Format CSV will appear here.
 
-Search matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`,
-tested): a title that starts with the query first, then a word of a title ("json" finds Parse
+Search matches every word in titles, ids and `aliases`, then in descriptions (the shared
+`ops-sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best
 match (task 120 fix 1). Each entry shows its title, its category's colour and its signature, the
 input and output ports' glyphs drawn by the canvas's port component ("Ports", task 138). A click
@@ -5340,8 +5349,8 @@ still the main way to an op:
   before it, quietly. The title's words stay where they were.
 - **While searching, folding is ignored:** the titles aren't toggles then (plain titles, no
   chevron), and every group with a match is open, in the search's order. Clearing the search shows
-  the folding as it was (`pickerGroups` in `picker-search.ts`: the search never changes what's
-  folded).
+  the folding as it was (`sidebarGroups` in `ops-sidebar-search.ts`: the search never changes
+  what's folded).
 - **The first time** (nothing stored), every group is open, so nothing changes until a user folds
   one. A group not in the stored list (a category added later) is open.
 - **The keyboard in the list:** Down from the search box goes to the first title; Up and Down move
@@ -5519,7 +5528,7 @@ each of the three.
 Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the edits applied give
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
-scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts` (task 128: the
+scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `ops-sidebar-search.test.ts` (task 128: the
 groups, open or folded, across a search and its clearing, a new category open),
 `format.test.ts`, the controls' `bytes-value.test.ts`, `segmented.test.tsx` and `splitter.test.tsx`
 (task 128: the clamp, the keys, a drag, the double-click, a pane shown smaller);
