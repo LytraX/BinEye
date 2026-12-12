@@ -2849,7 +2849,7 @@ so the Tree view shows them as XML's (above), with these differences.
   text, comment, processing instruction and doctype rows as XML's; a CDATA section (SVG's,
   MathML's) marked. White space between elements is hidden by default, the row menu's toggle shows
   it, as on XML. The format chip says `HTML`.
-- **Marks** (`HtmlMarks` in `tree-view.tsx`): quiet dashed chips at the row's end, each with its
+- **Marks** (`HtmlMarks` in `xml-row-content.tsx`): quiet dashed chips at the row's end, each with its
   hover: **implied** on an element the source doesn't write (`<html>`, `<head>`, `<body>`,
   `<tbody>`, ... its name in the tree, no bytes: selecting it marks nothing in a Hex view);
   **moved** on a node the parser put away from where its bytes are (a text foster-parented before

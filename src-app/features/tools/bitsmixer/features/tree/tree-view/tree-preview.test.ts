@@ -7,7 +7,7 @@ import {
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
 import { FIELD_STYLE, FIELD_TYPE, withFieldBits } from '@shared/tools/bitsmixer/record/fields-text';
-import { fieldRangeText, previewOf } from './tree-view';
+import { fieldRangeText, previewOf } from './row-text';
 
 const STRING = 4;
 // The bytes a row reads of a value

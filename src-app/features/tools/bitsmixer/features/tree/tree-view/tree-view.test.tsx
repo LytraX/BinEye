@@ -2,8 +2,8 @@ import '@i18n';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FORMAT, type RecordItem } from '@shared/tools/bitsmixer/record/record';
 import { TreeView, type TreeViewProps } from './tree-view';
-import { openNode } from './tree-rows';
-import type { RecordView } from './use-record';
+import { openNode } from '../tree-rows';
+import type { RecordView } from '../use-record';
 
 const item: RecordItem = {
   kind: 'number',
