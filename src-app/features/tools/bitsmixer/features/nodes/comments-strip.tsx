@@ -4,7 +4,7 @@
  * them, so the count is its items less one). Asked again when the node's value key changes, as a
  * Query's count is.
  */
-import React, { forwardRef, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { decodeTrailer, TRAILER_SIZE } from '@shared/tools/bitsmixer/record/record';
@@ -72,10 +72,17 @@ export function useCommentsCount(nodeId: string, active: boolean): CommentsCount
 }
 
 /** The Comments port's row: its name and its count, with the port's anchor */
-export const CommentsStrip = forwardRef<
-  HTMLDivElement,
-  { nodeId: string; opId: string; idleText?: string }
->(function CommentsStrip({ nodeId, opId, idleText }, ref) {
+export function CommentsStrip({
+  nodeId,
+  opId,
+  idleText,
+  ref,
+}: {
+  nodeId: string;
+  opId: string;
+  idleText?: string;
+  ref?: React.Ref<HTMLDivElement>;
+}) {
   const { t } = useTranslation();
   const active = useSheetStore(s => missingInput(s, nodeId) === null) && idleText === undefined;
   const count = useCommentsCount(nodeId, active);
@@ -101,4 +108,4 @@ export const CommentsStrip = forwardRef<
       <span className={idleText !== undefined ? styles.stripQuiet : styles.inputType}>{text}</span>
     </div>
   );
-});
+}

@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import cc from 'classcat';
 import { useTranslation } from '@i18n';
 import { searchEntries, type PickerEntry } from './search';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
@@ -148,9 +149,11 @@ export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: Drop
             <div
               key={entry.key}
               data-drop-add-row={entry.key}
-              className={`${styles.row} ${i === active ? styles.active : ''} ${
-                entry.disabled ? styles.disabled : ''
-              }`}
+              className={cc([
+                styles.row,
+                i === active && styles.active,
+                entry.disabled && styles.disabled,
+              ])}
               onMouseEnter={() => setActive(i)}
               onMouseDown={e => e.preventDefault()}
               onClick={() => pick(entry)}

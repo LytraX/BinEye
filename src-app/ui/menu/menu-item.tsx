@@ -1,4 +1,5 @@
 import { Children, cloneElement, ReactElement, useEffect, useLayoutEffect, useRef } from 'react';
+import cc from 'classcat';
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -203,9 +204,14 @@ export function MenuItem({
 
   return (
     <div
-      className={`${styles.menuItem} ${symbol !== undefined ? styles.withSymbol : ''} ${
-        detail !== undefined ? styles.withDetail : ''
-      } ${tickCol ? styles.withTick : ''} ${disabled ? styles.disabled : ''} ${hint ? styles.withHint : ''}`}
+      className={cc([
+        styles.menuItem,
+        symbol !== undefined && styles.withSymbol,
+        detail !== undefined && styles.withDetail,
+        tickCol && styles.withTick,
+        disabled && styles.disabled,
+        hint && styles.withHint,
+      ])}
       ref={itemRef}
       role={checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}
       aria-checked={checked !== undefined ? checked === true : undefined}

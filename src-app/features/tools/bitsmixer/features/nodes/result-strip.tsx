@@ -7,7 +7,7 @@
  */
 import { chainErrorText } from '@/bitsmixer/engine/chain-path';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
-import React, { forwardRef, memo, useState } from 'react';
+import React, { memo, useState } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -39,6 +39,7 @@ import styles from './bm-node.module.scss';
 import { NodeActionButton } from './node-action-button';
 
 interface ResultStripProps {
+  ref?: React.Ref<HTMLDivElement>;
   nodeId: string;
   opId?: string;
   firstPortId?: string;
@@ -104,24 +105,22 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
   return line.more ? `${line.text} …` : line.text;
 }
 
-const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  {
-    nodeId,
-    opId,
-    firstPortId,
-    label,
-    name,
-    nameTitle,
-    port,
-    idleText,
-    summary,
-    type,
-    note,
-    valueSource,
-    previewSummary,
-  },
-  ref
-) {
+export const ResultStrip = memo(function ResultStrip({
+  nodeId,
+  opId,
+  firstPortId,
+  label,
+  name,
+  nameTitle,
+  port,
+  idleText,
+  summary,
+  type,
+  note,
+  valueSource,
+  previewSummary,
+  ref,
+}: ResultStripProps) {
   const { t } = useTranslation();
   // The row's name shows from its own area only: a part with its own hint or title says its own
   const [overOwnHint, setOverOwnHint] = useState(false);
@@ -448,8 +447,6 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     </div>
   );
 });
-
-export const ResultStrip = memo(ResultStripComponent);
 
 /** "pass 2 of 3" after a repeating node's value, when it isn't the last pass */
 function PassNoteText({ facts }: { facts: Parameters<typeof passNote>[0] }) {

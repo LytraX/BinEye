@@ -353,19 +353,26 @@ function QueryStripsOn({
  * how many, from the Count output's own value, as Query's does (the record's bytes start with the
  * whole input, which would say nothing)
  */
-const MatchesStrip = React.forwardRef<
-  HTMLDivElement,
-  {
-    nodeId: string;
-    opId: string;
-    port: string;
-    first: boolean;
-    name?: string;
-    idleText?: string;
-    /** A note after the count (List archive's format found on Detect) */
-    note?: React.ReactNode;
-  }
->(function MatchesStrip({ nodeId, opId, port, first, name, idleText, note }, ref) {
+function MatchesStrip({
+  nodeId,
+  opId,
+  port,
+  first,
+  name,
+  idleText,
+  note,
+  ref,
+}: {
+  nodeId: string;
+  opId: string;
+  port: string;
+  first: boolean;
+  name?: string;
+  idleText?: string;
+  /** A note after the count (List archive's format found on Detect) */
+  note?: React.ReactNode;
+  ref?: React.Ref<HTMLDivElement>;
+}) {
   const { t } = useTranslation();
   const result = useEngineStore(s => s.results[nodeId]);
   const ready = !!result && !result.error && result.state !== 'error';
@@ -384,7 +391,7 @@ const MatchesStrip = React.forwardRef<
       {...(note ? { note } : {})}
     />
   );
-});
+}
 
 /** Template's slots: a row each, its port at the left edge; a note while there are none */
 function TemplateSlots({

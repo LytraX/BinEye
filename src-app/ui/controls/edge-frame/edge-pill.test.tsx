@@ -4,8 +4,9 @@
  * look the same. The stylesheet side is
  * edge-pill-styles.test.ts.
  */
+import { createRef } from 'react';
 import { render } from '@testing-library/react';
-import { EdgeChip, EdgePill, EdgeValue } from './edge-frame';
+import { EdgeChip, EdgeFrame, EdgePill, EdgeValue } from './edge-frame';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 
 // Each class name is its own key, so the test sees which of the edge's classes an element has
@@ -20,6 +21,18 @@ function need<T>(value: T | null | undefined, what: string): T {
 }
 
 const classes = (e: Element | null) => (e ? [...e.classList] : []);
+
+it('gives a ref the frame’s and the chip’s own element', () => {
+  const frame = createRef<HTMLDivElement>();
+  const chip = createRef<HTMLButtonElement>();
+  const { container } = render(
+    <EdgeFrame ref={frame}>
+      <EdgeChip ref={chip}>Hex</EdgeChip>
+    </EdgeFrame>
+  );
+  expect(frame.current).toBe(container.firstElementChild);
+  expect(chip.current).toBe(container.querySelector('button'));
+});
 
 describe('the edge pill', () => {
   it('gives each kind of item the shared classes', () => {

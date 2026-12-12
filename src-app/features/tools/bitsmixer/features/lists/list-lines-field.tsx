@@ -8,6 +8,7 @@
  * grows with its lines up to `maxRows`, framed, with its own grip.
  */
 import { useLayoutEffect, useRef } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
@@ -55,9 +56,11 @@ export function ListLinesField({
   }, [value, height]);
   return (
     <div
-      className={`${styles.listField} ${sized ? styles.listFieldSized : ''} ${
-        sized && lineUnder ? styles.listFieldLineUnder : ''
-      }`}
+      className={cc([
+        styles.listField,
+        sized && styles.listFieldSized,
+        sized && lineUnder && styles.listFieldLineUnder,
+      ])}
       style={sized ? { height } : undefined}
     >
       {/* The lines again under the field, the refused one marked: the textarea draws the

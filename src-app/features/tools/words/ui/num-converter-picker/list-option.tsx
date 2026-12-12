@@ -1,13 +1,8 @@
-import { forwardRef } from 'react';
 import { ChipProps, Chip } from '@mui/joy';
 
-export const ListOption = forwardRef<HTMLDivElement, ChipProps>(function ListOption(
-  { sx, ...props },
-  ref
-) {
+export function ListOption({ sx, ...props }: ChipProps) {
   return (
     <Chip
-      ref={ref}
       size="sm"
       sx={{
         fontSize: '0.675rem',
@@ -28,4 +23,4 @@ export const ListOption = forwardRef<HTMLDivElement, ChipProps>(function ListOpt
       {...props}
     />
   );
-});
+}

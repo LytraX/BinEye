@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
 import { ownerWindowOf } from '@ui/owner-window';
+import cc from 'classcat';
 import styles from './flexy-scrollbar.module.scss';
 
 /** How long the bar stays after the content's last scroll, when it shows while scrolling */
@@ -389,7 +390,14 @@ export function FlexyScrollbar({
     }
   };
 
-  const trackClasses = `${styles.scrollbarTrack} ${hasOverflow ? styles.hasOverflow : ''} ${visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible} ${isDragging ? styles.dragging : ''} ${isScrolling ? styles.scrolling : ''} ${overlay ? styles.overlay : ''}`;
+  const trackClasses = cc([
+    styles.scrollbarTrack,
+    hasOverflow && styles.hasOverflow,
+    visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible,
+    isDragging && styles.dragging,
+    isScrolling && styles.scrolling,
+    overlay && styles.overlay,
+  ]);
 
   const trackStyle: React.CSSProperties = isHorizontal
     ? { bottom: 0, left: 0, right: 0, height: `${size}px`, backgroundColor }

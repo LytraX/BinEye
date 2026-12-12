@@ -17,7 +17,7 @@
  * - `EdgeCorner`: the corner button (copy), shown on the host's hover (`edgeClasses.cornerOnHover`)
  *   and, for a field typed into, while it has the focus (`edgeClasses.cornerOnFocus`).
  */
-import React, { forwardRef } from 'react';
+import type React from 'react';
 import cc from 'classcat';
 import styles from './edge-frame.module.scss';
 
@@ -32,6 +32,7 @@ export const edgeClasses = {
 };
 
 export interface EdgeFrameProps extends React.HTMLAttributes<HTMLDivElement> {
+  ref?: React.Ref<HTMLDivElement>;
   /** The dark ground and the amber frame */
   editing?: boolean;
   /** The amber tint and frame on hover, in view (off for a value that can't be edited) */
@@ -40,10 +41,15 @@ export interface EdgeFrameProps extends React.HTMLAttributes<HTMLDivElement> {
   error?: boolean;
 }
 
-export const EdgeFrame = forwardRef<HTMLDivElement, EdgeFrameProps>(function EdgeFrame(
-  { editing = false, hoverable = true, error = false, className, children, ...props },
-  ref
-) {
+export function EdgeFrame({
+  editing = false,
+  hoverable = true,
+  error = false,
+  className,
+  children,
+  ref,
+  ...props
+}: EdgeFrameProps) {
   return (
     <div
       ref={ref}
@@ -59,7 +65,7 @@ export const EdgeFrame = forwardRef<HTMLDivElement, EdgeFrameProps>(function Edg
       {children}
     </div>
   );
-});
+}
 
 export interface EdgeStripProps extends React.HTMLAttributes<HTMLDivElement> {
   /** The field is being edited: the strip steps back further while the value is typed */
@@ -125,6 +131,7 @@ export function EdgeValue({ verbatim = false, className, ...props }: EdgeValuePr
 }
 
 export interface EdgeChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: React.Ref<HTMLButtonElement>;
   /** Lit: the chosen side of a switch */
   active?: boolean;
   /** Opens a menu: the chevron after its text */
@@ -139,19 +146,17 @@ export interface EdgeChipProps extends React.ButtonHTMLAttributes<HTMLButtonElem
 }
 
 /** A chip that is a control; a plain chip is any element in the pill (a `span`) */
-export const EdgeChip = forwardRef<HTMLButtonElement, EdgeChipProps>(function EdgeChip(
-  {
-    active = false,
-    dropdown = false,
-    verbatim = false,
-    unavailable = false,
-    className,
-    onClick,
-    children,
-    ...props
-  },
-  ref
-) {
+export function EdgeChip({
+  active = false,
+  dropdown = false,
+  verbatim = false,
+  unavailable = false,
+  className,
+  onClick,
+  children,
+  ref,
+  ...props
+}: EdgeChipProps) {
   return (
     <button
       ref={ref}
@@ -175,7 +180,7 @@ export const EdgeChip = forwardRef<HTMLButtonElement, EdgeChipProps>(function Ed
       )}
     </button>
   );
-});
+}
 
 type EdgeCornerProps =
   | ({ as?: 'div' } & React.HTMLAttributes<HTMLDivElement>)

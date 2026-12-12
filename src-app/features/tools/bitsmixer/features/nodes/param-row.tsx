@@ -6,7 +6,7 @@ import { historyTyping } from '@/bitsmixer/stores/history';
  * to the row), faded until wired; wired, the control shows the wired value, disabled.
  */
 import cc from 'classcat';
-import React, { forwardRef, memo, useCallback, useState } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
@@ -48,6 +48,7 @@ import { sizeHint } from '@ui/controls/compact-number/shared/size-units';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {
+  ref?: React.Ref<HTMLSpanElement>;
   nodeId: string;
   opId: string;
   param: OpParam;
@@ -264,24 +265,22 @@ function WiredText({
   );
 }
 
-const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function ParamRow(
-  {
-    nodeId,
-    opId,
-    param,
-    paramId = param.id,
-    label: labelOverride,
-    value,
-    form: storedForm,
-    wiredFrom,
-    lockedBy = null,
-    onSet,
-    promotable,
-    promotedAs,
-    onChain,
-  },
-  ref
-) {
+export const ParamRow = memo(function ParamRow({
+  nodeId,
+  opId,
+  param,
+  paramId = param.id,
+  label: labelOverride,
+  value,
+  form: storedForm,
+  wiredFrom,
+  lockedBy = null,
+  onSet,
+  promotable,
+  promotedAs,
+  onChain,
+  ref,
+}: ParamRowProps) {
   const [promoteAt, setPromoteAt] = useState<{ x: number; y: number } | null>(null);
   const label = labelOverride ?? opText(opId, `params.${param.id}.label`);
   const setParam = useCallback(
@@ -641,5 +640,3 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     </div>
   );
 });
-
-export const ParamRow = memo(ParamRowComponent);

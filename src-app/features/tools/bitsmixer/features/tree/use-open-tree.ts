@@ -24,11 +24,11 @@ import {
   type OpenNode,
   type TreeRow,
 } from './tree-rows';
+import type { RecordView } from './use-record';
+import { publishFolds, sharedFolds, subscribeFolds } from './tree-folds';
 
 /** An open XML node with more children than this shows its white space (not read for it) */
 const SPACE_SCAN_MAX = 65536;
-import type { RecordView } from './use-record';
-import { publishFolds, sharedFolds, subscribeFolds } from './tree-folds';
 
 export interface OpenTree {
   root: OpenNode | null;
