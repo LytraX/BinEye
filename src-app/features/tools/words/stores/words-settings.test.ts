@@ -7,7 +7,9 @@
 const KEY = 'tool-words-settings';
 const UNREADABLE = /^tool-words-settings\.unreadable\.\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 
-const defaults = () => ({ sheets: { calculator: { dragLock: true, exportPngScale: 2 } } });
+/** The operations sidebar as it is at first */
+const picker = { width: 232, open: true, folded: [], pinned: [] };
+const defaults = () => ({ sheets: { calculator: { dragLock: true, exportPngScale: 2, picker } } });
 
 type SettingsModule = typeof import('./words-settings');
 
@@ -35,7 +37,7 @@ describe('words settings: reading', () => {
   it('reads a stored value', async () => {
     localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator: { dragLock: false } } }));
     expect(read(await load())).toEqual({
-      sheets: { calculator: { dragLock: false, exportPngScale: 2 } },
+      sheets: { calculator: { dragLock: false, exportPngScale: 2, picker } },
     });
     expect(unreadableKeys()).toEqual([]);
   });
@@ -68,7 +70,7 @@ describe('words settings: reading', () => {
     ],
   ])('reads %s', async (raw, calculator) => {
     localStorage.setItem(KEY, raw);
-    expect(read(await load())).toEqual({ sheets: { calculator } });
+    expect(read(await load())).toEqual({ sheets: { calculator: { ...calculator, picker } } });
   });
 
   it.each([
@@ -130,6 +132,45 @@ describe('words settings: PNG scale', () => {
   });
 });
 
+describe('words settings: the operations sidebar', () => {
+  const stored = async (value: unknown) => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        sheets: { calculator: { dragLock: false, exportPngScale: 3, picker: value } },
+      })
+    );
+    return read(await load()).sheets.calculator;
+  };
+
+  it('an older stored value keeps what it has, with the sidebar as it is at first', async () => {
+    expect(await stored(undefined)).toEqual({ dragLock: false, exportPngScale: 3, picker });
+  });
+
+  it('reads what is stored, and what is missing or broken as its default', async () => {
+    const kept = { width: 300, open: false, folded: ['mapper'], pinned: ['operation.add'] };
+    expect((await stored(kept)).picker).toEqual(kept);
+    expect((await stored({ open: false })).picker).toEqual({ ...picker, open: false });
+    expect(
+      (await stored({ width: 9999, open: 'yes', folded: 'mapper', pinned: ['number', 5] })).picker
+    ).toEqual({ width: 420, open: true, folded: [], pinned: ['number'] });
+  });
+
+  it('a change survives a reload, beside the other settings', async () => {
+    jest.useFakeTimers();
+    const first = await load();
+    first.setCalculatorSetting('dragLock', false);
+    first.setCalculatorSidebarSetting('width', 320);
+    first.setCalculatorSidebarSetting('pinned', ['number.link']);
+    jest.advanceTimersByTime(100);
+    expect(read(await load()).sheets.calculator).toEqual({
+      dragLock: false,
+      exportPngScale: 2,
+      picker: { ...picker, width: 320, pinned: ['number.link'] },
+    });
+  });
+});
+
 describe('words settings: writing', () => {
   it('a change is written after 100 ms, in the stored shape; the copy stays', async () => {
     jest.useFakeTimers();
@@ -144,7 +185,7 @@ describe('words settings: writing', () => {
 
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       version: 1,
-      sheets: { calculator: { dragLock: false, exportPngScale: 2 } },
+      sheets: { calculator: { dragLock: false, exportPngScale: 2, picker } },
     });
     expect(localStorage.getItem(copy)).toBe('not json');
   });
@@ -157,7 +198,8 @@ describe('words settings: writing', () => {
     jest.advanceTimersByTime(100);
 
     expect(localStorage.getItem(KEY)).toBe(
-      '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":3}}}'
+      '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":3,' +
+        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]}}}}'
     );
   });
 
@@ -173,7 +215,7 @@ describe('words settings: writing', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       version: 3,
       later: 1,
-      sheets: { calculator: { dragLock: false, grid: 'dots', exportPngScale: 2 } },
+      sheets: { calculator: { dragLock: false, grid: 'dots', exportPngScale: 2, picker } },
     });
   });
 
@@ -188,7 +230,7 @@ describe('words settings: writing', () => {
       new StorageEvent('storage', { key: KEY, storageArea: localStorage, newValue: '' })
     );
     expect(read(settings)).toEqual({
-      sheets: { calculator: { dragLock: false, exportPngScale: 4 } },
+      sheets: { calculator: { dragLock: false, exportPngScale: 4, picker } },
     });
     expect(before).toBeNull();
   });

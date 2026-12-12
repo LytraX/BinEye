@@ -115,10 +115,8 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   dragLock: boolean;
   /** The connection being dragged (its line, if it had one, is hidden meanwhile) */
   connectionState: ConnectionState | null;
-  /** The container element, for the tool's own use (drop targets, the minimap) */
+  /** The container element, for the tool's own use (the minimap) */
   containerRef?: React.RefObject<HTMLDivElement | null>;
-  /** Called with the container element as it mounts and unmounts (a drop zone's ref) */
-  onContainerElement?: (element: HTMLDivElement | null) => void;
   /** Space went down (on every key repeat) or up, outside text fields */
   onSpacePressedChange: (pressed: boolean) => void;
   /** A connection drag started (`state`) or ended (`null`) */
@@ -230,7 +228,6 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     spacePressed,
     dragLock,
     connectionState,
-    onContainerElement,
     children,
   } = props;
   const engine = useNodeCanvasEngine();
@@ -594,10 +591,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
   return (
     <div
-      ref={node => {
-        containerRef.current = node;
-        onContainerElement?.(node);
-      }}
+      ref={containerRef}
       data-node-canvas-container="true"
       className={styles.container}
       style={

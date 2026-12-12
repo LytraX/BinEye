@@ -1,107 +1,49 @@
 /**
- * The toolbar's node buttons, built from the kinds' `palette` entries and Words' groups (the
- * building is the node canvas library's, features/node-canvas/kinds/palette.ts). See
+ * What the calculator's operations sidebar lists: the kinds' `palette` entries in Words' groups
+ * (the entries are built by the node canvas library, features/node-canvas/kinds/palette.ts). See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  */
-import {
-  PaletteButton as CanvasPaletteButton,
-  PaletteEntryBase,
-  PaletteGroupSpec,
-  paletteBars,
-  paletteEntriesOf,
-} from '@features/node-canvas/kinds/palette';
+import type { TranslationKey } from '@i18n';
+import { PaletteEntryBase, paletteEntriesOf } from '@features/node-canvas/kinds/palette';
 import { nodeDefinitions } from './registry';
-import type { NodeKindDefinition, WordsNodeKinds } from './types';
+import type { NodeKindDefinition, PaletteGroup, WordsNodeKinds } from './types';
 
-/** One way to create a node: a toolbar button, or an item of a group's menu */
+/** One way to create a node: a row of the sidebar */
 export interface PaletteEntry extends PaletteEntryBase<WordsNodeKinds> {
   /** Pick a number sheet first (a Number Link); `create` then gets its id */
   numberSheet: boolean;
 }
 
-/** A toolbar button: creates one entry's node, or opens its group's menu */
-export type PaletteButton = CanvasPaletteButton<PaletteEntry, WordsNodeKinds>;
-
-/**
- * The toolbar's button groups, in order. A group with `menu` is one button opening a menu of its
- * entries (no button while it has none); the entries of a group without one are buttons of their
- * own.
- */
-const PALETTE_GROUPS: PaletteGroupSpec<WordsNodeKinds>[] = [
-  { group: 'number', bar: 0 },
-  { group: 'mapper', bar: 0, menu: { labelKey: 'tools.words.nodes.mapper', colorToken: 'mapper' } },
-  {
-    group: 'selector',
-    bar: 0,
-    menu: { labelKey: 'tools.words.nodes.selector', colorToken: 'selector' },
-  },
-  {
-    group: 'composer',
-    bar: 0,
-    menu: { labelKey: 'tools.words.nodes.composer', colorToken: 'composer' },
-  },
-  {
-    group: 'converter',
-    bar: 0,
-    menu: { labelKey: 'tools.words.nodes.converter', colorToken: 'converter' },
-  },
-  {
-    group: 'monitor',
-    bar: 0,
-    menu: { labelKey: 'tools.words.nodes.monitor', colorToken: 'monitor' },
-  },
-  // Bar 1: the five operation menus (OPERATION.md, "The palette") and the Float menu after Width
-  // (FLOAT_OPERATION.md, "The palette"). A group with no entries shows no button
-  {
-    group: 'operation-logic',
-    bar: 1,
-    menu: { labelKey: 'tools.words.nodes.operationsMenu.logic', colorToken: 'operationBitwise' },
-  },
-  {
-    group: 'operation-math',
-    bar: 1,
-    menu: { labelKey: 'tools.words.nodes.operationsMenu.math', colorToken: 'operationBitwise' },
-  },
-  {
-    group: 'operation-bits',
-    bar: 1,
-    menu: { labelKey: 'tools.words.nodes.operationsMenu.bits', colorToken: 'operationBitwise' },
-  },
-  {
-    group: 'operation-compare',
-    bar: 1,
-    menu: { labelKey: 'tools.words.nodes.operationsMenu.compare', colorToken: 'operationBitwise' },
-  },
-  {
-    group: 'operation-width',
-    bar: 1,
-    menu: { labelKey: 'tools.words.nodes.operationsMenu.width', colorToken: 'operationBitwise' },
-  },
-  {
-    group: 'operation-float',
-    bar: 1,
-    // the operations' colour: the float operations are the same kind
-    menu: { labelKey: 'tools.words.nodes.operationsMenu.float', colorToken: 'operationBitwise' },
-  },
+/** The sidebar's groups, in their order; one with no entries isn't shown */
+export const PALETTE_GROUPS: readonly { group: PaletteGroup; nameKey: TranslationKey }[] = [
+  { group: 'number', nameKey: 'tools.words.nodes.groups.numbers' },
+  { group: 'mapper', nameKey: 'tools.words.nodes.groups.mappers' },
+  { group: 'selector', nameKey: 'tools.words.nodes.groups.selectors' },
+  { group: 'composer', nameKey: 'tools.words.nodes.groups.composers' },
+  { group: 'converter', nameKey: 'tools.words.nodes.groups.converters' },
+  { group: 'monitor', nameKey: 'tools.words.nodes.groups.monitors' },
+  // The operations (OPERATION.md, "The palette"), the float ones last (FLOAT_OPERATION.md)
+  { group: 'operation-logic', nameKey: 'tools.words.nodes.groups.logic' },
+  { group: 'operation-math', nameKey: 'tools.words.nodes.groups.math' },
+  { group: 'operation-bits', nameKey: 'tools.words.nodes.groups.bits' },
+  { group: 'operation-compare', nameKey: 'tools.words.nodes.groups.compare' },
+  { group: 'operation-width', nameKey: 'tools.words.nodes.groups.width' },
+  { group: 'operation-float', nameKey: 'tools.words.nodes.groups.float' },
 ];
 
 function entriesOf(definition: NodeKindDefinition): PaletteEntry[] {
   return paletteEntriesOf(definition, item => ({ numberSheet: item.numberSheet ?? false }));
 }
 
-let buttonBars: PaletteButton[][] | null = null;
+let entries: PaletteEntry[] | null = null;
 
-/** The toolbar's node buttons, per button group */
-export function paletteButtonBars(): PaletteButton[][] {
-  buttonBars ??= paletteBars(nodeDefinitions().flatMap(entriesOf), PALETTE_GROUPS);
-  return buttonBars;
-}
-
-/** A toolbar button by its id */
-export function paletteButton(id: string | null): PaletteButton | null {
-  return (
-    paletteButtonBars()
-      .flat()
-      .find(button => button.id === id) ?? null
-  );
+/** Every entry: the groups in their order, each group's by `order` */
+export function paletteEntries(): readonly PaletteEntry[] {
+  if (!entries) {
+    const all = nodeDefinitions().flatMap(entriesOf);
+    entries = PALETTE_GROUPS.flatMap(({ group }) =>
+      all.filter(entry => entry.group === group).sort((a, b) => a.order - b.order)
+    );
+  }
+  return entries;
 }

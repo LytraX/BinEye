@@ -1,11 +1,17 @@
 /**
  * Words settings (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): the key
  * `tool-words-settings` of the settings layer (`@utils/store/settings`, SETTINGS.md): the storage
- * file on the desktop, `localStorage` on the web, VS Code's configuration in VS Code
- * (`bineye.words.calculator.*`). Read once when this module loads, over the defaults deeply;
+ * file on the desktop, `localStorage` on the web; in VS Code, Drag Lock and the PNG scale are VS
+ * Code settings (`bineye.words.calculator.*`) and the operations sidebar's state is kept in the
+ * extension's `globalState`. Read once when this module loads, over the defaults deeply;
  * written 100 ms after a change; a change made in another window shows at once.
  */
 import type { WordsSettings } from '@domain/settings';
+import {
+  defaultOpsSidebarSettings,
+  readOpsSidebarSettings,
+  type SetOpsSidebarSetting,
+} from '@features/node-canvas/picker/ops-sidebar-settings';
 import {
   createSettingsStore,
   settingsHost,
@@ -20,7 +26,15 @@ export const PNG_SCALES = [1, 2, 3, 4] as const;
 export const DEFAULT_PNG_SCALE = 2;
 
 export function defaultWordsSettings(): WordsSettings {
-  return { sheets: { calculator: { dragLock: true, exportPngScale: DEFAULT_PNG_SCALE } } };
+  return {
+    sheets: {
+      calculator: {
+        dragLock: true,
+        exportPngScale: DEFAULT_PNG_SCALE,
+        picker: defaultOpsSidebarSettings(),
+      },
+    },
+  };
 }
 
 export const WORDS_SETTINGS: SettingsDefinition<WordsSettings> = {
@@ -29,8 +43,15 @@ export const WORDS_SETTINGS: SettingsDefinition<WordsSettings> = {
   defaults: defaultWordsSettings,
   fix(value) {
     const { calculator } = value.sheets;
-    if (PNG_SCALES.some(s => s === calculator.exportPngScale)) return value;
-    return { sheets: { calculator: { ...calculator, exportPngScale: DEFAULT_PNG_SCALE } } };
+    return {
+      sheets: {
+        calculator: {
+          ...calculator,
+          exportPngScale: exportPngScale(value),
+          picker: readOpsSidebarSettings(calculator.picker),
+        },
+      },
+    };
   },
   vscode: {
     'words.calculator.dragLock': { path: ['sheets', 'calculator', 'dragLock'] },
@@ -45,6 +66,7 @@ interface WordsSettingsActions {
     key: K,
     value: CalculatorSettings[K]
   ) => void;
+  setSidebarSetting: SetOpsSidebarSetting;
 }
 
 /** The store of Words' settings on `host` (the app's; a test gives its own) */
@@ -55,14 +77,16 @@ export function createWordsSettingsStore(host: SettingsHost = settingsHost) {
         sheets: { ...s.sheets, calculator: { ...s.sheets.calculator, [key]: value } },
       }));
     },
+    setSidebarSetting(key, value) {
+      update(({ sheets }) => {
+        const picker = { ...sheets.calculator.picker, [key]: value };
+        return { sheets: { ...sheets, calculator: { ...sheets.calculator, picker } } };
+      });
+    },
   }));
 }
 
 export const useWordsSettingsStore = createWordsSettingsStore();
-
-export function useWordsSettings(): WordsSettings {
-  return { sheets: useWordsSettingsStore(state => state.sheets) };
-}
 
 export function setCalculatorSetting<K extends keyof CalculatorSettings>(
   key: K,
@@ -70,6 +94,9 @@ export function setCalculatorSetting<K extends keyof CalculatorSettings>(
 ) {
   useWordsSettingsStore.getState().setCalculatorSetting(key, value);
 }
+
+export const setCalculatorSidebarSetting: SetOpsSidebarSetting = (key, value) =>
+  useWordsSettingsStore.getState().setSidebarSetting(key, value);
 
 /** The PNG scale chosen: 2 when the stored one isn't a scale */
 export function exportPngScale(settings: WordsSettings): number {

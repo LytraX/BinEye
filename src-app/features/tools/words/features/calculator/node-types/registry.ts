@@ -2,7 +2,7 @@
  * The node type registry: every node kind's definition (model, view, palette). See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  *
- * It imports the kinds' components, so only the sheet, the toolbar and the minimap read it. Code
+ * It imports the kinds' components, so only the sheet, its sidebar and the minimap read it. Code
  * without React (evaluator, validity, store) uses models.ts.
  */
 import { themeColor } from '@shared/theme/theme';

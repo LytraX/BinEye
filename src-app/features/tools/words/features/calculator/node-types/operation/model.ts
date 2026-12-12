@@ -44,12 +44,12 @@ export interface OperationCreateOptions {
   operation: BitOperation;
 }
 
-/** The operation's label (AND, <<, ...): toolbar, node header and export */
+/** The operation's label (AND, <<, ...): node header, sidebar and export */
 export function operationLabelKey(operation: BitOperation): TranslationKey {
   return `tools.words.nodes.operations.${operation}`;
 }
 
-/** The operation's name (And, Shift left, ...): the palette entry only, beside the symbol */
+/** The operation's name (And, Shift left, ...): the sidebar only, beside the symbol */
 export function operationNameKey(operation: BitOperation): TranslationKey {
   return `tools.words.nodes.operationNames.${operation}`;
 }

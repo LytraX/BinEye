@@ -68,9 +68,17 @@ interface KeySpec {
   leaves: LeafSpec[];
 }
 
+/** An operations sidebar's settings, at `path` */
+const sidebarLeaves = (path: string[]): LeafSpec[] => [
+  { path: [...path, 'width'], kind: 'number', default: 232, clamp: [200, 420] },
+  { path: [...path, 'open'], kind: 'boolean', default: true },
+  { path: [...path, 'folded'], kind: 'strings', default: [] },
+  { path: [...path, 'pinned'], kind: 'strings', default: [] },
+];
+
 const WORDS: KeySpec = {
   key: 'tool-words-settings',
-  objects: [['sheets'], ['sheets', 'calculator']],
+  objects: [['sheets'], ['sheets', 'calculator'], ['sheets', 'calculator', 'picker']],
   leaves: [
     {
       path: ['sheets', 'calculator', 'dragLock'],
@@ -85,6 +93,7 @@ const WORDS: KeySpec = {
       oneOf: [1, 2, 3, 4],
       config: 'words.calculator.exportPngScale',
     },
+    ...sidebarLeaves(['sheets', 'calculator', 'picker']),
   ],
 };
 
@@ -112,10 +121,7 @@ const BM: KeySpec = {
       default: true,
       config: 'bitsmixer.sheet.converters',
     },
-    { path: ['picker', 'width'], kind: 'number', default: 232, clamp: [200, 420] },
-    { path: ['picker', 'open'], kind: 'boolean', default: true },
-    { path: ['picker', 'folded'], kind: 'strings', default: [] },
-    { path: ['picker', 'pinned'], kind: 'strings', default: [] },
+    ...sidebarLeaves(['picker']),
     { path: ['sidebar', 'width'], kind: 'number', default: 480, clamp: [280, 1200] },
     { path: ['sidebar', 'open'], kind: 'boolean', default: false },
   ],
@@ -239,9 +245,11 @@ function valueOf(side: Side, spec: KeySpec): unknown {
 
 /** A user's change in a side, through its store's actions */
 function change(side: Side, spec: KeySpec, leaf: LeafSpec, value: unknown): void {
-  const [a, b, c] = leaf.path;
+  const [a, b, c, d] = leaf.path;
   if (spec === WORDS) {
-    side.words.getState().setCalculatorSetting(c as 'dragLock', value as boolean);
+    const s = side.words.getState();
+    if (c === 'picker') s.setSidebarSetting(d as 'width', value as number);
+    else s.setCalculatorSetting(c as 'dragLock', value as boolean);
     return;
   }
   const s = side.bm.getState();

@@ -1,7 +1,67 @@
+// The sidebar beside the toolbar and the canvas
 .root {
   display: flex;
-  flex-direction: column;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+// An operation's symbol in the sidebar, an icon or a chip in the middle of its column, which is as
+// wide as the widest of what's stacked in it
+.symbol {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  // Nearer to the bar and the name than they'd be to each other: room for the longer names
+  margin: 0 -2px;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+// The widest icon's room (XNOR's)
+.withIcons {
+  min-width: 35px;
+}
+
+.symbolIcon {
+  display: inline-flex;
+}
+
+// The mnemonic's chip (GATES.md, "The chip"): the CompactNumberView chip
+// (`ui/compact-number/shared/compact-number-input.module.scss`, `.info`) with a border added
+.chip {
+  display: inline-block;
+  box-sizing: border-box;
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.3;
+  padding: 0 6px;
+  border-radius: 6px;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-400);
+  border: 1px solid var(--joy-palette-neutral-700);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// The room of another chip of the group: its width, nothing to see or to read
+.chipRoom {
+  composes: chip;
+  visibility: hidden;
+  height: 0;
+
+  &::before {
+    content: attr(data-chip);
+  }
 }

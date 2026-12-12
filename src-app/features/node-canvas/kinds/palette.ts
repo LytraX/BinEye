@@ -1,6 +1,6 @@
 /**
- * A toolbar's node buttons, built from the kinds' `palette` items and the tool's groups. The tool
- * keeps its groups (their order, bars and menus) and adds its own fields to each entry. See
+ * The entries a tool's operations sidebar lists, built from the kinds' `palette` items. The tool
+ * keeps its groups and their order, and adds its own fields to each entry. See
  * docs/en/architecture/node-canvas/README.md.
  */
 import type { ComponentType } from 'react';
@@ -8,18 +8,23 @@ import type { TranslationKey } from '@i18n';
 import type { Point } from '../geometry/ports';
 import type { NodeKindDefinition, NodeKindTypes, PaletteItem } from './types';
 
-/** One way to create a node: a toolbar button, or an item of a group's menu */
+/** One way to create a node */
 export interface PaletteEntryBase<T extends NodeKindTypes> {
-  /** Unique: `<kind>#<order>` */
-  id: string;
+  /**
+   * Unique: the kind, with its `PaletteItem.variant` after a dot (`operation.add`). It's kept in the
+   * user's settings (the pins), so it stays as it is when the entry moves or gets another name
+   */
+  key: string;
   group: T['paletteGroup'];
   order: number;
   labelKey: TranslationKey;
-  /** Menu entries show `symbol  name`: the name beside the label */
+  /** The name shown after the entry's symbol (`PaletteItem.nameKey`) */
   nameKey?: TranslationKey;
-  /** The entry's icon for the menu's symbol column (`PaletteItem.icon`) */
+  /** Other words it's found by (`PaletteItem.aliasesKey`) */
+  aliasesKey?: TranslationKey;
+  /** The entry's symbol, when it's an icon (`PaletteItem.icon`) */
   icon?: ComponentType;
-  /** The menu draws a `ContextMenu.Divider` before this entry (`PaletteItem.dividerBefore`) */
+  /** A thin line goes before it in its group (`PaletteItem.dividerBefore`) */
   dividerBefore?: boolean;
   colorToken: T['colorToken'];
   /** Placement size of the new node */
@@ -28,45 +33,18 @@ export interface PaletteEntryBase<T extends NodeKindTypes> {
   create(at: Point, choice: string | null): T['node'];
 }
 
-/** A toolbar button: creates one entry's node, or opens its group's menu */
-export type PaletteButton<E extends PaletteEntryBase<T>, T extends NodeKindTypes> =
-  | {
-      id: string;
-      type: 'entry';
-      labelKey: TranslationKey;
-      colorToken: T['colorToken'];
-      entry: E;
-    }
-  | {
-      id: string;
-      type: 'menu';
-      labelKey: TranslationKey;
-      colorToken: T['colorToken'];
-      entries: E[];
-    };
-
-/**
- * A toolbar group. A group with `menu` is one button opening a menu of its entries (no button
- * while it has none); the entries of a group without one are buttons of their own.
- */
-export interface PaletteGroupSpec<T extends NodeKindTypes> {
-  group: T['paletteGroup'];
-  /** The button bar it goes in */
-  bar: number;
-  menu?: { labelKey: TranslationKey; colorToken: T['colorToken'] };
-}
-
 /** A kind's palette entries; `extra` adds the tool's own fields from each item */
 export function paletteEntriesOf<T extends NodeKindTypes, X>(
   definition: NodeKindDefinition<T>,
   extra: (item: PaletteItem<T, unknown> & T['paletteItem']) => X
 ): (PaletteEntryBase<T> & X)[] {
   return (definition.palette ?? []).map(item => ({
-    id: `${definition.kind}#${item.order}`,
+    key: item.variant ? `${definition.kind}.${item.variant}` : definition.kind,
     group: item.group,
     order: item.order,
     labelKey: item.labelKey,
     nameKey: item.nameKey,
+    aliasesKey: item.aliasesKey,
     icon: item.icon,
     dividerBefore: item.dividerBefore,
     colorToken: item.colorToken ?? definition.view.colorToken,
@@ -74,30 +52,4 @@ export function paletteEntriesOf<T extends NodeKindTypes, X>(
     minSize: definition.view.minSize,
     create: (at: Point, choice: string | null) => definition.create(at, item.options(choice)),
   }));
-}
-
-/** The toolbar's buttons, per bar: the groups in order, each group's entries by `order` */
-export function paletteBars<E extends PaletteEntryBase<T>, T extends NodeKindTypes>(
-  entries: E[],
-  groups: PaletteGroupSpec<T>[]
-): PaletteButton<E, T>[][] {
-  const bars: PaletteButton<E, T>[][] = [];
-  for (const { group, bar, menu } of groups) {
-    const groupEntries = entries
-      .filter(entry => entry.group === group)
-      .sort((a, b) => a.order - b.order);
-    const buttons: PaletteButton<E, T>[] = menu
-      ? groupEntries.length > 0
-        ? [{ id: `menu:${group}`, type: 'menu', ...menu, entries: groupEntries }]
-        : []
-      : groupEntries.map(entry => ({
-          id: entry.id,
-          type: 'entry',
-          labelKey: entry.labelKey,
-          colorToken: entry.colorToken,
-          entry,
-        }));
-    (bars[bar] ??= []).push(...buttons);
-  }
-  return bars;
 }

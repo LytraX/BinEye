@@ -1,3 +1,4 @@
+import type { TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { OperatorNode } from '../../nodes/operator/operator-node';
 import { gateIconKind, gateMenuIcon } from '../../nodes/operator/gate-icon';
@@ -13,11 +14,11 @@ import {
 } from './model';
 
 /**
- * The Float menu's groups, in order (FLOAT_OPERATION.md, "The palette"): the arithmetic, the
- * compares and the conversions. A divider stands before the first entry of every group but the
- * first (`dividerBefore`, as the Logic menu sets its composites apart)
+ * The Float group's parts, in order (FLOAT_OPERATION.md, "The palette"): the arithmetic, the
+ * compares and the conversions. A thin line stands before the first entry of every part but the
+ * first (`dividerBefore`, as Logic sets its composites apart)
  */
-const FLOAT_MENU_GROUPS: BitOperation[][] = [
+const FLOAT_PARTS: BitOperation[][] = [
   [
     BitOperations.FloatAdd,
     BitOperations.FloatSub,
@@ -39,15 +40,13 @@ const FLOAT_MENU_GROUPS: BitOperation[][] = [
   [BitOperations.IntToFloat, BitOperations.FloatToInt, BitOperations.FloatConvert],
 ];
 
-/** The Float menu entries a divider stands before: each group's first but the menu's first */
-const FLOAT_MENU_DIVIDERS: readonly BitOperation[] = FLOAT_MENU_GROUPS.slice(1).map(
-  group => group[0]
-);
+/** The Float entries a thin line stands before: each part's first but the group's first */
+const FLOAT_DIVIDERS: readonly BitOperation[] = FLOAT_PARTS.slice(1).map(group => group[0]);
 
-/** The operations by menu, in toolbar order; entries are ordered within their group */
-const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
-  // Logic: AND, OR, XOR, NOT, then NAND, NOR, XNOR (GATES.md, "The new gates"), then a divider
-  // and the three composites (GATES.md, "Menus and toolbar", the approved `79f1-menus-100.png`)
+/** The operations by the sidebar's group, in its order */
+const OPERATION_GROUPS: [group: PaletteGroup, operations: BitOperation[]][] = [
+  // Logic: AND, OR, XOR, NOT, then NAND, NOR, XNOR (GATES.md, "The new gates"), then a thin
+  // line and the three composites (GATES.md, "The sidebar")
   [
     'operation-logic',
     [
@@ -117,10 +116,39 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.AsUnsigned,
     ],
   ],
-  // Float: the arithmetic, then the compares and the conversions, each group after a divider
+  // Float: the arithmetic, then the compares and the conversions, each part after a thin line
   // (FLOAT_OPERATION.md, "The palette")
-  ['operation-float', FLOAT_MENU_GROUPS.flat()],
+  ['operation-float', FLOAT_PARTS.flat()],
 ];
+
+/** The operations with other words to be found by than their name and mnemonic (`nodes.aliases`) */
+const ALIASED = [
+  BitOperations.Add,
+  BitOperations.Sub,
+  BitOperations.Mul,
+  BitOperations.Div,
+  BitOperations.Mod,
+  BitOperations.BitwiseAnd,
+  BitOperations.BitwiseOr,
+  BitOperations.BitwiseXor,
+  BitOperations.BitwiseNot,
+  BitOperations.ShiftLeft,
+  BitOperations.ShiftRight,
+  BitOperations.ShiftRightUnsigned,
+  BitOperations.Equals,
+  BitOperations.NotEquals,
+  BitOperations.LessThan,
+  BitOperations.LessOrEqual,
+  BitOperations.FloatAdd,
+  BitOperations.FloatSub,
+  BitOperations.FloatMul,
+  BitOperations.FloatDiv,
+] as const;
+
+function operationAliasesKey(operation: BitOperation): TranslationKey | undefined {
+  const aliased = ALIASED.find(o => o === operation);
+  return aliased && `tools.words.nodes.aliases.${aliased}`;
+}
 
 export const operationDefinition: NodeKindDefinition<
   'operation',
@@ -137,23 +165,25 @@ export const operationDefinition: NodeKindDefinition<
     moreMenu: MonitorNodeMoreMenu,
     minSize: { width: 360, height: 146 },
   },
-  palette: OPERATION_MENUS.flatMap(([group, operations]) =>
+  palette: OPERATION_GROUPS.flatMap(([group, operations]) =>
     operations.map((operation, order): PaletteItem<OperationCreateOptions> => {
       // Icons on the seven gates, the shifts, the rotates and the three composites; every other
-      // entry takes the chip of its mnemonic (GATES.md, "Menus and toolbar")
+      // entry takes the chip of its mnemonic (GATES.md, "The sidebar")
       const iconKind = gateIconKind(operation);
       return {
+        variant: operation,
         group,
         order,
         labelKey: operationLabelKey(operation),
         nameKey: operationNameKey(operation),
+        aliasesKey: operationAliasesKey(operation),
         icon: iconKind ? gateMenuIcon(iconKind) : undefined,
-        // the Logic menu's divider sits before the first composite, as in 79f1-menus-100.png
+        // Logic's thin line goes before the first composite
         ...(group === 'operation-logic' &&
           operation === BitOperations.HalfAdder && { dividerBefore: true }),
-        // the Float menu's dividers sit before the compares and the conversions
+        // Float's thin lines go before the compares and the conversions
         ...(group === 'operation-float' &&
-          FLOAT_MENU_DIVIDERS.includes(operation) && { dividerBefore: true }),
+          FLOAT_DIVIDERS.includes(operation) && { dividerBefore: true }),
         options: () => ({ operation }),
       };
     })
