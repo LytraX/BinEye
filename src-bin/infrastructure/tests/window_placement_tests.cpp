@@ -1,6 +1,7 @@
 // Where the window opens (WindowPlacement.h): placeWindow's rules against the monitors there are,
-// and window.json's records. Built on request (`cmake --build <dir> --target
+// and window.json's records; and the sidebar's own window (SidebarRules.h). Built on request (`cmake --build <dir> --target
 // window-placement-tests`), run with no arguments: prints each check, exits 0 when all pass.
+#include "../SidebarRules.h"
 #include "../WindowPlacement.h"
 
 #include <cmath>
@@ -403,6 +404,64 @@ int main() {
         const auto odd =
             parseRecord(R"({"sidebar":{"x":1,"y":2,"width":500,"height":600,"open":1}})", "sidebar");
         check(odd && !odd->open, "an open flag that isn't true or false is none");
+    }
+
+    // ---- what may open the sidebar's window
+    {
+        using SidebarRules::Answer;
+        using SidebarRules::answerTo;
+        const std::string app = "http://localhost:5173/tools/bitsmixer";
+        const std::string page = "http://localhost:5173/sidebar-window.html";
+        check(answerTo(page, app, false) == Answer::Open, "the app's origin with its path: opened");
+        check(answerTo(page + "#quiet", app, false) == Answer::OpenQuietly,
+              "with the quiet fragment: without the focus");
+        check(answerTo(page + "?a=/b#c", app, false) == Answer::Open,
+              "a query or another fragment doesn't count");
+        check(answerTo("HTTP://LocalHost:5173/sidebar-window.html", app, false) == Answer::Open,
+              "the origin's case doesn't count");
+        check(answerTo(page, app, true) == Answer::Refuse &&
+                  answerTo(page + "#quiet", app, true) == Answer::Refuse,
+              "one at a time: refused while one is open");
+        check(answerTo("http://localhost:5174/sidebar-window.html", app, false) == Answer::Platform &&
+                  answerTo("https://localhost:5173/sidebar-window.html", app, false) ==
+                      Answer::Platform &&
+                  answerTo("http://localhost:5173.example.com/sidebar-window.html", app, false) ==
+                      Answer::Platform,
+              "another port, scheme or host: the platform's");
+        check(answerTo("http://localhost:5173/", app, false) == Answer::Platform &&
+                  answerTo("http://localhost:5173", app, false) == Answer::Platform &&
+                  answerTo(page + "/x", app, false) == Answer::Platform &&
+                  answerTo("http://localhost:5173/Sidebar-Window.html", app, false) ==
+                      Answer::Platform &&
+                  answerTo("http://localhost:5173/?/sidebar-window.html", app, false) ==
+                      Answer::Platform,
+              "another path: the platform's");
+        check(answerTo("https://example.com/", app, true) == Answer::Platform,
+              "another address while one is open: still the platform's");
+        check(answerTo("about:blank", app, false) == Answer::Platform &&
+                  answerTo("", app, false) == Answer::Platform,
+              "an address without an origin: the platform's");
+    }
+
+    // ---- whether it counts as open at the quit
+    {
+        using namespace std::chrono_literals;
+        using SidebarRules::openAtQuit;
+        using SidebarRules::TOGETHER;
+        const SidebarRules::Time asked{100s};
+        check(openAtQuit(true, std::nullopt, asked), "the main window closed alone: it was open");
+        check(!openAtQuit(false, std::nullopt, asked), "none was open: none to open again");
+        check(openAtQuit(false, asked, asked + 20ms), "asked with the main window, it first: open");
+        check(openAtQuit(false, asked + 20ms, asked) && openAtQuit(true, asked + 20ms, asked),
+              "the main window first: open, gone by then or not");
+        check(openAtQuit(false, asked, asked + TOGETHER) && openAtQuit(false, asked + TOGETHER, asked),
+              "at the limit, in either order: open");
+        check(!openAtQuit(false, asked, asked + TOGETHER + 1ms) &&
+                  !openAtQuit(false, asked + TOGETHER + 1ms, asked),
+              "past the limit, in either order: closed on purpose");
+        check(!openAtQuit(false, asked, asked + 5s), "closed alone, the app seconds later: closed");
+        check(!openAtQuit(true, asked, asked + 900ms),
+              "closed alone, its document still answering as the app quits: closed");
     }
 
     std::printf("%d checks, %d failed\n", checks, failures);

@@ -191,10 +191,12 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), `file-write-failed` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string | `{ success }`; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed` |
+| `raiseSidebarWindow` | – | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
+| `sidebarWindowWasOpen` | – | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp` and `WindowClose.cpp`.
+`HostStorage.cpp`, `SidebarWindow.cpp` and `WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
@@ -444,6 +446,8 @@ Writing one record reads the file again and keeps the other:
 - `maximized`: shown maximized (zoomed on macOS). Minimized and full screen are never stored.
 - `monitor`: the work area and the scale of the monitor the window was on, as it was then; for a
   maximized window, the monitor it's maximized on.
+- `open` (`"sidebar"` only): whether that window was open at the last quit. It's `false` while a BinEye
+  runs: see [The sidebar's window](#the-sidebars-window).
 - **Logical units** are the platform's own. **macOS:** points, with the origin moved to the
   primary screen's top-left and y downwards. **Linux:** GTK's logical pixels (the position the
   frame's, the size the content's, as GTK gives and takes them). **Windows:** DIPs measured from
@@ -463,7 +467,10 @@ drag writes once), and when the window closes or the app ends:
   `terminate` ends the run loop, the webview's destructor closes the window (`gtk_window_close`),
   which sends a `delete-event` while the window can still be read (measured on X11 and Wayland). A
   window destroyed without a close writes a due record at `destroy`, as the last read left it: it
-  is unmapped by then, and GTK gives an unmapped window's requested place, not its own.
+  is unmapped by then, and GTK gives an unmapped window's requested place, not its own. A logoff
+  ends the process without a close: the app hears of it from the session manager
+  (`org.gnome.SessionManager`, as its client) or by SIGTERM, and writes then (`SessionEnd.cpp`). A
+  desktop with neither ends it with nothing written.
 
 Never while minimized; an unchanged record isn't written again. Two running BinEyes share the file:
 the last one to write wins.
@@ -546,7 +553,8 @@ call into a native window that keeps the link between the two documents (`Sideba
 webview fork's `new_window_hook`).
 
 - **What may open one.** Only an address of the app's own origin with the path
-  `/sidebar-window.html`, and one such window at a time: a second call is refused. Any other address
+  `/sidebar-window.html`, and one such window at a time: a second call is refused
+  (`SidebarRules::answerTo`). Any other address
   gets what the platform does by itself: on Windows WebView2's own popup window, on macOS and Linux
   nothing (`window.open` gives null). The app's links go through
   [the external URL binding](#opening-an-external-url), never here.
@@ -568,13 +576,23 @@ webview fork's `new_window_hook`).
   record yet its content is 520 × 760, and it opens beside the main window (`placeBeside`): after it,
   else before it, else over it at the work area's right edge. The page's own rules for its place
   (`planOpening`, the Window Management permission, `sidebar.windowPlace`) aren't used on the desktop.
-- **Open at quit, open at the next start.** The record's `open` says whether it was open. Only the
-  window's own close button clears it; the main window's close, a quit, a logoff and a reload of the page
-  leave it. The page asks once (`sidebarWindowWasOpen`), when BitsMixer is first shown, and
-  opens the window again with `#quiet` in its address: such a window comes without the focus, behind the
-  main one. A Wayland compositor gives a new window the focus and the front, so there the main window
-  asks for them back at once. One that was minimized comes back shown. A BinEye that ends in a crash
-  leaves it recorded as open.
+- **Open at quit, open at the next start.** The record's `open` says what was open at the last quit.
+  - **Read once,** as the app starts, and cleared in the file then. So a second BinEye started while
+    the first one runs opens only its main window.
+  - **Written as the app quits:** when the main window's close goes through, at a quit, and when the
+    session ends. It's true when the window is open at that moment. The window's own close button, used
+    on its own, leaves it closed.
+  - **Both asked to close at once.** The taskbar's *Close all windows* and *Quit* in GNOME's dash send
+    each window its own request, in either order. Requests within half a second of each other are one
+    (`SidebarRules::openAtQuit`), and the window counts as open. Closed by its own button and the app
+    later than that, it stays closed.
+  - **The page** asks once (`sidebarWindowWasOpen`), when BitsMixer is first shown, and opens the
+    window again with `#quiet` in its address: such a window comes without the focus, behind the main
+    one. A Wayland compositor gives a new window the focus and the front, so there the main window asks
+    for them back at once. One that was minimized comes back shown.
+  - **A reload of the page** opens it again if it was open, from the app's memory, not the file.
+  - After a crash it isn't opened. Nor after a quit before BitsMixer was shown, where it hadn't been
+    opened again yet.
 - **Show** (`raiseSidebarWindow`): restored when it's minimized, raised, and given the focus. The
   document's `focus()` doesn't restore it. On Wayland the compositor decides, and it ignores a request
   with no recent time: the page's message has none, so the host gives the current one. GNOME then

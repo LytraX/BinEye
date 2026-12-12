@@ -4,9 +4,12 @@
 #include "WindowGeometry.h"
 #include "AtomicFile.h"
 #include "Console.h"
+#include "SessionEnd.h"
+#include "SidebarRules.h"
 #include "WindowPlacement.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <optional>
@@ -77,9 +80,79 @@ static std::optional<Saved> readSaved(const char* role) {
     return WindowPlacement::parseRecord(readFileText(), role);
 }
 
+// Whether the sidebar's window is open, for the page (sidebarWasOpen) and for the file, which says
+// it only of the last quit
+struct SidebarState {
+    bool reopen = false; // the page is to open it
+    bool isOpen = false;
+    // The user's request to close it, kept after it has gone
+    std::optional<SidebarRules::Time> closeAsked;
+    std::optional<SidebarRules::Time> mainCloseAsked;
+    bool recorded = false; // what the record's `open` says: false while the app runs
+    bool isQuitting = false;
+};
+static SidebarState sidebar;
+
+// At the start, once. Cleared in the file then: a second process finds nothing to open
+static void takeOpenAtLastQuit() {
+    auto saved = readSaved(SIDEBAR_ROLE);
+    sidebar.reopen = saved && saved->open.value_or(false);
+    if (sidebar.reopen) {
+        saved->open = false;
+        write(SIDEBAR_ROLE, *saved);
+    }
+}
+
 bool sidebarWasOpen() {
-    const auto saved = readSaved(SIDEBAR_ROLE);
-    return saved && saved->open.value_or(false);
+    return sidebar.reopen;
+}
+
+void mainCloseAsked() {
+    sidebar.mainCloseAsked = std::chrono::steady_clock::now();
+}
+
+void sidebarCloseAsked() {
+    sidebar.closeAsked = std::chrono::steady_clock::now();
+}
+
+static void sidebarInstalled() {
+    sidebar.reopen = true;
+    sidebar.isOpen = true;
+    sidebar.closeAsked.reset();
+}
+
+static void sidebarLeft(bool closedByUser) {
+    sidebar.isOpen = false;
+    if (closedByUser) {
+        sidebar.reopen = false;
+    }
+}
+
+void quitting() {
+    if (sidebar.isQuitting) {
+        return;
+    }
+    sidebar.isQuitting = true;
+    const auto mainAsked = sidebar.mainCloseAsked.value_or(std::chrono::steady_clock::now());
+    sidebar.recorded = SidebarRules::openAtQuit(sidebar.isOpen, sidebar.closeAsked, mainAsked);
+    if (sidebar.closeAsked) {
+        const std::chrono::duration<double, std::milli> apart = mainAsked - *sidebar.closeAsked;
+        fmtprint("[Window] The sidebar's window was asked to close {:.1f} ms before the app: {}\n",
+                 apart.count(), sidebar.recorded ? "with it" : "on its own");
+    }
+    // The place in the file is the last one kept; an open window's is written again as it goes
+    if (auto saved = readSaved(SIDEBAR_ROLE)) {
+        saved->open = sidebar.recorded;
+        write(SIDEBAR_ROLE, *saved);
+    }
+}
+
+// The record with its `open`, the sidebar's only
+static Saved withOpen(const std::string& role, Saved saved) {
+    if (role == SIDEBAR_ROLE) {
+        saved.open = sidebar.recorded;
+    }
+    return saved;
 }
 
 static void logPlacement(const char* role, const std::optional<Saved>& saved,
@@ -209,6 +282,7 @@ static Rect pixelsOf(const WindowPlacement::Placement& placement, const Desk& on
 }
 
 void prepare(int defaultWidth, int defaultHeight) {
+    takeOpenAtLastQuit();
     // Monitors in pixels and their own DPIs: the process is per-monitor aware before it asks (the
     // webview asks the same again; a second call is refused harmlessly)
     webview::detail::enable_dpi_awareness();
@@ -235,11 +309,9 @@ struct Kept {
     const char* role;
     HWND window = nullptr;
     WNDPROC originalProc = nullptr;
-    // Whether the record says it's open: the sidebar's window only
-    std::optional<bool> open;
 };
-static Kept mainWindow{MAIN_ROLE, nullptr, nullptr, std::nullopt};
-static Kept sidebarWindow{SIDEBAR_ROLE, nullptr, nullptr, std::nullopt};
+static Kept mainWindow{MAIN_ROLE};
+static Kept sidebarWindow{SIDEBAR_ROLE};
 static constexpr UINT_PTR SAVE_TIMER_ID = 0xB1F;
 
 // A window's normal bounds in the screen's pixels (GetWindowPlacement's, so a maximized or
@@ -283,8 +355,7 @@ static void save(const Kept& kept) {
     Monitor monitor;
     saved.bounds = logicalRect(normal, monitor);
     saved.monitor = monitor;
-    saved.open = kept.open;
-    write(kept.role, saved);
+    write(kept.role, withOpen(kept.role, saved));
 }
 
 static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -317,6 +388,7 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         // A logoff or shutdown ends the process without a close: the place as it's left, before
         // returning
         if (wp) {
+            quitting();
             KillTimer(hwnd, SAVE_TIMER_ID);
             save(kept);
         }
@@ -361,7 +433,7 @@ void prepareSidebar(webview::new_window_t& frame) {
 }
 
 void installSidebar(void* nativeWindow) {
-    sidebarWindow.open = true;
+    sidebarInstalled();
     keep(sidebarWindow, nativeWindow);
 }
 
@@ -369,7 +441,7 @@ void sidebarGone(bool closedByUser) {
     if (!sidebarWindow.window) {
         return;
     }
-    sidebarWindow.open = !closedByUser;
+    sidebarLeft(closedByUser);
     KillTimer(sidebarWindow.window, SAVE_TIMER_ID);
     save(sidebarWindow);
     // The window goes on to its end with its own procedure
@@ -418,8 +490,6 @@ struct Kept {
     // Its record, its normal frame kept while it's zoomed (AppKit has no restored frame)
     WindowPlacement::Tracker tracker;
     unsigned long long pending = 0;
-    // Whether the record says it's open: the sidebar's window only
-    std::optional<bool> open;
     NSMutableArray* observers = nil;
 
     explicit Kept(const char* name) : role(name) {}
@@ -437,6 +507,7 @@ static void apply(Kept& kept, Frame& frame, const WindowPlacement::Placement& pl
 }
 
 void prepare(int defaultWidth, int defaultHeight) {
+    takeOpenAtLastQuit();
     [NSApplication sharedApplication];
     const CGFloat height = primaryHeight();
     const auto logical = monitors(height);
@@ -479,9 +550,7 @@ static void observe(Kept& kept) {
 
 static void saveNow(const Kept& kept) {
     if (kept.tracker.record()) {
-        Saved saved = *kept.tracker.record();
-        saved.open = kept.open;
-        write(kept.role, saved);
+        write(kept.role, withOpen(kept.role, *kept.tracker.record()));
     }
 }
 
@@ -556,6 +625,7 @@ void install(webview::webview& w) {
                         object:nil
                          queue:nil
                     usingBlock:^(NSNotification*) {
+                      quitting();
                       for (Kept* kept : {&mainWindow, &sidebarWindow}) {
                           if (kept->window) {
                               letGo(*kept);
@@ -581,7 +651,7 @@ void prepareSidebar(webview::new_window_t& frame) {
 }
 
 void installSidebar(void* nativeWindow) {
-    sidebarWindow.open = true;
+    sidebarInstalled();
     keep(sidebarWindow, nativeWindow);
     scheduleSave(sidebarWindow);
 }
@@ -590,7 +660,7 @@ void sidebarGone(bool closedByUser) {
     if (!sidebarWindow.window) {
         return;
     }
-    sidebarWindow.open = !closedByUser;
+    sidebarLeft(closedByUser);
     letGo(sidebarWindow);
 }
 
@@ -633,8 +703,6 @@ struct Kept {
     WindowPlacement::Tracker tracker;
     guint pending = 0;
     guint reading = 0;
-    // Whether the record says it's open: the sidebar's window only
-    std::optional<bool> open;
 
     explicit Kept(const char* name) : role(name) {}
 };
@@ -649,6 +717,7 @@ static void apply(Kept& kept, Frame& frame, const WindowPlacement::Placement& pl
 }
 
 void prepare(int defaultWidth, int defaultHeight) {
+    takeOpenAtLastQuit();
     if (!gtk_init_check(nullptr, nullptr)) {
         return;
     }
@@ -723,9 +792,7 @@ static void observe(Kept& kept) {
 
 static void saveNow(const Kept& kept) {
     if (kept.tracker.record()) {
-        Saved saved = *kept.tracker.record();
-        saved.open = kept.open;
-        write(kept.role, saved);
+        write(kept.role, withOpen(kept.role, *kept.tracker.record()));
     }
 }
 
@@ -776,13 +843,6 @@ static void keep(Kept& kept, void* nativeWindow) {
     kept.window = static_cast<GtkWidget*>(nativeWindow);
     g_signal_connect(kept.window, "configure-event", G_CALLBACK(onWindowEvent), &kept);
     g_signal_connect(kept.window, "window-state-event", G_CALLBACK(onWindowEvent), &kept);
-    // Every close asks here first (connected before WindowClose's, which may stop the emission)
-    g_signal_connect(kept.window, "delete-event",
-                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer data) -> gboolean {
-                         flush(*static_cast<Kept*>(data));
-                         return FALSE;
-                     }),
-                     &kept);
 }
 
 void install(webview::webview& w) {
@@ -791,6 +851,15 @@ void install(webview::webview& w) {
         return;
     }
     keep(mainWindow, handle.value());
+    // Every close asks here first (connected before WindowClose's, which may stop the emission). The
+    // sidebar's window never gets here: the fork's own handler stops its emission, and sidebarGone
+    // writes its place
+    g_signal_connect(mainWindow.window, "delete-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
+                         flush(mainWindow);
+                         return FALSE;
+                     }),
+                     nullptr);
     // A window destroyed without a close: a save that's due is written. The window can't be read
     // any more (it's unmapped first), so the record is the one the last read gave
     g_signal_connect(mainWindow.window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
@@ -800,6 +869,15 @@ void install(webview::webview& w) {
                          mainWindow.window = nullptr;
                      }),
                      nullptr);
+    // A logoff ends the process without a close: the places as they're left
+    SessionEnd::install([] {
+        quitting();
+        for (Kept* kept : {&mainWindow, &sidebarWindow}) {
+            if (kept->window) {
+                flush(*kept);
+            }
+        }
+    });
 }
 
 void prepareSidebar(webview::new_window_t& frame) {
@@ -836,7 +914,7 @@ void prepareSidebar(webview::new_window_t& frame) {
 }
 
 void installSidebar(void* nativeWindow) {
-    sidebarWindow.open = true;
+    sidebarInstalled();
     keep(sidebarWindow, nativeWindow);
 }
 
@@ -844,7 +922,7 @@ void sidebarGone(bool closedByUser) {
     if (!sidebarWindow.window) {
         return;
     }
-    sidebarWindow.open = !closedByUser;
+    sidebarLeft(closedByUser);
     flush(sidebarWindow);
     sidebarWindow.window = nullptr;
 }

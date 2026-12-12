@@ -2,13 +2,11 @@
 // which breaks httplib's Error::Success
 #include "HostStorage.h"
 #include "SidebarWindow.h"
+#include "SidebarRules.h"
 #include "Console.h"
 #include "IconManager.h"
 #include "WindowGeometry.h"
 #include "../utils/BindingGuard.h"
-
-#include <algorithm>
-#include <cctype>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -24,53 +22,28 @@ namespace SidebarWindow {
 static void* mainWindow = nullptr;
 static void* sidebarWindow = nullptr;
 
-// The address's parts that decide: what's before its path (in lower case), the path, the fragment
-struct Address {
-    std::string origin;
-    std::string path;
-    std::string fragment;
-};
-
-static Address parseAddress(const std::string& url) {
-    Address result;
-    std::string rest = url;
-    if (const auto hash = rest.find('#'); hash != std::string::npos) {
-        result.fragment = rest.substr(hash + 1);
-        rest.resize(hash);
-    }
-    if (const auto query = rest.find('?'); query != std::string::npos) {
-        rest.resize(query);
-    }
-    const auto scheme = rest.find("://");
-    const auto slash = scheme == std::string::npos ? scheme : rest.find('/', scheme + 3);
-    result.origin = rest.substr(0, slash);
-    result.path = slash == std::string::npos ? "/" : rest.substr(slash);
-    std::transform(result.origin.begin(), result.origin.end(), result.origin.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return result;
-}
-
 void prepare(const std::string& appUrl, const std::string& title, unsigned int background) {
-    const std::string origin = parseAddress(appUrl).origin;
-    webview::new_window_hook() = [origin, title, background](const std::string& url,
+    webview::new_window_hook() = [appUrl, title, background](const std::string& url,
                                                             webview::new_window_t& window) {
-        const Address asked = parseAddress(url);
-        if (asked.origin != origin || asked.path != PAGE_PATH) {
+        using SidebarRules::Answer;
+        const Answer answer = SidebarRules::answerTo(url, appUrl, sidebarWindow != nullptr);
+        if (answer == Answer::Platform) {
             return webview::new_window_action::platform_default;
         }
-        if (sidebarWindow) {
+        if (answer == Answer::Refuse) {
             return webview::new_window_action::refuse;
         }
         window.title = title;
         window.has_background = true;
         window.background = background;
-        window.activate = asked.fragment != QUIET_FRAGMENT;
+        window.activate = answer != Answer::OpenQuietly;
         WindowGeometry::prepareSidebar(window);
         window.on_created = [](void* native) {
             sidebarWindow = native;
             IconManager::setIcon(native);
             WindowGeometry::installSidebar(native);
         };
+        window.on_close_requested = [] { WindowGeometry::sidebarCloseAsked(); };
         window.on_closed = [](bool byUser) {
             fmtprint("[Window] The sidebar's window closed{}\n", byUser ? " by the user" : "");
             WindowGeometry::sidebarGone(byUser);

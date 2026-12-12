@@ -1,6 +1,7 @@
 #include "WindowClose.h"
 #include "../utils/BindingGuard.h"
 #include "Console.h"
+#include "WindowGeometry.h"
 
 #include <chrono>
 
@@ -55,6 +56,7 @@ static constexpr UINT_PTR TIMER_ID = 0xB1E;
 static void closeNow() {
     KillTimer(window, TIMER_ID);
     state = State::Ready;
+    WindowGeometry::quitting();
     PostMessageW(window, WM_CLOSE, 0, 0);
 }
 
@@ -62,6 +64,7 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_CLOSE && state != State::Ready) {
         if (state == State::Open) {
             state = State::Waiting;
+            WindowGeometry::mainCloseAsked();
             SetTimer(hwnd, TIMER_ID, CLOSE_TIMEOUT_MS, nullptr);
             view->eval(BEFORE_CLOSE_JS);
         }
@@ -125,6 +128,7 @@ static void closeNow() {
         return;
     }
     state = State::Ready;
+    WindowGeometry::quitting();
     const unsigned long elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                                       std::chrono::steady_clock::now() - requestedAt)
                                       .count();
@@ -149,6 +153,7 @@ static void askPage(id requestWindow, bool toQuit) {
     }
     waitingToQuit = toQuit;
     state = State::Waiting;
+    WindowGeometry::mainCloseAsked();
     requestedAt = std::chrono::steady_clock::now();
     dispatch_after(
         dispatch_time(DISPATCH_TIME_NOW, (int64_t)CLOSE_TIMEOUT_MS * NSEC_PER_MSEC),
@@ -231,6 +236,7 @@ static void closeNow() {
         return;
     }
     state = State::Ready;
+    WindowGeometry::quitting();
     const unsigned long elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                                       std::chrono::steady_clock::now() - requestedAt)
                                       .count();
@@ -246,6 +252,7 @@ static gboolean onDeleteEvent(GtkWidget*, GdkEvent*, gpointer) {
     }
     if (state == State::Open) {
         state = State::Waiting;
+        WindowGeometry::mainCloseAsked();
         requestedAt = std::chrono::steady_clock::now();
         g_timeout_add(
             CLOSE_TIMEOUT_MS,

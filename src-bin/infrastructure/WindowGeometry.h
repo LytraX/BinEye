@@ -4,7 +4,8 @@
 // window"). Its normal bounds, whether it was maximized and the monitor it was on are kept in
 // `window.json` beside the storage file, written only here, whole (AtomicFile), by window role:
 // the app's window ("main") and the sidebar's own ("sidebar", SidebarWindow.h), whose record also
-// says whether it was open.
+// says whether it was open at the last quit: read once and cleared at the start, so another process
+// started meanwhile opens none, and written as the app quits.
 // - Before a window is created, its record is checked against the monitors there are now
 //   (WindowPlacement::placeWindow) and the frame handed to the webview fork (early_window, or the
 //   new window's), so the window is created there: its first frame has that place and size.
@@ -31,14 +32,25 @@ void install(webview::webview& w);
 /// The frame the sidebar's window is created with: its record's, or beside the main window.
 void prepareSidebar(webview::new_window_t& frame);
 
-/// The sidebar's native window exists (not shown yet): kept from here on, and recorded open.
+/// The sidebar's native window exists (not shown yet): kept from here on.
 void installSidebar(void* nativeWindow);
 
-/// The sidebar's window goes: its place written as it's left, and that it's closed when the
-/// user closed it on its own. Going with the main window or with the page, it stays recorded open.
+/// The user asked to close the sidebar's window: before it goes, or with the main window's request.
+void sidebarCloseAsked();
+
+/// The sidebar's window goes: its place written as it's left. Closed by the user, the page isn't to
+/// open it again; gone with the page, it is.
 void sidebarGone(bool closedByUser);
 
-/// Whether the sidebar's window was open when it was last there.
+/// Whether the page is to open the sidebar's window: it was open at the last quit, or in this process
+/// before the page was loaded again.
 bool sidebarWasOpen();
+
+/// The main window's first close request, its page not asked yet (WindowClose).
+void mainCloseAsked();
+
+/// The app quits: the main window is about to go, or the session ends. Whether the sidebar's window
+/// is open is written now, once, before either window goes.
+void quitting();
 
 } // namespace WindowGeometry

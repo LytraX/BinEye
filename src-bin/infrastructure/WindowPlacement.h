@@ -38,7 +38,7 @@ struct Saved {
     bool hasPosition = true; // false where the app can't know its place (GTK on Wayland)
     bool maximized = false;
     std::optional<Monitor> monitor; // the monitor it was on, as it was then
-    // Whether it was open when the app ended; only a window that can be closed on its own has it
+    // Whether it was open at the app's last quit; only a window that can be closed on its own has it
     std::optional<bool> open;
 };
 

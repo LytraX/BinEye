@@ -172,8 +172,9 @@ export interface DesktopBindings {
    */
   raiseSidebarWindow(): Promise<{ success: boolean }>;
   /**
-   * Whether the sidebar's own window was open when the app quit, or when this page loaded: its own
-   * close button is what closes it (HOST.md, "The sidebar's window")
+   * Whether the page is to open the sidebar's own window: it was open at the app's last quit, or
+   * before this page was loaded again. The host reads the first once, at its start, so only one of
+   * several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
   sidebarWindowWasOpen(): Promise<{ success: boolean; open: boolean }>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */

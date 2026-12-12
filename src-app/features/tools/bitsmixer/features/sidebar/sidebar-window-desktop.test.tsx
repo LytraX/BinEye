@@ -268,6 +268,49 @@ describe('at the start', () => {
   });
 });
 
+describe('a reload of the page', () => {
+  /** The page goes, as a reload ends it, and another takes its place */
+  const reload = async () => {
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    shown.unmount();
+    forgetReopened();
+    Object.assign(windowTabs, new SidebarTabs(windowPins));
+    await start();
+  };
+
+  it('takes the window along, and opens it again quietly, with its pinned tabs', async () => {
+    const hex = await start();
+    fireEvent.click(button());
+    ready(opened[0].win);
+    await settle();
+    act(() => {
+      windowTabs.choose(hex);
+      windowTabs.pin(hex);
+    });
+    await settle();
+    // What the host answers while it was open in this process
+    wasOpen = true;
+    await reload();
+    expect(opened[0].win.closed).toBe(true);
+    expect(opened.map(o => o.url)).toEqual(['/sidebar-window.html', '/sidebar-window.html#quiet']);
+    ready(opened[1].win);
+    await settle();
+    expect(windowTabs.state.tabs.pinned).toEqual([hex]);
+    expect(shownIn(opened[1].win)).toBe(hex);
+    expect(host.sidebarWindowWasOpen).toHaveBeenCalledTimes(2);
+    expect(host.raiseSidebarWindow).not.toHaveBeenCalled();
+  });
+
+  it('opens none when the reader had closed it', async () => {
+    wasOpen = true;
+    await start();
+    act(() => closeSidebarWindow());
+    wasOpen = false;
+    await reload();
+    expect(opened).toHaveLength(1);
+  });
+});
+
 it('keeps its pins in the host’s map under its own place, apart from the panel’s', async () => {
   const hex = await start();
   const sheetId = useSheetsStore.getState().activeId;

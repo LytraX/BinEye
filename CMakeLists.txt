@@ -225,6 +225,8 @@ add_executable(BinEye
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/Server.cpp
+    src-bin/infrastructure/SessionEnd.cpp
+    src-bin/infrastructure/SidebarRules.cpp
     src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
     src-bin/infrastructure/WindowGeometry.cpp
@@ -349,10 +351,12 @@ target_include_directories(BinEye PRIVATE
   ${CMAKE_SOURCE_DIR}/src-bin
 )
 
-# Where the window opens: placeWindow's rules and window.json's records (WindowPlacement.h). Built
-# only when asked for (`--target window-placement-tests`), never shipped
+# Where the window opens (WindowPlacement.h: placeWindow's rules and window.json's records), and the
+# sidebar's own window (SidebarRules.h: what may open it, and when it counts as open at the quit).
+# Built only when asked for (`--target window-placement-tests`), never shipped
 add_executable(window-placement-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/window_placement_tests.cpp
+  src-bin/infrastructure/SidebarRules.cpp
   src-bin/infrastructure/WindowPlacement.cpp
 )
 target_link_libraries(window-placement-tests PRIVATE json-c::json-c)
