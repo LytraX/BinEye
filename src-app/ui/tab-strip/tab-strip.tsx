@@ -53,7 +53,12 @@ export interface TabStripItem {
   pinned?: boolean;
 }
 
-export interface TabStripProps {
+/** A strip whose tabs can be renamed says what's wrong with an empty name */
+type RenameProps =
+  | { onRename: (id: string, title: string) => void; emptyTitleError: string }
+  | { onRename?: undefined; emptyTitleError?: undefined };
+
+export type TabStripProps = RenameProps & {
   tabs: readonly TabStripItem[];
   activeId: string | null;
   onActivate: (id: string) => void;
@@ -61,8 +66,6 @@ export interface TabStripProps {
   /** Applies a close guard. Call proceed only when the tab may close. */
   confirmClose?: (id: string, proceed: () => void) => void;
   closable?: boolean;
-  onRename?: (id: string, title: string) => void;
-  emptyTitleError?: string;
   add?: {
     onClick: () => void;
     label: string;
@@ -93,7 +96,7 @@ export interface TabStripProps {
   /** The surface immediately beneath the active tab */
   surfaceColor?: string;
   surfaceTextColor?: string;
-}
+};
 
 export function TabStrip({
   tabs,
@@ -103,7 +106,7 @@ export function TabStrip({
   confirmClose,
   closable = true,
   onRename,
-  emptyTitleError = 'Name cannot be empty.',
+  emptyTitleError,
   add,
   onPin,
   onUnpin,

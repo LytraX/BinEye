@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
+import { parseRgb } from '@utils/color/parse';
 import { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 
@@ -20,11 +21,10 @@ interface MinimapTransform {
   offsetY: number;
 }
 
-function hexToRgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+/** A colour at the minimap's strength; one that can't be read is drawn as it is */
+function nodeFill(color: string): string {
+  const rgb = parseRgb(color);
+  return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${NODE_ALPHA})` : color;
 }
 
 /** What the minimap draws: the tool's nodes, their estimated sizes and their colours */
@@ -35,7 +35,7 @@ export interface MinimapNodes<N extends CanvasNode = CanvasNode> {
   subscribeNodes: (listener: () => void) => () => void;
   /** A node's size (header included) before it is measured */
   nodeSize: (node: N) => { width: number; height: number };
-  /** A node's colour, as `#rrggbb` */
+  /** A node's colour: a plain one, as `#rrggbb` */
   nodeColor: (node: N) => string;
 }
 
@@ -154,7 +154,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
       const w = rect.width * scale;
       const h = rect.height * scale;
 
-      ctx.fillStyle = hexToRgba(nodeColor(node), NODE_ALPHA);
+      ctx.fillStyle = nodeFill(nodeColor(node));
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, Math.min(NODE_CORNER_RADIUS, w / 2, h / 2));
       ctx.fill();

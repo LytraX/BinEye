@@ -22,7 +22,8 @@ import {
   restoredDocumentIsOpen,
   startToolNow,
 } from './start-route';
-import { LAST_TOOL_KEY, readLastTool, useRememberLastTool, writeLastTool } from './last-tool';
+import { LAST_TOOL_KEY, readLastTool, writeLastTool } from './last-tool';
+import { useRememberLastTool } from './use-remember-last-tool';
 
 /** A web browser: no desktop host, not installed, not VS Code, no command line, no document */
 const webLaunch = {

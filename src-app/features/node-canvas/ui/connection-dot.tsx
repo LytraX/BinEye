@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from '@i18n';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { themeColor } from '@shared/theme/theme';
+import { parseRgb } from '@utils/color/parse';
 import cc from 'classcat';
 import {
   twinPortId,
@@ -35,25 +36,13 @@ export function listOutlineShadow(color: string): string {
  */
 export const FREE_STRENGTH = 0.55;
 
-/** A colour's red, green and blue: `#rgb`, `#rrggbb` or `rgb()`; null for anything else */
-function rgbOf(color: string): [number, number, number] | null {
-  const c = color.trim();
-  let m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
-  if (m) return [m[1], m[2], m[3]].map(h => parseInt(h + h, 16)) as [number, number, number];
-  m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
-  if (m) return [m[1], m[2], m[3]].map(h => parseInt(h, 16)) as [number, number, number];
-  m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*1(?:\.0*)?\s*)?\)$/i.exec(c);
-  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
-  return null;
-}
-
 /**
  * `color` mixed with `ground`, `share` of it (0-1), as an opaque colour: computed when both are
  * plain colours (any WebView draws it), else CSS `color-mix` on the node's ground
  */
 export function mixWithGround(color: string, ground: string | undefined, share: number): string {
-  const a = rgbOf(color);
-  const b = ground ? rgbOf(ground) : null;
+  const a = parseRgb(color);
+  const b = ground ? parseRgb(ground) : null;
   if (a && b) {
     const [r, g, bl] = a.map((v, i) => Math.round(v * share + b[i] * (1 - share)));
     return `rgb(${r}, ${g}, ${bl})`;

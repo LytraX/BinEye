@@ -5,7 +5,7 @@ import { AnimationLayout } from '@ui/animation-layout';
 import { AppLayout } from '@ui/app-layout';
 import { Help } from '@features/help';
 import { IndexController } from '@features/index-controller';
-import { useRememberLastTool } from '@features/index-controller/last-tool';
+import { useRememberLastTool } from '@features/index-controller/use-remember-last-tool';
 import { Settings } from '@features/settings';
 import { Words } from '@features/tools';
 // BitsMixer is a chunk of its own: Words never loads it, nor its engine

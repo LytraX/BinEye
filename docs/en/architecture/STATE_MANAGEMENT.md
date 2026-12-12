@@ -142,10 +142,9 @@ desktop or the installed web app, without a file, reopens the tool the user last
 
 - **What's kept:** `bineye.lastTool`, `words` or `bitsmixer`, app state kept by the settings layer
   as a plain string ([SETTINGS.md](SETTINGS.md): the desktop's storage file, `localStorage` on the
-  web). `AppRoutes`
-  writes it as a tool's route shows (`useRememberLastTool` in `last-tool.ts`). Settings, Help
-  and the index aren't tools, so closing the app on one of them reopens the tool before it. VS
-  Code never writes it.
+  web). `AppRoutes` writes it as a tool's route shows (`use-remember-last-tool.ts`). Settings,
+  Help and the index aren't tools, so closing the app on one of them reopens the tool before it.
+  VS Code never writes it.
 - **The decision:** the last tool when it has a document, else the other one when it has one,
   else the index. With no last tool kept yet (the first launch after the update), Words comes
   first.
