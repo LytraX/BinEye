@@ -15,7 +15,7 @@ export const switchDefinition: NodeKindDefinition<'switch', SwitchNode, void> = 
   },
   palette: [
     {
-      // A direct button after Number and Number Link: the group that puts a value on the sheet
+      // After Number and Number Link: the group that puts a value on the sheet
       group: 'number',
       order: 2,
       labelKey: 'tools.words.nodes.switch',

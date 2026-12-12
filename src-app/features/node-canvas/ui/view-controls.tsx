@@ -2,15 +2,14 @@
  * A node sheet's view controls, taken out of Words' calculator toolbar so every
  * sheet has them: Reset Zoom, Center & Fit, the Drag Lock toggle (the caller keeps it, in its
  * tool's settings), and the zoom chip (the sheet's settled zoom, in %). Both act on the sheet's
- * canvas engine (`useNodeCanvasEngine`). Two pieces, so a toolbar can put its own controls between
- * them (Words' Export).
+ * canvas engine (`useNodeCanvasEngine`).
  *
- * `collapsible`: the labels never wrap; the controls that don't fit the row, from the last, go
+ * One line whatever the room: the labels never wrap; the controls that don't fit the row, from the last, go
  * into a "⋯" menu at the group's end (the shared menu: the actions, and the toggles ticked).
  *
- * `start` and `end`: a tool's own controls at the row's two ends (BitsMixer's panel toggles), before
- * the group and at the row's far end, with `trail` between the group and the end (BitsMixer's zoom
- * and legend), so the keys meet them in the order they're seen. They are the row's, never hidden in
+ * `start` and `end`: a tool's own controls at the row's two ends (the panels' toggles), before
+ * the group and at the row's far end, with `trail` between the group and the end (the zoom, Words'
+ * Export, BitsMixer's legend), so the keys meet them in the order they're seen. They are the row's, never hidden in
  * the "⋯" menu: the group fits the room they leave.
  */
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -37,11 +36,6 @@ export interface ViewControlsProps {
   onDragLockChange: (on: boolean) => void;
   /** The tool's own toggles, after Drag Lock; the caller keeps them, in its tool's settings */
   toggles?: readonly ViewToggle[];
-  /**
-   * One line whatever the room: what doesn't fit goes into the "⋯" menu. The room is the parent's
-   * width less its other children's
-   */
-  collapsible?: boolean;
   /** The row's first controls, before the group */
   start?: ReactNode;
   /** What follows the group (the zoom, a legend), before `end` */
@@ -67,7 +61,6 @@ export function ViewControls({
   dragLock,
   onDragLockChange,
   toggles = [],
-  collapsible = false,
   start,
   trail,
   end,
@@ -80,9 +73,9 @@ export function ViewControls({
     { value: 'drag-lock', label: t('ui.viewControls.dragLock'), on: dragLock },
     ...toggles.map(tg => ({ value: tg.value, label: tg.label, hint: tg.hint, on: tg.on })),
   ];
-  const fit = useFit(collapsible, controls.length);
-  const shown = collapsible ? controls.slice(0, fit.count) : controls;
-  const hidden = collapsible ? controls.slice(fit.count) : [];
+  const fit = useFit(controls.length);
+  const shown = controls.slice(0, fit.count);
+  const hidden = controls.slice(fit.count);
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement | null>(null);
   // With nothing hidden there is no menu: it stays closed when the row narrows again
@@ -130,13 +123,7 @@ export function ViewControls({
             key={c.value}
             value={c.value}
             data-keep-value-popover={c.value.startsWith('action:') ? '' : undefined}
-            sx={
-              c.hint
-                ? { position: 'relative', ...(collapsible ? NO_WRAP : {}) }
-                : collapsible
-                  ? NO_WRAP
-                  : undefined
-            }
+            sx={c.hint ? { position: 'relative', ...NO_WRAP } : NO_WRAP}
           >
             {c.label}
             {c.hint && <HoverHint hint={() => c.hint ?? ''} />}
@@ -179,7 +166,6 @@ export function ViewControls({
     </>
   );
 
-  if (!collapsible) return ends(group);
   return ends(
     <div ref={fit.ref} style={{ display: 'flex', minWidth: 0, flex: '0 1 auto' }}>
       {group}

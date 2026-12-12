@@ -68,7 +68,7 @@ This selector is specialized for handling 32-bit color values.
 
 ### 3. Bit Range Selector
 Extracts user-defined bit ranges of an integer, one output each: bitfields of packed data, custom
-binary formats. Built (kind `selector.bit-range`, in the Selector menu after Color RGBA).
+binary formats. Built (kind `selector.bit-range`, in the sidebar's Selectors group after Color RGBA).
 
 - **Input:** one integer, 8 to 1024 bits.
 - **Ranges:** `ranges: {id, start, length}[]` in the document

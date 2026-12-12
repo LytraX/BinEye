@@ -41,7 +41,10 @@ export interface ValidityContext {
   references: { has(sheetId: string): boolean };
 }
 
-/** Toolbar groups, in toolbar order (see palette.ts) */
+/**
+ * The sidebar's groups, in their order (see palette.ts). The folded ones are kept in the user's
+ * settings by these names
+ */
 export type PaletteGroup =
   | 'number'
   | 'mapper'
@@ -65,7 +68,7 @@ export interface WordsNodeKinds extends Kinds.NodeKindTypes {
   colorToken: NodeColorToken;
   paletteGroup: PaletteGroup;
   paletteItem: {
-    /** The node links a number sheet: the entry opens a menu of number sheets first, and
+    /** The node links a number sheet: the entry asks for a number sheet first, and
      * `options` gets the chosen sheet's id */
     numberSheet?: boolean;
   };
@@ -94,7 +97,7 @@ export type KindNodeProps = Kinds.KindNodeProps<WordsNodeKinds>;
 
 export type NodeKindView<N> = Kinds.NodeKindView<WordsNodeKinds, N>;
 
-/** A toolbar entry that creates a node of the kind */
+/** A sidebar entry that creates a node of the kind */
 export type PaletteItem<O> = Kinds.PaletteItem<WordsNodeKinds, O> & WordsNodeKinds['paletteItem'];
 
 /** Everything about one node kind: its model plus view and palette */

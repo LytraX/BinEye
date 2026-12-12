@@ -1,289 +1,4 @@
-// The picker: a narrow sidebar beside the sheet, in the app's surface tones. Its width is the
-// stored one (style; 232 px by default), and its right edge holds the splitter. In a
-// surface narrower than it (a narrow VS Code editor), it leaves the sheet 64 px, so its close
-// button stays in view; the stored width is kept for when there's room again
-.root {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 232px;
-  max-width: calc(100% - 64px);
-  flex: none;
-  height: 100%;
-  min-height: 0;
-  box-sizing: border-box;
-  background-color: var(--joy-palette-background-surface);
-  border-right: 1px solid var(--joy-palette-neutral-800);
-  user-select: none;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 10px 10px 6px;
-}
-
-.searchBox {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
-
-// The panel's small buttons (a group title's tools): quiet icons in the clear button's look
-.iconButton {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 15px;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-
-  &:hover {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--joy-palette-focusVisible);
-    outline-offset: -2px;
-  }
-}
-
-.searchIcon {
-  position: absolute;
-  left: 8px;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 14px;
-  pointer-events: none;
-}
-
-// Its right padding leaves room for the clear button only while there's a query (the
-// placeholder fits at the panel's narrowest), and a long text ends in an ellipsis
-.searchInput {
-  width: 100%;
-  height: 30px;
-  box-sizing: border-box;
-  padding: 0 8px 0 28px;
-  text-overflow: ellipsis;
-  border-radius: 6px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--joy-palette-background-level1);
-  color: var(--joy-palette-text-primary);
-  font: inherit;
-  font-size: 0.8125rem;
-  outline: none;
-  transition: border-color 0.15s;
-
-  &::placeholder {
-    color: var(--joy-palette-text-tertiary);
-  }
-
-  &:focus {
-    border-color: var(--joy-palette-primary-400);
-  }
-}
-
-.withClear {
-  padding-right: 28px;
-}
-
-.clear {
-  position: absolute;
-  right: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--joy-palette-text-tertiary);
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-}
-
-// The list's frame: it takes the column's height left under the search (min-height: 0, so it
-// shrinks and the list scrolls inside it), and holds the scrollbar and the fade
-.listWrap {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-// The app's scrollbar (FlexyScrollbar) in place of the native one
-.list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.listContent {
-  padding: 0 6px 12px;
-}
-
-// More below: the list fades out at its bottom edge
-.fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36px;
-  pointer-events: none;
-  background: linear-gradient(transparent, var(--joy-palette-background-surface));
-}
-
-.noMatch {
-  padding: 12px 8px;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 0.8125rem;
-}
-
-.group {
-  margin-top: 8px;
-}
-
-.groupTitle {
-  margin: 0;
-  padding: 4px 8px;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-// Without a search the title is its group's toggle: the same words at the same place,
-// with a chevron at the right and, folded, the group's count before it
-.groupTitleToggle {
-  padding: 0;
-}
-
-.groupToggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 4px 6px 4px 8px;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.15s;
-
-  &:hover {
-    color: var(--joy-palette-text-secondary);
-
-    .chevron {
-      opacity: 1;
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--joy-palette-focusVisible);
-    outline-offset: -2px;
-  }
-}
-
-.groupName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// The folded group's count: quiet, in figures of the same width
-.groupCount {
-  flex: none;
-  font-weight: 500;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
-}
-
-.chevron {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  opacity: 0.6;
-  transition:
-    transform 0.15s,
-    opacity 0.15s;
-}
-
-.chevronFolded {
-  transform: rotate(-90deg);
-}
-
-.entry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 8px;
-  border-radius: 5px;
-  color: var(--joy-palette-text-primary);
-  font-size: 0.8125rem;
-  cursor: grab;
-
-  &:hover {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-  }
-
-  &:active {
-    cursor: grabbing;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--joy-palette-focusVisible);
-    outline-offset: -2px;
-  }
-}
-
-// The category's colour: a short bar, the header's colour on the canvas
-.swatch {
-  flex: none;
-  width: 4px;
-  height: 14px;
-  border-radius: 2px;
-  background-color: var(--entry-color);
-}
-
-// A monitor's bar is its dark header colour with a light outline: a view's frame, as the monitor's
-// header is dark with light text on the sheet
-.monitorEntry .swatch {
-  box-shadow: inset 0 0 0 1px #94a3b8;
-}
+// BitsMixer's own parts of the operations sidebar (features/node-canvas/picker)
 
 // A monitor's own icon in place of its bar: the monitors' outline colour, quiet.
 // It takes a 4 px bar's room (reaching into the entry's padding), so the titles stay aligned with
@@ -296,44 +11,15 @@
   color: #94a3b8;
 }
 
-.titles {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// A line under an entry's title: how it's used (Tree view: after Parse JSON)
-.note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.6875rem;
-  color: var(--joy-palette-text-tertiary);
-}
-
 // The input and output glyphs: the canvas's port component (`PortShape`), its shapes
-// and outlines on the panel's ground, inputs pink and outputs blue
+// and outlines on the row's ground (a hollow middle, a list's gap), inputs pink and outputs blue
 .ports {
-  --node-background-color: var(--joy-palette-background-surface);
+  --node-background-color: var(--row-ground);
 
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-}
-
-// A hovered entry's ground (a solid colour in the theme), inside text's ring and a list's gap
-.entry:hover .ports {
-  --node-background-color: var(--joy-palette-neutral-plainHoverBg);
 }
 
 .arrow {
@@ -355,81 +41,6 @@
   margin: 0 2px;
 }
 
-// A dragged entry follows the pointer
-.ghost {
-  position: fixed;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background-color: var(--joy-palette-background-level2);
-  border: 1px solid var(--joy-palette-neutral-600);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-  color: var(--joy-palette-text-primary);
-  font-size: 0.8125rem;
-  pointer-events: none;
-}
-
-// An entry's pin: the Tree view's pin (LuPin, its size and colours), on the row's
-// hover or its focus; always shown on a pinned row, as its mark, in the Tree pin's amber
-.rowAction {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-right: -4px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--joy-palette-neutral-400);
-  cursor: pointer;
-  font-size: 12px;
-  visibility: hidden;
-}
-
-.pin {
-  &:hover {
-    color: #fbbf24;
-    background-color: rgba(251, 191, 36, 0.12);
-  }
-}
-
-.entry:hover .rowAction,
-.entry:focus-visible .rowAction,
-.entry:focus-within .rowAction,
-.entryMenu[aria-expanded='true'],
-.pinOn {
-  visibility: visible;
-}
-
-@mixin pinnedIcon {
-  color: #fbbf24;
-  fill: currentColor;
-  fill-opacity: 0.35;
-}
-
-.pinOn svg {
-  @include pinnedIcon;
-}
-
-// The Chains group's title: its toggle, then New chain (+) and the library's place (⋯)
-.groupTitleTools {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding-right: 4px;
-
-  .groupToggle {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
 // "In this document": the document's own chains under the library's, quietly
 .subgroup {
   padding: 6px 8px 2px;
@@ -449,23 +60,20 @@
   position: relative;
 }
 
+// A chain row's `⋯`
 .entryMenu:hover {
   background-color: var(--joy-palette-neutral-plainHoverBg);
   color: var(--joy-palette-text-primary);
 }
 
+// On a pinned chain's row the pin is there instead, until the row is hovered or focused
 .entryMenuPinned {
-  visibility: visible;
   .entryMenuIcon {
     display: none;
   }
 
-  .entryPinIcon {
-    @include pinnedIcon;
-  }
-
-  .entry:hover &,
-  .entry:focus-within &,
+  [data-picker-entry]:hover &,
+  [data-picker-entry]:focus-within &,
   &[aria-expanded='true'] {
     .entryMenuIcon {
       display: block;

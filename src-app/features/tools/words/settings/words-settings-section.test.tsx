@@ -13,8 +13,6 @@ import { createCalculatorSheet } from '@/words/stores/document/sheets';
 import { setCalculatorSetting } from '@/words/stores/words-settings';
 import { WordsSettingsSection } from './words-settings-section';
 
-// `color` ships as ESM only; the toolbar uses it for its node buttons' tints alone
-jest.mock('color', () => () => ({ alpha: () => ({ string: () => 'transparent' }) }));
 // The export itself (it measures the page with Vite's `import.meta`) is not run here
 jest.mock('@/words/features/calculator/export/export-sheet', () => ({
   saveCalculatorSheetExport: jest.fn(),
@@ -22,6 +20,16 @@ jest.mock('@/words/features/calculator/export/export-sheet', () => ({
 jest.mock('@features/node-canvas/export/rasterize', () => ({ reducedPngScale: () => null }));
 
 void i18n;
+
+// What jsdom lacks and the toolbar's row measures its room with
+beforeAll(() => {
+  const nothing = () => undefined;
+  window.ResizeObserver ??= class {
+    observe = nothing;
+    unobserve = nothing;
+    disconnect = nothing;
+  } as unknown as typeof ResizeObserver;
+});
 
 /** A calculator sheet with one node, shown, so the Export menu is enabled */
 function showCalculator() {

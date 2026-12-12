@@ -103,7 +103,13 @@ describe('desktop persistence', () => {
     await runWrites(100);
     expect(JSON.parse(desktop.file?.[SETTINGS_KEY] ?? '')).toEqual({
       version: 1,
-      sheets: { calculator: { dragLock: false, exportPngScale: 3 } },
+      sheets: {
+        calculator: {
+          dragLock: false,
+          exportPngScale: 3,
+          picker: { width: 232, open: true, folded: [], pinned: [] },
+        },
+      },
     });
     expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
   });

@@ -11,20 +11,12 @@
  *   front. It's here whether the panel is open or closed, so a reader finds it without the panel.
  * The panels hear these asks through `usePanelAsks`: a count per ask, so the same ask twice is two.
  */
-import React from 'react';
-import { ButtonGroup, IconButton } from '@mui/joy';
-import type { Theme } from '@mui/joy/styles';
+import { ButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
-import {
-  LuPanelLeftClose,
-  LuPanelLeftOpen,
-  LuPanelRightClose,
-  LuPanelRightOpen,
-  LuPictureInPicture2,
-  LuSearch,
-} from 'react-icons/lu';
+import { LuPanelRightClose, LuPanelRightOpen, LuPictureInPicture2 } from 'react-icons/lu';
 import { create } from 'zustand';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { OpsSidebarToggles } from '@features/node-canvas/picker/ops-sidebar-toggles';
+import { ToolbarIcon } from '@features/node-canvas/ui/toolbar-icon';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
 import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-state';
@@ -41,67 +33,15 @@ export function askPickerSearch(): void {
   usePanelAsks.setState(s => ({ search: s.search + 1 }));
 }
 
-/** The toggles' width: narrow, so the row fits the canvas's 240 px at its narrowest */
-const ICON = { position: 'relative', minWidth: 28, width: 28 } as const;
-
-/** Joy's look of a pressed outlined button, what its toggle group gives one that's on */
-const on = (theme: Theme) => ({
-  ...ICON,
-  '&, &:hover': theme.variants.outlinedActive?.primary,
-});
-
-/**
- * An icon button of the toolbar with its hover text (shown on hover and keyboard focus), filled
- * while what it opens is open
- */
-function ToolbarIcon({
-  label,
-  shown = false,
-  children,
-  ...rest
-}: {
-  label: string;
-  shown?: boolean;
-  children: React.ReactNode;
-} & React.ComponentProps<typeof IconButton>) {
-  return (
-    <IconButton
-      aria-label={label}
-      sx={shown ? on : ICON}
-      data-bm-shown={shown || undefined}
-      {...rest}
-    >
-      {children}
-      <HoverHint hint={() => label} />
-    </IconButton>
-  );
-}
-
 /** The operations panel's toggle and its search, the toolbar's first controls */
 export function PickerToggles() {
-  const { t } = useTranslation();
   const open = useBmSettings(s => s.picker.open);
-  const label = t(open ? 'tools.bitsmixer.picker.close' : 'tools.bitsmixer.picker.open');
   return (
-    <ButtonGroup size="sm" variant="outlined" color="primary" data-bm-picker-toggles>
-      <ToolbarIcon
-        label={label}
-        shown={open}
-        aria-expanded={open}
-        data-keep-value-popover
-        data-bm-picker-toggle={open ? 'close' : 'open'}
-        onClick={() => useBmSettings.getState().setPickerSetting('open', !open)}
-      >
-        {open ? <LuPanelLeftClose /> : <LuPanelLeftOpen />}
-      </ToolbarIcon>
-      <ToolbarIcon
-        label={t('tools.bitsmixer.picker.search')}
-        data-bm-picker-search-button
-        onClick={askPickerSearch}
-      >
-        <LuSearch />
-      </ToolbarIcon>
-    </ButtonGroup>
+    <OpsSidebarToggles
+      open={open}
+      onOpenChange={next => useBmSettings.getState().setPickerSetting('open', next)}
+      onSearch={askPickerSearch}
+    />
   );
 }
 

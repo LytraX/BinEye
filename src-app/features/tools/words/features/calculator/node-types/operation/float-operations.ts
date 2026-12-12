@@ -58,7 +58,7 @@ export const FLOAT_CONVERSION_OPERATIONS = [
   BitOperations.FloatConvert,
 ] as const;
 
-/** The 17 float operations, in the Float menu's order */
+/** The 17 float operations, in the Float group's order */
 export const FLOAT_OPERATIONS = [
   ...FLOAT_ARITHMETIC_OPERATIONS,
   ...FLOAT_COMPARE_OPERATIONS,

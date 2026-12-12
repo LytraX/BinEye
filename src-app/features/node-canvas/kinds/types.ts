@@ -112,21 +112,28 @@ export interface NodeKindView<T extends NodeKindTypes, N> {
   minSize: { width: number; height: number };
 }
 
-/** A toolbar entry that creates a node of the kind (plus the tool's own `T['paletteItem']`) */
+/** A sidebar entry that creates a node of the kind (plus the tool's own `T['paletteItem']`) */
 export interface PaletteItem<T extends NodeKindTypes, O> {
+  /**
+   * Which of the kind's entries it is (Words: the operation), for its key; none for the kind's only
+   * or plain one. Unique in the kind, and never changed: the user's pins are kept by it
+   */
+  variant?: string;
   group: T['paletteGroup'];
   /** Order within the group */
   order: number;
-  /** Button or menu item label */
+  /** The entry's name; its mnemonic when it has a `nameKey` */
   labelKey: TranslationKey;
-  /** Menu entries show `symbol  name`: the name beside the label (Words: operations only) */
+  /** The name shown after a symbol, the icon or the mnemonic's chip (Words: operations only) */
   nameKey?: TranslationKey;
-  /** The menu's symbol column shows this icon; without one and with a `nameKey`, the chip of the
-   * mnemonic takes its place (Words: GATES.md, "Menus and toolbar") */
+  /** Other words the entry is found by, separated by commas in one text */
+  aliasesKey?: TranslationKey;
+  /** The entry's symbol; without one and with a `nameKey`, the chip of the mnemonic takes its
+   * place (Words: GATES.md, "The sidebar") */
   icon?: ComponentType;
-  /** The group's menu draws a divider before this entry */
+  /** A thin line goes before this entry in its group */
   dividerBefore?: boolean;
-  /** Button colour when it isn't the kind's */
+  /** The entry's colour when it isn't the kind's */
   colorToken?: T['colorToken'];
   /**
    * The `create` options; `choice` is what the entry asked for first (Words: the number sheet a
@@ -143,7 +150,7 @@ export interface NodeKindDefinition<
   O = unknown,
 > extends NodeKindModel<T, K, N, O> {
   view: NodeKindView<T, N>;
-  /** Toolbar entries; none for a kind that can't be created from the toolbar */
+  /** Sidebar entries; none for a kind that can't be created from the sidebar */
   palette?: (PaletteItem<T, O> & T['paletteItem'])[];
   /**
    * "Copy all values": what the node shows, as plain text, one line per row; `null` when it has

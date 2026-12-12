@@ -46,7 +46,7 @@ type ShiftKind = keyof typeof SHIFTS;
 type CompositeKind = keyof typeof COMPOSITES;
 export type GateIconKind = GateKind | ShiftKind | CompositeKind;
 
-/** Where the icon is drawn: the node body's corner, or a palette menu entry */
+/** Where the icon is drawn: the node body's corner, or a sidebar entry */
 export type GateIconSize = 'corner' | 'menu';
 
 /** The outline's opacity, chosen by eye against 1.0 and 0.5 (GATES.md, "Colour and opacity") */
@@ -82,11 +82,12 @@ const SHAPES = {
 /** The gate drawings' scale and stroke (GATES.md, "Sizes"), in base units */
 const GATE_SCALES: Record<GateIconSize, { scale: number; strokeWidth: number }> = {
   corner: { scale: 0.45, strokeWidth: 3.2 },
-  menu: { scale: 0.5, strokeWidth: 3 },
+  menu: { scale: 0.36, strokeWidth: 3.5 },
 };
 
-// The shift and rotate icons are drawn at 28 x 20 at every size
+// The shift and rotate icons are drawn in a 28 x 20 box, at its own size in the corner
 const SHIFT_BOX = { width: 28, height: 20 };
+const SHIFT_SCALES: Record<GateIconSize, number> = { corner: 1, menu: 0.75 };
 const SHIFT_STROKE = 1.6;
 
 // The composites are centred on the origin like the gates, in one 44 x 44 base-unit square: a
@@ -126,8 +127,8 @@ export function gateIconGeometry(kind: GateIconKind, size: GateIconSize) {
     }
     return {
       viewBox: [0, 0, SHIFT_BOX.width, SHIFT_BOX.height],
-      width: SHIFT_BOX.width,
-      height: SHIFT_BOX.height,
+      width: SHIFT_BOX.width * SHIFT_SCALES[size],
+      height: SHIFT_BOX.height * SHIFT_SCALES[size],
       strokeWidth: SHIFT_STROKE,
     };
   }

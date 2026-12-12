@@ -25,6 +25,7 @@ import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
+import { ViewBar } from '@features/node-canvas/ui/view-bar';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { PortLegend } from './port-legend';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
@@ -819,9 +820,8 @@ export function BitsMixerSheet() {
       {/* The view controls, as Words' calculator toolbar has them (no Export: no sheet export yet),
           between the panels' toggles: the operations panel's and its search first, the monitor
           sidebar's last */}
-      <div className={styles.viewBar} data-bm-view-bar>
+      <ViewBar className={styles.viewBar} data-bm-view-bar>
         <ViewControls
-          collapsible
           start={<PickerToggles />}
           end={<SidebarControls />}
           dragLock={dragLock}
@@ -843,7 +843,7 @@ export function BitsMixerSheet() {
             </>
           }
         />
-      </div>
+      </ViewBar>
       <NodeCanvas
         nodes={nodes}
         edges={edges}

@@ -22,7 +22,7 @@ The other converters once planned here are in [Not in 2.0](#not-in-20).
   `value`, which its body, copy text and export read) is its input; the body derives the output
   from it.
 - **Color:** green accent `#2EC486` (color token `converter`).
-- **Created from:** the toolbar's Converter menu (a new group, after Composer).
+- **Created from:** the operations sidebar's Converters group (after Composers).
 - **Component:** `ConverterNode` (`features/calculator/nodes/converter/`).
 
 ---

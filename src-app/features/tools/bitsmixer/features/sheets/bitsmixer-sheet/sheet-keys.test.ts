@@ -14,9 +14,7 @@ describe('whose the sheet’s keys are', () => {
       )
     ).toBe(true);
     expect(
-      inField(
-        focusIn('<div data-bm-picker-list-wrap><div role="option" data-focus>Input</div></div>')
-      )
+      inField(focusIn('<div data-picker-list-wrap><div role="option" data-focus>Input</div></div>'))
     ).toBe(true);
   });
 

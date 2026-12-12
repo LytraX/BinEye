@@ -1,11 +1,11 @@
 import {
-  pickerGroups,
+  sidebarGroups as pickerGroups,
   pinnedEntries,
-  searchEntries,
+  searchSidebarEntries as searchEntries,
   toggleFolded,
   togglePinned,
-  type PickerEntry,
-} from './picker-search';
+  type SidebarSearchEntry as PickerEntry,
+} from './ops-sidebar-search';
 
 const entries: PickerEntry[] = [
   {

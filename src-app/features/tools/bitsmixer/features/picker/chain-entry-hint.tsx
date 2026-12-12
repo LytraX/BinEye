@@ -93,7 +93,7 @@ function HintText({ chain }: { chain: ListedChain }) {
       : chain.place === 'document' && marked
         ? state
         : null,
-    t('tools.bitsmixer.picker.addHint'),
+    t('ui.opsSidebar.addHint'),
   ].filter(Boolean);
   return <HintOverlay text={lines.join('\n')} placement="right-start" />;
 }

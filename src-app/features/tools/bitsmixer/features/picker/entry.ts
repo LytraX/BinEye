@@ -5,18 +5,12 @@ import type { ListedChain } from '@/bitsmixer/stores/chain-list';
 import { CATEGORY_ORDER, type OpCategory } from '@/bitsmixer/engine/ops';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import type { SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
-import { pickerGroups, type PickerEntry } from './picker-search';
+import { sidebarGroups } from '@features/node-canvas/picker/ops-sidebar-search';
+import type { SidebarEntry } from '@features/node-canvas/picker/ops-sidebar-parts';
 
-export interface Entry extends PickerEntry {
-  /** A line under the title: how the entry is used (Tree view: after a parser) */
-  note?: string;
-  /** The note's longer words, in the entry's hover (the note's own when not given) */
-  noteHint?: string;
+export interface Entry extends SidebarEntry {
   node: NewNode;
-  /** Shown only while searching (an operation's own entry) */
-  searchOnly?: boolean;
   group: Group;
-  color: string;
   /** Its signature: the inputs' and outputs' glyphs, each with its hover */
   inputs: SignaturePort[];
   outputs: SignaturePort[];
@@ -26,7 +20,7 @@ export interface Entry extends PickerEntry {
   inDocument?: boolean;
 }
 
-export type Group = OpCategory | 'inputs' | 'wiring' | 'monitors' | 'chains' | 'pinned';
+export type Group = OpCategory | 'inputs' | 'wiring' | 'monitors' | 'chains';
 
 export const GROUP_ORDER: readonly Group[] = [
   'inputs',
@@ -38,5 +32,5 @@ export const GROUP_ORDER: readonly Group[] = [
 
 /** The entries in the order the picker lists them with no search: its groups, each in its order */
 export function pickerOrder(entries: readonly Entry[]): Entry[] {
-  return pickerGroups<Entry, Group>(entries, '', GROUP_ORDER, []).flatMap(g => g.entries);
+  return sidebarGroups<Entry, Group>(entries, '', GROUP_ORDER, []).flatMap(g => g.entries);
 }

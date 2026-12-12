@@ -1,11 +1,15 @@
 /**
- * The picker's search (bitsmixer-nodes.md 4.6): an entry matches when every word typed is in its
- * title, its id or its aliases; then, after those, when the words are in its description. A user
- * chain has no id to find it by: its name and keywords, then its description. Pure.
+ * The operations sidebar's list: its search, its groups, its pins and its folding. An entry
+ * matches when every word typed is in its title, its id or its aliases; then, after those, when the
+ * words are in its description. Pure.
+ *
+ * Not the drop-to-add popover's search (`search.ts`), which has no groups or descriptions and
+ * orders what it finds by where the words are in the title.
  */
 
-export interface PickerEntry {
-  /** The op's id, or the kind (`file`, `monitor.hex`) */
+/** What the sidebar's search reads of an entry */
+export interface SidebarSearchEntry {
+  /** What the entry is, for the pins kept between sessions: an op's id, a node's kind */
   key: string;
   title: string;
   aliases: readonly string[];
@@ -13,8 +17,8 @@ export interface PickerEntry {
   /** Listed only while searching: an op's operation, found by its names */
   searchOnly?: boolean;
   /**
-   * The id it's found by, as a name: the key when not given; empty for one with no id of meaning
-   * to the user (a user chain's random id)
+   * The id it's found by, as a name: the key when not given; empty for one whose key means nothing
+   * to the user
    */
   searchId?: string;
 }
@@ -31,12 +35,15 @@ function hasAll(text: string, ws: readonly string[]): boolean {
 }
 
 /**
- * How well an entry's names match: its title starts with the query (0), a word of its title does
+ * How well an entry's names match: the query is its id, or a sign it's found by (-1: "<" finds Less
+ * than before `<<`); its title starts with the query (0), a word of its title does
  * (1: "json" finds Parse JSON before an entry that only has it as an alias), an alias does (2),
  * the words are somewhere in its names (3)
  */
-function rank(e: PickerEntry, q: string): number {
+function rank(e: SidebarSearchEntry, q: string): number {
   const title = e.title.toLowerCase();
+  if (e.searchId?.toLowerCase() === q) return -1;
+  if (!/[\p{L}\p{N}]/u.test(q) && e.aliases.includes(q)) return -1;
   if (title.startsWith(q)) return 0;
   if (title.split(/[\s\-/()]+/).some(w => w.startsWith(q))) return 1;
   if (e.aliases.some(a => a.toLowerCase().startsWith(q))) return 2;
@@ -47,7 +54,10 @@ function rank(e: PickerEntry, q: string): number {
  * The entries that match, in order: by title, id or alias first (by `rank`), then by description;
  * within each, the given order
  */
-export function searchEntries<E extends PickerEntry>(entries: readonly E[], query: string): E[] {
+export function searchSidebarEntries<E extends SidebarSearchEntry>(
+  entries: readonly E[],
+  query: string
+): E[] {
   const ws = words(query);
   if (ws.length === 0) return entries.filter(e => !e.searchOnly);
   const q = ws.join(' ');
@@ -65,7 +75,7 @@ export function searchEntries<E extends PickerEntry>(entries: readonly E[], quer
 }
 
 /** A group of the list as shown: its entries, and whether they're shown or folded */
-export interface PickerGroup<E, G extends string> {
+export interface SidebarGroup<E, G extends string> {
   group: G;
   entries: E[];
   open: boolean;
@@ -77,14 +87,14 @@ export interface PickerGroup<E, G extends string> {
  * each keeping the search's order inside it, and all open (folding is ignored, and kept for when
  * the search is cleared). A group without an entry isn't shown
  */
-export function pickerGroups<E extends PickerEntry & { group: G }, G extends string>(
+export function sidebarGroups<E extends SidebarSearchEntry & { group: G }, G extends string>(
   entries: readonly E[],
   query: string,
   order: readonly G[],
   folded: readonly string[]
-): PickerGroup<E, G>[] {
+): SidebarGroup<E, G>[] {
   const searching = words(query).length > 0;
-  const found = searchEntries(entries, query);
+  const found = searchSidebarEntries(entries, query);
   const groups: G[] = searching ? [...new Set(found.map(e => e.group))] : [...order];
   const closed = new Set(folded);
   return groups
@@ -100,7 +110,7 @@ export function pickerGroups<E extends PickerEntry & { group: G }, G extends str
  * The pinned entries, in the order they were pinned: the keys that are entries
  * (one gone since, an op no longer in this build, is passed over)
  */
-export function pinnedEntries<E extends PickerEntry>(
+export function pinnedEntries<E extends SidebarSearchEntry>(
   entries: readonly E[],
   pinned: readonly string[]
 ): E[] {

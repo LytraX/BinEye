@@ -125,9 +125,8 @@
     font-size: 12px;
   }
 
-  // The symbol column of the palette menus (GATES.md, "Menus and toolbar"): a fixed 73 px, the
-  // measured width of the widest chip any menu holds (UNSIGNED), with icons and chips centred in
-  // it. Only items with a symbol reserve the column.
+  // The symbol column: a fixed 73 px with the symbol in its middle. Only items with a symbol
+  // reserve the column.
   > .menuItemSymbol {
     flex: none;
     width: 73px;
@@ -191,7 +190,7 @@
 
 // An item with a symbol column starts its content at the left edge: the plain item's
 // `space-between` would spread the free space of the shorter rows between the column and the
-// name and misalign the labels. The name starts 10 px after the 73 px column (GATES.md, "The column").
+// name and misalign the labels. The name starts 10 px after the 73 px column.
 .withSymbol {
   justify-content: flex-start;
   gap: 10px;
@@ -212,24 +211,6 @@
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-// The mnemonic chip of the palette menus (GATES.md, "The chip"): the CompactNumberView chip
-// (`ui/compact-number/shared/compact-number-input.module.scss`, `.info`) with a border added.
-// Real text, so a screen reader reads `ADD Add` (GATES.md, "Accessible names").
-.menuItemChip {
-  display: inline-block;
-  box-sizing: border-box;
-  font-size: 0.7rem;
-  font-weight: 400;
-  line-height: 1.3;
-  padding: 0 6px;
-  border-radius: 6px;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-400);
-  border: 1px solid var(--joy-palette-neutral-700);
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 // The submenu's arrow: an SVG chevron ( — the text glyph `▶` could be drawn as a

@@ -1,0 +1,387 @@
+// The operations sidebar: a narrow panel beside the sheet, in the app's surface tones. Its width is the
+// stored one (style; 232 px by default), and its right edge holds the splitter. In a
+// surface narrower than it (a narrow VS Code editor), it leaves the sheet 64 px, so the toolbar's
+// toggle stays in view; the stored width is kept for when there's room again
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 232px;
+  max-width: calc(100% - 64px);
+  flex: none;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  background-color: var(--joy-palette-background-surface);
+  border-right: 1px solid var(--joy-palette-neutral-800);
+  user-select: none;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 10px 6px;
+}
+
+.searchBox {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+// The panel's small buttons (a group title's tools): quiet icons in the clear button's look
+.iconButton {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}
+
+.searchIcon {
+  position: absolute;
+  left: 8px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+// Its right padding leaves room for the clear button only while there's a query (the
+// placeholder fits at the panel's narrowest), and a long text ends in an ellipsis
+.searchInput {
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 8px 0 28px;
+  text-overflow: ellipsis;
+  border-radius: 6px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-palette-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  outline: none;
+  transition: border-color 0.15s;
+
+  &::placeholder {
+    color: var(--joy-palette-text-tertiary);
+  }
+
+  &:focus {
+    border-color: var(--joy-palette-primary-400);
+  }
+}
+
+.withClear {
+  padding-right: 28px;
+}
+
+.clear {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-text-tertiary);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+// The list's frame: it takes the column's height left under the search (min-height: 0, so it
+// shrinks and the list scrolls inside it), and holds the scrollbar and the fade
+.listWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+// The app's scrollbar (FlexyScrollbar) in place of the native one
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.listContent {
+  padding: 0 6px 12px;
+}
+
+// More below: the list fades out at its bottom edge
+.fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--joy-palette-background-surface));
+}
+
+.noMatch {
+  padding: 12px 8px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+.group {
+  margin-top: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+// Without a search the title is its group's toggle: the same words at the same place,
+// with a chevron at the right and, folded, the group's count before it
+.groupTitleToggle {
+  padding: 0;
+}
+
+.groupToggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px 4px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--joy-palette-text-secondary);
+
+    .chevron {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}
+
+.groupName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The folded group's count: quiet, in figures of the same width
+.groupCount {
+  flex: none;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.6;
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+}
+
+.chevronFolded {
+  transform: rotate(-90deg);
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.8125rem;
+  cursor: grab;
+  // What the row stands on, for a tool's own drawing in it (a port's hollow middle)
+  --row-ground: var(--joy-palette-background-surface);
+
+  &:hover {
+    --row-ground: var(--joy-palette-neutral-plainHoverBg);
+    background-color: var(--row-ground);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}
+
+// The entry's colour: a short bar, the header's colour on the canvas
+.swatch {
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background-color: var(--entry-color);
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A line under an entry's title: how it's used
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// A dragged entry follows the pointer
+.ghost {
+  position: fixed;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background-color: var(--joy-palette-background-level2);
+  border: 1px solid var(--joy-palette-neutral-600);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: var(--joy-palette-text-primary);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+// A row's button at its end, the pin or a tool's own: on the row's hover or its focus, while what
+// it opens is open, and always where it's marked as shown
+.rowAction {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  cursor: pointer;
+  font-size: 12px;
+  visibility: hidden;
+}
+
+.pin {
+  &:hover {
+    color: #fbbf24;
+    background-color: rgba(251, 191, 36, 0.12);
+  }
+}
+
+.entry:hover .rowAction,
+.entry:focus-visible .rowAction,
+.entry:focus-within .rowAction,
+.rowAction[aria-expanded='true'],
+.rowActionShown {
+  // The row's own, never `visible`: a sheet hidden behind another hides its pins with it
+  visibility: inherit;
+}
+
+// A pinned row's mark: the pin filled, in amber
+.pinnedIcon {
+  color: #fbbf24;
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+// A thin line between two parts of a group
+.divider {
+  height: 1px;
+  margin: 4px 8px;
+  background-color: var(--joy-palette-neutral-800);
+}
+
+// A group's title with a tool's own buttons at its end
+.groupTitleTools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+
+  .groupToggle {
+    flex: 1;
+    min-width: 0;
+  }
+}

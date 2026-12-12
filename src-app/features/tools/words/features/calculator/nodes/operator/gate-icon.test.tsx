@@ -60,16 +60,15 @@ describe('gateIconGeometry', () => {
     expect(width(BitOperations.BitwiseXnor)).toBe(width(BitOperations.BitwiseXor) + 8);
   });
 
-  it('draws a gate about 22 px tall with a 1.5 px stroke in a menu', () => {
+  it('draws a gate about 16 px tall with a 1.26 px stroke in the sidebar', () => {
     const { height, strokeWidth } = gateIconGeometry(BitOperations.BitwiseAnd, 'menu');
-    expect(height).toBe(22);
-    expect(strokeWidth * 0.5).toBe(1.5);
+    expect(height).toBe(15.84);
+    expect(strokeWidth * 0.36).toBeCloseTo(1.26);
   });
 
-  it.each(SHIFTS)('draws %s at 28 x 20 at every size', kind => {
-    for (const size of ['corner', 'menu'] as const) {
-      expect(gateIconGeometry(kind, size)).toMatchObject({ width: 28, height: 20 });
-    }
+  it.each(SHIFTS)('draws %s at 28 x 20 in the corner, 21 x 15 in the sidebar', kind => {
+    expect(gateIconGeometry(kind, 'corner')).toMatchObject({ width: 28, height: 20 });
+    expect(gateIconGeometry(kind, 'menu')).toMatchObject({ width: 21, height: 15 });
   });
 
   // The composites use the gates' scale table on one 44 x 44 base-unit square (GATES.md, "Sizes")
@@ -79,8 +78,8 @@ describe('gateIconGeometry', () => {
       width: 19.8,
       height: 19.8,
     });
-    expect(gateIconGeometry(kind, 'menu')).toMatchObject({ width: 22, height: 22 });
-    // the same stroke a gate uses, so the icons in one menu carry the same line weight
+    expect(gateIconGeometry(kind, 'menu')).toMatchObject({ width: 15.84, height: 15.84 });
+    // the same stroke a gate uses, so the icons in one list carry the same line weight
     expect(gateIconGeometry(kind, 'corner').strokeWidth).toBe(
       gateIconGeometry(BitOperations.BitwiseAnd, 'corner').strokeWidth
     );

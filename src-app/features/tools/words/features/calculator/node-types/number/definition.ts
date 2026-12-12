@@ -22,6 +22,7 @@ export const numberDefinition: NodeKindDefinition<'number', NumberNode, NumberCr
       options: () => ({ refId: null }),
     },
     {
+      variant: 'link',
       group: 'number',
       order: 1,
       labelKey: 'tools.words.nodes.numberLink',

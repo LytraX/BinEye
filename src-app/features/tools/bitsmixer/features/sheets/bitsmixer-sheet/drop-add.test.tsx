@@ -19,7 +19,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
-import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
+import { searchSidebarEntries as searchEntries } from '@features/node-canvas/picker/ops-sidebar-search';
 import { dropCandidates, everyCandidate, firstOutput, type DropCandidate } from './drop-add';
 
 void i18n;

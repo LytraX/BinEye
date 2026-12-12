@@ -1,0 +1,16 @@
+// The view controls' row over a sheet, beside its operations sidebar. One line at any width: the
+// view controls give what doesn't fit to their "⋯" menu
+.viewBar {
+  container-type: inline-size;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background-color: var(--joy-palette-background-level1);
+  border-bottom: 1px solid var(--joy-palette-divider);
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}

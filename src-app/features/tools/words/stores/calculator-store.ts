@@ -36,14 +36,6 @@ interface MoreMenuContext {
   node: CalculatorNode | null;
 }
 
-interface PaletteMenuContext {
-  anchorEl: HTMLElement | null;
-  /** Where a node dropped from the toolbar goes; `null` when the menu opened from a click */
-  dropPosition: Point | null;
-  /** The toolbar button whose menu it is (a node-types palette button id) */
-  button: string | null;
-}
-
 interface CalculatorState {
   /** The calculator sheet the view shows ('' for none) */
   sheetId: SheetId;
@@ -54,7 +46,6 @@ interface CalculatorState {
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   moreMenu: MoreMenuContext;
-  paletteMenu: PaletteMenuContext;
 }
 
 interface CalculatorStore extends CalculatorState {
@@ -148,10 +139,6 @@ interface CalculatorStore extends CalculatorState {
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
-  /** Open (or, from the same anchor, close) a toolbar button's menu */
-  showPaletteMenu: (button: string, anchorEl: HTMLElement, dropPosition?: Point) => void;
-  /** Close a toolbar button's menu; nothing when another button's menu is open */
-  hidePaletteMenu: (button: string) => void;
 }
 
 const initialCalculatorState: () => CalculatorState = () => ({
@@ -161,7 +148,6 @@ const initialCalculatorState: () => CalculatorState = () => ({
   spacePressed: false,
   nodeZIndexStack: [],
   moreMenu: { anchorEl: null, node: null },
-  paletteMenu: { anchorEl: null, dropPosition: null, button: null },
 });
 
 const documentStore = () => useDocumentStore.getState();
@@ -425,21 +411,6 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
         },
       });
     },
-
-    showPaletteMenu(button, anchorEl, dropPosition) {
-      set({
-        paletteMenu: {
-          anchorEl: get().paletteMenu.anchorEl === anchorEl ? null : anchorEl,
-          dropPosition: dropPosition ?? null,
-          button,
-        },
-      });
-    },
-
-    hidePaletteMenu(button) {
-      if (get().paletteMenu.button !== button) return;
-      set({ paletteMenu: { anchorEl: null, dropPosition: null, button: null } });
-    },
   };
 });
 
@@ -475,10 +446,4 @@ export function useCalculatorNodeMoreMenu() {
   const { anchorEl, node } = useCalculatorStore(state => state.moreMenu);
   const hideMoreMenu = useCalculatorStore(state => state.hideMoreMenu);
   return { anchorEl, node, hideMoreMenu };
-}
-
-export function useCalculatorPaletteMenu() {
-  const { anchorEl, dropPosition, button } = useCalculatorStore(state => state.paletteMenu);
-  const hidePaletteMenu = useCalculatorStore(state => state.hidePaletteMenu);
-  return { anchorEl, dropPosition, button, hidePaletteMenu };
 }

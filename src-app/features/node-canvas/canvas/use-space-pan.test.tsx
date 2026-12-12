@@ -20,6 +20,9 @@ function Harness() {
       <button onKeyDown={hear} onKeyUp={hear}>
         Toggle
       </button>
+      <div data-picker-entry="add" tabIndex={-1} onKeyDown={hear} onKeyUp={hear}>
+        Add
+      </div>
       <input aria-label="Name" />
       <div role="menu">
         <div role="menuitem" tabIndex={-1} onKeyDown={hear}>
@@ -49,9 +52,12 @@ beforeEach(() => {
   heard.length = 0;
 });
 
-it('pans with the pointer over the canvas, and the focused control outside hears neither key', () => {
+it.each([
+  ['control', 'Toggle'],
+  ['row of the operations sidebar', 'Add'],
+])('pans with the pointer over the canvas, and the focused %s hears neither key', (_, name) => {
   render(<Harness />);
-  const toggle = screen.getByText('Toggle');
+  const toggle = screen.getByText(name);
   toggle.focus();
   fireEvent.pointerOver(screen.getByTestId('canvas'));
   expect(space('keyDown', toggle)).toBe(true);

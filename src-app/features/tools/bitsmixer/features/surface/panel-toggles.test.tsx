@@ -63,7 +63,7 @@ it('fills the button of what is open, and only that', () => {
     </>
   );
   const filled = () =>
-    [...container.querySelectorAll('[data-bm-shown]')].map(b => b.getAttribute('aria-label'));
+    [...container.querySelectorAll('[data-toolbar-shown]')].map(b => b.getAttribute('aria-label'));
   expect(filled()).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: 'Open the operations panel' }));
   expect(filled()).toEqual(['Close the operations panel']);

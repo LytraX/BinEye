@@ -10,6 +10,13 @@ import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
 import { bytesOfMib, mibOfBytes } from '@shared/settings/vscode-settings';
 import { EMBED_CONFIRM_BYTES } from '@/bitsmixer/features/document/embed-limits';
 import {
+  defaultOpsSidebarSettings,
+  readBounded,
+  readOpsSidebarSettings,
+  type OpsSidebarSettings,
+  type SetOpsSidebarSetting,
+} from '@features/node-canvas/picker/ops-sidebar-settings';
+import {
   createSettingsStore,
   settingsHost,
   type SettingsDefinition,
@@ -17,9 +24,6 @@ import {
 } from '@utils/store/settings';
 
 export const BM_SETTINGS_KEY = 'tool-bitsmixer-settings';
-
-/** The picker's width: its limits and its default, in CSS pixels */
-export const PICKER_WIDTH = { min: 200, max: 420, default: 232 } as const;
 
 /**
  * The monitor sidebar's preferred width: its limits and its default, in CSS pixels. It's shown
@@ -44,20 +48,11 @@ export interface BmSettings {
      */
     insertConverters: boolean;
   };
-  /** The ops panel beside the sheet */
-  picker: {
-    /** Its width, `PICKER_WIDTH.min` to `.max` */
-    width: number;
-    /** Open (`true`), or closed to its rail */
-    open: boolean;
-    /** The keys of the groups folded (`inputs`, `monitors`, a category): one not listed is open */
-    folded: string[];
-    /**
-     * The entries pinned, by their keys (an op's id, a node's kind such as
-     * `file` or `monitor.tree`), in the order they were pinned: none by default
-     */
-    pinned: string[];
-  };
+  /**
+   * The ops panel beside the sheet. A group's key is `inputs`, `monitors` or a category; an entry's
+   * an op's id or a node's kind such as `file` or `monitor.tree`
+   */
+  picker: OpsSidebarSettings;
   /** The monitor sidebar after the sheet */
   sidebar: {
     /** Its preferred width, `SIDEBAR_WIDTH.min` to `.max` */
@@ -76,24 +71,9 @@ export function defaultBmSettings(): BmSettings {
   return {
     embedAddedMaxBytes: EMBED_ADDED_BYTES.default,
     sheet: { dragLock: true, insertConverters: true },
-    picker: { width: PICKER_WIDTH.default, open: true, folded: [], pinned: [] },
+    picker: defaultOpsSidebarSettings(),
     sidebar: { width: SIDEBAR_WIDTH.default, open: false, windowPlace: [] },
   };
-}
-
-/** A number clamped to the limits, the default for anything else */
-function readBounded(
-  value: unknown,
-  limits: { min: number; max: number; default: number } = PICKER_WIDTH
-): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return limits.default;
-  return Math.min(limits.max, Math.max(limits.min, Math.round(value)));
-}
-
-/** The stored folded groups: the strings of an array, once each; none for anything else */
-function readFolded(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((key): key is string => typeof key === 'string'))];
 }
 
 /** A desktop's coordinates and sizes are within this */
@@ -116,12 +96,7 @@ export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
   fix: value => ({
     embedAddedMaxBytes: readBounded(value.embedAddedMaxBytes, EMBED_ADDED_BYTES),
     sheet: value.sheet,
-    picker: {
-      ...value.picker,
-      width: readBounded(value.picker.width),
-      folded: readFolded(value.picker.folded),
-      pinned: readFolded(value.picker.pinned),
-    },
+    picker: readOpsSidebarSettings(value.picker),
     sidebar: {
       ...value.sidebar,
       width: readBounded(value.sidebar.width, SIDEBAR_WIDTH),
@@ -145,10 +120,7 @@ interface BmSettingsActions {
     key: K,
     value: BmSettings['sheet'][K]
   ) => void;
-  setPickerSetting: <K extends keyof BmSettings['picker']>(
-    key: K,
-    value: BmSettings['picker'][K]
-  ) => void;
+  setPickerSetting: SetOpsSidebarSetting;
   setSidebarSetting: <K extends keyof BmSettings['sidebar']>(
     key: K,
     value: BmSettings['sidebar'][K]

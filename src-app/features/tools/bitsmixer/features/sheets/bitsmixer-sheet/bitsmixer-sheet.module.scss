@@ -8,28 +8,12 @@
   flex-direction: column;
 }
 
-// The view controls' row over the sheet (Words' calculator toolbar's ground and rule, slimmer)
-// The canvas's 240 px holds the row at its narrowest: the panels' toggles, the "⋯", the zoom and
-// the legend, 8 px apart. With the sidebar's window's button there too, the zoom gives way
-.viewBar {
-  container-type: inline-size;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  background-color: var(--joy-palette-background-level1);
-  border-bottom: 1px solid var(--joy-palette-divider);
-  // One line at any width: the view controls give what doesn't fit to their "⋯" menu
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-
-  &:has([data-bm-sidebar-window-button]) [data-view-zoom] {
-    @container (max-width: 264px) {
-      display: none;
-    }
+// The view controls' row (node-canvas/ui/view-bar.tsx). The canvas's 240 px holds it at its
+// narrowest: the panels' toggles, the "⋯", the zoom and the legend, 8 px apart. With the sidebar's
+// window's button there too, the zoom gives way
+.viewBar:has([data-bm-sidebar-window-button]) [data-view-zoom] {
+  @container (max-width: 264px) {
+    display: none;
   }
 }
 

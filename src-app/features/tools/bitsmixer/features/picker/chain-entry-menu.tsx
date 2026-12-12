@@ -32,7 +32,7 @@ export function ChainEntryMenu({
         <ContextMenu.Item key={key} {...item} onAction={run(action)} />
       ))}
       <ContextMenu.Item
-        label={t(pinned ? 'tools.bitsmixer.picker.unpin' : 'tools.bitsmixer.picker.pin')}
+        label={t(pinned ? 'ui.opsSidebar.unpin' : 'ui.opsSidebar.pin')}
         keys={['P']}
         onAction={run(onPin)}
       />

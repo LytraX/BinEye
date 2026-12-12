@@ -1,5 +1,5 @@
 /**
- * Where a node created from the toolbar goes: a free spot near the top-left corner of the visible
+ * Where a node created by a click goes: a free spot near the top-left corner of the visible
  * area. Pure (world coordinates in, a position out); a tool feeds it the engine's viewport and
  * measured node sizes (Words: `getOptimalNodePosition`, its calculator sheet's utils.ts).
  */

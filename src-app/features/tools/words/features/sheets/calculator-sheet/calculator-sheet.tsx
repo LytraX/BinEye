@@ -1,13 +1,4 @@
 import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffect } from 'react';
-import {
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  useDroppable,
-  DragOverlay,
-} from '@dnd-kit/core';
-import { Point } from '@shared/tools/words/domain/sheet';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import {
@@ -44,12 +35,11 @@ import {
   nodeDefinitions,
 } from '@/words/features/calculator/node-types/registry';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
-import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
-import { useWordsSettings } from '@/words/stores/words-settings';
+import { useWordsSettingsStore } from '@/words/stores/words-settings';
 import { onBeforeSessionFlush } from '@/words/stores/persistence';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
-import { PaletteMenus } from './palette-menu';
+import { CalculatorSidebar } from './calculator-sidebar';
 import { CalculatorMinimap } from './calculator-minimap';
 import styles from './calculator-sheet.module.scss';
 
@@ -159,7 +149,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const engine = useNodeCanvasEngine();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const dragLock = useWordsSettings().sheets.calculator.dragLock;
+  const dragLock = useWordsSettingsStore(state => state.sheets.calculator.dragLock);
 
   // The shown sheet, from the document store
   const sheetId = useCalculatorStore(state => state.sheetId);
@@ -172,34 +162,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const nodeZIndexStack = useCalculatorStore(state => state.nodeZIndexStack);
   // Persisted zoom: the engine commits it once a pan/zoom gesture settles
   const settledZoom = sheet?.zoom ?? 1;
-  const addNode = useCalculatorStore(state => state.addNode);
   const showMoreMenu = useCalculatorStore(state => state.showMoreMenu);
-  const showPaletteMenu = useCalculatorStore(state => state.showPaletteMenu);
-
-  // Setup dnd-kit sensors for both mouse and touch
-  const pointerSensor = useSensor(PointerSensor, {
-    activationConstraint: {
-      distance: 8, // Require 8px movement before drag starts (prevents conflicts with clicks)
-    },
-  });
-  const sensors = useSensors(pointerSensor);
-
-  // Setup droppable zone for the calculator canvas
-  const { setNodeRef: setDroppableRef } = useDroppable({
-    id: 'calculator-drop-zone',
-  });
-
-  const screenToWorld = useCallback(
-    (clientX: number, clientY: number): Point => engine.screenToWorld(clientX, clientY),
-    [engine]
-  );
-
-  const { handleDragStart, handleDragEnd, getOverlayContent } = useToolbarDragDrop({
-    containerRef,
-    screenToWorld,
-    addNode,
-    showPaletteMenu,
-  });
 
   // Values and invalid ports, memoized on the sheet; a node's own value and invalid ports keep
   // their identity while equal, so only the nodes whose display changes re-render
@@ -328,12 +291,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     invalidPorts.has(portKey(edge.to)) ? invalidLineColor : normalLineColor;
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <DragOverlay dropAnimation={null}>{getOverlayContent()}</DragOverlay>
-      <div className={styles.root}>
+    <div className={styles.root}>
+      <CalculatorSidebar />
+      <div className={styles.column}>
         <CalculatorSheetToolbar />
         <NodeMoreMenus values={values} />
-        <PaletteMenus />
 
         <NodeCanvas
           nodes={nodes}
@@ -346,7 +308,6 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           dragLock={dragLock}
           connectionState={connectionState}
           containerRef={containerRef}
-          onContainerElement={setDroppableRef}
           onSpacePressedChange={handleSpacePressedChange}
           onConnectionStateChange={handleConnectionStateChange}
           onHoveredPortChange={handleHoveredPortChange}
@@ -357,7 +318,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           <CalculatorMinimap containerRef={containerRef} />
         </NodeCanvas>
       </div>
-    </DndContext>
+    </div>
   );
 }
 

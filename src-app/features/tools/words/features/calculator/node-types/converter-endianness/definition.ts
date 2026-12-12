@@ -22,6 +22,7 @@ export const endiannessConverterDefinition: NodeKindDefinition<
       group: 'converter',
       order: 0,
       labelKey: 'tools.words.nodes.converterEndianness',
+      aliasesKey: 'tools.words.nodes.aliases.endianness',
       options: () => undefined,
     },
   ],

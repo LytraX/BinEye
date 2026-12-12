@@ -804,6 +804,13 @@ of their own: a **target width**, chosen on the node body from the widths a valu
 
 ## 5. The palette
 
+**Now:** the operations are groups of the operations sidebar, Logic, Math, Bits, Compare, Width and
+[Float](FLOAT_OPERATION.md#5-the-palette), with the entries and the order below; an entry is clicked,
+or dragged to its place ([Palette](../NODE_KINDS.md#palette-palette)). How an entry looks is in
+[Gates](GATES.md#the-sidebar). The search also finds an operation by its operator in C-like languages
+and by common mnemonics (`+`, `>>>`, `sar`). The toolbar's menus, which the rest of this section
+decides and measures, are gone.
+
 Bar 1 of the toolbar holds the operations. Seven operations are seven buttons today; 34 cannot be.
 
 The toolbar builds one row per bar (`calculator-sheet-toolbar.tsx`, `paletteButtonBars()` at
