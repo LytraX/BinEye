@@ -6,7 +6,7 @@
  * Its width, whether it's open, the folded groups and the pins are preferences (words-settings.ts),
  * not the document's.
  */
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import type { Point } from '@shared/tools/words/domain/sheet';
 import { useTranslation } from '@i18n';
@@ -18,7 +18,7 @@ import { OpsSidebarToggles } from '@features/node-canvas/picker/ops-sidebar-togg
 import type { SidebarSlots } from '@features/node-canvas/picker/ops-sidebar-parts';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
-import { useNumberSheetList } from '@/words/stores/sheet-hooks';
+import { useActiveSheetId, useNumberSheetList } from '@/words/stores/sheet-hooks';
 import { setCalculatorSidebarSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import {
@@ -51,6 +51,8 @@ const SLOTS: SidebarSlots<CalculatorEntry> = { symbol: entrySymbol };
 
 /** A Number Link that waits for its number sheet */
 interface LinkAsk {
+  /** Its number: a new ask opens a menu of its own, which the click ending a drag doesn't close */
+  id: number;
   entry: PaletteEntry;
   /** Where the choice opens: the entry's row, or the drop's point */
   anchor: HTMLElement | ReturnType<typeof virtualAnchor>;
@@ -111,6 +113,9 @@ export const CalculatorSidebar = memo(function CalculatorSidebar() {
   const entries = useMemo(() => calculatorEntries(t), [t]);
   const groups = useMemo(() => calculatorGroups(t), [t]);
   const [ask, setAsk] = useState<LinkAsk | null>(null);
+  // The choice is for the sheet it was asked on
+  const activeSheetId = useActiveSheetId();
+  useEffect(() => setAsk(null), [activeSheetId]);
 
   const add = (entry: PaletteEntry, at: Point | null, sheetId: string | null = null) => {
     const { width, height } = entry.minSize;
@@ -118,7 +123,7 @@ export const CalculatorSidebar = memo(function CalculatorSidebar() {
     if (position) useCalculatorStore.getState().addNode(entry.create(position, sheetId));
   };
   const addOrAsk = (entry: PaletteEntry, at: Point | null, anchor: LinkAsk['anchor']) => {
-    if (entry.numberSheet) setAsk({ entry, at, anchor });
+    if (entry.numberSheet) setAsk(last => ({ id: (last?.id ?? 0) + 1, entry, at, anchor }));
     else add(entry, at);
   };
 
@@ -136,6 +141,7 @@ export const CalculatorSidebar = memo(function CalculatorSidebar() {
       />
       {ask && (
         <NumberSheetMenu
+          key={ask.id}
           ask={ask}
           onChoose={sheetId => add(ask.entry, ask.at, sheetId)}
           onClose={() => setAsk(null)}

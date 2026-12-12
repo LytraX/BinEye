@@ -450,7 +450,7 @@ canvas, inside the engine's provider, through a component that takes no props of
 node drag, a pan or a zoom renders no row.
 
 **The toolbar's part** is `OpsSidebarToggles` (the panel's toggle and Search), which a tool passes
-as the view controls' `start`. The sheet's toolbar is a `ViewBar` with collapsible `ViewControls`: one
+as the view controls' `start`. The sheet's toolbar is a `ViewBar` with `ViewControls`: one
 row at any width, what doesn't fit in its "⋯" menu.
 
 Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `ops-sidebar-search.test.ts`,

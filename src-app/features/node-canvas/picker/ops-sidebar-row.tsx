@@ -71,14 +71,13 @@ export function SidebarRow<E extends SidebarEntry>({
       onMouseDown={e => onPress(e, entry)}
       onKeyDown={e => {
         if (e.target !== e.currentTarget) return;
-        // A Space comes prevented (the canvas pans while it's held) and adds all the same: only a
-        // key the tool's own handler took is left to it
-        const prevented = e.defaultPrevented;
+        // A key the tool's own handler took is left to it
         own?.onKeyDown?.(e);
-        if (!prevented && e.defaultPrevented) return;
+        if (e.defaultPrevented) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onAdd(entry, e.currentTarget);
+          // Held, it adds one
+          if (!e.repeat) onAdd(entry, e.currentTarget);
         }
         // P pins or unpins the focused entry
         if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {

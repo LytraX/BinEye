@@ -302,7 +302,7 @@ entry: a symbol column, then the name, with the same icons and the same chip. Wh
   Bits) gives the column at least 35 px, an icon's room. The names still line up down a group, in
   the search's results too.
 - The entries are the sidebar's rows, in `features/sheets/calculator-sheet/sidebar-entries.tsx`
-  (`entrySymbol`) and `calculator-sheet.module.scss`; a row's accessible name reads `ADD Add`.
+  (`entrySymbol`) and `calculator-sheet.module.scss`; a row's text reads `ADD Add`.
 - The thin line before the composites is drawn in the Logic group only, not among the pinned
   entries or a search's results.
 

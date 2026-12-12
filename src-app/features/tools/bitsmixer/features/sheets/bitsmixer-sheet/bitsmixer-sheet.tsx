@@ -822,7 +822,6 @@ export function BitsMixerSheet() {
           sidebar's last */}
       <ViewBar className={styles.viewBar} data-bm-view-bar>
         <ViewControls
-          collapsible
           start={<PickerToggles />}
           end={<SidebarControls />}
           dragLock={dragLock}

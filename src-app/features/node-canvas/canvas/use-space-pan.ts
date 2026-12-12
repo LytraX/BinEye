@@ -12,10 +12,11 @@
 import { RefObject, useEffect, useRef } from 'react';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
 
-/** What a Space on it would press */
+/** What a Space on it would press; a row of the operations sidebar adds its node */
 const CONTROL =
   'button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], ' +
-  '[role="menuitemcheckbox"], [role="checkbox"], [role="switch"], [role="radio"]';
+  '[role="menuitemcheckbox"], [role="checkbox"], [role="switch"], [role="radio"], ' +
+  '[data-picker-entry]';
 
 /** An open menu or popup over the page */
 const POPUP = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';

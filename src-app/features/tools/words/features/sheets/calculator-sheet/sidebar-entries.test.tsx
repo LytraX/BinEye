@@ -168,6 +168,19 @@ describe('the search', () => {
   ])('"%s"', (query, keys) => {
     expect(found(query)).toEqual(keys);
   });
+
+  // What Enter adds: the one named exactly, before the names that only start so
+  it.each([
+    ['<', 'operation.less-than'],
+    ['le', 'operation.less-or-equal'],
+    ['ne', 'operation.not-equals'],
+    ['mul', 'operation.mul'],
+    ['MOD', 'operation.mod'],
+    ['fma', 'operation.float-fma'],
+    ['mu', 'operation.mux'],
+  ])('"%s" first finds %s', (query, key) => {
+    expect(found(query)[0]).toBe(key);
+  });
 });
 
 describe('the symbols', () => {

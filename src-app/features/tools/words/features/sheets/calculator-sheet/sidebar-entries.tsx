@@ -39,8 +39,9 @@ export function calculatorEntries(t: Translate): CalculatorEntry[] {
     const title = t(nameKey ?? labelKey);
     return {
       key,
-      // The key is of the settings: a search finds the names the user sees
-      searchId: '',
+      // The key is of the settings: a search finds the names the user sees, a mnemonic typed whole
+      // before the names that only start with it (`MUL`, then Multiplexer)
+      searchId: mnemonic ?? '',
       title,
       aliases: [...(mnemonic ? [mnemonic] : []), ...others.map(word => word.trim())],
       // In the row's hover: the name whole, where a narrow panel cuts it
@@ -77,7 +78,7 @@ export function entrySymbol(entry: CalculatorEntry, shown: readonly CalculatorEn
           <Icon />
         </span>
       ) : (
-        // A chip is real text: the accessible name of the entry reads e.g. `ADD Add`
+        // A chip is real text: the row's text reads e.g. `ADD Add`
         <span className={styles.chip}>{entry.mnemonic}</span>
       )}
       {chips

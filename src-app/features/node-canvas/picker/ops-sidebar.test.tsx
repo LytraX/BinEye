@@ -3,7 +3,7 @@
  * it's given, through its props alone, and draws the tool's own parts in their slots.
  */
 import { useState } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { OpsSidebar, type OpsSidebarProps } from './ops-sidebar';
 import type { SidebarEntry } from './ops-sidebar-parts';
@@ -103,16 +103,17 @@ const search = () => screen.getByRole('textbox', { name: 'Search operations' });
 const type = (value: string) => fireEvent.change(search(), { target: { value } });
 
 it('lists the groups that have entries, in their order, and takes no room while closed', () => {
-  const { container } = render(<Menu />);
+  const { unmount } = render(<Menu />);
   expect(listed()).toEqual([
     ['starters', ['soup', 'salad']],
     ['mains', ['fries', 'pie']],
   ]);
   expect(document.querySelectorAll('[role="presentation"]')).toHaveLength(1);
   expect(screen.getByText('With salt')).toBeTruthy();
-  act(() => undefined);
-  render(<Menu start={{ open: false }} />, { container: document.createElement('div') });
-  expect(container.querySelectorAll('aside')).toHaveLength(1);
+  expect(document.querySelector('aside')).not.toBeNull();
+  unmount();
+  render(<Menu start={{ open: false }} />);
+  expect(document.querySelector('aside')).toBeNull();
 });
 
 it('adds the entry pressed and let go, and the focused one by Enter and Space', () => {
@@ -121,9 +122,10 @@ it('adds the entry pressed and let go, and the focused one by Enter and Space', 
   fireEvent.mouseUp(window);
   expect(onAdd).toHaveBeenLastCalledWith(DISHES[1], row('salad'));
   fireEvent.keyDown(row('pie'), { key: 'Enter' });
-  // The canvas prevents a Space's default before the row hears it
-  window.addEventListener('keydown', e => e.preventDefault(), { capture: true, once: true });
   fireEvent.keyDown(row('fries'), { key: ' ' });
+  // Held, a key adds one
+  fireEvent.keyDown(row('fries'), { key: ' ', repeat: true });
+  fireEvent.keyDown(row('fries'), { key: 'Enter', repeat: true });
   expect(onAdd.mock.calls.map(([entry]) => entry.key)).toEqual(['salad', 'pie', 'fries']);
   expect(onDrop).not.toHaveBeenCalled();
 });

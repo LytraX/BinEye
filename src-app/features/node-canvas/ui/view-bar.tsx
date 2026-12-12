@@ -1,4 +1,4 @@
-/** The row over a sheet that holds its view controls (`ViewControls`, collapsible) */
+/** The row over a sheet that holds its view controls (`ViewControls`) */
 import type { HTMLAttributes } from 'react';
 import cc from 'classcat';
 import styles from './view-bar.module.scss';

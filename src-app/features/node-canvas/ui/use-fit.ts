@@ -6,14 +6,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
  * place too. Measured again on any change of the parent's or its children's sizes, and of the
  * controls' own (a font loaded late).
  */
-export function useFit(on: boolean, total: number) {
+export function useFit(total: number) {
   const ref = useRef<HTMLDivElement | null>(null);
   const measure = useRef<HTMLDivElement | null>(null);
   const [count, setCount] = useState(total);
   useLayoutEffect(() => {
     const own = ref.current;
     const parent = own?.parentElement;
-    if (!on || !own || !parent) return;
+    if (!own || !parent) return;
     const run = () => {
       const buttons = [...(measure.current?.querySelectorAll('button') ?? [])].map(
         b => b.getBoundingClientRect().width
@@ -52,6 +52,6 @@ export function useFit(on: boolean, total: number) {
       observer.disconnect();
       fonts?.removeEventListener?.('loadingdone', run);
     };
-  }, [on, total]);
+  }, [total]);
   return { ref, measure, count };
 }

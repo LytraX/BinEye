@@ -1,9 +1,8 @@
 /**
- * The picker's search: entries are found by words in their
- * title or aliases, every word of the query must be present, and better matches come first —
+ * The drop popover's search: entries are found by words in their title or aliases, every word of the query must be present, and better matches come first —
  * those whose title starts with it, then by how early it is found. `hasAll` and `wordsOf` sit
  * under the tools' own filtering (BitsMixer's port search); `searchEntries` is what a list type
- * into: the picker's list, the drop popover, a palette menu.
+ * into there. The operations sidebar has its own (`ops-sidebar-search.ts`).
  */
 
 /** An entry the search can find */

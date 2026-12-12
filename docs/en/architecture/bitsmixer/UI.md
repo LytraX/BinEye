@@ -284,7 +284,7 @@ empty ground pans it; off, only with Space held) is BitsMixer's setting, on by d
 (`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
 Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notices (top left) and
 the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
-(BitsMixer's `collapsible`): the labels never wrap, and the controls that don't fit, from the last,
+in both tools: the labels never wrap, and the controls that don't fit, from the last,
 go into a "⋯" button at the group's end that opens them in the shared menu (the toggles ticked).
 The room is the row's less the zoom chip and the legend; it is measured again on every resize and
 when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden. The

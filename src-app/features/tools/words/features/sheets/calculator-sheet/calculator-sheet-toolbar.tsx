@@ -106,7 +106,6 @@ export function CalculatorSheetToolbar() {
     <ViewBar>
       {/* The sheet's view controls (node-canvas/ui), Drag Lock kept in Words' settings */}
       <ViewControls
-        collapsible
         start={<CalculatorSidebarToggles />}
         dragLock={dragLock}
         onDragLockChange={on => setCalculatorSetting('dragLock', on)}

@@ -355,7 +355,8 @@
 .entry:focus-within .rowAction,
 .rowAction[aria-expanded='true'],
 .rowActionShown {
-  visibility: visible;
+  // The row's own, never `visible`: a sheet hidden behind another hides its pins with it
+  visibility: inherit;
 }
 
 // A pinned row's mark: the pin filled, in amber
