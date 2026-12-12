@@ -30,6 +30,8 @@ export default {
   reset: 'Reset',
   clear: 'Clear',
   none: 'None',
+  // At the end of an exported file, before the app's linked name
+  madeWith: 'Made with',
   sheetTabs: {
     label: 'Sheets',
     close: 'Close sheet',

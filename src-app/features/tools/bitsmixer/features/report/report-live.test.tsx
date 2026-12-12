@@ -18,6 +18,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { createManifest } from '@shared/format/bitsmixer';
 import { fromManifest } from '../document/manifest-glue';
+import { exportSignature } from '@utils/export-signature';
 
 const mockRequest = jest.fn();
 const mockSave = jest.fn();
@@ -180,9 +181,20 @@ it('copies source with a check and writes resolved HTML and Markdown from one bu
     fireEvent.click(canvas.getByRole('button', { name: 'Save the data as a file…' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'HTML (.html)' }));
     await waitFor(() => expect(saves.get('Report.html')).toContain('<h1 id="title">Title</h1>'));
+    const { generator } = exportSignature('bitsmixer');
+    const page = new DOMParser().parseFromString(saves.get('Report.html') ?? '', 'text/html');
+    expect(page.querySelector('meta[name="generator"]')?.getAttribute('content')).toBe(generator);
+    const footer = page.querySelector('body > footer:last-child');
+    expect(footer?.textContent).toBe('Made with BinEye BitsMixer');
+    expect(footer?.querySelector('a')?.getAttribute('href')).toBe('https://bineye.lytrax.io');
     fireEvent.click(canvas.getByRole('button', { name: 'Save the data as a file…' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Markdown (.md)' }));
-    await waitFor(() => expect(saves.get('Report.md')).toBe('# Title\n\nempty\n'));
+    await waitFor(() => expect(saves.get('Report.md')).toContain('-->'));
+    expect(saves.get('Report.md')).toBe(
+      '# Title\n\nempty\n\n---\n\n' +
+        '<sub>Made with [BinEye BitsMixer](https://bineye.lytrax.io)</sub>\n\n' +
+        `<!-- ${generator} -->\n`
+    );
   } finally {
     globalThis.ClipboardItem = originalItem;
     if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);

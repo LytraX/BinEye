@@ -1,4 +1,5 @@
 import i18n from 'i18next';
+import type { ExportSignature } from '@utils/export-signature';
 import { loadReportHighlighter } from './report-highlight';
 import {
   plainText,
@@ -132,16 +133,29 @@ export const reportReadingStyles = `
   .report-reading .hljs-strong { font-weight: bold; }
 ${codeStyles}`;
 
-export function reportHtml(parts: ReportPart[]): string {
+const signatureStyles =
+  '.bineye-signature{margin-top:3rem;font-size:12px;text-align:end;opacity:.65}' +
+  '.bineye-signature a{color:inherit}';
+
+/** The Report's page. Only a saved file is signed: the `html` output is a value other nodes read */
+export function reportHtml(parts: ReportPart[], signature?: ExportSignature): string {
   return (
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    (signature ? `<meta name="generator" content="${escape(signature.generator)}">` : '') +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     `<title>${escape(i18n.t('tools.bitsmixer.nodes.report.title'))}</title><style>` +
     reportReadingStyles +
-    'body{max-width:70rem;margin:2rem auto;padding:0 1.25rem}</style></head>' +
+    'body{max-width:70rem;margin:2rem auto;padding:0 1.25rem}' +
+    (signature ? signatureStyles : '') +
+    '</style></head>' +
     '<body class="report-reading">' +
     htmlParts(parts) +
+    (signature
+      ? `<footer class="bineye-signature">${escape(signature.madeWith)} ` +
+        `<a href="${escape(signature.url)}" target="_blank" rel="noopener noreferrer">` +
+        `${escape(signature.name)}</a></footer>`
+      : '') +
     '</body></html>\n'
   );
 }
@@ -262,6 +276,10 @@ function markdownPart(el: ReportElement): string {
   }
 }
 
-export function reportMarkdownExport(parts: ReportPart[]): string {
-  return markdownParts(parts).trimEnd() + '\n';
+export function reportMarkdownExport(parts: ReportPart[], signature?: ExportSignature): string {
+  const text = markdownParts(parts).trimEnd() + '\n';
+  if (!signature) return text;
+  const { madeWith, name, url, generator } = signature;
+  // The blank line before the rule keeps it from making a heading of the text above it
+  return `${text}\n---\n\n<sub>${madeWith} [${name}](${url})</sub>\n\n<!-- ${generator} -->\n`;
 }

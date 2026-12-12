@@ -4393,12 +4393,20 @@ Report image sources and passes them to its instances.
 
 Copy gives the original Markdown. The Save button offers standalone HTML, with embedded images
 and styles, and resolved Markdown. The `html` output and its bottom-edge twin give the same
-HTML as Save. The runtime reads slots for sheets and chain instances even with the editor closed.
+HTML as Save, without the signature. The runtime reads slots for sheets and chain instances even with the editor closed.
 Hex, Text and Tree views export their initial rows as searchable text. Entropy exports a chart
 PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Hex and Text export the initial
 item of a list. Tree exports the list's outline. The chart is drawn in the exported page's own
 colours on its background (`report-palette.ts`), so a page saved from the dark theme and one from
 the light theme are the same.
+
+**The signature** (`src-app/utils/export-signature.ts`) is in saved files only. The HTML has a
+`generator` meta tag with the app, its version and the tool, and a small line at the page's end,
+*Made with BinEye BitsMixer*, linked to the site. The Markdown has the same line after a rule, and
+the app, version and tool in a comment at the end. The `html` output, the preview and Copy never
+have it: other nodes read the output, so a release must not change it. The Save to file node and
+saved text and bytes aren't signed either, as their file is the value itself.
+
 The output waits while its slots are computing. Once edits settle, the runtime stages the rendered
 text in the engine's chunk store and supplies its content reference to the graph.
 The same preview runs when a version's Checks read Report HTML. Cancel stops the pending slot reads,

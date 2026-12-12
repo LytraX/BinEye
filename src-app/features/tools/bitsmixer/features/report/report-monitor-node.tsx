@@ -48,6 +48,7 @@ import { removeReportImage, ReportPreview, storeReportImage } from './report-pre
 import { renderReport, reportAwaitsHighlight, type ReportRenderCache } from './report-render';
 import styles from './report.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
+import { exportSignature } from '@utils/export-signature';
 
 const K = 'tools.bitsmixer.nodes.report';
 const MODES = ['edit', 'split', 'preview'] as const;
@@ -205,7 +206,9 @@ export function ReportMonitorView({
     () => ({
       name: t(`${K}.title`) + '.html',
       pieces: async function* () {
-        yield new TextEncoder().encode(reportHtml(await colouredReportParts(exportParts)));
+        yield new TextEncoder().encode(
+          reportHtml(await colouredReportParts(exportParts), exportSignature('bitsmixer'))
+        );
       },
     }),
     [exportParts, t]
@@ -288,7 +291,7 @@ export function ReportMonitorView({
                   settleSave(
                     saveMonitorText(
                       monitorText(t(`${K}.title`) + '.md', () =>
-                        reportMarkdownExport(exportParts())
+                        reportMarkdownExport(exportParts(), exportSignature('bitsmixer'))
                       )
                     )
                   ),
