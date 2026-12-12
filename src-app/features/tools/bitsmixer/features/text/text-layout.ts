@@ -127,7 +127,8 @@ export function isWide(cp: number): boolean {
   );
 }
 
-const hex2 = (b: number) => b.toString(16).padStart(2, '0');
+/** A byte as two hex digits */
+export const hex2 = (b: number) => b.toString(16).padStart(2, '0');
 
 export interface BlockInput {
   enc: TextEncoding;

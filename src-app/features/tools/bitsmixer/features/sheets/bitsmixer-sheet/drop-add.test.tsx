@@ -8,12 +8,12 @@ import { i18n } from '@i18n';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { allOps, CATEGORY_ORDER, registerOpTexts } from '@/bitsmixer/engine/ops';
 import { opSignature } from '@/bitsmixer/features/nodes/port-hover';
-import type { Entry } from '@/bitsmixer/features/picker/picker';
+import type { Entry } from '@/bitsmixer/features/picker/entry';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import { renderHook } from '@testing-library/react';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { useEntries } from '@/bitsmixer/features/picker/picker';
+import { useEntries } from '@/bitsmixer/features/picker/use-entries';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
@@ -23,16 +23,6 @@ import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
 import { dropCandidates, everyCandidate, firstOutput, type DropCandidate } from './drop-add';
 
 void i18n;
-
-// What the picker's module graph reaches and Jest doesn't load (as in picker-glyphs.test.tsx)
-jest.mock('@features/node-canvas/engine/engine-context', () => ({
-  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
-}));
-jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
-jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
-  SourceStatus: () => null,
-  useSourceReason: () => null,
-}));
 
 beforeAll(() => {
   registerOpTexts();

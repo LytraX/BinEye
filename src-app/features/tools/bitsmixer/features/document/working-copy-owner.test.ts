@@ -214,7 +214,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
-import { docErrorText, Documents } from './document';
+import { docErrorText } from './document-errors';
+import { Documents } from './document';
 import { BM_SESSION_KEY } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';

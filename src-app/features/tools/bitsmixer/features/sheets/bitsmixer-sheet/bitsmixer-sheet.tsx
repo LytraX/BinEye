@@ -31,7 +31,7 @@ import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { OpNode } from '@/bitsmixer/features/nodes/op-node';
+import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
@@ -52,7 +52,7 @@ import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
-import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorNode } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorNode } from '@/bitsmixer/features/report/report-monitor-node';
@@ -69,7 +69,8 @@ import {
 } from '@/bitsmixer/stores/ports';
 import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover';
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
-import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
+import { useEntries } from '@/bitsmixer/features/picker/use-entries';
+import { Glyph } from '@/bitsmixer/features/picker/glyph';
 import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
 import { applyDropAdd } from './apply-drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';

@@ -10,7 +10,7 @@
  *   matches" plainly. While the text is refused, it's the last valid expression's, and says so.
  * - **The focus** marks the matches in the Tree monitors on the same offsets (`useQueryMatches`).
  * - **Examples:** the "?" button (`QueryExamples`). **Completion** after `.`, `['` and `[`
- *   (`query-completion.ts`), in the app's crafted menu above the canvas.
+ *   (`query-completion/`), in the app's crafted menu above the canvas.
  * - **Keys:** Enter confirms and leaves the field, Escape puts the last valid text back. The sheet's
  *   keys never see what's typed.
  * - **Back to the default**: an empty field (white space only, too) is the default, the
@@ -33,7 +33,8 @@ import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { QueryExamples } from './query-examples';
 import { htmlIsXPath } from './css-completion';
-import { QueryCompletion, useCompletion } from './query-completion';
+import { QueryCompletion } from './query-completion/query-completion';
+import { useCompletion } from './query-completion/use-completion';
 import { useQueryCount, type QueryCount } from './use-query-count';
 import { useQueryMatches } from './use-query-matches';
 import styles from './query-field.module.scss';
@@ -360,10 +361,7 @@ export function QueryField({
           : countText(t as never, count)}
         {count.state === 'running' && count.last !== null && ' …'}
         {invalid && (
-          <span className={styles.countStale}>
-            {' '}
-            Ξ’Β· {t('tools.bitsmixer.nodes.query.lastValid')}
-          </span>
+          <span className={styles.countStale}> · {t('tools.bitsmixer.nodes.query.lastValid')}</span>
         )}
       </span>
     );

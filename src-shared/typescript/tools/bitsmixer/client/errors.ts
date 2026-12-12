@@ -2,7 +2,7 @@
  * BitsMixer's client errors: one class, a code the UI switches on, and the engine's i18n key and
  * values when the engine said why (docs/en/architecture/bitsmixer/HOST.md, "Errors").
  */
-import type { BmGoneReason, BmPieceReply } from './types';
+import type { BmErrorInfo, BmGoneReason, BmPieceReply } from './types';
 
 export type BmErrorCode =
   /** The engine stopped (a crash, a kill, a limit): the next request starts it again */
@@ -97,4 +97,15 @@ export function errorOfReply(reply: BmPieceReply | Record<string, unknown>): BmE
     values: e.values,
     node: e.node,
   });
+}
+
+/** What the engine said went wrong, when it gave a key */
+export function errorInfoOf(e: unknown): BmErrorInfo | null {
+  if (e instanceof BmError && e.key) return { key: e.key, values: e.values ?? {}, node: e.node };
+  return null;
+}
+
+/** A read worth asking again: the engine restarted, or an edit made the request stale */
+export function isRetryable(e: unknown): e is BmError {
+  return e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale');
 }

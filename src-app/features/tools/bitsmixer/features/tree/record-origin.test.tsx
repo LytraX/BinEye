@@ -26,7 +26,8 @@ import type {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { recordChipText, recordLineText } from '@/bitsmixer/features/nodes/record-in-view';
 import { recordFactsOf } from '@/bitsmixer/features/nodes/record-facts';
-import { TreeMonitorNode, TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-node';
+import { TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-view';
 import {
   archiveFormatName,
   isBuiltRecord,
@@ -70,7 +71,6 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 jest.mock('@features/node-canvas/nodes/base-node', () => ({

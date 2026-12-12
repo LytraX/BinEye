@@ -19,7 +19,7 @@ import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { numberInputHex } from '@shared/tools/bitsmixer/projection/number-input';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
-import { OpNode } from './op-node';
+import { OpNode } from './op-node/op-node';
 import { OpaqueFrame } from './opaque-node';
 import { FileNode } from './file-node';
 import { InputNode } from './input-node';
@@ -27,7 +27,7 @@ import { NumberInputNode } from './number-input-node';
 import { ListInputNode } from './list-input-node';
 import { HexMonitorNode } from './hex-monitor-node';
 import { TextMonitorNode } from './text-monitor-node';
-import { TreeMonitorNode } from './tree-monitor-node';
+import { TreeMonitorNode } from './tree-monitor-node/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { treeOutline } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { TreeNode, treeErrorRows } from '@/bitsmixer/features/tree-builder/tree-node';
@@ -87,8 +87,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 // A source's state in the header (the document's links, which Jest doesn't load): not ports
 jest.mock('./status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
+jest.mock('./status/use-source-reason', () => ({ useSourceReason: () => null }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 
 // The canvas engine's hooks some nodes reach (the header's drag, a resize): not measured here

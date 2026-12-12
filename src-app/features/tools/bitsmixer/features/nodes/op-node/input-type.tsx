@@ -1,0 +1,94 @@
+/**
+ * An input row's words: its port's type, and the size, the value or the items of what's wired in.
+ */
+import { useTranslation } from 'react-i18next';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useWiredSource } from '../use-wired-source';
+import { formatSize } from '@/bitsmixer/utils/format';
+import { isList } from '@shared/tools/bitsmixer/list-types';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
+import { isScalar } from '@/bitsmixer/utils/value-text';
+import { ScalarSummary } from '../scalar-value';
+import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { useRecordFacts } from '../record-facts';
+import { RecordChip } from '../record-in-view';
+import { typeWords } from '../type-words';
+import styles from '../bm-node.module.scss';
+
+/**
+ * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
+ * its hidden op's, `useWiredSource`): a record's format and items, a number's or a
+ * bool's value, else the value's size. A list says its count in place of the
+ * type's words ("list · 12 numbers", `InputType`). Each reads the wired output itself: another
+ * output than the source's first (Query's Values, its Count) by its own window.
+ */
+function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
+  const { source, result, value } = useWiredSource(nodeId, port);
+  // A record: its format and items, the sizes on hover
+  const isRecord = source?.type === 'record';
+  const isQuery = useSheetStore(s => {
+    const n = source ? s.nodes.find(x => x.id === source.resultId) : undefined;
+    return n?.kind === 'op' && n.op === QUERY_OP;
+  });
+  const facts = useRecordFacts(
+    isRecord ? source.resultId : null,
+    isRecord,
+    isQuery,
+    // Its own output (Detect encoding's Candidates is its second)
+    source && !source.first ? source.port : undefined
+  );
+  if (!source || !result || result.error) return null;
+  if (isRecord) {
+    return facts ? (
+      <>
+        <span className={styles.inputSize}>{' · '}</span>
+        <RecordChip facts={facts} className={styles.inputSize} />
+      </>
+    ) : null;
+  }
+  if (!value) return null;
+  if (isScalar(source.type)) {
+    return value.head.length > 0 ? (
+      <>
+        <span className={styles.inputSize}>{' · '}</span>
+        <ScalarSummary type={source.type} bytes={value.head} className={styles.inputScalar} />
+      </>
+    ) : null;
+  }
+  return (
+    <span className={styles.inputSize}>
+      {' · '}
+      {value.size !== null ? formatSize(value.size) : `≥ ${formatSize(value.known)}`}
+    </span>
+  );
+}
+
+/**
+ * An input row's type: the port's words ("text", "list of numbers"), or, with a list wired in, its
+ * summary ("list · 12 numbers": the count, never bytes) as the list's strip says
+ */
+export function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
+  const { t } = useTranslation();
+  const { source, result } = useWiredSource(nodeId, port);
+  const wiredList = !!source && isList(source.type) && !!result && !result.error;
+  const list = useListFacts(
+    source?.resultId ?? '',
+    source && !source.first ? source.port : undefined,
+    wiredList
+  );
+  if (wiredList && list.state === 'value') {
+    const { info } = list.facts;
+    return (
+      <span data-bm-input-list={info.count}>
+        {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
+      </span>
+    );
+  }
+  return (
+    <>
+      {typeWords(t as never, type)}
+      {!isList(type) && <InputSize nodeId={nodeId} port={port} />}
+    </>
+  );
+}

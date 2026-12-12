@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { NodeShell } from './node-shell';
 import { BaseNode } from './base-node';
 import { JUNCTION_SIZE, junctionPortDefs, snapJunctionAngle, type JunctionPort } from './junction';
@@ -221,22 +222,7 @@ export function JunctionDot({
       {menuAt && (
         <ContextMenu
           open
-          anchorEl={
-            {
-              getBoundingClientRect: () =>
-                ({
-                  x: menuAt.x,
-                  y: menuAt.y,
-                  left: menuAt.x,
-                  top: menuAt.y,
-                  right: menuAt.x,
-                  bottom: menuAt.y,
-                  width: 0,
-                  height: 0,
-                  toJSON: () => ({}),
-                }) as DOMRect,
-            } as unknown as HTMLElement
-          }
+          anchorEl={virtualAnchor(menuAt)}
           placement="bottom-start"
           onClose={() => setMenuAt(null)}
         >

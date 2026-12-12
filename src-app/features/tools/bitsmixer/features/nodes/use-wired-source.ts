@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
-import { HEAD_BYTES, STRIP_WINDOW, runtime } from '@/bitsmixer/engine/runtime';
+import { HEAD_BYTES, STRIP_WINDOW } from '@/bitsmixer/engine/strip-sizes';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

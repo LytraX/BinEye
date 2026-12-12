@@ -11,7 +11,7 @@ import { OUTPUT_NAME_MAX } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { OpNode } from './op-node';
+import { OpNode } from './op-node/op-node';
 import { ChainNode } from './chain-node';
 
 jest.mock('@features/node-canvas/nodes/base-node', () => ({
@@ -35,7 +35,6 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('./status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 

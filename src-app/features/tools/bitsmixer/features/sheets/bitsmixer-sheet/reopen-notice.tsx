@@ -7,7 +7,8 @@
  */
 import { LuFileWarning } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
-import { docErrorText, documents } from '@/bitsmixer/features/document/document';
+import { docErrorText } from '@/bitsmixer/features/document/document-errors';
+import { documents } from '@/bitsmixer/features/document/document';
 import { useConfirmLeave } from '@/bitsmixer/features/document/doc-bar';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import styles from './bitsmixer-sheet.module.scss';

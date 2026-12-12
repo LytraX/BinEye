@@ -24,7 +24,7 @@ import {
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
 import { keyRank } from './pin-model';
-import { keyOf } from './tree-view';
+import { keyOf } from './tree-view/row-text';
 import { nodeAt, type OpenNode } from './tree-rows';
 import type { RecordView } from './use-record';
 

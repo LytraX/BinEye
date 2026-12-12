@@ -13,13 +13,9 @@ import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-stor
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
 import type { CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
-import {
-  CheckMonitorNode,
-  CheckMonitorView,
-  newRow,
-  sameResult,
-  useFailuresCount,
-} from './check-monitor-node';
+import { CheckMonitorNode, CheckMonitorView } from './check-monitor-node';
+import { newRow } from './operands';
+import { sameResult, useFailuresCount } from './use-failures-count';
 
 void i18n;
 
@@ -59,7 +55,6 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 // A source's state in the header (the document's links, which Jest doesn't load): not read here
 jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 

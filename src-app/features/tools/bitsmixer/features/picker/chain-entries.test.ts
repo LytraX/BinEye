@@ -2,7 +2,7 @@ import { hashChain } from '@shared/format/bitsmixer/chains';
 import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { CATEGORY_ORDER } from '@/bitsmixer/engine/ops';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { Entry } from './picker';
+import type { Entry } from './entry';
 import { chainEntry, chainsGroup, withBuiltInChains } from './chain-entries';
 import { searchEntries } from './picker-search';
 

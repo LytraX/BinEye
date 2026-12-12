@@ -8,7 +8,7 @@ import { i18n } from '@i18n';
 import { allOps, registerOpTexts } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
-import { OpNode } from './op-node';
+import { OpNode } from './op-node/op-node';
 
 interface Ports {
   connectionDefinitions: ConnectionPointDefinition[];
@@ -39,7 +39,6 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('./status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 

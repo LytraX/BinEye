@@ -31,7 +31,7 @@ import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { documents } from '@/bitsmixer/features/document/document';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { adoptedSources } from '@/bitsmixer/features/input-editor/use-input-bytes';
-import { hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { hexToBytes } from '@shared/utils/hex';
 import { inlineRef, lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -48,6 +48,7 @@ import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import { useCornerResize } from './use-corner-resize';
 import styles from './bm-node.module.scss';
+import { baseName } from '@shared/utils/path';
 
 export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
 
@@ -76,7 +77,7 @@ async function pickDesktopFile(): Promise<PickedFile | null> {
   if (!w.showOpenDialog) return null;
   const r = await w.showOpenDialog('All Files', '*.*');
   if (!r.success || !r.path) return null;
-  return { source: r.path, name: r.path.split(/[\\/]/).pop() || r.path };
+  return { source: r.path, name: baseName(r.path) };
 }
 
 /** The least the field is given however close a node below is: one row, as an empty field shows */

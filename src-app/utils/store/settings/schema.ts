@@ -2,6 +2,7 @@
  * The settings' schema rules (docs/en/architecture/SETTINGS.md, "The schema"): a key's value is a
  * JSON object with a `version`, read over its defaults deeply. Pure functions, no storage.
  */
+import { isPlainObject } from '@shared/utils/object';
 import type { VsCodeSettingName } from '@shared/settings/vscode-settings';
 
 /** A leaf kept in VS Code's configuration: its path in the value, and its conversions */
@@ -38,10 +39,6 @@ export interface LeafChange {
 }
 
 export type ReadResult<T> = { ok: true; value: T } | { ok: false };
-
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 class Unreadable extends Error {}
 

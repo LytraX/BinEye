@@ -40,7 +40,7 @@ import {
   LIST_LINE,
 } from '../../stores/node-sizes';
 import { setTyped, useRoomBelow } from './input-node';
-import { useSourceReason } from './status/source-status';
+import { useSourceReason } from './status/use-source-reason';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { portGlyph } from './node-ports';

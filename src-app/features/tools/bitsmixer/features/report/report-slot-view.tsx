@@ -12,7 +12,7 @@ import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown
 import { reportTextViewId } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { HexMonitorView } from '../nodes/hex-monitor-node';
 import { TextMonitorView } from '../nodes/text-monitor-node';
-import { TreeMonitorView } from '../nodes/tree-monitor-node';
+import { TreeMonitorView } from '../nodes/tree-monitor-node/tree-monitor-view';
 import { EntropyMonitorView } from '../entropy/entropy-monitor-node';
 import { ImageMonitorView } from '../image/image-monitor-node';
 import { setReportOption } from './report-editor';

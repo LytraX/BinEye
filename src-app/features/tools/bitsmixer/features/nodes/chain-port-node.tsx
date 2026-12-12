@@ -24,7 +24,7 @@ import { badListLine } from '@shared/format/bitsmixer/chain-constants';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { constantFits, type ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { ChainBoundaryNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { canConnect } from '@/bitsmixer/stores/ports';

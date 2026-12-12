@@ -8,6 +8,7 @@
  * `search.exclude` (vscode.workspace.findFiles, read 2026-10-31), so the caller passes both to it.
  */
 import type { Tool } from '@shared/domain/tools';
+import { baseName } from '@shared/utils/path';
 
 /** The view type of the BinEye editor (`package.json` `customEditors`) */
 export const EDITOR_VIEW_TYPE = 'bineye.words.editor';
@@ -92,12 +93,6 @@ export function listDocuments(files: DocumentFile[], max = MAX_DOCUMENTS): Docum
   });
   rows.sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0));
   return { items: rows.slice(0, max), capped: rows.length > max };
-}
-
-/** The file's last path segment (both separators are separators on Windows) */
-export function baseName(path: string): string {
-  const i = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  return i < 0 ? path : path.slice(i + 1);
 }
 
 /**

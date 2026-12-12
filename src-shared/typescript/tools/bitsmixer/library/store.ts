@@ -36,6 +36,7 @@ import {
   removedName,
   stampTime,
 } from '../../../format/bitsmixer/library';
+import { isPlainObject } from '../../../utils/object';
 
 export type LibraryDir = typeof LIBRARY_CHAINS_DIR | typeof LIBRARY_REMOVED_DIR;
 
@@ -143,17 +144,13 @@ export interface LibraryReplies {
 
 export type LibraryReplyOf<A extends LibraryOp['action']> = LibraryReplies[A];
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
 function isExpect(v: unknown): v is string | null {
   return v === null || isRevision(v);
 }
 
 /** An operation whose fields check out (a message from a page); null for anything else */
 export function parseLibraryOp(v: unknown): LibraryOp | null {
-  if (!isObject(v) || typeof v.action !== 'string') return null;
+  if (!isPlainObject(v) || typeof v.action !== 'string') return null;
   const id = typeof v.id === 'string' && isLibraryChainId(v.id);
   const removed = typeof v.name === 'string' && parseRemovedName(v.name) !== null;
   switch (v.action) {

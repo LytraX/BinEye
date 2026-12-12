@@ -1,30 +1,20 @@
 /**
- * The Tree monitor (bitsmixer-nodes.md 2.5; UI.md, "The Tree monitor"): a record (Parse JSON's
- * output) folded, read a page at a time through windows (`features/tree/use-record.ts`), never
- * whole.
+ * The Tree monitor's view: a record (Parse JSON's output) folded, read a page at a time through windows
+ * (`features/tree/use-record.ts`), never whole.
  * - **The bar:** the parsed bytes' size and the items' count.
- * - **The tree:** rows of name, value and fold (`features/tree/tree-view.tsx`), virtual: a
+ * - **The tree:** rows of name, value and fold (`features/tree/tree-view/tree-view.tsx`), virtual: a
  *   million-item array is one drag of the scrollbar. Keys: arrows, Left and Right fold and unfold,
  *   Home and End.
  * - **The footer:** the selected row's normalized path (RFC 9535 2.7), its bytes
  *   (offset and length in the parsed value), and Copy the path.
- * - **The polish of the other monitors:** the stale layer (a new value keeps the old rows until
- *   it's read), the corner resize, the port on the bar.
+ * - **The stale layer**, as the other monitors have: a new value keeps the old rows until it's read.
  */
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
-import React, {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   MonitorSaveButton,
@@ -35,7 +25,6 @@ import { enqueueSnackbar } from 'notistack';
 import {
   FLAG,
   FORMAT,
-  isComplexKey,
   isComputedField,
   isContainer,
   isMarkup,
@@ -43,39 +32,19 @@ import {
   normalizedPath,
   TRAILER_UTF16BE,
   TRAILER_UTF16LE,
-  type PathStep,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
-import {
-  lastIndexedStep,
-  xmlKeyChoice,
-  xmlKeyPath,
-  xmlPathOf,
-  xmlPinName,
-  xmlPinType,
-  type XmlPath,
-} from '@/bitsmixer/features/tree/xml-path';
+import { xmlPathOf, type XmlPath } from '@/bitsmixer/features/tree/xml-path';
 import { xmlRowQueries } from '@/bitsmixer/features/query/xml-queries';
 import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-queries';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
-import type { TranslationKey } from '@i18n';
 import { errorText, opTitle } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { isBuiltRecord, madeByOp } from '@/bitsmixer/features/tree/record-origin';
 import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
-import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
-import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
-import {
-  lastArrayStep,
-  listIndexPath,
-  pinName,
-  pinPaths,
-  typeOfItem,
-} from '@/bitsmixer/features/tree/pin-model';
-import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
+import { nodeAt } from '@/bitsmixer/features/tree/tree-rows';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
-import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
+import { PinsSection } from '@/bitsmixer/features/tree/pins-section/pins-section';
 import { COPY_MAX, itemValueText, type CopyWhat } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt, type QueryEntry } from '@/bitsmixer/features/tree/copy-menu';
 import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
@@ -90,163 +59,52 @@ import {
   rowValuePages,
   RowValueError,
   type ValuePage,
-} from '../tree/row-value';
-import { PreparedCopy, RowReader, useRowCopy, type ReaderTarget } from '../tree/row-reader';
+} from '@/bitsmixer/features/tree/row-value';
+import {
+  PreparedCopy,
+  RowReader,
+  useRowCopy,
+  type ReaderTarget,
+} from '@/bitsmixer/features/tree/row-reader';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { literalOf, rowQueries } from '@/bitsmixer/features/query/row-queries';
 import { addQuery, queryTarget } from '@/bitsmixer/features/query/add-query';
 import { useQueryCounts } from '@/bitsmixer/features/query/use-query-count';
-import { deepestPath } from '@/bitsmixer/features/tree/locate';
-import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
-import { pinNodeId, queryProbeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { queryProbeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { NODE_VIEW, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import cc from 'classcat';
-import { portGlyph } from './node-ports';
-import { keyOf, TREE_ROW_HEIGHT, TreeView } from '@/bitsmixer/features/tree/tree-view';
+import { TREE_ROW_HEIGHT } from '@/bitsmixer/features/tree/tree-view/row-layout';
+import { TreeView } from '@/bitsmixer/features/tree/tree-view/tree-view';
 import { useOpenTree } from '@/bitsmixer/features/tree/use-open-tree';
-import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features/tree/use-record';
+import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, outputTypeOf } from '@/bitsmixer/stores/ports';
-import {
-  MONITOR_IN,
-  type PinType,
-  type TreeMonitorNode as TreeMonitorModel,
-} from '@shared/tools/bitsmixer/projection/sheet';
-import { TREE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import type { TreeMonitorNode as TreeMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@/bitsmixer/utils/format';
-import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { NodeActionButton } from './node-action-button';
-import { nodeTitle } from './node-look';
-import { monitorHeader } from './monitor-header';
-import { MonitorCopyButton, useMonitorCopy } from './monitor-copy-button';
-import { formatName } from './record-facts';
-import { useCornerResize, useSettled } from './use-corner-resize';
-import {
-  CornerHandle,
-  useReadingAnchor,
-  useMonitorInput,
-  type MonitorViewProps,
-} from './monitor-view';
+import { NodeActionButton } from '../node-action-button';
+import { nodeTitle } from '../node-look';
+import { MonitorCopyButton, useMonitorCopy } from '../monitor-copy-button';
+import { formatName } from '../record-facts';
+import { useSettled } from '../use-corner-resize';
+import { useReadingAnchor, useMonitorInput, type MonitorViewProps } from '../monitor-view';
 import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';
-import styles from './bm-node.module.scss';
-import { ownerWindowOf, useOwnerDocument } from '@ui/owner-window';
+import styles from '../bm-node.module.scss';
+import { useOwnerDocument } from '@ui/owner-window';
+import { complexOnPath, stepsOf } from './tree-steps';
+import { useLaidOut } from './use-laid-out';
+import { useTreeHighlight } from './use-tree-highlight';
+import { useRowPins } from './use-row-pins';
+import { pinAsk } from './pin-ask';
+import { BuiltBar } from './built-bar';
 
 const BAR_HEIGHT = 30;
 const copyEncoder = new TextEncoder();
 
-/** The choice a pin inside an array asks for: by position, or by a key */
-interface Ask {
-  row: number[];
-  /** The pin's name and type */
-  name: string;
-  type: PinType;
-  item: RecordItem;
-  position: string;
-  byKey: string | null;
-  preselect: 'position' | 'key';
-  /** Where it opens, under the row, in the body's px */
-  y: number;
-  loading: boolean;
-}
-
-/**
- * The row each pin was made on or dropped onto, while its path is the one it was given there
- * (the tree marks it): kept in memory, never saved
- */
-const pinRows = new Map<string, { path: string; row: string; epoch: number }>();
 const FOOTER_HEIGHT = 26;
 const MIN_BODY_HEIGHT = BAR_HEIGHT + FOOTER_HEIGHT + 2 * TREE_ROW_HEIGHT;
-
-/** The steps of a path of positions, from the items read (null while one isn't here) */
-export function stepsOf(
-  record: RecordView,
-  root: ReturnType<typeof useOpenTree>['root'],
-  path: readonly number[] | null
-): { steps: PathStep[]; item: RecordItem } | null {
-  if (!root || !path || !record.trailer) return null;
-  const steps: PathStep[] = [];
-  let item = record.item(root.item);
-  if (!item) return null;
-  for (let i = 0; i < path.length; i++) {
-    const parent = nodeAt(root, path.slice(0, i));
-    if (!parent) return null;
-    const child = record.item(parent.first + path[i]);
-    if (!child) return null;
-    // A YAML name that is a mapping or a sequence: no path names it
-    if (isComplexKey(child)) return null;
-    if (child.keyLength > 0) {
-      const name = keyOf(child, record);
-      if (name === null) return null;
-      steps.push({ name });
-    } else steps.push({ index: path[i] });
-    item = child;
-  }
-  return { steps, item };
-}
-
-/** A YAML name that is a mapping or a sequence on the way to a row: no path names the row */
-export function complexOnPath(
-  record: RecordView,
-  root: ReturnType<typeof useOpenTree>['root'],
-  path: readonly number[] | null
-): boolean {
-  if (!root || !path) return false;
-  for (let i = 0; i < path.length; i++) {
-    const parent = nodeAt(root, path.slice(0, i));
-    const child = parent ? record.item(parent.first + path[i]) : undefined;
-    if (child && isComplexKey(child)) return true;
-  }
-  return false;
-}
-
-/**
- * A built record's part of the bar: the op that built it as the chip, the record's own
- * size (its JSON's, as its port says), and what it was built from ("from 2.5 MiB of JPEG")
- */
-function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
-  const { t } = useTranslation();
-  const K = 'tools.bitsmixer.nodes.tree.built' as const;
-  const op = facts?.op ? opTitle(facts.op) : null;
-  const inputSize = facts?.inputSize ?? null;
-  const from =
-    inputSize === null
-      ? null
-      : facts?.format
-        ? t(`${K}.from`, { size: formatSize(inputSize), format: facts.format })
-        : t(facts?.inputText ? `${K}.fromText` : `${K}.fromBytes`, { size: formatSize(inputSize) });
-  return (
-    <>
-      <span
-        className={treeStyles.format}
-        style={{ position: 'relative' }}
-        data-bm-tree-format="built"
-      >
-        {op ?? t(`${K}.record`)}
-        <HoverHint hint={() => (op ? t(`${K}.chipHint`, { op }) : t(`${K}.chipHintNone`))} />
-      </span>
-      {facts?.json?.size != null && (
-        <span className={styles.monitorSize} style={{ position: 'relative' }} data-bm-tree-size>
-          {formatSize(facts.json.size)}
-          <HoverHint hint={() => t(`${K}.size`, { size: formatSize(facts.json?.size ?? 0) })} />
-        </span>
-      )}
-      {from && (
-        <span className={styles.monitorAt} style={{ position: 'relative' }} data-bm-tree-source>
-          {from}
-          <HoverHint
-            hint={() =>
-              t(`${K}.fromHint`, { op: op ?? t(`${K}.record`), size: formatSize(inputSize ?? 0) })
-            }
-          />
-        </span>
-      )}
-    </>
-  );
-}
 
 /** The Tree monitor's bar, rows and pins: its node's, and the sidebar's (monitor-view.tsx) */
 function TreeMonitorViewImpl({
@@ -266,27 +124,7 @@ function TreeMonitorViewImpl({
   const { t } = useTranslation();
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [laidOut, setLaidOut] = useState<{ width: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const body = bodyRef.current;
-    if (place !== 'sidebar' || !body) return;
-    // Pins share the panel's height with the body. The rows and their scrollbar use the space
-    // flex layout leaves the body, which can change even when the panel stays the same size.
-    const measure = () => {
-      const { width, height } = body.getBoundingClientRect();
-      setLaidOut(previous =>
-        previous?.width === width && previous.height === height ? previous : { width, height }
-      );
-    };
-    measure();
-    // The body's own window: drawn in another window, it lays out there
-    const win = ownerWindowOf(body);
-    if (typeof win.ResizeObserver === 'undefined') return;
-    const observer = new win.ResizeObserver(measure);
-    observer.observe(body);
-    return () => observer.disconnect();
-  }, [place]);
+  const { bodyRef, laidOut } = useLaidOut(place);
   const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
   // Shared by the monitor's views: the folds, and the white space and comments shown
   const slot = place === 'slot';
@@ -389,12 +227,6 @@ function TreeMonitorViewImpl({
 
   const path = xml ? (xsel?.xpath ?? null) : jsel ? normalizedPath(jsel.steps) : null;
 
-  // ---- highlighting (part 5): the selected row's bytes in the hex and text monitors ----
-  // The values the offsets are in: the record, the records a Query read (its matches
-  // share their source), and the bytes Parse JSON read (a record starts with them)
-  const valuesKey = useSheetStore(s => (slot ? '' : recordSources(s, endNode).join('|')));
-  const selOffset = sel?.item.offset ?? -1;
-  const selLength = sel?.item.length ?? 0;
   // A value the op wrote: its range is in the record's own block, past the input, so
   // there's nothing of the input to mark
   // (a Fields record's computed value says so itself, whatever the input's size)
@@ -412,62 +244,15 @@ function TreeMonitorViewImpl({
         offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
       })
     : '';
-  useEffect(() => {
-    if (made) {
-      const h = useHighlight.getState();
-      if (h.range?.tree === node.id) h.setRange(null);
-      return;
-    }
-    if (selOffset < 0 || !valuesKey) return;
-    useHighlight.getState().setRange({
-      values: valuesKey.split('|'),
-      offset: selOffset,
-      length: selLength,
-      tree: node.id,
-    });
-  }, [selOffset, selLength, valuesKey, node.id, made]);
-  // A byte picked in a hex monitor on one of them: the deepest row that holds it
-  const pick = useHighlight(s =>
-    s.pick && valuesKey.split('|').includes(s.pick.value) ? s.pick : null
-  );
-  const reveal = tree.reveal;
-  // A Query node's matches, while its field has the focus: marked, and the folds
-  // opened to the first
-  const matches = useHighlight(s =>
-    s.matches && valuesKey && s.matches.values.some(v => valuesKey.split('|').includes(v))
-      ? s.matches
-      : null
-  );
-  const firstMatch = matches?.first ?? null;
-  useEffect(() => {
-    if (!firstMatch || !record.trailer) return;
-    let gone = false;
-    void deepestPath(record, firstMatch.offset).then(p => {
-      if (!gone && p) reveal(p);
-    });
-    return () => {
-      gone = true;
-    };
-    // A new first match only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firstMatch?.offset, firstMatch?.length, !!record.trailer]);
-  const isMatched = useMemo(
-    () =>
-      matches ? (it: RecordItem) => matches.keys.has(matchKey(it.offset, it.length)) : undefined,
-    [matches]
-  );
-  useEffect(() => {
-    if (!pick || !record.trailer) return;
-    let gone = false;
-    void deepestPath(record, pick.offset).then(p => {
-      if (!gone && p) reveal(p);
-    });
-    return () => {
-      gone = true;
-    };
-    // A new pick only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pick?.seq]);
+  const isMatched = useTreeHighlight({
+    node,
+    slot,
+    endNode,
+    record,
+    sel,
+    made,
+    reveal: tree.reveal,
+  });
   const copyText = useCopyText();
 
   // ---- copying a row: its value, its JSON, its key, its path ----
@@ -661,171 +446,8 @@ function TreeMonitorViewImpl({
     });
   };
 
-  // ---- pins ----
-  const [ask, setAsk] = useState<Ask | null>(null);
-  const missingKey = useEngineStore(s =>
-    node.pins
-      .filter(p => s.results[pinNodeId(node.id, p.id)]?.error?.key.endsWith('.notFound'))
-      .map(p => p.id)
-      .join(',')
-  );
-  const missing = node.pins.filter(p => missingKey.split(',').includes(p.id));
-  const [pinnedTick, setPinnedTick] = useState(0);
-  // A row is pinned when its own path is a pin's, or (a pin by key) it's the row the pin was made
-  // on, in the same value
-  const pinPathSet = useMemo(() => new Set(node.pins.map(p => p.path)), [node.pins]);
-  const isPinned = (rowPath: readonly number[]): boolean => {
-    if (xml) {
-      const x = xmlPath(rowPath);
-      if (x && pinPathSet.has(x.xpath)) return true;
-    } else {
-      const s = stepsOf(record, tree.root, rowPath);
-      if (s && pinPathSet.has(pinPaths(s.steps, null).position)) return true;
-    }
-    const key = rowPath.join('/');
-    return node.pins.some(p => {
-      const at = pinRows.get(`${node.id}/${p.id}`);
-      return !!at && at.path === p.path && at.row === key && at.epoch === record.epoch;
-    });
-  };
-  void pinnedTick;
-
-  const addPin = (path: string, name: string, type: PinType, rowPath: number[]) => {
-    const id = useSheetStore.getState().addPin(node.id, { name, path, type });
-    pinRows.set(`${node.id}/${id}`, { path, row: rowPath.join('/'), epoch: record.epoch });
-    setPinnedTick(n => n + 1);
-    setAsk(null);
-  };
-
-  /** Where the ask opens: under the row */
-  const askY = (rowPath: readonly number[]) => {
-    const body = bodyRef.current;
-    const el = body?.querySelector(`[data-bm-tree-path="${rowPath.join('/')}"]`);
-    if (!body || !el) return 40;
-    const b = body.getBoundingClientRect();
-    const zoom = b.width / body.offsetWidth || 1;
-    return (el.getBoundingClientRect().bottom - b.top) / zoom;
-  };
-
-  // An XML row's pin: its XPath; in a repeated element, by position or by a key
-  const onPinXml = (row: TreeRow, item: RecordItem) => {
-    const x = xmlPath(row.path);
-    if (!x) return;
-    const name = xmlPinName(x.steps);
-    const type = xmlPinType(item);
-    const at = lastIndexedStep(x.steps);
-    if (at < 0) {
-      addPin(x.xpath, name, type, row.path);
-      return;
-    }
-    const parentNode = tree.root ? nodeAt(tree.root, row.path.slice(0, at)) : null;
-    const parentItem = parentNode ? record.item(parentNode.item) : undefined;
-    const rowPath = row.path;
-    setAsk({
-      row: rowPath,
-      name,
-      type,
-      item,
-      position: x.xpath,
-      byKey: null,
-      preselect: 'position',
-      y: askY(rowPath),
-      loading: !!parentItem,
-    });
-    if (!parentItem) return;
-    void xmlKeyChoice(record, parentItem, x.steps[at]).then(key => {
-      const byKey = key ? xmlKeyPath(x.steps, at, key.filter) : null;
-      setAsk(a =>
-        a && a.row === rowPath
-          ? { ...a, byKey, preselect: byKey && key?.unique ? 'key' : 'position', loading: false }
-          : a
-      );
-    });
-  };
-
-  const onPin = (row: TreeRow, item: RecordItem) => {
-    if (xml) {
-      onPinXml(row, item);
-      return;
-    }
-    if (complexOnPath(record, tree.root, row.path)) {
-      enqueueSnackbar(t('tools.bitsmixer.nodes.tree.complexKeyPin'));
-      return;
-    }
-    const s = stepsOf(record, tree.root, row.path);
-    if (!s) return;
-    const at = lastArrayStep(s.steps);
-    const position = pinPaths(s.steps, null).position;
-    // A Fields record's array: a list of its first item's type
-    const firstItem =
-      item.format === FORMAT.fields && item.kind === 'array' && item.count > 0
-        ? record.item(item.first)
-        : undefined;
-    const type = typeOfItem(item, firstItem);
-    if (at < 0) {
-      addPin(position, pinName(s.steps), type, row.path);
-      return;
-    }
-    // Inside an array: by position, or by a key of the array's item (asked)
-    const arrayNode = tree.root ? nodeAt(tree.root, row.path.slice(0, at)) : null;
-    const arrayItem = arrayNode ? record.item(arrayNode.item) : undefined;
-    const y = askY(row.path);
-    const rowPath = row.path;
-    setAsk({
-      row: rowPath,
-      name: pinName(s.steps),
-      type,
-      item,
-      position,
-      byKey: null,
-      preselect: 'position',
-      y,
-      loading: !!arrayItem,
-    });
-    if (!arrayItem) return;
-    void keyChoice(record, arrayItem, rowPath[at]).then(key => {
-      const byKey = key ? pinPaths(s.steps, { at, name: key.name, raw: key.raw }).byKey : null;
-      setAsk(a =>
-        a && a.row === rowPath
-          ? { ...a, byKey, preselect: byKey && key?.unique ? 'key' : 'position', loading: false }
-          : a
-      );
-    });
-  };
-
-  const onDropPin = (pin: string, row: TreeRow) => {
-    let path: string;
-    if (xml) {
-      const x = xmlPath(row.path);
-      if (!x) return;
-      path = x.xpath;
-    } else {
-      const s = stepsOf(record, tree.root, row.path);
-      if (!s) return;
-      path = pinPaths(s.steps, null).position;
-    }
-    useSheetStore.getState().updatePin(node.id, pin, { path });
-    pinRows.set(`${node.id}/${pin}`, { path, row: row.path.join('/'), epoch: record.epoch });
-    setPinnedTick(n => n + 1);
-  };
-
-  // A pin on a list's row: the item at its index, named by it
-  const listPinned = useMemo(() => {
-    const at = new Set<number>();
-    for (const p of node.pins) {
-      const i = listIndexOf(p.path);
-      if (i !== null) at.add(i);
-    }
-    return at;
-  }, [node.pins]);
-  const onPinItem = (index: number) => {
-    if (!listItem) return;
-    useSheetStore.getState().addPin(node.id, {
-      name: t('tools.bitsmixer.list.pinName', { n: index }),
-      path: listIndexPath(index),
-      type: listItem as PinType,
-    });
-  };
+  const { ask, setAsk, missing, isPinned, addPin, onPin, onDropPin, listPinned, onPinItem } =
+    useRowPins({ node, record, tree, xml, xmlPath, listItem, bodyRef, t });
 
   const trailer = record.trailer;
   const copyBlocked = useMonitorSaveBlocked(node.id, input);
@@ -1100,58 +722,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
             )}
           </div>
         )}
-        {ask && (
-          <div
-            className={pinStyles.ask}
-            style={{ left: 40, top: Math.min(ask.y, bodySize.height - 90) }}
-            data-bm-pin-ask
-            tabIndex={-1}
-            ref={el => el?.focus({ preventScroll: true })}
-            onMouseDown={e => e.stopPropagation()}
-            onKeyDown={e => {
-              e.stopPropagation();
-              if (e.key === 'Escape') setAsk(null);
-              if (e.key === 'Enter' && !ask.loading) {
-                const path = ask.preselect === 'key' && ask.byKey ? ask.byKey : ask.position;
-                addPin(path, ask.name, ask.type, ask.row);
-              }
-            }}
-            onBlur={e => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsk(null);
-            }}
-          >
-            <span className={pinStyles.askTitle}>
-              {t('tools.bitsmixer.nodes.tree.pins.askTitle')}
-            </span>
-            <button
-              type="button"
-              className={cc([
-                pinStyles.askOption,
-                ask.preselect === 'position' && pinStyles.askPreselected,
-              ])}
-              data-bm-pin-by="position"
-              onClick={() => addPin(ask.position, ask.name, ask.type, ask.row)}
-            >
-              {t('tools.bitsmixer.nodes.tree.pins.byPosition')}
-              <code>{ask.position}</code>
-            </button>
-            <button
-              type="button"
-              className={cc([
-                pinStyles.askOption,
-                ask.preselect === 'key' && pinStyles.askPreselected,
-              ])}
-              data-bm-pin-by="key"
-              disabled={!ask.byKey}
-              onClick={() => ask.byKey && addPin(ask.byKey, ask.name, ask.type, ask.row)}
-            >
-              {t('tools.bitsmixer.nodes.tree.pins.byKey')}
-              <code>
-                {ask.loading ? '…' : (ask.byKey ?? t('tools.bitsmixer.nodes.tree.pins.noKey'))}
-              </code>
-            </button>
-          </div>
-        )}
+        {ask && pinAsk({ t, ask, bodySize, setAsk, addPin })}
         <CopyMenu
           at={menu?.at ?? null}
           hasKey={!!menu && rowHasKey(menu.item)}
@@ -1236,90 +807,3 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
 export const TreeMonitorView = memo(TreeMonitorViewImpl);
-
-function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
-  const { node } = props;
-  const { t } = useTranslation();
-  const barRef = useRef<HTMLDivElement>(null);
-  // The corner handle: the rows follow the drag
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width, height: node.height },
-    TREE_MONITOR_MIN_SIZE
-  );
-  // Each pin's port is anchored to its row in the Pins section (refs kept per pin id)
-  const pinRefs = useRef(new Map<string, React.RefObject<HTMLElement | null>>());
-  const pinKey = node.pins.map(p => `${p.id}:${p.type}`).join(',');
-  const anchorRefs = useMemo(() => {
-    const m = new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]);
-    for (const p of node.pins) {
-      let ref = pinRefs.current.get(p.id);
-      if (!ref) {
-        ref = React.createRef<HTMLElement>();
-        pinRefs.current.set(p.id, ref);
-      }
-      m.set(p.id, ref);
-    }
-    return m;
-    // pinKey: the pins' ids and types
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinKey]);
-  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
-    () => [
-      ...node.pins.map(p => ({
-        id: p.id,
-        type: 'transmitter' as const,
-        x: 1,
-        y: 0.9,
-        dataType: p.type,
-        // A list pin's glyph is stacked
-        ...portGlyph(p.type),
-        description: { key: 'tools.bitsmixer.nodes.tree.pins.port' as TranslationKey },
-        positionMode: 'anchor' as const,
-        anchorId: p.id,
-        anchorVerticalAlign: 'center' as const,
-      })),
-      {
-        id: MONITOR_IN,
-        type: 'receiver',
-        x: 0,
-        y: 0.05,
-        dataType: 'record',
-        glyph: 'framedSquare',
-        description: { key: 'tools.bitsmixer.nodes.tree.input' as TranslationKey },
-        positionMode: 'anchor',
-        anchorId: MONITOR_IN,
-        anchorVerticalAlign: 'center',
-      },
-    ],
-    // pinKey: the pins' ids and types
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pinKey]
-  );
-  return (
-    <BmNodeFrame
-      {...props}
-      {...monitorHeader(node, t('tools.bitsmixer.nodes.tree.viewOnly'))}
-      width={corner.width}
-      connectionDefinitions={connectionDefinitions}
-      anchorRefs={anchorRefs}
-      menu
-    >
-      <TreeMonitorView
-        node={node}
-        place="node"
-        size={corner}
-        barRef={barRef}
-        pinAnchors={anchorRefs}
-        corner={
-          <CornerHandle
-            title={t('tools.bitsmixer.nodes.tree.resize')}
-            onMouseDown={corner.onResizeDown}
-          />
-        }
-      />
-    </BmNodeFrame>
-  );
-}
-
-export const TreeMonitorNode = memo(TreeMonitorComponent);

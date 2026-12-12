@@ -15,7 +15,9 @@ import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { SourceStatus, useSourceReason } from './status/source-status';
+import { baseName } from '@shared/utils/path';
+import { SourceStatus } from './status/source-status';
+import { useSourceReason } from './status/use-source-reason';
 import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -26,10 +28,6 @@ import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 
 export const FILE_NODE_MIN_WIDTH = 300;
-
-function baseName(path: string): string {
-  return path.split(/[\\/]/).pop() || path;
-}
 
 /** Asks the desktop's open dialog for a file; its host approves the path for the engine */
 async function pickDesktopFile(): Promise<string | null> {

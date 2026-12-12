@@ -15,7 +15,7 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { docErrorText } from '@/bitsmixer/features/document/document';
+import { docErrorText } from '@/bitsmixer/features/document/document-errors';
 import {
   saveBytesAs,
   SaveFailed,

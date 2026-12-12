@@ -6,7 +6,7 @@ import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { adoptScratch, dropScratch, isOpen, scratchSource } from '@/bitsmixer/stores/open-chain';
-import { bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
+import { bytesToHex } from '@shared/utils/hex';
 import { documents } from '../document/document';
 import { droppedFiles } from '../sheets/bitsmixer-sheet/file-drop';
 import { reportErrorText } from './report-errors';

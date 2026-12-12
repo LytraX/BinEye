@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
-import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
+import { bytesToHex } from '@shared/utils/hex';
 import { focusForReplacement } from '@ui/controls/field-replacement';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';

@@ -13,14 +13,9 @@ import {
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { i18n } from '@i18n';
 import { asTr } from '@/bitsmixer/utils/tr';
-import {
-  CheckRowView,
-  againstChoices,
-  againstOperand,
-  defaultAgainst,
-  dropPlace,
-  letterPorts,
-} from './check-monitor-node';
+import { CheckRowView } from './check-row';
+import { againstChoices, againstOperand, defaultAgainst } from './operands';
+import { dropPlace, letterPorts } from './check-monitor-node';
 
 // The node's frame isn't rendered here (it reaches the document's links, whose module-level
 // `exports` variable Jest's CommonJS wrapper refuses)

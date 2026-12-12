@@ -26,6 +26,7 @@ import { bypassToggle, canBypass, isBypassed } from '@/bitsmixer/stores/bypass';
 import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { resetQuery } from '@/bitsmixer/features/query/query-field';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
@@ -54,24 +55,6 @@ export function isCollapseKey(e: KeyboardEvent): boolean {
 export interface NodeMenuAt {
   /** The More button, or a point (a right-click) */
   anchor: HTMLElement | { x: number; y: number };
-}
-
-/** A point the menu opens at (Popper takes a virtual element) */
-function virtualAt(at: { x: number; y: number }) {
-  return {
-    getBoundingClientRect: () =>
-      ({
-        x: at.x,
-        y: at.y,
-        left: at.x,
-        top: at.y,
-        right: at.x,
-        bottom: at.y,
-        width: 0,
-        height: 0,
-        toJSON: () => ({}),
-      }) as DOMRect,
-  };
 }
 
 interface MenuAction {
@@ -144,9 +127,7 @@ export function NodeMenu({
   const readOnly = useOpenChain(shownReadOnly);
   const windowLabel = useInWindowLabel();
   if (!at || !node) return null;
-  const anchorEl = isHTMLElement(at.anchor)
-    ? at.anchor
-    : (virtualAt(at.anchor) as unknown as HTMLElement);
+  const anchorEl = isHTMLElement(at.anchor) ? at.anchor : virtualAnchor(at.anchor);
 
   // A Chain input or output: its port's name, renamed in place (F2 too)
   if (node.kind === 'chainInput' || node.kind === 'chainOutput') {

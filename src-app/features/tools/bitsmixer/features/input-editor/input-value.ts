@@ -24,10 +24,11 @@ import {
   type InlineDataDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
+import { bytesToHex } from '@shared/utils/hex';
 import type { PatchPiece } from './patched-bytes';
 import { isLineEnd, type LineEnd } from './line-ends';
 
-import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 
 export type InputMode = 'hex' | 'text';
 

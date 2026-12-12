@@ -17,7 +17,7 @@
 import { BmError, errorOfReply } from './errors';
 import { splitWindow } from './framing';
 import { sha256 } from '../../../format/bitsmixer/sha256';
-import { bytesToHex, hexToBytes } from '../projection/inline-data';
+import { bytesToHex, hexToBytes } from '../../../utils/hex';
 import type {
   BmClientEvent,
   BmDocInfo,

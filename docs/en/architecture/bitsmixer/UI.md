@@ -26,6 +26,13 @@ src-app/features/tools/bitsmixer/
     graph-glue.ts        the sheet as the engine's graph, and the edits between two graphs (pure)
     graph-sync.ts        sends the graph: load once, then edits, one at a time
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
+    scoped-client.ts     the client as the shown sheet sees it: its ids under an instance's path
+    scope-graph.ts       the shown sheet's graph, what's after a node in it, its cancellations' keys
+    kept-results.ts      the results an edit keeps
+    diff-status.ts       a Diff monitor's status, from its hidden ops'
+    probes.ts            graphs computed beside the sheet's (a chain version's checks)
+    link-read.ts         a linked file the engine couldn't read: its sources' state
+    strip-sizes.ts       how many bytes the strips ask for
   stores/
     types.ts             the sheet's nodes: op, file, input, monitor.hex, monitor.text,
                          monitor.tree (with its pins), and opaque (unknown kinds)
@@ -46,6 +53,14 @@ src-app/features/tools/bitsmixer/
                          window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx)
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
+      manifest-parts.ts  a file's manifest read, and its parts
+      document-errors.ts what an open or a save that failed says
+      claim-page.ts      one document of the page's window, also over a hot update
+      input-flush.ts     the fields that write their typing before a save
+      document-limits.ts when the working copy is written, and the sizes that change how
+      patch-fold.ts      when an Input value's patch is folded into a new entry
+      file-stamp.ts      what tells a picked File from another
+      random-seed.ts     a new random seed
       manifest-glue.ts   the sheet and the sources as the manifest, and back
       links.ts           linked sources: resolving, focus checks, the states' actions
       web-storage.ts     the web's OPFS working copies and its kept file handles (IndexedDB);
@@ -1164,7 +1179,7 @@ The one home of the ports' rules: every node kind, the picker and the canvas's l
 the colour says the side.
 
 **The shape is the type**, on every input, output, parameter port and Check letter, wired or not,
-and in the picker (`glyphOf`, `portGlyph` in `op-node.tsx`; the library's `glyph` and `stacked`):
+and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `glyph` and `stacked`):
 
 | Type                                    | Shape                                                                                                                                                                                   |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1563,11 +1578,11 @@ open or closed. What differs on the desktop is at the end of the list.
   same nodes, so an edit in one place shows in the other. Its pins are kept beside the panel's on this
   device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"), and come back when it
   opens again. Both follow the sheet, the chain level and the document shown.
-- **What follows the canvas.** A selection goes to one place (`followingTabs`, `sidebar/sidebar.ts`):
-  the window while it's open and not locked, else the panel when that isn't locked, else nowhere. So
-  with the window locked on a Report, the panel shows each monitor selected. *Show in sidebar* goes to
-  the same place, and with both locked to the window while it's open, else the panel (which opens for
-  it). The window isn't brought to the front for either. Each place has its own lock.
+- **What follows the canvas.** A selection goes to each place that isn't locked (`followingTabs`,
+  `sidebar/sidebar.ts`): the panel, and the window while it's open. So a monitor locked in one stays
+  there while the other shows each monitor selected. *Show in sidebar* goes to the same places, and
+  with both locked to the window while it's open. The panel opens for it when the window doesn't show
+  it. The window isn't brought to the front for either. Each place has its own lock.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
   and typing in one is one step. They're the window's own (`installWindowHistory`,
   `document/history-controls.ts`), there while it's open, so they work whatever the page shows; the
@@ -1630,7 +1645,7 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
   (`place-new.ts`), wired from the same socket. The add and the wire are one undoable edit; a wire
   the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
 - It works before the value is ready: the view shows its waiting state. It shows the value
-  in the sidebar's window while that's open and not locked, else in the panel, opened.
+  where a selection goes ("The sidebar's window"), the panel opened when the window doesn't show it.
 
 ### One monitor in two places
 
@@ -2273,7 +2288,7 @@ An Input always says why it has no value, on the node; "no input" alone is never
 | `unsupported-here`                                                       | "This needs a newer BinEye", or the encoding this build lacks                                                                                                                                                                                                                                                                    | "no value: see above"            |
 | `missing`, `needs-permission`, `awaiting-approval`, `blocked`, `changed` | the state's line, as its popover has it (the header's glyph opens the actions)                                                                                                                                                                                                                                                   | "no value: see above"            |
 
-The words are the popover's first line (`useSourceReason`, `source-status.tsx`), so the field and
+The words are the popover's first line (`useSourceReason`, `use-source-reason.ts`), so the field and
 the popover never differ. A state with no line of its own (never expected) says its name: "No
 value (error)". The File node shows the same line under its buttons ("This File’s file isn’t in the
 document: choose one" when its source isn't there), and the List input above its strip ("This
@@ -2655,7 +2670,7 @@ and the text's size, and counts **items** too (task 125: it said "values"), one 
 
 ### The Tree monitor
 
-`features/nodes/tree-monitor-node.tsx`, `features/tree/` (task 120). A `record` (a parser's
+`features/nodes/tree-monitor-node/`, `features/tree/` (task 120). A `record` (a parser's
 output, a Query's, or a record pin's) folded, with its pins. Like the other monitors it never receives the
 value: it reads the record's layout through ordinary windows (ENGINE.md, "Records").
 
@@ -2733,7 +2748,7 @@ a 2.5 MiB JPEG's record said "JSON 2.5 MiB" where Parse media's port said 6.1 Ki
 - **How the page knows** (`features/tree/record-origin.ts`): the trailer's `TRAILER_SCATTERED`
   flag. Both builders set it, no parser does, and a Query's or a pin's record of a built record
   keeps it (`writeSubRecord`). No op's output changed, so no op's version did.
-- **The bar** (`BuiltBar` in `tree-monitor-node.tsx`, its facts from `use-record-origin.ts`):
+- **The bar** (`BuiltBar` in `built-bar.tsx`, its facts from `use-record-origin.ts`):
   - **the chip is the op's name** ("Parse media", "List archive", "Strings"), its hover saying the
     tree is the op's words about its input, not text read from it. Why the op, not the source's
     format or "Record": the record's names and shape are the op's (`exif`, `entries`, `start`,
@@ -2849,7 +2864,7 @@ so the Tree view shows them as XML's (above), with these differences.
   text, comment, processing instruction and doctype rows as XML's; a CDATA section (SVG's,
   MathML's) marked. White space between elements is hidden by default, the row menu's toggle shows
   it, as on XML. The format chip says `HTML`.
-- **Marks** (`HtmlMarks` in `tree-view.tsx`): quiet dashed chips at the row's end, each with its
+- **Marks** (`HtmlMarks` in `xml-row-content.tsx`): quiet dashed chips at the row's end, each with its
   hover: **implied** on an element the source doesn't write (`<html>`, `<head>`, `<body>`,
   `<tbody>`, ... its name in the tree, no bytes: selecting it marks nothing in a Hex view);
   **moved** on a node the parser put away from where its bytes are (a text foster-parented before
@@ -3067,7 +3082,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
 
 ### The path field
 
-A pin's path is edited in place, in its row (`pins-section.tsx`): a click turns the field to an
+A pin's path is edited in place, in its row (`path-field.tsx`): a click turns the field to an
 input in the same box; Enter or a press outside ends; Escape drops the draft. A small pencil at the
 path's end, on hover only, says it's editable (task 127).
 
@@ -3899,7 +3914,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
 
 ### Ignore case (task 141 fix 1)
 
-The against chip's editor has the row's case toggle (`CaseToggle`, `check-monitor-node.tsx`), a
+The against chip's editor has the row's case toggle (`CaseToggle`, `against-chip.tsx`), a
 Joy checkbox with its hover over it, wherever the row's test can fold (`caseFold` in
 `stores/check.ts`):
 
@@ -4056,7 +4071,7 @@ The ops are ENGINE.md's ("7z and RAR"); the page draws them from their specs, wi
   its bytes read as UTF-8 text) and a fourth output, **Archive**: a tree of one object, the
   archive's own facts (its format, version, solid, locked, recovery record, headers encrypted, its
   comment). Its strip is a record's (its size and JSON), not the matches' count: only the first
-  record output of an op with a Count is its matches (`op-node.tsx`).
+  record output of an op with a Count is its matches (`query-strips.tsx`).
 - **Entries' hover** says what a 7z's and a RAR's entries add: `solid` (extracting it decodes its
   block from its start), a 7z's `anti`, the method in words, a RAR's `version`, a CRC-32 of `null`
   when there's none, and that `start` and `end` are there only where the entry's bytes are its own
@@ -4577,7 +4592,7 @@ The Save actions show why they are unavailable when the input has no value, fail
   and the notice says so.
 - **A source's save** (an embedded source's Save the data as a file…) ends in the same notice, with
   the same words: its failure, or the "Ready to save" offer, is the save's, never the source's, so
-  the source stays as it was (`source-status.tsx`, `settleSave`).
+  the source stays as it was (`source-actions.ts`, `settleSave`).
 - **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
   safe, the greyed states, and the chunked write against a stub writer (each window written before
   the next is read, one window held at a time, the end found by size or by a short window, the
@@ -4721,7 +4736,7 @@ read here`. Nothing is guessed past the detector's answer.
 - Strings gives the first _Most matches_ runs (ENGINE.md, "Strings"), and the node's status icon
   shows the cut's scissors with a note: "The first 1,048,576 runs: the input has more. Raise Most
   matches or Shortest for the rest" (`truncated`, after `cut`, in its tone). The page reads the op's
-  internal _Truncated_ output and its _Count_ when the value changes (`node-status.tsx`,
+  internal _Truncated_ output and its _Count_ when the value changes (`use-node-states.ts`,
   `useTruncated`), for any op with a `truncated` bool output.
 - **Measured** on Pattern's 1 GiB of `runs\0` (214 M runs) at _Shortest_ 4: the first 1,048,576 runs
   and the note in about 4 s in Chrome Beta (WebAssembly) and 25 s on the desktop (native, a Debug
@@ -4754,7 +4769,7 @@ The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from thei
   key: encrypting twice gives the plaintext back (FIPS 74). Accepted, as the standard does"; "A
   semi-weak DES key: its pair key decrypts what it encrypts (FIPS 74). Accepted, as the standard
   does"; "These 3DES keys cancel: with K1 = K2 or K2 = K3 it is single DES, a 56-bit key". The page
-  reads the op's internal _Weak key_ number when the value changes (`node-status.tsx`,
+  reads the op's internal _Weak key_ number when the value changes (`use-node-states.ts`,
   `useWeakKey`), as Strings' Truncated is read; an ordinary key (0) shows nothing.
 - **The picker** finds them by their aliases: "md4", "ntlm", "nt hash", "ripemd", "rmd160",
   "bitcoin", "hash160", "whirlpool", "nessie", "des", "3des", "tdes", "triple des", "des-ede3",
@@ -5151,7 +5166,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   42 % and brought up to 80 % under the pointer or the focus: the parameters still read and change,
   and a change is kept for when it's turned on. A quiet curve in the wire's colour goes from the
   main input's row at the left edge to the output's row at the right, under the rows
-  (`PassLine` in `op-node.tsx`, measured from the rows and again when the node's size changes).
+  (`PassLine` in `pass-line.tsx`, measured from the rows and again when the node's size changes).
   The result strip shows the value going out (the input's), dimmed. The status icon says
   _Bypassed_ with _Turn on_ (above).
 - **The other outputs** (Query's `count`) say "no value while bypassed". Their wires aren't the

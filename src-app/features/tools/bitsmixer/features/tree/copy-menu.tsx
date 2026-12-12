@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { MenuHeader } from '@ui/menu/menu-header';
 import { layers } from '@ui/layers';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { formatSize } from '../nodes/repeat-size';
 import { COPY_MAX } from './copy';
 import type { CopyWhat } from './copy';
@@ -43,24 +44,6 @@ function QueryHeader({ title }: { title: string }) {
       <MenuHeader title={title} />
     </div>
   );
-}
-
-/** A point the menu opens at (Popper takes a virtual element) */
-function virtualAt(at: CopyMenuAt) {
-  return {
-    getBoundingClientRect: () =>
-      ({
-        x: at.x,
-        y: at.y,
-        left: at.x,
-        top: at.y,
-        right: at.x,
-        bottom: at.y,
-        width: 0,
-        height: 0,
-        toJSON: () => ({}),
-      }) as DOMRect,
-  };
 }
 
 export function CopyMenu({
@@ -143,7 +126,7 @@ export function CopyMenu({
   return (
     <ContextMenu
       open
-      anchorEl={virtualAt(at) as unknown as HTMLElement}
+      anchorEl={virtualAnchor(at)}
       placement="bottom-start"
       triggerEl={at.trigger}
       zIndex={layers.valuePopover}

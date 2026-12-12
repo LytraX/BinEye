@@ -22,7 +22,7 @@ import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
-import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import type { MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
@@ -68,7 +68,6 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  HEAD_BYTES: 64,
   runtime: new Proxy(
     {},
     {
@@ -90,8 +89,10 @@ jest.mock('@/bitsmixer/features/nodes/bm-node.module.scss', () => ({
 jest.mock('@ui/edit-popper', () => ({
   useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
 }));
-jest.mock('@/bitsmixer/features/document/document', () => ({
+jest.mock('@/bitsmixer/features/document/input-flush', () => ({
   onInputFlush: () => () => undefined,
+}));
+jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { saveNodeScope: () => ({ doc: 'sheet', path: '', slot: null, file: null }) },
 }));
 jest.mock('./save-node-host', () => ({ saveNodeHost: jest.fn() }));

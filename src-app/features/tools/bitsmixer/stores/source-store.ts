@@ -14,7 +14,7 @@
 import { create } from 'zustand';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 import { isEmbedded, type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
 
 /** A source's state (bitsmixer-sources.md 1.3) */

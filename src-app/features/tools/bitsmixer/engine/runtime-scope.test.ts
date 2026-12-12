@@ -28,7 +28,11 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
 import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
-import { keptResults, runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
+import { keptResults } from './kept-results';
+import { runtime } from './runtime';
+import { scopeGraph } from './scope-graph';
+import { shownErrorNode } from './scoped-client';
+import { withProbes } from './probes';
 import { chainErrorText } from './chain-path';
 import { errorText } from './ops';
 import { i18n } from '@i18n';

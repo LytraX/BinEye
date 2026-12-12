@@ -51,7 +51,7 @@ import {
   treeContainerText,
   xmlLeafText,
   xmlPreviewOf,
-} from '../tree/tree-view';
+} from '../tree/tree-view/row-text';
 import { PAGE_ITEMS, readFieldTables } from '../tree/use-record';
 import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './report-values';
 import { reportError } from './report-errors';

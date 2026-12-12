@@ -12,7 +12,8 @@ import {
   takeOpenRequests,
   type OpenRequest,
 } from '@features/tools/bitsmixer/open-request';
-import { docErrorText, documents } from './document';
+import { docErrorText } from './document-errors';
+import { documents } from './document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { hasFilePickers } from './web-storage';
 

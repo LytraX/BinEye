@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
+import { bytesToHex } from '@shared/utils/hex';
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   TREE_DEPTH_MAX,

@@ -16,6 +16,7 @@ import { TabStrip, type TabMenuAnchor, useSheetClosePrompt } from '@ui/tab-strip
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { saveSheetChain } from './save-sheet-chain';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
 
@@ -56,8 +57,7 @@ export function SheetStrip() {
   };
 
   const at = menu?.at;
-  const menuAnchor =
-    at && ('x' in at ? { getBoundingClientRect: () => new DOMRect(at.x, at.y) } : at);
+  const menuAnchor = at && ('x' in at ? virtualAnchor(at) : at);
 
   return (
     <>

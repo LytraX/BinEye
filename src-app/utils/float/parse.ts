@@ -7,6 +7,7 @@ import {
   minExponent,
   signBit,
 } from './formats';
+import { bitLength } from './round';
 
 export type FloatParseError = 'syntax' | 'overflow' | 'no-infinity';
 
@@ -22,10 +23,6 @@ export type FloatParseResult =
 
 const DECIMAL = /^(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/;
 const HEX = /^0x([0-9a-f]*)(?:\.([0-9a-f]*))?(?:p([+-]?\d+))?$/;
-
-function bitLength(n: bigint): number {
-  return n === 0n ? 0 : n.toString(2).length;
-}
 
 /**
  * Reads a float literal in `format`, rounded to the nearest float, ties to even:

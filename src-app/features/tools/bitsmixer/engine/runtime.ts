@@ -16,12 +16,7 @@
 import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import type {
-  BmClientEvent,
-  BmInputValue,
-  BmRequest,
-  BmRequestOptions,
-} from '@shared/tools/bitsmixer/client/types';
+import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import {
   resetStep,
   setStepCounts,
@@ -32,13 +27,11 @@ import {
 } from '@/bitsmixer/stores/chain-step';
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
-import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
-import { isKnownSourceDoc } from '@shared/format/bitsmixer/schema';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
+import type { BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   TEMPLATE_OP,
   templatePortId,
@@ -46,7 +39,6 @@ import {
 } from '@shared/tools/bitsmixer/projection/template';
 import {
   firstOutputPort,
-  converterOf,
   missingInput,
   outputTypeOf,
   setBoundaryHasValue,
@@ -55,32 +47,23 @@ import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
 import { editNode, GraphSync } from './graph-sync';
 import {
-  entropyId,
-  entropyItemId,
   treeDetectId,
   templateDetectId,
-  textDetectId,
-  frequencyId,
   isHiddenNode,
   isPinNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { engineEndOf, projectAlone, projectGraph, wireSource } from './graph-glue';
+import { engineEndOf, wireSource } from './graph-glue';
 import {
-  chainInputEnd,
   chainInputHasValue,
   engineScope,
-  nodeOfEnginePath,
   positionCommitInProgress,
   setWireSource,
   useOpenChain,
   type EngineScope,
 } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { versionViews } from '@/bitsmixer/stores/pin-drafts';
-import { projectDefinition } from '@shared/tools/bitsmixer/projection';
-import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { setChainTitleOfDiagnostic, specOf } from './ops';
+import { setChainTitleOfDiagnostic } from './ops';
 import { chainDiagnosticTitle } from './chain-path';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import type {
@@ -89,333 +72,21 @@ import type {
   BmGraph,
   BmNodeStatus,
 } from '@shared/tools/bitsmixer/client/types';
-import {
-  converterId,
-  converterReceiver,
-  isConverterNode,
-} from '@shared/tools/bitsmixer/projection/converters';
-import {
-  isCheckStripNode,
-  ROW_ROLES,
-  rowNodeId,
-  summaryId,
-} from '@shared/tools/bitsmixer/projection/check';
-import { isProbeNode, pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { converterReceiver, isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
+import { isCheckStripNode } from '@shared/tools/bitsmixer/projection/check';
+import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { diffHiddenIds, diffRunIds } from '@shared/tools/bitsmixer/projection/diff';
 import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
+import { linkReadFailed } from './link-read';
+import { clearGoneDiffs, shownNodes, withDiffStatuses } from './diff-status';
+import { HEAD_BYTES, STRIP_PRIORITY, STRIP_WINDOW } from './strip-sizes';
+import { cancellationKeys, downstreamOf, levelKey, scopeGraph } from './scope-graph';
+import { keptResults } from './kept-results';
+import { prefixProbe, withProbes, type ReportProbe } from './probes';
+import { engineEnd, scopedClient, shownErrorNode, shownStatus } from './scoped-client';
 
-function linkedPath(source: SourceRuntime): string | undefined {
-  const { ref, resolvedPath } = source;
-  if (!isKnownSourceDoc(ref) || ref.kind !== 'file' || ref.mode !== 'linked') return undefined;
-  const path = resolvedPath ?? ref.path?.absolute ?? undefined;
-  return ref.path?.platform === 'windows' ? path?.replace(/\\/g, '/').toLowerCase() : path;
-}
-
-/** Multiple links can share a snapshot, even after the node that opened it has been deleted. */
-function linkReadFailed(nodeId?: string, stamp?: string): void {
-  const node = nodeId && nodeOfEnginePath(nodeId);
-  const sourceId = node && node.kind === 'file' ? node.source : undefined;
-  if (!stamp && !sourceId) return;
-  const store = useSourceStore.getState();
-  const links = Object.entries(store.sources).filter(
-    ([, { ref }]) => isKnownSourceDoc(ref) && ref.kind === 'file' && ref.mode === 'linked'
-  );
-  const matches = (id: string, s: SourceRuntime) =>
-    stamp ? s.fileStamp === stamp : id === sourceId;
-  const paths = new Set(
-    links.filter(([id, s]) => s.state === 'ready' && matches(id, s)).map(([, s]) => linkedPath(s))
-  );
-  for (const [id, s] of links) {
-    if (s.state !== 'ready') continue;
-    if (stamp && s.fileStamp && s.fileStamp !== stamp) continue;
-    const path = linkedPath(s);
-    if (matches(id, s) || (path && paths.has(path))) {
-      store.patch(id, { state: 'changed', value: null, now: undefined });
-    }
-  }
-}
-
-/** Which of a Diff monitor's diffs' states its node shows, first first: the one at work */
-const DIFF_STATE_ORDER: readonly string[] = [
-  'running',
-  'error',
-  'cancelled',
-  'waiting',
-  'partial',
-  'cut',
-  'done',
-];
-
-/**
- * A Diff monitor's status: its diffs' (`diffRunIds`, the line diff and the byte diff, one of them
- * gated off in Auto), the one at work first; null when none of them has one
- */
-export function diffMonitorStatus(
-  monitor: string,
-  of: (id: string) => BmNodeStatus | undefined
-): BmNodeStatus | null {
-  let best: BmNodeStatus | null = null;
-  const rank = (s: BmNodeStatus) => {
-    const i = DIFF_STATE_ORDER.indexOf(s.state);
-    return i < 0 ? DIFF_STATE_ORDER.length : i;
-  };
-  for (const id of diffRunIds(monitor)) {
-    const s = of(id);
-    if (s && (!best || rank(s) < rank(best))) best = s;
-  }
-  return best;
-}
-
-/** The graph's nodes the shown sheet's ids name: its own, or inside an instance the version shown's */
-export function shownNodes(
-  graph: BmGraph,
-  scope: Pick<EngineScope, 'prefix' | 'inner'>
-): Readonly<Record<string, unknown>> | undefined {
-  if (!scope.prefix) return graph.nodes;
-  return scope.inner ? graph.chains?.[scope.inner.hash]?.nodes : undefined;
-}
-
-/**
- * Forgets the status of each of a Diff's diffs that left the graph (its mode changed, an input
- * unwired mid-run): the node's status is then its remaining diffs' own, and goes when none is
- * left. `nodes` are the graph's nodes under the shown sheet's ids (a definition's, inside an
- * instance)
- */
-export function clearGoneDiffs(nodes: Readonly<Record<string, unknown>>): void {
-  const store = useEngineStore.getState();
-  const gone: string[] = [];
-  const remaining: Record<string, BmNodeStatus> = {};
-  for (const n of currentSheet().nodes) {
-    if (n.kind !== 'monitor.diff') continue;
-    const ids = diffRunIds(n.id);
-    const left = ids.filter(id => !(id in nodes));
-    if (!left.length) continue;
-    if (left.length < ids.length && !left.some(id => id in store.status || id in store.cancelled))
-      continue;
-    gone.push(n.id, ...left);
-    const s = diffMonitorStatus(n.id, id => (left.includes(id) ? undefined : store.status[id]));
-    if (s) remaining[n.id] = s;
-  }
-  if (!gone.length) return;
-  store.clearStatus(gone);
-  if (Object.keys(remaining).length) store.mergeStatus(remaining, store.generation);
-}
-
-/**
- * The engine's statuses with each Diff monitor's own added: its run is its hidden diffs' (its
- * node shows the ring, Cancel, an error). A status asked before a diff left the graph can come
- * after it: that diff isn't running any more, so its status is dropped. `shown` are the graph's
- * nodes under the shown sheet's ids, as in `clearGoneDiffs`
- */
-export function withDiffStatuses(
-  given: Record<string, BmNodeStatus>,
-  known: Readonly<Record<string, BmNodeStatus>>,
-  shown: Readonly<Record<string, unknown>> | undefined
-): Record<string, BmNodeStatus> {
-  let nodes = given;
-  const gone = (id: string) => !!shown && !(id in shown);
-  for (const n of currentSheet().nodes) {
-    if (n.kind !== 'monitor.diff' || given[n.id]) continue;
-    const ids = diffRunIds(n.id);
-    for (const id of ids) {
-      if (!given[id] || !gone(id)) continue;
-      if (nodes === given) nodes = { ...given };
-      delete nodes[id];
-    }
-    if (!ids.some(id => nodes[id])) continue;
-    const s = diffMonitorStatus(n.id, id => nodes[id] ?? (gone(id) ? undefined : known[id]));
-    if (!s) continue;
-    if (nodes === given) nodes = { ...given };
-    nodes[n.id] = s;
-  }
-  return nodes;
-}
-
-/** The window a result strip reads (bitsmixer-nodes.md 4.1) */
-export const STRIP_WINDOW = 64 * 1024;
-/** How many bytes the strip shows as hex */
-export const STRIP_BYTES = 16;
-/** How many bytes a result keeps: a `text` value's strip shows its first line from them, and a
- * number value is whole in them, up to 1024 bits (4 bytes of head and 128) */
-export const HEAD_BYTES = 132;
-/** A strip's priority: below what a monitor shows on screen */
-const STRIP_PRIORITY = 1;
-
-/**
- * The nodes after `id` (every kind), by the sheet's wires; a wire's converter comes
- * before the node it feeds. A converter's id starts from the node it feeds
- */
-export function downstreamOf(sheet: BmSheet, id: string): string[] {
-  const out: string[] = [];
-  const start = converterReceiver(id)?.node;
-  const seen = new Set([id]);
-  const queue = [id];
-  if (start) {
-    seen.add(start);
-    out.push(start);
-    queue.push(start);
-  }
-  while (queue.length) {
-    const cur = queue.shift() as string;
-    for (const e of sheet.edges) {
-      if (e.from.node !== cur) continue;
-      const conv = converterId(e.to);
-      if (!seen.has(conv) && converterOf(sheet, e)) {
-        seen.add(conv);
-        out.push(conv);
-      }
-      if (!seen.has(e.to.node)) {
-        seen.add(e.to.node);
-        out.push(e.to.node);
-        queue.push(e.to.node);
-      }
-    }
-  }
-  return out;
-}
-
-/**
- * The graph the engine computes for a scope: the tab's, or a definition on its own. Each version
- * with a view of its own (a Text view's item or encoding, a copy's probe, kept by `versionViewKey`)
- * is projected with it, whatever level is shown: the engine computes one definition per version,
- * so the view is the same inside every instance, and leaving a level changes nothing the engine has
- * to compute. With `withViews=false`, the projection omits view choices so a change of what is
- * shown cannot restart cancelled upstream work.
- */
-export function scopeGraph(scope: EngineScope, withViews = true): BmGraph {
-  if (!withViews)
-    return scope.alone
-      ? projectAlone(scope.sheet, undefined, {}, false)
-      : projectGraph(scope.sheet, undefined, {}, {}, {}, {}, {}, undefined, {});
-  const views = versionViews();
-  const graph = scope.alone
-    ? projectAlone(scope.sheet, undefined, (scope.base && views.get(scope.base.hash)) || {})
-    : projectGraph(scope.sheet);
-  if (!graph.chains || !views.size) return graph;
-  const chains = useChainsStore.getState();
-  let read: ReturnType<typeof chainReadOf> | null = null;
-  let projected: BmGraph['chains'] | null = null;
-  for (const [hash, view] of views) {
-    if (!graph.chains[hash]) continue;
-    const version = chains.versions.find(v => v.hash === hash);
-    if (!version) continue;
-    read ??= chainReadOf(chains.versions, chains.unreadable);
-    projected ??= { ...graph.chains };
-    projected[hash] = projectDefinition(version, read, specOf, view);
-  }
-  return projected ? { ...graph, chains: projected } : graph;
-}
-
-/**
- * A graph with the probes added: other graphs computed beside the sheet's (a chain version's checks,
- * run without drawing it), their ids never a sheet's, their definitions added to the graph's
- */
-/**
- * The results a sheet edit keeps: its nodes', and the hidden ops each node owns while it is there
- * (a pin's, a monitor's, a wire's converter, a record's JSON); the rest go, as node ids repeat
- * between sheets
- */
-export function keptResults(
-  nodes: ReturnType<typeof currentSheet>['nodes'],
-  resultIds: Iterable<string>
-): Set<string> {
-  // A pin's hidden op keeps its result while its pin is there
-  const kept = new Set(nodes.map(n => n.id));
-  for (const n of nodes) {
-    if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
-    // A Text view's item of a list, and its Auto's Detect encoding
-    if (n.kind === 'monitor.text') {
-      kept.add(textItemId(n.id));
-      kept.add(textDetectId(n.id));
-    }
-    // The Entropy view's ops, and its item of a list
-    if (n.kind === 'monitor.entropy') {
-      kept.add(entropyItemId(n.id));
-      kept.add(entropyId(n.id));
-      kept.add(frequencyId(n.id));
-    }
-    // A Diff monitor's diff, and each side's Auto, Decode text and line index
-    if (n.kind === 'monitor.diff') for (const id of diffHiddenIds(n.id)) kept.add(id);
-    // A Check monitor's summary and its rows' ops
-    if (n.kind === 'monitor.check') {
-      kept.add(summaryId(n.id));
-      for (const r of n.rows) for (const role of ROW_ROLES) kept.add(rowNodeId(n.id, r.id, role));
-    }
-  }
-  // A wire's converter and a record's JSON keep their strips while their node is there: an
-  // edit that leaves the graph as it was (a value written again) brings no sync to ask them
-  // again, and one that removes them syncs, and the sync drops what the engine no longer has
-  for (const id of resultIds) {
-    if (!isConverterNode(id) && !isRecordJsonNode(id)) continue;
-    if (kept.has(id.slice(0, id.indexOf('~')))) kept.add(id);
-  }
-  return kept;
-}
-
-export function withProbes(graph: BmGraph, probes: Iterable<BmGraph>): BmGraph {
-  let out = graph;
-  for (const p of probes) {
-    out = {
-      nodes: { ...out.nodes, ...p.nodes },
-      wires: [...(out.wires ?? []), ...(p.wires ?? [])].sort((a, b) =>
-        a.to < b.to ? -1 : a.to > b.to ? 1 : 0
-      ),
-      ...(out.chains || p.chains ? { chains: { ...p.chains, ...out.chains } } : {}),
-    };
-  }
-  return out;
-}
-
-export function prefixProbe(graph: BmGraph, prefix: string): BmGraph {
-  return {
-    ...graph,
-    nodes: Object.fromEntries(Object.entries(graph.nodes).map(([id, node]) => [prefix + id, node])),
-    wires: (graph.wires ?? []).map(wire => ({
-      ...wire,
-      from: prefix + wire.from,
-      to: prefix + wire.to,
-    })),
-  };
-}
-
-export interface ReportProbe {
-  graph: BmGraph;
-  sheet: BmSheet;
-  sources: Readonly<Record<string, InlineDataDoc>>;
-  prefix: string;
-}
-
-function levelKey(scope: EngineScope): string {
-  return `${scope.base?.hash ?? ''}:${scope.prefix}`;
-}
-
-// Within an instance, only its inputs and calling parameters affect all of its nodes.
-function cancellationKeys(graph: BmGraph, prefix: string): Record<string, string> {
-  const inputs: string[] = [];
-  let level = graph;
-  for (const id of prefix.split('/').filter(Boolean)) {
-    const instance = level.nodes[id];
-    if (instance?.type !== 'chain') return {};
-    const body = graph.chains?.[instance.chain];
-    if (!body) return {};
-    const calling = { ...instance, chain: '' };
-    inputs.push(valueKeys({ ...level, nodes: { ...level.nodes, [id]: calling } })[id]);
-    level = { ...body, nodes: body.nodes as BmGraph['nodes'], chains: graph.chains };
-  }
-  const keys = valueKeys(level);
-  if (!inputs.length) return keys;
-  return Object.fromEntries(
-    Object.entries(keys).map(([id, key]) => [id, JSON.stringify([...inputs, key])])
-  );
-}
-
-/**
- * A client whose node ids are the shown sheet's: inside a definition opened from an instance,
- * each is the engine's under the instance's path (its prefix and the id)
- */
 setWireSource(wireSource);
 setChainTitleOfDiagnostic((id, definition) =>
   chainDiagnosticTitle(engineScope().sheet, id, definition)
@@ -423,66 +94,6 @@ setChainTitleOfDiagnostic((id, definition) =>
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
 setBoundaryHasValue(chainInputHasValue);
-
-/**
- * An engine node an error names, as the shown sheet names it: inside an instance, the id under the
- * instance's path (`n5/rev` → `rev`; `n5/part/dec` → `part/dec`, the inner instance's); a node
- * outside the path keeps its engine path behind a `/` (`/src`), never an id of the shown sheet
- */
-export function shownErrorNode(prefix: string, node: string | undefined): string | undefined {
-  if (!prefix || node === undefined) return node;
-  return node.startsWith(prefix) ? node.slice(prefix.length) : '/' + node;
-}
-
-function shownStatus(prefix: string, st: BmNodeStatus): BmNodeStatus {
-  if (!prefix || !st.error?.node) return st;
-  return { ...st, error: { ...st.error, node: shownErrorNode(prefix, st.error.node) } };
-}
-
-/**
- * A shown node's value in the engine: under the instance's path; a Chain input's is what feeds the
- * instance's port (it has no engine node of its own inside an instance)
- */
-function engineEnd(prefix: string, node: string, port: string | undefined) {
-  if (!prefix) return { node, port };
-  const shown = useSheetStore.getState().nodes.find(n => n.id === node);
-  // Under an instance run per item or repeating, a Chain input's value is its item's (or its
-  // pass's): the engine gives it by the node's own path
-  if (shown?.kind === 'chainInput' && Object.keys(stepOptions(prefix + node)).length)
-    return { node: prefix + node, port };
-  if (shown?.kind === 'chainInput') {
-    const end = chainInputEnd(node);
-    if (end) return { node: end.node, port: end.port === 'out' ? undefined : end.port };
-  }
-  return { node: prefix + node, port };
-}
-
-function scopedClient(client: BmClient, prefix: () => string): BmClient {
-  return new Proxy(client, {
-    get(target, prop, receiver) {
-      if (prop === 'request')
-        return (
-          node: string,
-          port: string | undefined,
-          offset: number,
-          length: number,
-          options: BmRequestOptions = {}
-        ) => {
-          const end = engineEnd(prefix(), node, port);
-          // Under an instance run per item or repeating: the item and pass the stepper shows
-          return target.request(end.node, end.port, offset, length, {
-            ...options,
-            ...stepOptions(end.node),
-          });
-        };
-      if (prop === 'cancelNode') return (node: string) => target.cancelNode(prefix() + node);
-      const value = Reflect.get(target, prop, receiver) as unknown;
-      return typeof value === 'function'
-        ? (value as (...a: unknown[]) => unknown).bind(target)
-        : value;
-    },
-  });
-}
 
 class Runtime {
   private started = false;

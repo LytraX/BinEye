@@ -6,6 +6,7 @@
  *
  * No `vscode` import: the app and the extension both use this module.
  */
+import { isPlainObject } from '../utils/object';
 
 /** The configuration section: every name below is `bineye.<name>` in VS Code */
 export const SETTINGS_SECTION = 'bineye';
@@ -137,17 +138,13 @@ export interface SettingsChangedMessage {
   userSet?: VsCodeSettingName[];
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isConfigRecord(value: unknown): value is Partial<Record<VsCodeSettingName, unknown>> {
-  return isObject(value) && Object.keys(value).every(isVsCodeSettingName);
+  return isPlainObject(value) && Object.keys(value).every(isVsCodeSettingName);
 }
 
 function isPatch(value: unknown): value is StatePatch {
   return (
-    isObject(value) &&
+    isPlainObject(value) &&
     typeof value.key === 'string' &&
     Array.isArray(value.path) &&
     value.path.every(p => typeof p === 'string')
@@ -156,7 +153,7 @@ function isPatch(value: unknown): value is StatePatch {
 
 export function isSettingsUpdateMessage(value: unknown): value is SettingsUpdateMessage {
   return (
-    isObject(value) &&
+    isPlainObject(value) &&
     value.type === 'bineye.settings.update' &&
     (value.config === undefined || isConfigRecord(value.config)) &&
     (value.state === undefined || (Array.isArray(value.state) && value.state.every(isPatch)))
@@ -165,7 +162,7 @@ export function isSettingsUpdateMessage(value: unknown): value is SettingsUpdate
 
 export function isSettingsMigrateMessage(value: unknown): value is SettingsMigrateMessage {
   return (
-    isObject(value) &&
+    isPlainObject(value) &&
     value.type === 'bineye.settings.migrate' &&
     typeof value.key === 'string' &&
     isConfigRecord(value.config)
@@ -174,22 +171,22 @@ export function isSettingsMigrateMessage(value: unknown): value is SettingsMigra
 
 export function isSettingsChangedMessage(value: unknown): value is SettingsChangedMessage {
   return (
-    isObject(value) &&
+    isPlainObject(value) &&
     value.type === 'bineye.settings.changed' &&
     (value.config === undefined || isConfigRecord(value.config)) &&
-    (value.state === undefined || isObject(value.state))
+    (value.state === undefined || isPlainObject(value.state))
   );
 }
 
 export function isSettingsReadyMessage(value: unknown): value is SettingsReadyMessage {
-  return isObject(value) && value.type === 'bineye.settings.ready';
+  return isPlainObject(value) && value.type === 'bineye.settings.ready';
 }
 
 /** A leaf of `value` at `path` set to `leaf` (removed when `undefined`), as a new object */
 export function withLeaf(value: unknown, path: readonly string[], leaf: unknown): unknown {
   if (path.length === 0) return leaf;
   const [head, ...rest] = path;
-  const base = isObject(value) ? value : {};
+  const base = isPlainObject(value) ? value : {};
   const next: Record<string, unknown> = { ...base };
   const child = withLeaf(base[head], rest, leaf);
   if (child === undefined) delete next[head];

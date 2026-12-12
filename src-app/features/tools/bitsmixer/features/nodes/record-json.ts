@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { HEAD_BYTES, runtime } from '@/bitsmixer/engine/runtime';
+import { HEAD_BYTES } from '@/bitsmixer/engine/strip-sizes';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';

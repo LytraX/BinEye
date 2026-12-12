@@ -159,7 +159,7 @@ export function pinPreview(type: PinType, result: StripResult | undefined): stri
     case 'bytes':
       return bytesPreview(head.subarray(0, 48)) + ((result.size ?? 0) > 48 ? '…' : '');
     default:
-      // A list: its row reads the list's trailer (pins-section's PinListPreview)
+      // A list: its row reads the list's trailer (pin-row's PinListPreview)
       return '';
   }
 }

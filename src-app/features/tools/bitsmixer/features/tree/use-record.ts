@@ -17,7 +17,7 @@
  *   error, or 1 s: the tree never blanks while its value changes (as the hex monitor).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import {
   recordItemOf,
@@ -230,7 +230,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
     let gone = false;
     const fail = (e: unknown) => {
       if (gone || fresh.current !== reads) return;
-      if (e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale')) {
+      if (isRetryable(e)) {
         setTimeout(() => setRetry(n => n + 1), e.code === 'stale' ? 20 : 100);
         return;
       }

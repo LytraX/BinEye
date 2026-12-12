@@ -37,6 +37,7 @@ import {
   showOnChain,
   stopShowing,
 } from '@/bitsmixer/stores/chain-actions';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import styles from './bm-node.module.scss';
 
 /** The definition shown, as the store holds it now (null on a tab) */
@@ -149,20 +150,7 @@ export function PromoteMenu({
   const { t } = useTranslation();
   const definition = useShownDefinition();
   if (!at || !definition) return null;
-  const anchor = {
-    getBoundingClientRect: () =>
-      ({
-        x: at.x,
-        y: at.y,
-        left: at.x,
-        top: at.y,
-        right: at.x,
-        bottom: at.y,
-        width: 0,
-        height: 0,
-        toJSON: () => ({}),
-      }) as DOMRect,
-  } as unknown as HTMLElement;
+  const anchor = virtualAnchor(at);
   const readOnly = isBuiltInChainId(definition.id);
   const promoted = promotionOf(definition, node.id, param);
   const others = promoted ? [] : joinable(definition, node, param);

@@ -38,6 +38,7 @@ import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import { copyOpened } from '@/bitsmixer/features/document/vscode-pick';
+import { baseName } from '@shared/utils/path';
 import { addVersions } from './library-actions';
 
 const K = 'tools.bitsmixer.library.files';
@@ -196,7 +197,7 @@ export async function exportChains(
       })
     );
   } catch (error) {
-    const { docErrorText } = await import('@/bitsmixer/features/document/document');
+    const { docErrorText } = await import('@/bitsmixer/features/document/document-errors');
     say(i18n.t(`${K}.exportFailed`, { reason: docErrorText(error) }), 'error');
   }
 }
@@ -217,7 +218,7 @@ async function pickDocument(): Promise<{
       `*${BITSMIXER_EXTENSION}`
     );
     if (!r.success || !r.path) return null;
-    return { source: r.path, name: r.path.split(/[\\/]/).pop() || r.path };
+    return { source: r.path, name: baseName(r.path) };
   }
   if (where === 'vscode') {
     const r = await vs.request({
@@ -335,13 +336,12 @@ export async function importChains(): Promise<void> {
   try {
     picked = await pickDocument();
   } catch (error) {
-    const { docErrorText } = await import('@/bitsmixer/features/document/document');
+    const { docErrorText } = await import('@/bitsmixer/features/document/document-errors');
     return say(i18n.t(`${K}.importFailed`, { reason: docErrorText(error) }), 'error');
   }
   if (!picked) return;
-  const { parseManifest, readError, docErrorText } = await import(
-    '@/bitsmixer/features/document/document'
-  );
+  const { parseManifest } = await import('@/bitsmixer/features/document/manifest-parts');
+  const { readError, docErrorText } = await import('@/bitsmixer/features/document/document-errors');
   let text: string;
   try {
     text = await manifestOf(picked.source);

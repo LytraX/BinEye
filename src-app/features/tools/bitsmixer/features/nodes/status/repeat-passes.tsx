@@ -11,18 +11,13 @@ import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
+import { hexToBytes } from '@shared/utils/hex';
 import styles from './status.module.scss';
 
 /** The pass the node gives now: the chosen one, or the last */
 export function givenPass(facts: BmRepeatFacts, mode: RepeatMode): number {
   if (facts.output !== undefined) return facts.output;
   return mode.pass === 'last' ? facts.passes : mode.pass;
-}
-
-function headBytes(hex: string): Uint8Array {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return out;
 }
 
 export function RepeatPasses({
@@ -75,7 +70,7 @@ export function RepeatPasses({
               <span className={styles.passNumber}>{t('tools.bitsmixer.repeat.pass', { n })}</span>
               <span className={styles.passSize}>{formatSize(p.size)}</span>
               <span className={styles.passHead}>
-                {p.head ? hexPairs(headBytes(p.head)) : ''}
+                {p.head ? hexPairs(hexToBytes(p.head)) : ''}
                 {p.size > p.head.length / 2 && ' …'}
               </span>
               {!used && (

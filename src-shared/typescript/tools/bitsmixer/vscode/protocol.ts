@@ -2,7 +2,7 @@
  * BitsMixer's messages between its VS Code editor (the extension host, `src-vscode`) and the page
  * in its webview (docs/en/architecture/bitsmixer/VSCODE.md). Words' messages are
  * `tools/words/vscode/protocol.ts` and don't change: a BitsMixer webview never sends them, and a
- * Words webview never sends these. Plain TypeScript, no imports, so both sides bundle it.
+ * Words webview never sends these. Plain TypeScript with no `vscode` import, so both sides bundle it.
  *
  * Three kinds of message, each a `{ type, ... }` object:
  * - **requests** from the page, `{ type: 'bm', id, op, ... }`, each answered once by the extension
@@ -21,6 +21,7 @@
  * editor) and a link the host's rules allow (`resolve`); every other file comes from a dialog the
  * extension showed, and the page gets a token for it, not a path to use.
  */
+import { isPlainObject } from '../../../utils/object';
 
 /**
  * Raised on any change to these messages or their fields. 4: a step is reported when it opens, with
@@ -186,10 +187,6 @@ export type BmEventMessage =
 
 // ---- guards ------------------------------------------------------------------------------------
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
 /** A message id: an integer 1..2^53 */
 export function isBmId(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
@@ -245,7 +242,7 @@ function isPathString(v: unknown): v is string {
 }
 
 function isRefPath(v: unknown): boolean {
-  if (!isObject(v)) return false;
+  if (!isPlainObject(v)) return false;
   for (const k of ['relative', 'absolute', 'platform'] as const) {
     if (v[k] !== undefined && !isPathString(v[k])) return false;
   }
@@ -257,7 +254,8 @@ function isRefPath(v: unknown): boolean {
  * answers a malformed request that has an id with `bad-request`, and ignores the rest)
  */
 export function parseBmRequest(v: unknown): BmRequestMessage | null {
-  if (!isObject(v) || v.type !== 'bm' || !isBmId(v.id) || typeof v.op !== 'string') return null;
+  if (!isPlainObject(v) || v.type !== 'bm' || !isBmId(v.id) || typeof v.op !== 'string')
+    return null;
   const ok = ((): boolean => {
     switch (v.op) {
       case 'ready':
@@ -322,7 +320,7 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'resolve':
         return (
           isBmDocId(v.doc) &&
-          isObject(v.ref) &&
+          isPlainObject(v.ref) &&
           typeof v.ref.name === 'string' &&
           v.ref.name.length <= 1024 &&
           isRefPath(v.ref.path)
@@ -336,7 +334,7 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'reveal':
         return isBmDocId(v.doc) && isPathString(v.path);
       case 'library':
-        return isObject(v.call) && typeof v.call.action === 'string';
+        return isPlainObject(v.call) && typeof v.call.action === 'string';
       default:
         return false;
     }
@@ -346,22 +344,24 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
 
 /** An id to answer a malformed request with, or null */
 export function malformedBmId(v: unknown): number | null {
-  if (!isObject(v) || v.type !== 'bm' || !isBmId(v.id)) return null;
+  if (!isPlainObject(v) || v.type !== 'bm' || !isBmId(v.id)) return null;
   return parseBmRequest(v) ? null : v.id;
 }
 
 export function isBmReply(v: unknown): v is BmReplyMessage {
   return (
-    isObject(v) &&
+    isPlainObject(v) &&
     v.type === 'bmReply' &&
     isBmId(v.id) &&
-    (v.ok === true || (v.ok === false && isObject(v.error) && typeof v.error.code === 'string'))
+    (v.ok === true ||
+      (v.ok === false && isPlainObject(v.error) && typeof v.error.code === 'string'))
   );
 }
 
 /** An ask from the extension whose fields check out; null for anything else */
 export function parseBmAsk(v: unknown): BmAskMessage | null {
-  if (!isObject(v) || v.type !== 'bmAsk' || !isBmId(v.id) || typeof v.op !== 'string') return null;
+  if (!isPlainObject(v) || v.type !== 'bmAsk' || !isBmId(v.id) || typeof v.op !== 'string')
+    return null;
   const ok = ((): boolean => {
     switch (v.op) {
       case 'save':
@@ -371,7 +371,7 @@ export function parseBmAsk(v: unknown): BmAskMessage | null {
       case 'backup':
         return (
           v.have === null ||
-          (isObject(v.have) && typeof v.have.gen === 'string' && isBmOffset(v.have.size))
+          (isPlainObject(v.have) && typeof v.have.gen === 'string' && isBmOffset(v.have.size))
         );
       case 'revert':
         return true;
@@ -390,21 +390,22 @@ export function parseBmAsk(v: unknown): BmAskMessage | null {
 
 /** An id to answer a malformed ask with (the page refuses it rather than leave it waiting), or null */
 export function malformedBmAskId(v: unknown): number | null {
-  if (!isObject(v) || v.type !== 'bmAsk' || !isBmId(v.id)) return null;
+  if (!isPlainObject(v) || v.type !== 'bmAsk' || !isBmId(v.id)) return null;
   return parseBmAsk(v) ? null : v.id;
 }
 
 export function isBmAnswer(v: unknown): v is BmAnswerMessage {
   return (
-    isObject(v) &&
+    isPlainObject(v) &&
     v.type === 'bmAnswer' &&
     isBmId(v.id) &&
-    (v.ok === true || (v.ok === false && isObject(v.error) && typeof v.error.code === 'string'))
+    (v.ok === true ||
+      (v.ok === false && isPlainObject(v.error) && typeof v.error.code === 'string'))
   );
 }
 
 export function isBmEvent(v: unknown): v is BmEventMessage {
-  if (!isObject(v) || v.type !== 'bmEvent') return false;
+  if (!isPlainObject(v) || v.type !== 'bmEvent') return false;
   if (v.event === 'trust') return typeof v.trusted === 'boolean';
   if (v.event === 'command') return PAGE_COMMANDS.some(command => command === v.command);
   return v.event === 'focus' || v.event === 'sweep' || v.event === 'library';
