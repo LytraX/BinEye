@@ -1,4 +1,4 @@
-import { FRAME, MIN_SIZE, placeBeside, placeWindow, planOpening, type Rect } from './window-place';
+import { MIN_SIZE, placeBeside, placeWindow, planOpening, type Rect } from './window-place';
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({
   x,
@@ -22,8 +22,8 @@ describe('a saved place', () => {
   it('off every screen is centred on the page’s own', () => {
     const back = placeWindow(rect(5000, 3000, 600, 500), [MAIN, LEFT], 1);
     expect(back).toMatchObject({ width: 600, height: 500 });
-    expect(back.x + (back.width + FRAME.width) / 2).toBeCloseTo(-640, 0);
-    expect(back.y + (back.height + FRAME.height) / 2).toBeCloseTo(592, 0);
+    expect(back.x + back.width / 2).toBeCloseTo(-640, 0);
+    expect(back.y + back.height / 2).toBeCloseTo(592, 0);
   });
 
   it('with its title bar above the screen is centred on the screen it overlaps most', () => {
@@ -34,7 +34,7 @@ describe('a saved place', () => {
 
   it('larger than its screen is made to fit it, and smaller than the least size is made that', () => {
     const fitted = placeWindow(rect(50, 50, 4000, 3000), [MAIN]);
-    expect(fitted).toEqual(rect(0, 0, MAIN.width - FRAME.width, MAIN.height - FRAME.height));
+    expect(fitted).toEqual(rect(0, 0, MAIN.width, MAIN.height));
     expect(placeWindow(rect(50, 50, 10, 10), [MAIN])).toEqual(
       rect(50, 50, MIN_SIZE.width, MIN_SIZE.height)
     );
@@ -45,13 +45,13 @@ describe('beside the page', () => {
   const size = { width: 500, height: 700 };
   it('is after it, else before it, else over it at the screen’s edge', () => {
     expect(placeBeside(rect(0, 20, 1200, 900), size, MAIN)).toEqual(rect(1200, 20, 500, 700));
-    expect(placeBeside(rect(700, 20, 1220, 900), size, MAIN).x).toBe(700 - 500 - FRAME.width);
-    expect(placeBeside(rect(0, 0, 1920, 1040), size, MAIN).x).toBe(1920 - 500 - FRAME.width);
+    expect(placeBeside(rect(700, 20, 1220, 900), size, MAIN).x).toBe(700 - 500);
+    expect(placeBeside(rect(0, 0, 1920, 1040), size, MAIN).x).toBe(1920 - 500);
   });
 
   it('stays within the screen’s height', () => {
     const { y, height } = placeBeside(rect(0, 800, 1000, 240), size, MAIN);
-    expect(y + height + FRAME.height).toBeLessThanOrEqual(MAIN.height);
+    expect(y + height).toBeLessThanOrEqual(MAIN.height);
   });
 });
 

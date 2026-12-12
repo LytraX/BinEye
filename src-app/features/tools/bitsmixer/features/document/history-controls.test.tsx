@@ -11,7 +11,7 @@ import {
   useHistoryStore,
 } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useHistoryControls } from './history-controls';
+import { installWindowHistory, useHistoryControls } from './history-controls';
 
 function Harness() {
   useHistoryControls();
@@ -98,7 +98,9 @@ it('does not undo when another handler took the key', () => {
 describe('in another window the app draws into', () => {
   let win: OwnerWindow;
   let unlist: () => void;
+  let stop: () => void;
   beforeEach(() => {
+    stop = installWindowHistory();
     const frame = document.createElement('iframe');
     document.body.append(frame);
     win = frame.contentWindow as OwnerWindow;
@@ -107,6 +109,7 @@ describe('in another window the app draws into', () => {
     unlist = addOwnerWindow(win);
   });
   afterEach(() => {
+    stop();
     unlist();
     win.frameElement?.remove();
   });
@@ -153,12 +156,18 @@ describe('in another window the app draws into', () => {
     expect(useHistoryStore.getState().undo?.id).toBe(added?.id);
   });
 
-  it('stops listening there with the page’s controls', () => {
+  it('works there without the page’s controls, the page’s own keys then doing nothing', () => {
     const { unmount } = render(<Harness />);
     const id = twoSteps();
     unmount();
-    chord(win.document.querySelector('p') as Element, { key: 'z', ctrlKey: true });
+    expect(press(document.body, { key: 'z', ctrlKey: true }).defaultPrevented).toBe(false);
     expect(place(id)).toMatchObject({ x: 10, y: 10 });
+    const ground = win.document.querySelector('p') as Element;
+    chord(ground, { key: 'z', ctrlKey: true });
+    expect(place(id)).toMatchObject({ x: 0, y: 0 });
+    stop();
+    chord(ground, { key: 'y', ctrlKey: true });
+    expect(place(id)).toMatchObject({ x: 0, y: 0 });
   });
 });
 

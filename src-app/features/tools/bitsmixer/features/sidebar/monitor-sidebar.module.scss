@@ -55,12 +55,21 @@
 
 // The sidebar as a window draws it: the strip above the active view, filling the window
 .column {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
   min-width: 0;
   background-color: var(--joy-palette-background-surface);
+
+  // The canvas's minimap isn't here: the notice has the window's width. It lies over a view's
+  // text, so nothing shows through it
+  [data-bm-save-notice] {
+    width: max-content;
+    max-width: calc(100% - 24px);
+    background-color: rgb(15, 23, 42);
+  }
 }
 
 .columnHeader {

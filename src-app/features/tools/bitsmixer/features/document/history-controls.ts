@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { shortcutManager } from '@services/shortcut-manager';
+import { ShortcutManager, shortcutManager } from '@services/shortcut-manager';
 import { isMacOS, isVSCode } from '@utils/system';
 import {
   everyWindow,
@@ -57,10 +57,10 @@ const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
 
 /**
  * A pointer press elsewhere or a command chord is an action of its own: the typing before it is
- * a step already, so the action never joins it. In any window drawn into: the press that ends a
- * field's typing can be in another one.
+ * a step already, so the action never joins it. In one window; the press that ends a field's
+ * typing can be in another one than the field's.
  */
-export function installHistoryGestureGuards(): () => void {
+function guardGestures(doc: Document): () => void {
   const press = (event: PointerEvent) => {
     const target = historyTypingTarget();
     if (
@@ -78,50 +78,90 @@ export function installHistoryGestureGuards(): () => void {
     if (['Control', 'Meta', 'Alt', 'Shift'].includes(event.key)) return;
     flushHistory();
   };
-  return everyWindow(({ document: doc }) => {
-    doc.addEventListener('pointerdown', press, true);
-    doc.addEventListener('keydown', chord, true);
+  doc.addEventListener('pointerdown', press, true);
+  doc.addEventListener('keydown', chord, true);
+  return () => {
+    doc.removeEventListener('pointerdown', press, true);
+    doc.removeEventListener('keydown', chord, true);
+  };
+}
+
+/** The guards in every window drawn into */
+export function installHistoryGestureGuards(): () => void {
+  return everyWindow(({ document: doc }) => guardGestures(doc));
+}
+
+/** The typing in one window that makes the history's steps */
+function followTyping(doc: Document): () => void {
+  const input = (event: Event) => {
+    // Only typing that changes the document is a step: a search box changes nothing
+    if (typingField(event.target)) historyTyping(event.target, undefined, true);
+  };
+  const blur = (event: FocusEvent) => {
+    if (event.target) finishHistoryTyping(event.target);
+  };
+  const key = (event: KeyboardEvent) => {
+    if (!typingField(event.target)) return;
+    if (event.key === 'Enter' && !event.isComposing) finishHistoryTyping(event.target);
+  };
+  const unguard = guardGestures(doc);
+  doc.addEventListener('input', input, true);
+  doc.addEventListener('blur', blur, true);
+  doc.addEventListener('keydown', key, true);
+  return () => {
+    unguard();
+    doc.removeEventListener('input', input, true);
+    doc.removeEventListener('blur', blur, true);
+    doc.removeEventListener('keydown', key, true);
+  };
+}
+
+/** Undo's and redo's keys: a field with an undo of its own keeps them */
+function registerHistoryKeys(manager: ShortcutManager): () => void {
+  const keyAllowed = (event: KeyboardEvent) =>
+    !event.defaultPrevented &&
+    !textField(event.target) &&
+    (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+  const off = [
+    manager.registerKey(['ctrl', 'z'], () => runHistory('undo'), keyAllowed),
+    manager.registerKey(['ctrl', 'shift', 'z'], () => runHistory('redo'), keyAllowed),
+  ];
+  if (!mac) off.push(manager.registerKey(['ctrl', 'y'], () => runHistory('redo'), keyAllowed));
+  return () => {
+    for (const stop of off) stop();
+  };
+}
+
+/**
+ * Undo, redo and the typing's steps in the windows drawn into besides the page's, whatever the page
+ * shows: a hidden tool's effects are stopped, so the window's own content keeps these
+ * (sidebar-window-view.tsx). The page's are `useHistoryControls`, each window's here: no window has
+ * the listeners twice. Undo and redo are the only shortcuts of the app's in another window
+ */
+export function installWindowHistory(): () => void {
+  const keys = new ShortcutManager();
+  if (!isVSCode) registerHistoryKeys(keys);
+  const chord = (event: KeyboardEvent) => void keys.handleKeyDown(event);
+  return everyWindow(win => {
+    if (win === window) return;
+    const stopTyping = followTyping(win.document);
+    win.addEventListener('keydown', chord);
     return () => {
-      doc.removeEventListener('pointerdown', press, true);
-      doc.removeEventListener('keydown', chord, true);
+      stopTyping();
+      win.removeEventListener('keydown', chord);
     };
   });
 }
 
 /**
- * The history's keys and the typing that makes its steps, in every window drawn into (the sidebar's
- * has fields too). The page's shortcuts listen on the page alone (use-menu-shortcuts.ts): in
- * another window only undo and redo are the app's
+ * The history's keys and the typing that makes its steps in the page itself, while the tool is
+ * shown, and the desktop's Edit menu. Another window has its own (`installWindowHistory`)
  */
 export function useHistoryControls(): void {
   useEffect(() => {
-    const off: (() => void)[] = [];
-    off.push(installHistoryGestureGuards());
-    const keyAllowed = (event: KeyboardEvent) =>
-      !event.defaultPrevented &&
-      !textField(event.target) &&
-      (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
-    if (!isVSCode) {
-      off.push(shortcutManager.registerKey(['ctrl', 'z'], () => runHistory('undo'), keyAllowed));
-      off.push(
-        shortcutManager.registerKey(['ctrl', 'shift', 'z'], () => runHistory('redo'), keyAllowed)
-      );
-      if (!mac)
-        off.push(shortcutManager.registerKey(['ctrl', 'y'], () => runHistory('redo'), keyAllowed));
-    }
+    const off: (() => void)[] = [followTyping(document)];
+    if (!isVSCode) off.push(registerHistoryKeys(shortcutManager));
 
-    const input = (event: Event) => {
-      // Only typing that changes the document is a step: a search box changes nothing
-      if (typingField(event.target)) historyTyping(event.target, undefined, true);
-    };
-    const blur = (event: FocusEvent) => {
-      if (event.target) finishHistoryTyping(event.target);
-      updateMenu();
-    };
-    const key = (event: KeyboardEvent) => {
-      if (!typingField(event.target)) return;
-      if (event.key === 'Enter' && !event.isComposing) finishHistoryTyping(event.target);
-    };
     // VS Code forwards window keydowns to the workbench. Let the browser apply a
     // field's native undo by keeping these events inside the document.
     const fieldKey = (event: KeyboardEvent) => {
@@ -144,25 +184,17 @@ export function useHistoryControls(): void {
     const menuCommand = (event: Event) => {
       runHistory((event as CustomEvent<HistoryDirection>).detail);
     };
-    const chord = (event: KeyboardEvent) => void shortcutManager.handleRegisteredKey(event);
     off.push(
-      everyWindow(win => {
-        const doc = win.document;
-        doc.addEventListener('input', input, true);
-        doc.addEventListener('blur', blur, true);
+      everyWindow(({ document: doc }) => {
+        doc.addEventListener('blur', updateMenu, true);
         doc.addEventListener('focusin', updateMenu);
         doc.addEventListener('focusout', updateMenu);
-        doc.addEventListener('keydown', key, true);
         doc.addEventListener('keydown', fieldKey);
-        if (win !== window) win.addEventListener('keydown', chord);
         return () => {
-          doc.removeEventListener('input', input, true);
-          doc.removeEventListener('blur', blur, true);
+          doc.removeEventListener('blur', updateMenu, true);
           doc.removeEventListener('focusin', updateMenu);
           doc.removeEventListener('focusout', updateMenu);
-          doc.removeEventListener('keydown', key, true);
           doc.removeEventListener('keydown', fieldKey);
-          win.removeEventListener('keydown', chord);
         };
       })
     );

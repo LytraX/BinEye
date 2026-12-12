@@ -11,7 +11,8 @@
  *   gives (a sheet's own file's, when it's saved again) wins over the remembered one.
  * - **The web:** `showOpenFilePicker` and `showSaveFilePicker` get an `id`, one for opening and one
  *   for saving, by which Chrome remembers the folder itself. The `<input type=file>` fallback stays
- *   the browser's own.
+ *   the browser's own. Another window of the app's (the sidebar's) has pickers of its own, which the
+ *   wrapping doesn't reach: `pickSaveFile` gives them the same `id`, so the folder is the same.
  * - **VS Code** has its own dialogs, which start at the document's folder (bm-editor-provider.ts).
  *
  * Installed once, at start (main.tsx), by wrapping the functions on `window`, so no caller changes.
@@ -47,6 +48,15 @@ type SaveDialog = (
   folder?: string
 ) => Promise<DialogResult>;
 type Picker = (options?: Record<string, unknown>) => Promise<unknown>;
+
+/**
+ * The save picker of the window the reader pressed in: a browser opens a picker only for the window
+ * that has the press
+ */
+export function pickSaveFile(win: Window, suggestedName: string): Promise<FileSystemFileHandle> {
+  const picker = (win as unknown as { showSaveFilePicker: Picker }).showSaveFilePicker;
+  return picker.call(win, { id: SAVE_PICKER_ID, suggestedName }) as Promise<FileSystemFileHandle>;
+}
 
 interface DialogWindow {
   showOpenDialog?: OpenDialog;

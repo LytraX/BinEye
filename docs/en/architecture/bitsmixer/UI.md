@@ -1551,23 +1551,39 @@ open or closed.
   tabs, and the panel stays still; once it closes they go to the panel again. The window isn't brought
   to the front for it.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
-  and typing in one is one step. The app's other shortcuts aren't the window's.
+  and typing in one is one step. They're the window's own (`installWindowHistory`,
+  `document/history-controls.ts`), there while it's open, so they work whatever the page shows; the
+  page's are there only while it shows BitsMixer. The app's other shortcuts aren't the window's.
+- **What the tool's effects do.** While the page shows the settings or another tool, BitsMixer is
+  hidden and its effects are off (React's `Activity`). What the window needs from one belongs to the
+  window or to the app, never to the tool's view.
+- ***Reveal monitor on canvas*** goes to BitsMixer first when the page shows something else, and pans
+  once the canvas is drawn at its size.
+- **Saves.** A save asked in the window opens the window's own picker: a browser allows one only
+  after a click in the same window. Its notice (progress, "Ready to save", a failure) shows in the
+  window, along its bottom, and one asked in the page shows there (`save/save-notice-store.ts`, a
+  notice per window). A window that closes hands its saves to the page's notice, and they go on.
 - **Closing.** By its own close button, or with the main page (closed or reloaded). It stays open, and
   live, while the page shows the settings or another tool: it's drawn above the routes
   (`AppWindows`, `ui/window-portal/app-windows.tsx`).
 - **Its place** is this device's (`bm-settings.ts`, `sidebar.windowPlace`), kept when the reader moves
-  or resizes it. The first time it opens beside the main window, 520 by 760 px. A saved place is
-  checked by the desktop's rules (`ui/window-portal/window-place.ts`): it fits its screen, and one
-  whose title bar can't be reached is centred.
+  or resizes it: the whole window, its frame included, on the screens' pixels. A page's own zoom
+  changes its content's size and never these. The first time it opens beside the main window, 536 by
+  833 px (a content of 520 by 760 at 100 %). A saved place is checked by the desktop's rules
+  (`ui/window-portal/window-place.ts`): it fits its screen, and one whose title bar can't be reached
+  is centred.
   - A page knows only its own screen. For a place on another one the browser asks for the Window
     Management permission, in the click that opens the window; allowed, the window moves there. Refused,
     unsupported or failed, it opens beside the main window, the saved place is kept, and the browser
     isn't asked again while the page is open. Nothing is asked for any other place.
-  - What the page itself does to the window in its first second isn't kept as the reader's move. A
-    content size the browser opens a pixel off is put right then.
+  - The page places the window in about a tenth of a second, and for at most one: it asks again for
+    a size or a place the browser got wrong, and stops once the window stands there. Nothing until
+    then is kept as the reader's move; any change after it is the reader's.
+  - On a screen scaled by a fraction (175 %) a size comes out a pixel or two off the one asked for.
+    What the reader didn't change is kept as it was asked for, so the window never drifts.
 
 Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
-reloads and closing, its place), `ui/window-portal/window-place.test.ts`,
+reloads and closing, its place, *Reveal* and undo with the tool hidden, its saves' notice), `ui/window-portal/window-place.test.ts`,
 `ui/window-portal/window-screens.test.ts`, `links/save-bindings.test.ts` (the pins' key).
 
 ### Show in sidebar

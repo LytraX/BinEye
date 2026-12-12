@@ -13,7 +13,8 @@
  *   reading position); "Select a monitor to show it here." when there's no tab; "Connect an
  *   input." for a monitor nothing is wired into.
  * - **Reveal:** the canvas pans only as far as the monitor needs to be in sight, at its zoom, then
- *   the monitor is selected and its node focused. Switching tabs never moves the canvas.
+ *   the monitor is selected and its node focused. Switching tabs never moves the canvas. From the
+ *   window with the page on the settings or another tool, the page goes to the sheet first.
  */
 import React, {
   type ReactNode,
@@ -25,6 +26,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
 import { LuPictureInPicture2 } from 'react-icons/lu';
@@ -61,6 +63,7 @@ import { useSidebarWindow } from './sidebar-window-state';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
 import { watchBar } from './bar-fit';
+import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { ownerWindowOf } from '@ui/owner-window';
 import styles from './monitor-sidebar.module.scss';
@@ -115,7 +118,33 @@ export function revealOnCanvas(engine: NodeCanvasEngine, id: string): void {
   });
 }
 
+/** The monitor to reveal once the page shows the canvas again */
+let awaited: string | null = null;
+
+/**
+ * Reveals from the window, whatever the page shows: a canvas that isn't shown has no size to pan by,
+ * so the page goes to the sheet first (`goToSheet`) and `revealAwaited` does the rest there
+ */
+export function revealFromWindow(engine: NodeCanvasEngine, id: string, goToSheet: () => void) {
+  const rect = engine.getContainerRect();
+  if (rect && rect.width > 0 && rect.height > 0) {
+    revealOnCanvas(engine, id);
+    return;
+  }
+  awaited = id;
+  goToSheet();
+}
+
+/** The sheet is shown: the monitor asked for meanwhile is revealed */
+export function revealAwaited(engine: NodeCanvasEngine): void {
+  if (awaited === null) return;
+  const id = awaited;
+  awaited = null;
+  revealOnCanvas(engine, id);
+}
+
 export function MonitorSidebar() {
+  const engine = useNodeCanvasEngine();
   const { t } = useTranslation();
   const { open, width } = useBmSettings(s => s.sidebar);
   // A closed ops panel takes no width
@@ -123,7 +152,9 @@ export function MonitorSidebar() {
   const setSidebar = useBmSettings(s => s.setSidebarSetting);
   const focusAsk = usePanelAsks(s => s.sidebarFocus);
   useEffect(() => startSidebarSync(), []);
-  const { header, body, menu } = useSidebarParts(sidebarTabs, 'panel');
+  const { header, body, menu } = useSidebarParts(sidebarTabs, 'panel', id =>
+    revealOnCanvas(engine, id)
+  );
 
   return (
     <SidePanel
@@ -175,15 +206,20 @@ function WindowButton() {
 
 /**
  * The sidebar's strip and its active tab's view in a column that fills its box: the sidebar as its
- * own window draws it, over the window's tabs
+ * own window draws it, over the window's tabs, with the notice of the saves asked there
  */
 export function MonitorSidebarColumn() {
-  const { header, body, menu } = useSidebarParts(windowTabs, 'window');
+  const engine = useNodeCanvasEngine();
+  const navigate = useNavigate();
+  const { header, body, menu } = useSidebarParts(windowTabs, 'window', id =>
+    revealFromWindow(engine, id, () => void navigate('/tools/bitsmixer'))
+  );
   return (
     <div className={styles.column} data-bm-sidebar-column="">
       <div className={styles.columnHeader}>{header}</div>
       {body}
       {menu}
+      <SaveNotice />
     </div>
   );
 }
@@ -194,10 +230,10 @@ export function MonitorSidebarColumn() {
  */
 function useSidebarParts(
   store: SidebarTabs,
-  place: 'panel' | 'window'
+  place: 'panel' | 'window',
+  reveal: (id: string) => void
 ): { header: ReactNode; body: ReactNode; menu: ReactNode } {
   const { t } = useTranslation();
-  const engine = useNodeCanvasEngine();
   const bodyId = useId();
   const tabs = useSidebar(store, s => s.tabs);
   const shown = useSidebar(store, s => s.shown);
@@ -332,7 +368,7 @@ function useSidebarParts(
         onAction={() => {
           const id = menu.id;
           setMenu(null);
-          revealOnCanvas(engine, id);
+          reveal(id);
         }}
       />
       {place === 'panel' && hasSidebarWindow && (

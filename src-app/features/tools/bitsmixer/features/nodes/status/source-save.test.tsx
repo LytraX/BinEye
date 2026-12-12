@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { i18n } from '@i18n';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
-import { useSaveNotice } from '@/bitsmixer/features/save/save-monitor';
+import { useSaveNotice } from '@/bitsmixer/features/save/save-notice-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
 import { SourceStatus } from './source-status';

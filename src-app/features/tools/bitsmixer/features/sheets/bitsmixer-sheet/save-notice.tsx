@@ -7,12 +7,15 @@
  * sheet or document is shown). Only the current save's state shows: a save starting puts the earlier one's
  * words away. The bypass notice's place and look (bypass-notice.tsx), taking clicks while it
  * has a Cancel: the two never show at once in practice, and the newer one is the one to read.
+ * The sidebar's window draws one too: each shows the saves asked in its own window.
  */
 import { useEffect } from 'react';
 import cc from 'classcat';
 import { LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
-import { useSaveNotice, type SaveRun } from '@/bitsmixer/features/save/save-monitor';
+import { useStore } from 'zustand';
+import { useOwnerWindow } from '@ui/owner-window';
+import { saveNoticeOf, type SaveRun } from '@/bitsmixer/features/save/save-notice-store';
 import { formatSize } from '@/bitsmixer/utils/format';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -25,16 +28,17 @@ function newestShown(runs: readonly SaveRun[]): SaveRun | null {
 
 export function SaveNotice() {
   const { t } = useTranslation();
-  const failed = useSaveNotice(s => s.failed);
-  const seq = useSaveNotice(s => s.seq);
+  const notice = saveNoticeOf(useOwnerWindow());
+  const failed = useStore(notice, s => s.failed);
+  const seq = useStore(notice, s => s.seq);
   // The newest save running long enough to show
-  const run = useSaveNotice(s => newestShown(s.runs));
-  const offer = useSaveNotice(s => s.offer);
+  const run = useStore(notice, s => newestShown(s.runs));
+  const offer = useStore(notice, s => s.offer);
   useEffect(() => {
     if (failed === null) return;
-    const timer = setTimeout(() => useSaveNotice.getState().hide(), SHOWN_MS);
+    const timer = setTimeout(() => notice.getState().hide(), SHOWN_MS);
     return () => clearTimeout(timer);
-  }, [failed, seq]);
+  }, [failed, seq, notice]);
   if (run) {
     const written = formatSize(run.written);
     return (
@@ -78,7 +82,7 @@ export function SaveNotice() {
           aria-label={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
           title={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
           data-bm-save-offer-close
-          onClick={() => useSaveNotice.getState().closeOffer()}
+          onClick={() => notice.getState().closeOffer()}
         >
           <LuX aria-hidden />
         </button>

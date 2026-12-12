@@ -2,7 +2,8 @@
  * What the sidebar's own window holds (UI.md, "The sidebar's window"): the strip and the active
  * tab's view at the window's size, over the window's own tabs. Drawn above the app's routes
  * (`AppWindows`), so it stays while the page shows the settings or another tool; `engine` is the
- * sheet's canvas, which *Reveal* moves.
+ * sheet's canvas, which *Reveal* moves. The effects of a hidden tool are stopped, so what the window
+ * needs whatever the page shows runs here: its undo, redo and typing steps, and its tabs' sync.
  */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,8 @@ import {
   useNodeCanvasEngine,
 } from '@features/node-canvas/engine/engine-context';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { MonitorSidebarColumn } from './monitor-sidebar';
+import { installWindowHistory } from '@/bitsmixer/features/document/history-controls';
+import { MonitorSidebarColumn, revealAwaited } from './monitor-sidebar';
 import { startSidebarSync } from './sidebar';
 import { prepareSidebarWindow, sidebarWindowPageGone } from './sidebar-window';
 import { useSidebarWindow } from './sidebar-window-state';
@@ -26,6 +28,8 @@ export function SidebarWindowHost() {
     prepareSidebarWindow();
     showAppWindow('bitsmixer-sidebar', <SidebarWindow engine={engine} />);
   }, [engine]);
+  // The page shows the sheet again: this runs at each showing, after the sheet's own effects
+  useEffect(() => revealAwaited(engine), [engine]);
   return null;
 }
 
@@ -35,6 +39,7 @@ export function SidebarWindow({ engine }: { engine: NodeCanvasEngine }) {
   const name = useDocStore(s => s.name);
   const open = win !== null;
   useEffect(() => (open ? startSidebarSync() : undefined), [open]);
+  useEffect(() => (open ? installWindowHistory() : undefined), [open]);
   if (!win || !page) return null;
   return (
     <WindowPortal

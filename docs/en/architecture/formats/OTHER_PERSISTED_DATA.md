@@ -102,7 +102,7 @@ the extension's `globalState`:
 - `sidebar`: the monitor sidebar after the sheet, app state: `width` 280 to 1200 (`480`), `open`
   (`false`), and `windowPlace`, where the sidebar's own window was last
   ([BitsMixer UI](../bitsmixer/UI.md#the-sidebars-window)): `[x, y, width, height]`, the window's
-  corner on the screens and its content's size, whole CSS pixels. `[]` (the default) until the window
+  corner and its whole size, frame included, in the screens' pixels (the page's zoom aside). `[]` (the default) until the window
   is moved or resized; anything else than four numbers with a size is read as that. The web's and the
   PWA's only.
 

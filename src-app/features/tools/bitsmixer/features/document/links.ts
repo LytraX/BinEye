@@ -26,6 +26,8 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
+import { focusedWindow } from '@ui/owner-window';
+import { pickSaveFile } from '@utils/dialog-folders';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { PickedFile } from '@/bitsmixer/engine/files';
 import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
@@ -832,6 +834,8 @@ export class SaveNeedsClick extends Error {
  * the signal stops it (nothing of it is committed)
  */
 export interface SaveWatch {
+  /** The window the save was asked in: its own picker opens, and no other's would */
+  win?: Window;
   signal?: AbortSignal;
   copying?: (copied: number, total: number) => void;
 }
@@ -870,9 +874,25 @@ async function removePicked(out: FileSystemFileHandle): Promise<SavePartial> {
   }
 }
 
-/** Whether the picker refused for want of a recent click */
-function wantsClick(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'SecurityError';
+/** A browser's error by its name. One from another window isn't of this window's `DOMException` */
+function isNamed(error: unknown, name: string): boolean {
+  return typeof error === 'object' && (error as { name?: unknown } | null)?.name === name;
+}
+
+/**
+ * The file chosen in a window's picker; null when the reader cancelled it. A window that closed
+ * since has no picker to open: the page's is used. The file of another window's picker is made the
+ * page's own, as a window's files stop working when it closes
+ */
+async function pickToSave(asked: Window, name: string): Promise<FileSystemFileHandle | null> {
+  const win = asked.closed ? window : asked;
+  try {
+    const file = await pickSaveFile(win, name);
+    return win === window ? file : structuredClone(file);
+  } catch (error) {
+    if (isNamed(error, 'AbortError')) return null;
+    throw error;
+  }
 }
 
 /**
@@ -906,6 +926,8 @@ async function copyInto(file: File, out: FileSystemFileHandle, watch?: SaveWatch
  * the origin's private file system. `fill` writes the bytes into the file the engine has open,
  * which accepts writes only as a save target. A save that doesn't finish removes the file it was
  * writing and throws `SaveFailed`; a web picker that wants a new click throws `SaveNeedsClick`.
+ * The web's picker is that of the window the save was asked in, `watch.win` or the one focused at
+ * the call, and so is the new click's.
  * The path on the desktop and in VS Code; null when the user cancels the choice, and on the web
  */
 export async function saveBytesAs(
@@ -913,6 +935,7 @@ export async function saveBytesAs(
   fill: FillFile,
   watch?: SaveWatch
 ): Promise<string | null> {
+  const win = watch?.win ?? focusedWindow();
   const d = await docs();
   if (d.host === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
@@ -932,21 +955,14 @@ export async function saveBytesAs(
   if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
   // The web: the picker first, as the other hosts' dialogs; only its own cancel is a cancel
   if (!web.hasFilePickers()) return saveWeb(d.docId, name, fill, null, watch);
-  const pick = async (): Promise<FileSystemFileHandle | null> => {
-    try {
-      return await window.showSaveFilePicker({ suggestedName: name });
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return null;
-      throw error;
-    }
-  };
   let out: FileSystemFileHandle | null;
   try {
-    out = await pick();
+    out = await pickToSave(win, name);
   } catch (error) {
-    if (!wantsClick(error)) throw error;
+    // The picker refused for want of a recent click
+    if (!isNamed(error, 'SecurityError')) throw error;
     throw new SaveNeedsClick(name, async () => {
-      const again = await pick();
+      const again = await pickToSave(win, name);
       return again ? saveWeb(d.docId, name, fill, again, watch) : null;
     });
   }
@@ -1032,6 +1048,7 @@ export async function saveWeb(
  * (`saveBytesAs`). Its path on the desktop and in VS Code.
  */
 export async function saveDataAs(id: string): Promise<string | null> {
+  const win = focusedWindow();
   // An Input's edits over its entry are written into a new one first
   if (hasPatch(id)) await (await docs()).foldPatches();
   const s = useSourceStore.getState().sources[id];
@@ -1039,9 +1056,13 @@ export async function saveDataAs(id: string): Promise<string | null> {
   if (!s.value || !('entry' in s.value)) return null;
   const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
   const { doc, name: entry, mask } = s.value.entry;
-  return saveBytesAs(name, async (client, file) => {
-    await client.docExport(doc, entry, mask ?? null, file);
-  });
+  return saveBytesAs(
+    name,
+    async (client, file) => {
+      await client.docExport(doc, entry, mask ?? null, file);
+    },
+    { win }
+  );
 }
 
 /**

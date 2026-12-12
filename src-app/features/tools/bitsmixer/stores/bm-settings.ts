@@ -65,8 +65,8 @@ export interface BmSettings {
     /** Open, or closed to its rail (the default) */
     open: boolean;
     /**
-     * Where its own window was left: `[x, y, width, height]`, the window's top left on the
-     * desktop and its content's size, in CSS pixels; empty until it's been moved or resized
+     * Where its own window was left: `[x, y, width, height]`, the whole window with its frame, in
+     * the screens' pixels (the page's zoom aside); empty until it's been moved or resized
      */
     windowPlace: number[];
   };

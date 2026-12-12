@@ -25,7 +25,8 @@ import {
 } from '@ui/window-portal/window-screens';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { sidebarTabs, windowTabs } from './sidebar';
-import { isSidebarWindowOpen, useSidebarWindow } from './sidebar-window-state';
+import { saveNoticeWindowClosed } from '@/bitsmixer/features/save/save-notice-store';
+import { useSidebarWindow } from './sidebar-window-state';
 
 /** The hosts that open the window: the web and the installed PWA */
 export const hasSidebarWindow = !isCppBackend && !isVSCode;
@@ -34,18 +35,33 @@ const NAME = 'bineye-sidebar';
 const PAGE = '/sidebar-window.html';
 /** What the window's page says at each load */
 export const READY = 'bineye-sidebar-window-ready';
-/** A first opening's content size, in CSS pixels */
-const DEFAULT_SIZE = { width: 520, height: 760 } as const;
+/** What a browser draws around the content: `window.open` takes the content's size */
+export const FRAME = { width: 16, height: 73 } as const;
+/** A first opening's size */
+const DEFAULT_SIZE = { width: 520 + FRAME.width, height: 760 + FRAME.height } as const;
 /** How often the window's place is looked at: no event says a window moved */
 export const PLACE_POLL_MS = 500;
-/** After the page places the window, what the system makes of it isn't the reader's move */
+/** And while the page places it */
+export const PLACING_POLL_MS = 50;
+/** Looks in a row with the window still, after which a place it was asked for and isn't at stays so */
+const REFUSED_LOOKS = 4;
+/** A size the browser makes this near the one asked for is its rounding */
+const ROUNDED_MAX = 3;
+/** The page places the window for at most this long */
 export const PLACING_MS = 1000;
-/** A browser's frame around the content is never larger */
-const FRAME_MAX = { width: 64, height: 200 } as const;
 /** A window whose page isn't ready by then is closed */
 export const READY_WAIT_MS = 10000;
 
-const toPlace = (r: Rect) => [r.x, r.y, r.width, r.height];
+type Place = [x: number, y: number, width: number, height: number];
+const toPlace = (r: Rect): Place => [r.x, r.y, r.width, r.height];
+const samePlace = (a: readonly number[], b: readonly number[]) => a.every((n, i) => n === b[i]);
+/**
+ * A place's number as another, what the browser rounds aside: on a screen scaled by a fraction (a
+ * Windows display scale of 175 %) a size asked for comes out a pixel or two larger, and one left
+ * alone is told a pixel off as the window moves
+ */
+const sameRounded = (place: readonly number[], other: readonly number[], i: number) =>
+  Math.abs(place[i] - other[i]) <= (i < 2 ? 0 : 1);
 
 function savedPlace(): Rect | null {
   const [x, y, width, height] = useBmSettings.getState().sidebar.windowPlace;
@@ -53,76 +69,128 @@ function savedPlace(): Rect | null {
 }
 
 /** The window's place now; null while it's minimized, closing or between two pages */
-function placeOf(win: Window): Rect | null {
+function placeOf(win: Window): Place | null {
   try {
-    const { screenX, screenY, innerWidth, innerHeight } = win;
+    const { screenX, screenY, outerWidth, outerHeight } = win;
     // Windows puts a minimized window far off every screen
     if (win.closed || screenX <= -30000 || screenY <= -30000) return null;
-    if (innerWidth < 50 || innerHeight < 50) return null;
-    return { x: screenX, y: screenY, width: innerWidth, height: innerHeight };
+    if (outerWidth < 50 || outerHeight < 50) return null;
+    return [screenX, screenY, outerWidth, outerHeight];
   } catch {
     return null;
   }
 }
 
-/** The open window's place as last seen, and until when a change is the page's own doing */
-let seen: number[] = [];
-let placingUntil = 0;
-/** The place the page gives the window meanwhile: opened there, or moved there once open */
-let given: { at: Rect; moved: boolean } | null = null;
+/**
+ * The page placing its window. A browser opens one nearly where it's asked to, a pixel off or on
+ * another screen first, and for a few milliseconds meanwhile says the page's own window's size for
+ * the new one's. So the window is looked at often and asked again, and the placing ends as soon as
+ * the window stands at its place in two looks running, a tenth of a second after it opened: from
+ * then on a change is the reader's
+ */
+interface Placing {
+  at: Place;
+  /** Moved there once open; else opened there, its position as the browser made it */
+  moved: boolean;
+  until: number;
+  /** The size to ask for, as it must be for the browser to make it the one wanted; how often asked */
+  ask: [width: number, height: number];
+  asked: number;
+  /** The last look, and the looks in a row that were the same */
+  last: Place | null;
+  still: number;
+  timer: ReturnType<typeof setInterval>;
+}
+let placing: Placing | null = null;
+/** The place the page gave the window, and what the browser made of it */
+let given: { asked: Place; got: Place } | null = null;
+/** The open window's place as last seen, once the page has placed it */
+let seen: Place | null = null;
 let stop: (() => void) | null = null;
 
 /** Keeps the window's place when the reader changed it */
 function keepPlace(win: Window): void {
+  if (placing) return;
   const now = placeOf(win);
   if (!now) return;
-  const place = toPlace(now);
-  const changed = place.some((n, i) => n !== seen[i]);
-  seen = place;
-  if (given) {
-    if (performance.now() < placingUntil) putAt(win, given.at, given.moved);
-    // What the placing came to: the reader's moves are told from here
-    else given = null;
-  } else if (changed) useBmSettings.getState().setSidebarSetting('windowPlace', place);
+  if (seen && !samePlace(now, seen)) {
+    // What the reader left alone is kept as it was asked for, not as the browser rounded it, or
+    // each opening would be another pixel off
+    const was = given ?? { asked: now, got: now };
+    const alone = now.map((_, i) => given !== null && sameRounded(now, was.got, i));
+    if (!alone.every(Boolean)) {
+      const asked = now.map((n, i) => (alone[i] ? was.asked[i] : n)) as Place;
+      given = { asked, got: now.map((n, i) => (alone[i] ? was.got[i] : n)) as Place };
+      useBmSettings.getState().setSidebarSetting('windowPlace', asked);
+    }
+  }
+  seen = now;
 }
 
-function placing(at: Rect, moved: boolean): void {
-  given = { at, moved };
-  placingUntil = performance.now() + PLACING_MS;
+function endPlacing(): void {
+  if (!placing) return;
+  clearInterval(placing.timer);
+  if (placing.last) given = { asked: placing.at, got: placing.last };
+  seen = placing.last;
+  placing = null;
 }
 
-/**
- * Gives the window's content this size: a browser can open it a pixel off the size asked for, and
- * each opening would lose another. A window is told its size with its frame, whose size is right
- * only once the window has settled: just opened, it can still be the page's own window's
- */
-function sizeContent(win: Window, { width, height }: Rect): void {
-  if (win.innerWidth === width && win.innerHeight === height) return;
-  const frame = {
-    width: win.outerWidth - win.innerWidth,
-    height: win.outerHeight - win.innerHeight,
+function place(win: Window, at: Rect, moved: boolean): void {
+  endPlacing();
+  placing = {
+    at: toPlace(at),
+    moved,
+    until: performance.now() + PLACING_MS,
+    ask: [at.width, at.height],
+    asked: 0,
+    last: null,
+    still: 0,
+    timer: setInterval(() => lookAgain(win), PLACING_POLL_MS),
   };
-  if (frame.width < 0 || frame.height < 0) return;
-  if (frame.width > FRAME_MAX.width || frame.height > FRAME_MAX.height) return;
-  win.resizeTo(width + frame.width, height + frame.height);
+}
+
+/** One look at a window being placed: asked again when it isn't there, done when it is */
+function lookAgain(win: Window): void {
+  if (!placing) return;
+  const now = placeOf(win);
+  const [x, y, width, height] = placing.at;
+  const late = performance.now() >= placing.until;
+  if (now) {
+    const exact = now[2] === width && now[3] === height;
+    const near = sameRounded(now, placing.at, 2) && sameRounded(now, placing.at, 3);
+    const sized = exact || (near && placing.asked > 1);
+    const there = sized && (!placing.moved || (now[0] === x && now[1] === y));
+    // The page's own size isn't the new window's, so nothing is told from it
+    const pages = !sized && now[2] === window.outerWidth && now[3] === window.outerHeight;
+    if (!pages || late) {
+      placing.still = placing.last && samePlace(now, placing.last) ? placing.still + 1 : 0;
+      placing.last = now;
+    }
+    if (placing.still >= (there ? 1 : REFUSED_LOOKS)) return endPlacing();
+    if (!there && !late) {
+      if (placing.moved) win.moveTo(x, y);
+      const off = [now[2] - width, now[3] - height];
+      // It stands, near the size asked for: what the browser added is taken off the next asking
+      if (placing.still > 0 && off.every(n => Math.abs(n) <= ROUNDED_MAX))
+        placing.ask = [placing.ask[0] - off[0], placing.ask[1] - off[1]];
+      win.resizeTo(...placing.ask);
+      placing.asked++;
+    }
+  }
+  if (late) endPlacing();
 }
 
 /**
- * Puts the window at its place, when it isn't: a move asked for while the browser is still opening
- * the window can be lost, so it's asked again while the window is being placed
+ * The place of a window opened where it was, once the other screens may be seen. A reader who moved
+ * the window while the browser asked has chosen its place
  */
-function putAt(win: Window, at: Rect, move: boolean): void {
-  if (move && (win.screenX !== at.x || win.screenY !== at.y)) win.moveTo(at.x, at.y);
-  sizeContent(win, at);
-}
-
-/** The place of a window opened where it was, once the other screens may be seen */
 async function moveToSaved(win: Window, saved: Rect, screens: Promise<Rect[] | null>) {
   const works = await screens;
   if (!works?.length || useSidebarWindow.getState().win !== win || win.closed) return;
-  const to = placeWindow(saved, works);
-  placing(to, true);
-  putAt(win, to, true);
+  const now = placeOf(win);
+  if (!placing && now && seen && !samePlace(now, seen)) return;
+  if (!samePlace(toPlace(saved), useBmSettings.getState().sidebar.windowPlace)) return;
+  place(win, placeWindow(saved, works), true);
 }
 
 /** Follows an opened window until it's gone */
@@ -161,9 +229,12 @@ function follow(win: Window): () => void {
 }
 
 function ended(): void {
+  const { win } = useSidebarWindow.getState();
   stop?.();
   stop = null;
+  endPlacing();
   useSidebarWindow.setState({ win: null, page: 0 });
+  if (win) saveNoticeWindowClosed(win);
 }
 
 /** Closes the window, its place kept */
@@ -185,10 +256,13 @@ export function sidebarWindowPageGone(): void {
 
 /** The window opened, with a tab when one is given; brought to the front when it's open already */
 export function openSidebarWindow(id?: string): void {
-  if (isSidebarWindowOpen()) {
+  const { win: was } = useSidebarWindow.getState();
+  if (was && !was.closed) {
     showSidebarWindow();
     return;
   }
+  // Closed a moment ago, and not seen yet
+  if (was) ended();
   const saved = savedPlace();
   const { bounds, elsewhere } = planOpening({
     saved,
@@ -200,17 +274,18 @@ export function openSidebarWindow(id?: string): void {
   });
   // Asked before the window opens: opening one uses the click up, and the browser asks only in one
   const screens = elsewhere ? askScreens(window) : null;
+  const { width, height } = bounds;
   const win = window.open(
     PAGE,
     NAME,
-    `popup,left=${bounds.x},top=${bounds.y},width=${bounds.width},height=${bounds.height}`
+    `popup,left=${bounds.x},top=${bounds.y},width=${width - FRAME.width},height=${height - FRAME.height}`
   );
   if (!win) {
     showSnack(i18n.t('tools.bitsmixer.sidebar.window.blocked'), { variant: 'warning' });
     return;
   }
-  seen = [];
-  placing(bounds, false);
+  seen = given = null;
+  place(win, bounds, false);
   stop = follow(win);
   useSidebarWindow.setState({ win, page: 0 });
   if (saved && screens) void moveToSaved(win, saved, screens);

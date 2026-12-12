@@ -4,6 +4,7 @@
  * doesn't finish removes the file it was writing, a picker that wants a new click waits for one,
  * and the web's copy into the chosen file reports its bytes and stops when asked.
  */
+import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
 import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
 
 const mockDoc = { host: 'web' as 'web' | 'desktop' | 'vscode', docId: 'd1' };
@@ -129,6 +130,79 @@ function picker(result: () => Promise<unknown>) {
     }),
   });
 }
+
+describe('a save asked in another window the app draws into', () => {
+  let win: OwnerWindow;
+  let unlist: () => void;
+  let focused: boolean;
+  const cloned: unknown[] = [];
+  const clone = globalThis.structuredClone;
+  /** The window's own picker, its errors the window's own too */
+  const windowPicker = (result: () => Promise<unknown>) => {
+    const pick = jest.fn(result);
+    Object.defineProperty(win, 'showSaveFilePicker', { configurable: true, value: pick });
+    return pick;
+  };
+  beforeEach(() => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    win = frame.contentWindow as OwnerWindow;
+    focused = true;
+    win.document.hasFocus = () => focused;
+    unlist = addOwnerWindow(win);
+    cloned.length = 0;
+    globalThis.structuredClone = ((x: unknown) => {
+      cloned.push(x);
+      return x;
+    }) as typeof structuredClone;
+    picker(() => Promise.reject(new DOMException('no gesture', 'SecurityError')));
+  });
+  afterEach(() => {
+    globalThis.structuredClone = clone;
+    unlist();
+    win.frameElement?.remove();
+  });
+
+  it('opens that window’s picker, taken at the press, in the folder of the page’s saves', async () => {
+    const out = picked();
+    const pick = windowPicker(() => Promise.resolve(out.handle));
+    const saving = saveBytesAs('a.bin', filled());
+    // The focus gone elsewhere since the press changes nothing
+    focused = false;
+    expect(await saving).toBeNull();
+    expect(pick).toHaveBeenCalledWith({ id: 'bineye-save', suggestedName: 'a.bin' });
+    expect(order).toEqual(['open', 'fill']);
+    expect(out.state.committed).toBe(true);
+    // The file outlives the window: the page has its own hold of it
+    expect(cloned).toEqual([out.handle]);
+  });
+
+  it('takes that window’s own cancel as one', async () => {
+    windowPicker(() => Promise.reject(new win.DOMException('cancelled', 'AbortError')));
+    expect(await saveBytesAs('a.bin', filled())).toBeNull();
+    expect(order).toEqual([]);
+  });
+
+  it('asks the new click’s picker of the same window, and the page’s once that window is closed', async () => {
+    const out = picked();
+    const refuse = () => Promise.reject(new win.DOMException('no gesture', 'SecurityError'));
+    windowPicker(refuse);
+    const wait = () => saveBytesAs('a.bin', filled()).catch((e: unknown) => e);
+    const first = (await wait()) as SaveNeedsClick;
+    const second = (await wait()) as SaveNeedsClick;
+    expect(first).toBeInstanceOf(SaveNeedsClick);
+    focused = false;
+    const pick = windowPicker(() => Promise.resolve(out.handle));
+    await first.resume();
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(order).not.toContain('picker');
+    Object.defineProperty(win, 'closed', { configurable: true, value: true });
+    picker(() => Promise.resolve(out.handle));
+    await second.resume();
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(order).toContain('picker');
+  });
+});
 
 describe('saving bytes on the web with pickers', () => {
   it('opens the picker first, then fills a save target, then copies', async () => {

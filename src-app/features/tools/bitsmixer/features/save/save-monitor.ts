@@ -3,12 +3,14 @@
  * engine a window at a time and written through the engine into the file the host opened
  * (`saveBytesAs`, the sources' save path). A save running longer than about a second shows its
  * progress in a quiet notice along the canvas's bottom (save-notice.tsx), with a Cancel; one that
- * fails or is cancelled says why there, and whether the partial file was removed. A cancel of the
+ * fails or is cancelled says why there, and whether the partial file was removed. A save asked in
+ * another window (the sidebar's) opens that window's picker and is told there. A cancel of the
  * host's dialog says nothing. A web picker that wants a new click (the click that asked was too
  * long ago) is offered there as "Ready to save", its Save… going on with the same save.
  */
 import { create } from 'zustand';
 import i18n from 'i18next';
+import { focusedWindow } from '@ui/owner-window';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
@@ -42,6 +44,7 @@ import {
   suggestedName,
   type SaveBlocked,
 } from './save-value';
+import { saveNoticeOf, type SaveOffer, type SaveRun } from './save-notice-store';
 
 const PRIORITY = 3;
 /** A save's progress shows once it has run this long */
@@ -49,61 +52,6 @@ export const PROGRESS_AFTER_MS = 1000;
 /** A window read or written again after the engine restarted, or the first read after an edit */
 const RETRIES = 20;
 const RETRY_MS = 50;
-
-/** A save running: the bytes written, of the total when known */
-export interface SaveRun {
-  id: number;
-  /** Writing the value into the file, or (on the web) copying that file into the chosen one */
-  stage: 'fill' | 'copy';
-  written: number;
-  total: number | null;
-  /** Shown once it has run long enough */
-  shown: boolean;
-  cancel: () => void;
-}
-
-/** A save waiting for a click to choose its file (the web's picker wants one) */
-export interface SaveOffer {
-  name: string;
-  save: () => void;
-}
-
-interface SaveNoticeState {
-  /** Why the last save failed, in words, or null */
-  failed: string | null;
-  /** Counts the notices, so the same reason twice shows again for its full time */
-  seq: number;
-  /** The saves running, oldest first */
-  runs: SaveRun[];
-  /** A save waiting for a click, or null */
-  offer: SaveOffer | null;
-  show: (why: string) => void;
-  hide: () => void;
-  offerSave: (offer: SaveOffer) => void;
-  /** The offer closed: its save isn't made */
-  closeOffer: () => void;
-  put: (run: SaveRun) => void;
-  end: (id: number) => void;
-}
-
-export const useSaveNotice = create<SaveNoticeState>()(set => ({
-  failed: null,
-  seq: 0,
-  runs: [],
-  offer: null,
-  show: why => set(s => ({ failed: why, offer: null, seq: s.seq + 1 })),
-  hide: () => set({ failed: null }),
-  offerSave: offer => set({ offer, failed: null }),
-  closeOffer: () => set({ offer: null }),
-  // A save starting puts away what an earlier one said: the notice is the current save's
-  put: run =>
-    set(s =>
-      s.runs.some(r => r.id === run.id)
-        ? { runs: s.runs.map(r => (r.id === run.id ? run : r)) }
-        : { runs: [...s.runs, run], failed: null, offer: null }
-    ),
-  end: id => set(s => ({ runs: s.runs.filter(r => r.id !== id) })),
-}));
 
 /**
  * A failed save in words: "The data wasn’t saved: …" with the engine's words for its error (the
@@ -149,25 +97,27 @@ const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
  * definition, and the same value (`value`'s items, compared as they were when it was offered).
  * Anything else drops it: its save would write a value or a node the user no longer sees
  */
-function watchOffer(offer: SaveOffer, value: () => readonly unknown[]): void {
+function watchOffer(offer: SaveOffer, value: () => readonly unknown[], win: Window): void {
   const view = shownView();
   const was = value();
-  const stores = [
+  const stores = new Set([
     useEngineStore,
     useSheetsStore,
     useDocStore,
     useOpenChain,
     useSourceStore,
-    useSaveNotice,
-  ];
-  const offs = stores.map(store => store.subscribe(check));
+    saveNoticeOf(win),
+    // Its window closed, the offer is the page's
+    saveNoticeOf(window),
+  ]);
+  const offs = [...stores].map(store => store.subscribe(check));
   function check() {
-    if (useSaveNotice.getState().offer !== offer) {
+    if (saveNoticeOf(win).getState().offer !== offer) {
       for (const off of offs) off();
       return;
     }
     if (!sameItems(shownView(), view) || !sameItems(value(), was))
-      useSaveNotice.setState({ offer: null });
+      saveNoticeOf(win).setState({ offer: null });
   }
 }
 
@@ -175,22 +125,27 @@ function watchOffer(offer: SaveOffer, value: () => readonly unknown[]): void {
  * Ends a save's run in the notice: a failure said there; a picker that wants a new click offered
  * there as "Ready to save", whose Save… goes on with the same save, until what `value` gives
  * changes or another sheet or document is shown. A save starting puts away what an earlier one
- * said, as a run does
+ * said, as a run does. The notice is that of the window the save was asked in: the one focused at
+ * the call, which is the press's own
  */
-export function settleSave(saving: Promise<unknown>, value: () => readonly unknown[] = () => []) {
-  useSaveNotice.setState({ failed: null, offer: null });
+export function settleSave(
+  saving: Promise<unknown>,
+  value: () => readonly unknown[] = () => [],
+  win: Window = focusedWindow()
+) {
+  saveNoticeOf(win).setState({ failed: null, offer: null });
   saving.catch((error: unknown) => {
-    const notice = useSaveNotice.getState();
+    const notice = saveNoticeOf(win).getState();
     if (error instanceof SaveNeedsClick) {
       const offer: SaveOffer = {
         name: error.fileName,
         save: () => {
-          useSaveNotice.setState({ offer: null });
-          settleSave(error.resume(), value);
+          saveNoticeOf(win).setState({ offer: null });
+          settleSave(error.resume(), value, win);
         },
       };
       notice.offerSave(offer);
-      watchOffer(offer, value);
+      watchOffer(offer, value, win);
     } else notice.show(saveFailureText(error));
   });
 }
@@ -436,9 +391,9 @@ async function retrying<T>(work: () => Promise<T>): Promise<T> {
 
 let runsMade = 0;
 
-/** A save's run in the notice: shown after a second, its Cancel stopping the save */
-function startRun(total: number | null, stop: AbortController) {
-  const notice = useSaveNotice.getState();
+/** A save's run in its window's notice: shown after a second, its Cancel stopping the save */
+function startRun(total: number | null, stop: AbortController, win: Window) {
+  const put = () => saveNoticeOf(win).getState().put(current);
   const run: SaveRun = {
     id: ++runsMade,
     stage: 'fill',
@@ -448,15 +403,15 @@ function startRun(total: number | null, stop: AbortController) {
     cancel: () => stop.abort(new SaveCancelled()),
   };
   let current = run;
-  notice.put(run);
+  put();
   const timer = setTimeout(() => {
     current = { ...current, shown: true };
-    notice.put(current);
+    put();
   }, PROGRESS_AFTER_MS);
   return {
     wrote: (written: number) => {
       current = { ...current, written };
-      notice.put(current);
+      put();
     },
     copied: (written: number, total: number) => {
       current = {
@@ -465,11 +420,11 @@ function startRun(total: number | null, stop: AbortController) {
         written: current.stage === 'copy' ? Math.max(current.written, written) : written,
         total,
       };
-      notice.put(current);
+      put();
     },
     end: () => {
       clearTimeout(timer);
-      notice.end(run.id);
+      saveNoticeOf(win).getState().end(run.id);
     },
   };
 }
@@ -557,6 +512,8 @@ export async function writeMonitorValue(
   input?: BmEdge['to'],
   item?: SaveItem
 ): Promise<{ path: string | null; size: number } | null> {
+  // The press's window: taken before anything is waited for
+  const win = focusedWindow();
   const stop = new AbortController();
   const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
@@ -572,7 +529,7 @@ export async function writeMonitorValue(
     name,
     async (c, file) => {
       // The progress counts from here: after the host's dialog
-      run = startRun(size, stop);
+      run = startRun(size, stop, win);
       const counted = run;
       written = await copyInChunks(
         async (offset, length) => {
@@ -599,7 +556,7 @@ export async function writeMonitorValue(
         () => stop.signal.aborted
       );
     },
-    { signal: stop.signal, copying: (copied, total) => run?.copied(copied, total) }
+    { win, signal: stop.signal, copying: (copied, total) => run?.copied(copied, total) }
   );
   try {
     const path = await finish(saving);

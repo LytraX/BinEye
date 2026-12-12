@@ -17,5 +17,7 @@ export interface SidebarWindowState {
 export const useSidebarWindow = create<SidebarWindowState>(() => ({ win: null, page: 0 }));
 
 export function isSidebarWindowOpen(): boolean {
-  return useSidebarWindow.getState().win !== null;
+  const { win } = useSidebarWindow.getState();
+  // One closed a moment ago is still held
+  return win !== null && !win.closed;
 }

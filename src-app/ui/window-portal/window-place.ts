@@ -1,7 +1,10 @@
 /**
  * Where a window the page opens goes (UI.md, "The sidebar's window"): pure functions over
- * rectangles in the browser's screen coordinates (CSS pixels, y downwards). The rules for a saved
- * place are the desktop's (src-bin/infrastructure/WindowPlacement.cpp, `placeWindow`):
+ * rectangles in the browser's screen coordinates, y downwards. A window's rectangle is the whole
+ * window's, its frame in it (`outerWidth`, `resizeTo`): the browser's zoom of the page changes
+ * neither that nor the screens, while the content's own size (`innerWidth`) is in zoomed pixels.
+ * The rules for a saved place are the desktop's (src-bin/infrastructure/WindowPlacement.cpp,
+ * `placeWindow`):
  * - the screen it lands on is the one it overlaps most, or the page's own when it overlaps none;
  * - its size is at least `MIN_SIZE` and at most that screen's work area; a window made smaller is
  *   moved in so it fits;
@@ -13,15 +16,12 @@
 export interface Rect {
   x: number;
   y: number;
-  /** Of the window's content: what `window.open` takes */
   width: number;
   height: number;
 }
 
-/** The smallest content a window is opened with */
-export const MIN_SIZE = { width: 280, height: 240 } as const;
-/** What the browser draws around the content, at most: its title and address bars, its borders */
-export const FRAME = { width: 16, height: 80 } as const;
+/** The smallest window opened */
+export const MIN_SIZE = { width: 296, height: 313 } as const;
 /** The title bar that must be reachable: its top strip, the middle half of its width */
 const GRIP = { height: 32, reachWidth: 120, reachHeight: 24 } as const;
 
@@ -63,11 +63,11 @@ function reachable(bounds: Rect, screens: readonly Rect[]): boolean {
   });
 }
 
-/** A size within the minimum and a screen's work area, the browser's frame counted */
+/** A size within the minimum and a screen's work area */
 function fitSize(size: Pick<Rect, 'width' | 'height'>, work: Rect) {
   return {
-    width: Math.max(MIN_SIZE.width, Math.min(size.width, work.width - FRAME.width)),
-    height: Math.max(MIN_SIZE.height, Math.min(size.height, work.height - FRAME.height)),
+    width: Math.max(MIN_SIZE.width, Math.min(size.width, work.width)),
+    height: Math.max(MIN_SIZE.height, Math.min(size.height, work.height)),
   };
 }
 
@@ -78,13 +78,13 @@ export function placeWindow(saved: Rect, screens: readonly Rect[], home = 0): Re
   const { width, height } = fitSize(saved, work);
   const bounds = { x: saved.x, y: saved.y, width, height };
   if (width !== saved.width || height !== saved.height) {
-    bounds.x = clamp(bounds.x, work.x, right(work) - FRAME.width - width);
-    bounds.y = clamp(bounds.y, work.y, bottom(work) - FRAME.height - height);
+    bounds.x = clamp(bounds.x, work.x, right(work) - width);
+    bounds.y = clamp(bounds.y, work.y, bottom(work) - height);
   }
   if (reachable(bounds, screens)) return bounds;
   return {
-    x: Math.round(work.x + (work.width - FRAME.width - width) / 2),
-    y: Math.round(work.y + (work.height - FRAME.height - height) / 2),
+    x: Math.round(work.x + (work.width - width) / 2),
+    y: Math.round(work.y + (work.height - height) / 2),
     width,
     height,
   };
@@ -96,14 +96,13 @@ export function placeWindow(saved: Rect, screens: readonly Rect[], home = 0): Re
  */
 export function placeBeside(page: Rect, size: Pick<Rect, 'width' | 'height'>, work: Rect): Rect {
   const { width, height } = fitSize(size, work);
-  const outer = width + FRAME.width;
   const x =
-    right(page) + outer <= right(work)
+    right(page) + width <= right(work)
       ? Math.max(right(page), work.x)
-      : page.x - outer >= work.x
-        ? page.x - outer
-        : right(work) - outer;
-  return { x, y: clamp(page.y, work.y, bottom(work) - FRAME.height - height), width, height };
+      : page.x - width >= work.x
+        ? page.x - width
+        : right(work) - width;
+  return { x, y: clamp(page.y, work.y, bottom(work) - height), width, height };
 }
 
 export interface Opening {

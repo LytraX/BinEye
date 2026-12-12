@@ -1,4 +1,5 @@
 import '@i18n';
+import { addOwnerWindow, OwnerWindowProvider, type OwnerWindow } from '@ui/owner-window';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
@@ -11,7 +12,8 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
 import { VscodeHostError } from '@/bitsmixer/features/document/vscode-host';
-import { saveFailureText, saveMonitorDataFromMenu, useSaveNotice } from './save-monitor';
+import { saveFailureText, saveMonitorDataFromMenu } from './save-monitor';
+import { saveNoticeWindowClosed, useSaveNotice } from './save-notice-store';
 import { SAVE_CHUNK } from './save-value';
 
 const mockRequest = jest.fn();
@@ -489,5 +491,115 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     await act(() => Promise.resolve());
     expect(screen.queryByRole('status')).toBeNull();
     expect(useSaveNotice.getState().failed).toBeNull();
+  });
+});
+
+describe('a save asked in another window', () => {
+  let win: OwnerWindow;
+  let unlist: () => void;
+  let focused: boolean;
+  /** The window closing: what's drawn in it goes, then it's closed for the saves */
+  let close: () => void;
+  beforeEach(() => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    win = frame.contentWindow as OwnerWindow;
+    focused = true;
+    win.document.hasFocus = () => focused;
+    unlist = addOwnerWindow(win);
+    const drawn = (open: boolean) => (
+      <>
+        <section aria-label="page">
+          <SaveNotice />
+        </section>
+        {open && (
+          <section aria-label="window">
+            <OwnerWindowProvider value={win}>
+              <SaveNotice />
+            </OwnerWindowProvider>
+          </section>
+        )}
+      </>
+    );
+    const { rerender } = render(drawn(true));
+    close = () => {
+      rerender(drawn(false));
+      act(() => saveNoticeWindowClosed(win));
+    };
+  });
+  afterEach(() => {
+    unlist();
+    win.frameElement?.remove();
+  });
+  /** What each place's notice says */
+  const said = () =>
+    ['page', 'window'].map(
+      name =>
+        document
+          .querySelector(`[aria-label="${name}"] [data-bm-save-notice]`)
+          ?.getAttribute('data-bm-save-notice') ?? null
+    );
+  /** A save whose copy goes on until it's let go */
+  function longSave() {
+    let end: () => void = () => undefined;
+    saving(
+      watch =>
+        new Promise<void>((resolve, reject) => {
+          watch.copying?.(1024, 4096);
+          end = () => (watch.signal?.aborted ? reject(watch.signal.reason as Error) : resolve());
+        })
+    );
+    return () => act(() => end());
+  }
+
+  it('shows its progress, its Cancel and its failure there, the page’s notice silent', async () => {
+    const end = longSave();
+    act(() => saveMonitorDataFromMenu('v'));
+    // The focus gone elsewhere since the press changes nothing
+    focused = false;
+    await waitFor(() => expect(said()).toEqual([null, 'progress']), { timeout: 3000 });
+    expect((mockSave.mock.calls[0] as [string, unknown, { win: Window }])[2].win).toBe(win);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    end();
+    await waitFor(() => expect(said()).toEqual([null, 'failed']));
+  });
+
+  it('offers the new click there, whose save fails there too', async () => {
+    const resume = jest.fn(() => Promise.reject(new SaveFailed(new Error('no'), 'removed')));
+    mockSave.mockRejectedValueOnce(new SaveNeedsClick('a.png', resume));
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(said()).toEqual([null, 'ready']));
+    focused = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Save…' }));
+    await waitFor(() => expect(said()).toEqual([null, 'failed']));
+    expect(resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a notice of the page alone, and one of the page leaves the window', async () => {
+    act(() => useSaveNotice.getState().show('The data wasn’t saved: earlier.'));
+    mockSave.mockRejectedValueOnce(new SaveNeedsClick('a.png', jest.fn()));
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(said()).toEqual(['failed', 'ready']));
+  });
+
+  it('goes on in the page’s notice when the window closes', async () => {
+    const end = longSave();
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(said()).toEqual([null, 'progress']), { timeout: 3000 });
+    close();
+    expect(said()).toEqual(['progress', null]);
+    end();
+    await waitFor(() => expect(said()).toEqual([null, null]));
+    expect(useSaveNotice.getState().runs).toEqual([]);
+  });
+
+  it('hands its offer over too, still dropped when its value changes', async () => {
+    mockSave.mockRejectedValueOnce(new SaveNeedsClick('a.png', jest.fn()));
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(said()).toEqual([null, 'ready']));
+    close();
+    expect(said()).toEqual(['ready', null]);
+    act(() => useEngineStore.getState().setKeys({ qr: 'k1-edited', v: 'k2' }));
+    expect(said()).toEqual([null, null]);
   });
 });
