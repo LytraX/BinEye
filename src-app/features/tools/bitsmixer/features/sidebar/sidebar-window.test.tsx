@@ -424,7 +424,7 @@ describe('the window', () => {
 });
 
 describe('its own tabs', () => {
-  it('take a selection and Show in sidebar while it’s open, the panel’s after it closes', () => {
+  it('follow a selection and Show in sidebar with the panel’s, the panel’s alone after it closes', () => {
     const [report, hex, other] = setup();
     select(report);
     expect(shownIn(document, 'body')).toBe(report);
@@ -435,40 +435,17 @@ describe('its own tabs', () => {
     select(hex);
     expect(windowShows()).toBe(hex);
     expect(windowTabs.state.tabs.temporary).toBe(hex);
-    expect(shownIn(document, 'body')).toBe(report);
+    expect(shownIn(document, 'body')).toBe(hex);
     act(() => useBmSettings.getState().setSidebarSetting('open', false));
     act(() => showInSidebar(other));
     expect(windowShows()).toBe(other);
     expect(useBmSettings.getState().sidebar.open).toBe(false);
-    expect(sidebarTabs.state.tabs.active).toBe(report);
+    expect(sidebarTabs.state.tabs.active).toBe(other);
 
     act(() => closeSidebarWindow());
     select(hex);
     expect(sidebarTabs.state.tabs.active).toBe(hex);
     expect(windowTabs.state.tabs.active).toBe(other);
-  });
-
-  it('are where the empty panel says a selection goes, unless the window is locked', () => {
-    const [report, hex] = setup();
-    const empty = () => document.querySelector('[data-bm-sidebar-empty]')?.textContent;
-    const here = empty();
-    expect(here).toBeTruthy();
-    fireEvent.click(button());
-    ready();
-    const there = empty();
-    expect(there).toBeTruthy();
-    expect(there).not.toBe(here);
-    select(report);
-    expect([windowShows(), empty()]).toEqual([report, there]);
-    act(() => windowTabs.setLocked(true));
-    expect(empty()).toBe(here);
-    select(hex);
-    expect(shownIn(document, 'body')).toBe(hex);
-    act(() => sidebarTabs.close(hex));
-    act(() => windowTabs.setLocked(false));
-    expect(empty()).toBe(there);
-    act(() => closeSidebarWindow());
-    expect(empty()).toBe(here);
   });
 
   it('keep their pins under the window’s key, back when it opens again', async () => {
@@ -539,6 +516,19 @@ describe('the lock on the view shown', () => {
     expect(lockIn(document)).toBeNull();
   });
 
+  it('keeps a monitor in the panel while the window follows the selection', () => {
+    const [report, hex, other] = setup();
+    fireEvent.click(button());
+    ready();
+    select(report);
+    expect([windowShows(), shownIn(document, 'body')]).toEqual([report, report]);
+    fireEvent.click(lockIn(document) as HTMLElement);
+    for (const id of [hex, other, hex]) {
+      select(id);
+      expect([windowShows(), shownIn(document, 'body')]).toEqual([id, report]);
+    }
+  });
+
   it('keeps a Report in the window while the panel follows the selection, and the reverse', () => {
     const [report, hex, other] = setup();
     select(report);
@@ -563,7 +553,7 @@ describe('the lock on the view shown', () => {
     act(() => showInSidebar(hex));
     expect([windowShows(), shownIn(document, 'body')]).toEqual([hex, other]);
     expect(pressed(doc)).toBe('true');
-    // The window free again: it follows, the panel stays
+    // The window free again: it follows, the panel keeps its monitor
     fireEvent.click(lockIn(doc) as HTMLElement);
     expect(windowShows()).toBe(hex);
     select(report);

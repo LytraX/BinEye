@@ -105,10 +105,9 @@ class Model {
     v.locked = !v.locked;
     if (v.locked) this.pin(place, v.shown);
   }
-  /** Rule 3 */
-  target(): Place | null {
-    if (this.open && !this.view('window').locked) return 'window';
-    return this.view('panel').locked ? null : 'panel';
+  /** The places a selection goes to: each that's there and not locked */
+  targets(): Place[] {
+    return PLACES.filter(p => (p === 'panel' || this.open) && !this.view(p).locked);
   }
   prune() {
     const there = this.there();
@@ -218,9 +217,8 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
   const select = (id: string, add = false) => {
     useSheetStore.getState().select(id, add);
     const { selected } = useSheetStore.getState();
-    const to = model.target();
-    if (to && selected.length === 1 && monitors().includes(selected[0]))
-      model.show(to, selected[0]);
+    if (selected.length === 1 && monitors().includes(selected[0]))
+      for (const to of model.targets()) model.show(to, selected[0]);
   };
 
   for (let n = 0; n < events; n++) {
@@ -266,9 +264,10 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
       const id = pick(there);
       event = `Show in sidebar ${id}`;
       showInSidebar(id);
-      const to = model.target() ?? (model.open ? 'window' : 'panel');
-      model.show(to, id);
-      if (to === 'panel') model.panelOpen = true;
+      const free = model.targets();
+      const to: Place[] = free.length ? free : [model.open ? 'window' : 'panel'];
+      for (const p of to) model.show(p, id);
+      if (!to.includes('window')) model.panelOpen = true;
     } else if (roll < 85) {
       // By the toolbar's button, or a monitor's menu: opened on it, or shown in the open window
       const id = there.length && random(2) ? pick(there) : undefined;

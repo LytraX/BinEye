@@ -1578,12 +1578,11 @@ open or closed. What differs on the desktop is at the end of the list.
   same nodes, so an edit in one place shows in the other. Its pins are kept beside the panel's on this
   device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"), and come back when it
   opens again. Both follow the sheet, the chain level and the document shown.
-- **What follows the canvas.** A selection goes to one place (`followingTabs`, `sidebar/sidebar.ts`):
-  the window while it's open and not locked, else the panel when that isn't locked, else nowhere. So
-  with the window locked on a Report, the panel shows each monitor selected. While a selection goes to
-  the window, a panel with no tab says so in place of "Select a monitor to show it here." *Show in
-  sidebar* goes to the same place, and with both locked to the window while it's open, else the panel
-  (which opens for it). The window isn't brought to the front for either. Each place has its own lock.
+- **What follows the canvas.** A selection goes to each place that isn't locked (`followingTabs`,
+  `sidebar/sidebar.ts`): the panel, and the window while it's open. So a monitor locked in one stays
+  there while the other shows each monitor selected. *Show in sidebar* goes to the same places, and
+  with both locked to the window while it's open. The panel opens for it when the window doesn't show
+  it. The window isn't brought to the front for either. Each place has its own lock.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
   and typing in one is one step. They're the window's own (`installWindowHistory`,
   `document/history-controls.ts`), there while it's open, so they work whatever the page shows; the
@@ -1646,7 +1645,7 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
   (`place-new.ts`), wired from the same socket. The add and the wire are one undoable edit; a wire
   the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
 - It works before the value is ready: the view shows its waiting state. It shows the value
-  in the sidebar's window while that's open and not locked, else in the panel, opened.
+  where a selection goes ("The sidebar's window"), the panel opened when the window doesn't show it.
 
 ### One monitor in two places
 

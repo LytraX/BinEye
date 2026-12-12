@@ -95,8 +95,9 @@ own; their changes are listed under the release they lead to. Versions follow
   monitor there. The window follows the sheet, and comes back where it was. The desktop app opens it
   again at the next start when it was open at the quit.
 - BitsMixer: the lock at the end of the monitor sidebar's tabs keeps the view shown while you select
-  other monitors. The sidebar and its window have a lock each: with the window locked on a Report, the
-  sidebar shows the monitors you select. Locks come back when the document opens again on this device.
+  other monitors. The sidebar and its window both show the monitor you select and have a lock each:
+  lock a monitor in one, and the other goes on with your selections. Locks come back when the
+  document opens again on this device.
 - BitsMixer: Generate QR encodes data as a QR code, a PNG or SVG image and the same code drawn in
   text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
   the quiet zone and module size. Data too long for the level or version is refused with how much
