@@ -194,7 +194,12 @@ const BORROWED: Record<string, string[]> = {
 // Controls with looks of their own, never edge items: a choice chip's own button, a check's terms,
 // a slot's rules, a pin's type
 const ROW_CONTROLS = [
+  'src-app/features/tools/bitsmixer/features/check/against-chip.tsx',
   'src-app/features/tools/bitsmixer/features/check/check-monitor-node.tsx',
+  'src-app/features/tools/bitsmixer/features/check/check-row.tsx',
+  'src-app/features/tools/bitsmixer/features/check/is-chip.tsx',
+  'src-app/features/tools/bitsmixer/features/check/typed-editor.tsx',
+  'src-app/features/tools/bitsmixer/features/check/what-chip.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-slots.tsx',
   'src-app/features/tools/bitsmixer/features/tree/pins-section.tsx',
 ];

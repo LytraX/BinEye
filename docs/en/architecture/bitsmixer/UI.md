@@ -3899,7 +3899,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
 
 ### Ignore case (task 141 fix 1)
 
-The against chip's editor has the row's case toggle (`CaseToggle`, `check-monitor-node.tsx`), a
+The against chip's editor has the row's case toggle (`CaseToggle`, `against-chip.tsx`), a
 Joy checkbox with its hover over it, wherever the row's test can fold (`caseFold` in
 `stores/check.ts`):
 

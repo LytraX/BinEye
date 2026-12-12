@@ -1,0 +1,61 @@
+/**
+ * The Check monitor's two outputs, with the values they give: *passed*, and how many rows failed.
+ */
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { CHECK_FAILURES, CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
+import { asTr } from '@/bitsmixer/utils/tr';
+import styles from './check.module.scss';
+import { useFailuresCount } from './use-failures-count';
+
+const K = 'tools.bitsmixer.nodes.check';
+
+const OUTPUT_ROW_HEIGHT = 24;
+
+export function OutputsSection({
+  check,
+  anchors,
+}: {
+  check: string;
+  anchors: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
+  const { t: tr } = useTranslation();
+  const t = asTr(tr);
+  const sum = useEngineStore(s => s.results[summaryId(check)]);
+  const failures = useFailuresCount(check);
+  const passed = sum && !sum.error ? (sum.head[0] === 1 ? 'true' : 'false') : '…';
+  return (
+    <div className={styles.outputs} data-bm-check-outputs={check}>
+      <div
+        ref={anchors.get(CHECK_PASSED) as React.Ref<HTMLDivElement>}
+        className={styles.outputRow}
+        data-node-canvas-port-row
+        style={{ height: OUTPUT_ROW_HEIGHT }}
+      >
+        <span className={styles.outputLabel}>
+          {t(`${K}.outputs.passed`)}
+          <HoverHint hint={() => t(`${K}.outputs.passedHint`)} />
+        </span>
+        <span className={styles.outputValue} data-bm-check-passed={passed}>
+          {passed}
+        </span>
+      </div>
+      <div
+        ref={anchors.get(CHECK_FAILURES) as React.Ref<HTMLDivElement>}
+        className={styles.outputRow}
+        data-node-canvas-port-row
+        style={{ height: OUTPUT_ROW_HEIGHT }}
+      >
+        <span className={styles.outputLabel}>
+          {t(`${K}.outputs.failures`)}
+          <HoverHint hint={() => t(`${K}.outputs.failuresHint`)} />
+        </span>
+        <span className={styles.outputValue} data-bm-check-failures={failures ?? '…'}>
+          {failures ?? '…'}
+        </span>
+      </div>
+    </div>
+  );
+}
