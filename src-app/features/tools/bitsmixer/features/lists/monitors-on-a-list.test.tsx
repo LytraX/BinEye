@@ -48,7 +48,6 @@ jest.mock('@ui/edit-popper', () => ({
   useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
 }));
 jest.mock('@/bitsmixer/features/document/document', () => ({
-  onInputFlush: () => () => undefined,
   documents: { saveNodeScope: () => ({ doc: 'sheet', path: '', slot: null, file: null }) },
 }));
 jest.mock('@/bitsmixer/features/save/save-node-host', () => ({ saveNodeHost: jest.fn() }));

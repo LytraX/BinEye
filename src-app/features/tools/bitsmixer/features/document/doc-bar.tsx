@@ -17,7 +17,8 @@ import {
   FileToolbarMessage,
   FileToolbarProgress,
 } from '@ui/file-toolbar/file-toolbar';
-import { docErrorText, documents } from './document';
+import { docErrorText } from './document-errors';
+import { documents } from './document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';

@@ -311,7 +311,9 @@ function closeTab(n: number): void {
   for (const f of files.values()) if (f.entry?.lockedBy === n) f.entry.lockedBy = null;
 }
 
-import { Documents, docErrorText, pinnableMonitors } from './document';
+import { Documents } from './document';
+import { docErrorText } from './document-errors';
+import { pinnableMonitors } from './manifest-parts';
 import { DocBar } from './doc-bar';
 import { BM_SESSION_KEY, BM_SESSION_VIEW_KEY } from './session-record';
 

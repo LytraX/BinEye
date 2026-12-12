@@ -196,7 +196,7 @@ export async function exportChains(
       })
     );
   } catch (error) {
-    const { docErrorText } = await import('@/bitsmixer/features/document/document');
+    const { docErrorText } = await import('@/bitsmixer/features/document/document-errors');
     say(i18n.t(`${K}.exportFailed`, { reason: docErrorText(error) }), 'error');
   }
 }
@@ -335,13 +335,12 @@ export async function importChains(): Promise<void> {
   try {
     picked = await pickDocument();
   } catch (error) {
-    const { docErrorText } = await import('@/bitsmixer/features/document/document');
+    const { docErrorText } = await import('@/bitsmixer/features/document/document-errors');
     return say(i18n.t(`${K}.importFailed`, { reason: docErrorText(error) }), 'error');
   }
   if (!picked) return;
-  const { parseManifest, readError, docErrorText } = await import(
-    '@/bitsmixer/features/document/document'
-  );
+  const { parseManifest } = await import('@/bitsmixer/features/document/manifest-parts');
+  const { readError, docErrorText } = await import('@/bitsmixer/features/document/document-errors');
   let text: string;
   try {
     text = await manifestOf(picked.source);

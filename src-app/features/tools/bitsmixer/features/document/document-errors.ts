@@ -1,0 +1,67 @@
+/**
+ * Why a document can't be read, opened or saved, in the app's words.
+ */
+import i18n from 'i18next';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
+import type { ManifestReadError } from '@shared/format/bitsmixer';
+import { LostValueError } from './lost-values';
+import { inUseKey, isInUse, refusedFile } from './reopen-reason';
+import * as vs from './vscode-host';
+
+/** Why a manifest can't be read, in the document's words */
+export function readError(e: ManifestReadError): string {
+  switch (e.code) {
+    case 'newerVersion':
+      return i18n.t('tools.bitsmixer.document.errors.newerVersion', { version: e.version });
+    case 'invalidValue':
+      return i18n.t('tools.bitsmixer.document.errors.invalidValue', { where: e.where });
+    default:
+      return i18n.t(`tools.bitsmixer.document.errors.${e.code}`);
+  }
+}
+
+/**
+ * A container's refusal, a host's or the engine's, in words (DOCUMENT.md, "Errors"): never the
+ * error's own text, which goes to the log (a host's "this desktop host opens no documents" would
+ * otherwise reach the toolbar as it is)
+ */
+export function docErrorText(error: unknown): string {
+  // The save's guard: its own words, the node and its sheet
+  if (error instanceof LostValueError) return error.message;
+  if (error instanceof BmError && error.code === 'document') {
+    const key = `tools.bitsmixer.document.container.${String(error.reason)}`;
+    return i18n.exists(key)
+      ? i18n.t(key)
+      : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
+  }
+  console.warn('bitsmixer: the document', error);
+  if (error instanceof BmError && error.reason === 'save-stage-kept')
+    return i18n.t('tools.bitsmixer.document.failed.save-stage-kept', {
+      path: error.values?.path,
+    });
+  if (error instanceof BmError && error.reason === 'save-file-open')
+    return i18n.t('tools.bitsmixer.document.failed.save-file-open');
+  // Open in another BinEye window or tab: the same words wherever it's refused
+  if (isInUse(error)) {
+    return i18n.t(
+      inUseKey(error, refusedFile(error), hasDesktopHost(globalThis) ? 'desktop' : 'web', 'failed')
+    );
+  }
+  if (error instanceof BmError) {
+    // A host's refusal keeps its own code as the reason (not-approved, not-found, ...)
+    const byReason = `tools.bitsmixer.document.failed.${String(error.reason)}`;
+    if (error.reason && i18n.exists(byReason)) return i18n.t(byReason);
+  }
+  if (error instanceof BmError || error instanceof vs.VscodeHostError) {
+    const byCode = `tools.bitsmixer.document.failed.${error.code}`;
+    if (i18n.exists(byCode)) return i18n.t(byCode);
+  }
+  if (error instanceof DOMException && error.name === 'NotAllowedError') {
+    return i18n.t('tools.bitsmixer.document.failed.notAllowed');
+  }
+  if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+    return i18n.t('tools.bitsmixer.document.failed.quota');
+  }
+  return i18n.t('tools.bitsmixer.document.failed.other');
+}

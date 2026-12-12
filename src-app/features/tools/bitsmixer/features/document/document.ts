@@ -40,12 +40,10 @@ import {
   createManifest,
   isEmbedded,
   isKnownSourceDoc,
-  parseManifest as readManifest,
   resolveManifestChains,
   serializeManifest,
   type EmbeddedSourceDoc,
   type ManifestDoc,
-  type ManifestReadError,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
 import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
@@ -91,7 +89,6 @@ import {
 } from '@/bitsmixer/features/input-editor/input-value';
 import {
   PATCH_MAX_BYTES,
-  patchByteCount,
   splitPatch,
   type PatchPiece,
 } from '@/bitsmixer/features/input-editor/patched-bytes';
@@ -120,7 +117,6 @@ import {
   onChainViewChanged,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { pinEntryForms } from '@shared/tools/bitsmixer/links/save-bindings';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import {
@@ -128,7 +124,6 @@ import {
   isInUse,
   markDocumentFile,
   OtherDocument,
-  refusedFile,
   reopenReason,
   type InUseFile,
 } from './reopen-reason';
@@ -145,45 +140,21 @@ import {
   resolveAll,
   setTrusted,
 } from './links';
-
-/** A manifest read as a document's is (an Open's, an import's) */
-export function parseManifest(input: unknown) {
-  return readManifest(input, { isEffectOp: op => specOf(op)?.purity === 'effect' });
-}
-
-function saveNodeIds(manifest: ManifestDoc): string[] {
-  return manifest.sheets.flatMap(sheet =>
-    sheet.nodes.filter(n => n.type === 'monitor' && n.monitorType === 'save').map(n => n.id)
-  );
-}
-
-/**
- * Each sheet's monitors the sidebar can show (Save to file isn't one), in every form a pin of one is
- * stored in: what its pins entries may name
- */
-export function pinnableMonitors(manifest: ManifestDoc): Record<string, string[]> {
-  return Object.fromEntries(
-    manifest.sheets.map(sheet => [
-      sheet.id,
-      sheet.nodes.flatMap(n => {
-        if (n.type !== 'monitor' || n.monitorType === 'save') return [];
-        return pinEntryForms(n.id, n.monitorType === 'report');
-      }),
-    ])
-  );
-}
-
-/** Changes are written to the working copy this long after the last one */
-const PERSIST_DELAY_MS = 300;
-/** Give successive viewport gestures time to settle before appending another manifest. */
-const VIEW_PERSIST_DELAY_MS = 1000;
-/** VS Code: a closed editor's folder is swept this long after it closed (its worker's locks go) */
-const SWEEP_DELAY_MS = 3000;
-/** Above this, the web's Save says it takes a while and shows its progress (5.4) */
-const LONG_SAVE_BYTES = 256 * 1024 * 1024;
-/** A container whose dead space passes either is compacted (5.2) */
-const DEAD_RATIO = 0.25;
-const DEAD_MAX = 256 * 1024 * 1024;
+import { parseManifest, pinnableMonitors, saveNodeIds } from './manifest-parts';
+import {
+  DEAD_MAX,
+  DEAD_RATIO,
+  LONG_SAVE_BYTES,
+  PERSIST_DELAY_MS,
+  SWEEP_DELAY_MS,
+  VIEW_PERSIST_DELAY_MS,
+} from './document-limits';
+import { foldDue } from './patch-fold';
+import { flushInputs, onInputFlush } from './input-flush';
+import { randomSeed } from './random-seed';
+import { baseName, webFileStamp } from './file-names';
+import { docErrorText, readError } from './document-errors';
+import { claimPage } from './claim-page';
 
 /** The session record (session-record.ts: the launch reads it too) */
 type Session = BmSessionRecord;
@@ -207,118 +178,6 @@ interface PendingEmbed {
    * entry isn't used
    */
   before?: SourceDoc;
-}
-
-/** A patch is folded into a new entry past this many bytes (the line of inline typed bytes) */
-export const FOLD_BYTES = INLINE_MAX_BYTES;
-/** ... or past this many pieces (deletes alone add no bytes, but each piece is manifest text) */
-export const FOLD_PIECES = 1024;
-
-/** Whether a patch is due to be folded at the document's next write */
-export function foldDue(patch: readonly PatchPiece[]): boolean {
-  return patchByteCount(patch) > FOLD_BYTES || patch.length > FOLD_PIECES;
-}
-
-/**
- * The Input editors' commits that wait on their delay: made before the document reads the
- * sources, so a fold or a save never leaves an edit behind (use-input-bytes registers them)
- */
-const inputFlushers = new Set<() => void>();
-
-export function onInputFlush(fn: () => void): () => void {
-  inputFlushers.add(fn);
-  return () => {
-    inputFlushers.delete(fn);
-  };
-}
-
-function flushInputs(): void {
-  for (const fn of [...inputFlushers]) fn();
-}
-
-export function randomSeed(): string {
-  const b = new Uint8Array(16);
-  crypto.getRandomValues(b);
-  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
-}
-
-function baseName(path: string): string {
-  return path.split(/[\\/]/).pop() || path;
-}
-
-function webFileStamp(file: File): string {
-  return `${file.size}:${file.lastModified}`;
-}
-
-/** Why a manifest can't be read, in the document's words */
-export function readError(e: ManifestReadError): string {
-  switch (e.code) {
-    case 'newerVersion':
-      return i18n.t('tools.bitsmixer.document.errors.newerVersion', { version: e.version });
-    case 'invalidValue':
-      return i18n.t('tools.bitsmixer.document.errors.invalidValue', { where: e.where });
-    default:
-      return i18n.t(`tools.bitsmixer.document.errors.${e.code}`);
-  }
-}
-
-/**
- * A container's refusal, a host's or the engine's, in words (DOCUMENT.md, "Errors"): never the
- * error's own text, which goes to the log (a host's "this desktop host opens no documents" would
- * otherwise reach the toolbar as it is)
- */
-export function docErrorText(error: unknown): string {
-  // The save's guard: its own words, the node and its sheet
-  if (error instanceof LostValueError) return error.message;
-  if (error instanceof BmError && error.code === 'document') {
-    const key = `tools.bitsmixer.document.container.${String(error.reason)}`;
-    return i18n.exists(key)
-      ? i18n.t(key)
-      : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
-  }
-  console.warn('bitsmixer: the document', error);
-  if (error instanceof BmError && error.reason === 'save-stage-kept')
-    return i18n.t('tools.bitsmixer.document.failed.save-stage-kept', {
-      path: error.values?.path,
-    });
-  if (error instanceof BmError && error.reason === 'save-file-open')
-    return i18n.t('tools.bitsmixer.document.failed.save-file-open');
-  // Open in another BinEye window or tab: the same words wherever it's refused
-  if (isInUse(error)) {
-    return i18n.t(
-      inUseKey(error, refusedFile(error), hasDesktopHost(globalThis) ? 'desktop' : 'web', 'failed')
-    );
-  }
-  if (error instanceof BmError) {
-    // A host's refusal keeps its own code as the reason (not-approved, not-found, ...)
-    const byReason = `tools.bitsmixer.document.failed.${String(error.reason)}`;
-    if (error.reason && i18n.exists(byReason)) return i18n.t(byReason);
-  }
-  if (error instanceof BmError || error instanceof vs.VscodeHostError) {
-    const byCode = `tools.bitsmixer.document.failed.${error.code}`;
-    if (i18n.exists(byCode)) return i18n.t(byCode);
-  }
-  if (error instanceof DOMException && error.name === 'NotAllowedError') {
-    return i18n.t('tools.bitsmixer.document.failed.notAllowed');
-  }
-  if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-    return i18n.t('tools.bitsmixer.document.failed.quota');
-  }
-  return i18n.t('tools.bitsmixer.document.failed.other');
-}
-
-/** The document a page started last: a second one retires the first */
-const LIVE = Symbol.for('bineye.bitsmixer.documents');
-
-/**
- * The page's document is this one from now on: one started before it in this page
- * (a hot update ran this module again) retires, so it never writes its sheets again
- */
-export function claimPage(doc: Documents): void {
-  const g = globalThis as unknown as Record<symbol, Documents | undefined>;
-  const older = g[LIVE];
-  if (older && older !== doc) older.retire();
-  g[LIVE] = doc;
 }
 
 export class Documents {

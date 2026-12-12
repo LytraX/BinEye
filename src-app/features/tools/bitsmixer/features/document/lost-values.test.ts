@@ -55,7 +55,9 @@ jest.mock('./links', () => ({
 jest.mock('./vscode-host', () => ({ request: jest.fn(), onAsk: jest.fn() }));
 jest.mock('./web-storage', () => ({ getHandle: jest.fn() }));
 
-import { claimPage, docErrorText, Documents } from './document';
+import { claimPage } from './claim-page';
+import { docErrorText } from './document-errors';
+import { Documents } from './document';
 import { LostValueError, lostValues, lostValueText } from './lost-values';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';

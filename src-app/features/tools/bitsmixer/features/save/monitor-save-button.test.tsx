@@ -90,8 +90,10 @@ jest.mock('@/bitsmixer/features/nodes/bm-node.module.scss', () => ({
 jest.mock('@ui/edit-popper', () => ({
   useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
 }));
-jest.mock('@/bitsmixer/features/document/document', () => ({
+jest.mock('@/bitsmixer/features/document/input-flush', () => ({
   onInputFlush: () => () => undefined,
+}));
+jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { saveNodeScope: () => ({ doc: 'sheet', path: '', slot: null, file: null }) },
 }));
 jest.mock('./save-node-host', () => ({ saveNodeHost: jest.fn() }));
