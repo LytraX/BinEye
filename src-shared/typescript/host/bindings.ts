@@ -166,6 +166,16 @@ export interface DesktopBindings {
    * `invalid-arguments`), atomically.
    */
   writeStorage(json: string): Promise<StorageWriteResult>;
+  /**
+   * Brings the sidebar's own window to the front, restored if it's minimized, with the focus;
+   * `success` is false while there's none. On Wayland the compositor decides
+   */
+  raiseSidebarWindow(): Promise<{ success: boolean }>;
+  /**
+   * Whether the sidebar's own window was open when the app quit, or when this page loaded: its own
+   * close button is what closes it (HOST.md, "The sidebar's window")
+   */
+  sidebarWindowWasOpen(): Promise<{ success: boolean; open: boolean }>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }

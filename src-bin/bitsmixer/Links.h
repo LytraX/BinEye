@@ -85,6 +85,9 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+// Where the sidebar is drawn, each with pins of its own: the page's panel, or its own window
+enum class PinsPlace { Panel, Window };
+
 class SaveDestinations {
 public:
     void setFile(const std::string& utf8File);
@@ -98,10 +101,12 @@ public:
     // `pins`: each sheet's monitors; without it the pins entries stay as they are
     void prune(const std::string& owner, const std::set<std::string>& live,
                const std::map<std::string, std::set<std::string>>* pins = nullptr);
-    // A sheet's sidebar pins: the entry `pins:<sheet>`, the monitors' ids separated by spaces
-    std::vector<std::string> pins(const std::string& owner, const std::string& sheet);
+    // A sheet's sidebar pins: the entry `pins:<sheet>`, or `window-pins:<sheet>` for the sidebar's
+    // own window; the monitors' ids separated by spaces
+    std::vector<std::string> pins(const std::string& owner, const std::string& sheet,
+                                  PinsPlace place = PinsPlace::Panel);
     void setPins(const std::string& owner, const std::string& sheet,
-                 const std::vector<std::string>& ids);
+                 const std::vector<std::string>& ids, PinsPlace place = PinsPlace::Panel);
     bool recoveredCorruptMap();
 
 private:

@@ -53,12 +53,18 @@ static double fitLength(double length, double minimum, double available) {
     return std::min(std::max(length, minimum), available);
 }
 
-Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monitor>& monitors,
-                      int primary, Rect defaultSize) {
-    Placement result;
-    if (primary < 0 || primary >= static_cast<int>(monitors.size())) {
-        primary = monitors.empty() ? -1 : 0;
+// The primary's index, the first monitor when it isn't known, -1 without monitors
+static int validPrimary(int primary, const std::vector<Monitor>& monitors) {
+    if (primary >= 0 && primary < static_cast<int>(monitors.size())) {
+        return primary;
     }
+    return monitors.empty() ? -1 : 0;
+}
+
+Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monitor>& monitors,
+                      int primary, Rect defaultSize, Rect minimum) {
+    Placement result;
+    primary = validPrimary(primary, monitors);
     if (primary < 0) {
         // Nothing to check against: the stored size, or the default, where the system puts it
         result.bounds = saved ? saved->bounds : defaultSize;
@@ -98,8 +104,8 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
     }
     const Rect& work = monitors[target].work;
 
-    const double width = fitLength(saved->bounds.width, kMinWidth, work.width);
-    const double height = fitLength(saved->bounds.height, kMinHeight, work.height);
+    const double width = fitLength(saved->bounds.width, minimum.width, work.width);
+    const double height = fitLength(saved->bounds.height, minimum.height, work.height);
     result.maximized = saved->maximized;
     result.monitor = target;
 
@@ -132,6 +138,31 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
     }
     result.bounds = bounds;
     result.restored = true;
+    return result;
+}
+
+Placement placeBeside(const Rect& beside, const std::vector<Monitor>& monitors, int primary,
+                      Rect size, Rect minimum) {
+    Placement result;
+    int on = mostOverlapping(beside, monitors);
+    if (on < 0) {
+        on = validPrimary(primary, monitors);
+    }
+    if (on < 0) {
+        result.bounds = {beside.right(), beside.y, size.width, size.height};
+        return result;
+    }
+    const Rect& work = monitors[on].work;
+    const double width = fitLength(size.width, minimum.width, work.width);
+    const double height = fitLength(size.height, minimum.height, work.height);
+    // Before it only where the window is on this monitor at all, or it would end off its right edge
+    const double x = beside.right() + width <= work.right() ? std::max(beside.right(), work.x)
+                     : beside.x - width >= work.x && beside.x <= work.right()
+                         ? beside.x - width
+                         : work.right() - width;
+    const double y = std::max(work.y, std::min(beside.y, work.bottom() - height));
+    result.bounds = {x, y, width, height};
+    result.monitor = on;
     return result;
 }
 
@@ -230,6 +261,10 @@ std::optional<Saved> parseRecord(std::string_view fileText, const std::string& r
             saved.maximized =
                 json_object_is_type(value, json_type_boolean) && json_object_get_boolean(value);
         }
+        if (json_object_object_get_ex(record, "open", &value) &&
+            json_object_is_type(value, json_type_boolean)) {
+            saved.open = json_object_get_boolean(value) != 0;
+        }
         if (json_object_object_get_ex(record, "monitor", &value) &&
             json_object_is_type(value, json_type_object)) {
             Monitor monitor;
@@ -272,6 +307,9 @@ std::string withRecord(std::string_view fileText, const std::string& role, const
     json_object_object_add(record, "width", number(saved.bounds.width));
     json_object_object_add(record, "height", number(saved.bounds.height));
     json_object_object_add(record, "maximized", json_object_new_boolean(saved.maximized));
+    if (saved.open) {
+        json_object_object_add(record, "open", json_object_new_boolean(*saved.open));
+    }
     if (saved.monitor) {
         json_object* monitor = json_object_new_object();
         json_object_object_add(monitor, "x", number(saved.monitor->work.x));

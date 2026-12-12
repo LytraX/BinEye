@@ -9,11 +9,16 @@
  * - **Its place** is kept in this device's settings when the reader moves or resizes it. A place on
  *   another screen needs the browser's permission, asked in the same click; meanwhile, and without
  *   it, the window is beside the page's.
- * The web's and the PWA's only (`hasSidebarWindow`).
+ * - **On the desktop** the host makes the window, a native one (HOST.md, "The sidebar's window"),
+ *   and its place is the host's: the page neither places it, nor looks where it is, nor asks for
+ *   the screens. The window that was open when the app quit, or when the page loaded again, is
+ *   opened again once the tool is shown, without taking the focus.
+ * Every host's but VS Code's (`hasSidebarWindow`).
  */
 import i18n from 'i18next';
 import { showSnack } from '@shared/ui/snack';
 import { isCppBackend, isVSCode } from '@utils/system';
+import type { DesktopBindings } from '@shared/host/bindings';
 import { planOpening, placeWindow, type Rect } from '@ui/window-portal/window-place';
 import {
   askScreens,
@@ -28,11 +33,16 @@ import { sidebarTabs, windowTabs } from './sidebar';
 import { saveNoticeWindowClosed } from '@/bitsmixer/features/save/save-notice-store';
 import { useSidebarWindow } from './sidebar-window-state';
 
-/** The hosts that open the window: the web and the installed PWA */
-export const hasSidebarWindow = !isCppBackend && !isVSCode;
+/** The hosts that open the window: the web, the installed PWA and the desktop app */
+export const hasSidebarWindow = !isVSCode;
+/** The host places the window and keeps its place, not the page */
+const hostPlaces = isCppBackend;
+const host = globalThis as Partial<DesktopBindings>;
 
 const NAME = 'bineye-sidebar';
 const PAGE = '/sidebar-window.html';
+/** The page's address for a window that's to come without the focus (SidebarWindow.h) */
+const QUIET_PAGE = `${PAGE}#quiet`;
 /** What the window's page says at each load */
 export const READY = 'bineye-sidebar-window-ready';
 /** What a browser draws around the content: `window.open` takes the content's size */
@@ -110,7 +120,7 @@ let stop: (() => void) | null = null;
 
 /** Keeps the window's place when the reader changed it */
 function keepPlace(win: Window): void {
-  if (placing) return;
+  if (hostPlaces || placing) return;
   const now = placeOf(win);
   if (!now) return;
   if (seen && !samePlace(now, seen)) {
@@ -254,16 +264,8 @@ export function sidebarWindowPageGone(): void {
   useSidebarWindow.setState({ page: 0 });
 }
 
-/** The window opened, on a tab when one is given; brought to the front when it's open already */
-export function openSidebarWindow(id?: string): void {
-  const { win: was } = useSidebarWindow.getState();
-  if (was && !was.closed) {
-    if (id !== undefined) windowTabs.choose(id);
-    showSidebarWindow();
-    return;
-  }
-  // Closed a moment ago, and not seen yet
-  if (was) ended();
+/** Opens the window where it was, or beside the page's, as far as the browser lets the page */
+function openPlaced(): Window | null {
   const saved = savedPlace();
   const { bounds, elsewhere } = planOpening({
     saved,
@@ -281,15 +283,35 @@ export function openSidebarWindow(id?: string): void {
     NAME,
     `popup,left=${bounds.x},top=${bounds.y},width=${width - FRAME.width},height=${height - FRAME.height}`
   );
-  if (!win) {
-    showSnack(i18n.t('tools.bitsmixer.sidebar.window.blocked'), { variant: 'warning' });
-    return;
-  }
+  if (!win) return null;
   seen = given = null;
   place(win, bounds, false);
+  if (saved && screens) void moveToSaved(win, saved, screens);
+  return win;
+}
+
+function opened(win: Window): void {
   stop = follow(win);
   useSidebarWindow.setState({ win, page: 0 });
-  if (saved && screens) void moveToSaved(win, saved, screens);
+}
+
+/** The window opened, on a tab when one is given; brought to the front when it's open already */
+export function openSidebarWindow(id?: string): void {
+  const { win: was } = useSidebarWindow.getState();
+  if (was && !was.closed) {
+    if (id !== undefined) windowTabs.choose(id);
+    showSidebarWindow();
+    return;
+  }
+  // Closed a moment ago, and not seen yet
+  if (was) ended();
+  const win = hostPlaces ? window.open(PAGE, NAME, 'popup') : openPlaced();
+  if (!win) {
+    const words = hostPlaces ? 'failed' : 'blocked';
+    showSnack(i18n.t(`tools.bitsmixer.sidebar.window.${words}`), { variant: 'warning' });
+    return;
+  }
+  opened(win);
   if (id !== undefined) windowTabs.choose(id);
   else {
     // With no tab of its own yet, it starts from what the panel shows
@@ -300,10 +322,37 @@ export function openSidebarWindow(id?: string): void {
 
 /** Brings the window to the front */
 export function showSidebarWindow(): void {
-  useSidebarWindow.getState().win?.focus();
+  const { win } = useSidebarWindow.getState();
+  // A page's own `focus()` restores no minimized window, and may not raise one
+  if (win && host.raiseSidebarWindow) host.raiseSidebarWindow().catch(() => win.focus());
+  else win?.focus();
 }
 
-/** Reads the screens ahead for a place kept, when the reader has allowed it before */
+let reopened = false;
+
+/** The desktop's window that was open when the app quit, or before this page loaded, opened again */
+async function reopenSidebarWindow(): Promise<void> {
+  if (reopened) return;
+  reopened = true;
+  const was = await host.sidebarWindowWasOpen?.().catch(() => null);
+  // Opened by the reader meanwhile
+  if (!was?.open || useSidebarWindow.getState().win) return;
+  // Its tabs are the ones it kept, read as they're shown
+  const win = window.open(QUIET_PAGE, NAME, 'popup');
+  if (win) opened(win);
+}
+
+/** As a page just loaded, for the tests */
+export function forgetReopened(): void {
+  reopened = false;
+}
+
+/**
+ * The tool is shown: the desktop's window opens again; elsewhere the screens are read ahead for a
+ * place kept, when the reader has allowed it before
+ */
 export function prepareSidebarWindow(): void {
-  if (hasSidebarWindow && savedPlace() && !isOnlyScreen(window)) void readScreensIfAllowed(window);
+  if (!hasSidebarWindow) return;
+  if (hostPlaces) void reopenSidebarWindow();
+  else if (savedPlace() && !isOnlyScreen(window)) void readScreensIfAllowed(window);
 }

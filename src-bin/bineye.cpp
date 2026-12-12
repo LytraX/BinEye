@@ -15,6 +15,7 @@
 #include "infrastructure/FileSystemBindings.h"
 #include "infrastructure/ExternalUrlBindings.h"
 #include "infrastructure/HostStorage.h"
+#include "infrastructure/SidebarWindow.h"
 #include "infrastructure/WindowClose.h"
 #include "infrastructure/WindowGeometry.h"
 #include "infrastructure/InitializeFrontend.h"
@@ -224,6 +225,8 @@ int main(int argc, char* argv[]) {
     // Every platform: the window is created where and as large as it was left (window.json),
     // checked against the monitors there are now; a first start is 800x600, centred
     WindowGeometry::prepare(windowWidth, windowHeight);
+    // The one window the page may open, BitsMixer's sidebar
+    SidebarWindow::prepare(url, pkg.displayName(), BINEYE_APP_BGCOLOR);
 
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
     // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
@@ -294,6 +297,7 @@ int main(int argc, char* argv[]) {
     // The window's place is saved as it settles and as it closes (before WindowClose, which
     // holds the first close back)
     WindowGeometry::install(w);
+    SidebarWindow::registerBindings(w);
     WindowClose::install(w);
 
     // From here an 'odoc' event opens the document in this running app (macOS only)

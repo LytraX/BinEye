@@ -1093,10 +1093,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "pins need their document and sheet"));
             return;
         }
+        // The sidebar's own window has pins of its own
+        const auto place =
+            in.str("place") == "window" ? links::PinsPlace::Window : links::PinsPlace::Panel;
         try {
             if (op == "savePins") {
                 auto* list = json_object_new_array();
-                for (const auto& id : d->destinations.pins(owner, sheet))
+                for (const auto& id : d->destinations.pins(owner, sheet, place))
                     json_object_array_add(list, json_object_new_string(id.c_str()));
                 Json r = Json::object();
                 r.setB("ok", true).set("pins", list);
@@ -1115,7 +1118,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     docIdOk(json_object_get_string(id)))
                     pins.push_back(json_object_get_string(id));
             }
-            d->destinations.setPins(owner, sheet, pins);
+            d->destinations.setPins(owner, sheet, pins, place);
             done(kOk);
         } catch (const links::SaveDestinationsReadError& e) {
             done(hostError("save-destinations-unreadable", e.what()));

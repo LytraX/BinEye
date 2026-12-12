@@ -225,6 +225,7 @@ add_executable(BinEye
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/Server.cpp
+    src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     src-bin/infrastructure/WindowPlacement.cpp
@@ -313,6 +314,7 @@ if(APPLE)
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
+    src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     PROPERTIES

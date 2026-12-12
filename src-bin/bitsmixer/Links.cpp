@@ -390,12 +390,25 @@ private:
 #endif
 };
 
-// A sheet's sidebar pins share the map with the destinations: the key `pins:<sheet>` (a node's id
-// has no colon), the value the monitors' ids separated by single spaces
-const std::string kPinsPrefix = "pins:";
+// A sheet's sidebar pins share the map with the destinations: the key `pins:<sheet>`, or
+// `window-pins:<sheet>` for the sidebar's own window (a node's id has no colon), the value the
+// monitors' ids separated by single spaces
+const std::string kPanelPinsPrefix = "pins:";
+const std::string kWindowPinsPrefix = "window-pins:";
+
+std::string pinsKey(const std::string& sheet, PinsPlace place) {
+    return (place == PinsPlace::Window ? kWindowPinsPrefix : kPanelPinsPrefix) + sheet;
+}
+
+// The length of a pins key's prefix; 0 for a destination's key
+size_t pinsPrefixSize(const std::string& key) {
+    for (const auto& prefix : {kPanelPinsPrefix, kWindowPinsPrefix})
+        if (key.compare(0, prefix.size(), prefix) == 0) return prefix.size();
+    return 0;
+}
 
 bool isPinsKey(const std::string& key) {
-    return key.compare(0, kPinsPrefix.size(), kPinsPrefix) == 0;
+    return pinsPrefixSize(key) != 0;
 }
 
 bool isPinId(const std::string& id) {
@@ -643,7 +656,7 @@ void SaveDestinations::prune(const std::string& owner, const std::set<std::strin
             continue;
         }
         // A sheet's pins keep the monitors still on it; a sheet gone takes its entry
-        const auto sheet = pins->find(it->first.substr(kPinsPrefix.size()));
+        const auto sheet = pins->find(it->first.substr(pinsPrefixSize(it->first)));
         std::vector<std::string> kept;
         if (sheet != pins->end()) {
             for (const auto& id : pinIds(it->second))
@@ -665,25 +678,25 @@ void SaveDestinations::prune(const std::string& owner, const std::set<std::strin
     if (changed) save();
 }
 
-std::vector<std::string> SaveDestinations::pins(const std::string& owner,
-                                                const std::string& sheet) {
+std::vector<std::string> SaveDestinations::pins(const std::string& owner, const std::string& sheet,
+                                                PinsPlace place) {
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
     const auto doc = entries_.find(owner);
     if (doc == entries_.end()) return {};
-    const auto entry = doc->second.find(kPinsPrefix + sheet);
+    const auto entry = doc->second.find(pinsKey(sheet, place));
     if (entry == doc->second.end()) return {};
     return pinIds(entry->second);
 }
 
 void SaveDestinations::setPins(const std::string& owner, const std::string& sheet,
-                               const std::vector<std::string>& ids) {
+                               const std::vector<std::string>& ids, PinsPlace place) {
     if (!isOwnerKey(owner) || !isPinId(sheet)) return;
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
-    const auto key = kPinsPrefix + sheet;
+    const auto key = pinsKey(sheet, place);
     const auto value = pinsValue(ids);
     auto& nodes = entries_[owner];
     const auto it = nodes.find(key);

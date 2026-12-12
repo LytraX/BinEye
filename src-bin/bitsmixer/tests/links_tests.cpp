@@ -147,6 +147,51 @@ int main() {
               "pins are read back from the file");
     }
     {
+        // The pins of the sidebar's own window: the same rules under their own key
+        using bineye::bitsmixer::links::PinsPlace;
+        using Ids = std::vector<std::string>;
+        fs::remove(destinations, ec);
+        bineye::bitsmixer::links::SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(saves.choose(a, "save-1", link), "a destination is bound beside the window's pins");
+        check(!saves.choose(a, "window-pins:s1", link),
+              "the window's pins key is never a node's destination");
+        saves.setPins(a, "s1", {"n1"});
+        saves.setPins(a, "s1", {"n2", "n5..preview..lock", "n2"}, PinsPlace::Window);
+        saves.setPins(a, "gone", {"n3"}, PinsPlace::Window);
+        check(saves.pins(a, "s1") == Ids{"n1"} &&
+                  saves.pins(a, "s1", PinsPlace::Window) == Ids{"n2", "n5..preview..lock"},
+              "the panel's pins and the window's are apart; a tab's mode and lock are kept");
+        check(saves.get(a, "window-pins:s1").empty() && saves.offer(b, "window-pins:s1").empty() &&
+                  saves.adopt(b, "window-pins:s1").empty(),
+              "the window's pins are never read, offered or adopted as a file");
+        saves.forget(a, "window-pins:s1");
+        check(saves.pins(a, "s1", PinsPlace::Window).size() == 2,
+              "forgetting a destination never takes the window's pins");
+        saves.copy(a, c);
+        check(saves.pins(c, "s1", PinsPlace::Window) == Ids{"n2", "n5..preview..lock"} &&
+                  saves.pins(c, "s1") == Ids{"n1"} && saves.get(c, "save-1") == link,
+              "Save As copies the window's pins too");
+        saves.prune(a, {"save-1"});
+        check(saves.pins(a, "gone", PinsPlace::Window) == Ids{"n3"},
+              "a prune without the sheets keeps the window's pins");
+        const std::map<std::string, std::set<std::string>> sheets{
+            {"s1", {"n1", "n5", "n5..preview..lock"}}};
+        saves.prune(c, {"save-1"}, &sheets);
+        check(saves.pins(c, "s1", PinsPlace::Window) == Ids{"n5..preview..lock"} &&
+                  saves.pins(c, "gone", PinsPlace::Window).empty() &&
+                  saves.pins(c, "s1") == Ids{"n1"} && saves.get(c, "save-1") == link,
+              "an open prunes both places' pins by the same rule");
+        saves.setPins(a, "s1", {}, PinsPlace::Window);
+        bineye::bitsmixer::links::SaveDestinations reopened;
+        reopened.setFile(destinations.u8string());
+        check(!reopened.recoveredCorruptMap() &&
+                  reopened.pins(a, "s1", PinsPlace::Window).empty() &&
+                  reopened.pins(a, "s1") == Ids{"n1"} &&
+                  reopened.pins(c, "s1", PinsPlace::Window) == Ids{"n5..preview..lock"},
+              "the window's pins are read back from the file");
+    }
+    {
         const std::string broken = "{invalid JSON";
         std::ofstream(destinations, std::ios::binary | std::ios::trunc) << broken;
         bineye::bitsmixer::links::SaveDestinations saves;

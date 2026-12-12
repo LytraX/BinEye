@@ -38,6 +38,8 @@ struct Saved {
     bool hasPosition = true; // false where the app can't know its place (GTK on Wayland)
     bool maximized = false;
     std::optional<Monitor> monitor; // the monitor it was on, as it was then
+    // Whether it was open when the app ended; only a window that can be closed on its own has it
+    std::optional<bool> open;
 };
 
 struct Placement {
@@ -53,6 +55,12 @@ constexpr double kDefaultWidth = 800;
 constexpr double kDefaultHeight = 600;
 constexpr double kMinWidth = 640;
 constexpr double kMinHeight = 480;
+// The sidebar's window: its content's first size, and the smallest a stored one is given (the
+// page's own rules, src-app/ui/window-portal/window-place.ts)
+constexpr double kSidebarWidth = 520;
+constexpr double kSidebarHeight = 760;
+constexpr double kSidebarMinWidth = 296;
+constexpr double kSidebarMinHeight = 313;
 // The title bar that must be reachable: its top strip, the middle half of its width, with at
 // least this much inside one work area
 constexpr double kTitleBarHeight = 32;
@@ -63,8 +71,8 @@ constexpr double kReachHeight = 24;
 // - no stored window: `defaultSize`, centred on the primary monitor;
 // - the monitor it lands on: the one whose work area overlaps the stored bounds most, or the
 //   primary when none does;
-// - the size is at least kMinWidth x kMinHeight and at most that monitor's work area; a size that
-//   changed keeps its top-left inside the work area and is moved in so the window fits;
+// - the size is at least `minimum`'s and at most that monitor's work area; a size that changed
+//   keeps its top-left inside the work area and is moved in so the window fits;
 // - the place is kept while the title bar, at that size, is reachable (see above), otherwise the
 //   window is centred on that monitor;
 // - a stored window without a place (Wayland) is centred on that monitor (the compositor places
@@ -74,7 +82,14 @@ constexpr double kReachHeight = 24;
 //   monitor are brought onto it, at the same offset from its work area's top-left, then fitted;
 // - maximized is kept.
 Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monitor>& monitors,
-                      int primary, Rect defaultSize = {0, 0, kDefaultWidth, kDefaultHeight});
+                      int primary, Rect defaultSize = {0, 0, kDefaultWidth, kDefaultHeight},
+                      Rect minimum = {0, 0, kMinWidth, kMinHeight});
+
+// The first place of a window opened beside another one (`beside`, its frame included), on the
+// monitor that one is on (or the primary): after it, else before it, else over it at the work area's
+// right edge; its top level with the other's, moved in so it fits. The page's `placeBeside`
+Placement placeBeside(const Rect& beside, const std::vector<Monitor>& monitors, int primary,
+                      Rect size, Rect minimum);
 
 // The window's state as a platform reads it once a move or resize has settled
 enum class WindowState { Normal, Maximized, Tiled, Minimized, FullScreen };
@@ -100,10 +115,10 @@ private:
     std::optional<Saved> record_;
 };
 
-// The file (window.json): an object of window records by role ("main"); each record has `x`, `y`
-// (absent without a place), `width`, `height`, `maximized` and `monitor` ({x, y, width, height,
-// scale}: its work area and scale). A missing role, a file that isn't such an object, or a record
-// with values out of range give nothing: the defaults.
+// The file (window.json): an object of window records by role ("main", "sidebar"); each record has
+// `x`, `y` (absent without a place), `width`, `height`, `maximized`, `open` (the sidebar's window
+// only) and `monitor` ({x, y, width, height, scale}: its work area and scale). A missing role, a file
+// that isn't such an object, or a record with values out of range give nothing: the defaults.
 std::optional<Saved> parseRecord(std::string_view fileText, const std::string& role);
 
 // `fileText` (the file as it is, possibly empty or unreadable) with `role`'s record set to

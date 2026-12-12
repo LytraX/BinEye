@@ -6,6 +6,7 @@
 #include "Console.h"
 #include "WindowPlacement.h"
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <optional>
@@ -56,9 +57,10 @@ static std::string readFileText() {
     return file.bad() ? std::string() : text.str();
 }
 
-static void write(const Saved& saved) {
+static void write(const char* role, const Saved& saved) {
+    // Read again for each write: the other window's record is kept as it is now
     const std::string current = readFileText();
-    const std::string text = WindowPlacement::withRecord(current, MAIN_ROLE, saved);
+    const std::string text = WindowPlacement::withRecord(current, role, saved);
     // An unchanged place isn't written again
     if (text == current) {
         return;
@@ -67,22 +69,52 @@ static void write(const Saved& saved) {
     fs::create_directories(HostStorage::directory(), error);
     std::string reason;
     if (!AtomicFile::write(filePath(), text, &reason)) {
-        fmtprint("[Window] The window's place couldn't be saved: {}\n", reason);
+        fmtprint("[Window] The {} window's place couldn't be saved: {}\n", role, reason);
     }
 }
 
-static std::optional<Saved> readSaved() {
-    return WindowPlacement::parseRecord(readFileText(), MAIN_ROLE);
+static std::optional<Saved> readSaved(const char* role) {
+    return WindowPlacement::parseRecord(readFileText(), role);
 }
 
-static void logPlacement(const std::optional<Saved>& saved,
+bool sidebarWasOpen() {
+    const auto saved = readSaved(SIDEBAR_ROLE);
+    return saved && saved->open.value_or(false);
+}
+
+static void logPlacement(const char* role, const std::optional<Saved>& saved,
                          const WindowPlacement::Placement& placement) {
-    fmtprint("[Window] {} at {:.2f},{:.2f} {:.2f}x{:.2f}{} (monitor {})\n",
+    fmtprint("[Window] {}: {} at {:.2f},{:.2f} {:.2f}x{:.2f}{} (monitor {})\n", role,
              !saved               ? "Default place"
              : placement.restored ? "Restored"
                                   : "Moved into reach",
              placement.bounds.x, placement.bounds.y, placement.bounds.width,
              placement.bounds.height, placement.maximized ? ", maximized" : "", placement.monitor);
+}
+
+// Where the sidebar's window opens: its record checked against the monitors, or beside the main
+// window (`mainFrame`), `size` large with its frame
+static WindowPlacement::Placement placeSidebar(const std::vector<Monitor>& monitors, int primary,
+                                               const Rect& mainFrame, const Rect& size) {
+    constexpr Rect minimum{0, 0, WindowPlacement::kSidebarMinWidth,
+                           WindowPlacement::kSidebarMinHeight};
+    const auto saved = readSaved(SIDEBAR_ROLE);
+    const auto placement =
+        saved ? WindowPlacement::placeWindow(saved, monitors, primary, size, minimum)
+              : WindowPlacement::placeBeside(mainFrame, monitors, primary, size, minimum);
+    logPlacement(SIDEBAR_ROLE, saved, placement);
+    return placement;
+}
+
+// The frame as the webview fork takes it, the same fields for both windows
+template <typename Frame>
+static void fillFrame(Frame& frame, const Rect& bounds, bool maximized) {
+    frame.has_frame = true;
+    frame.frame_x = static_cast<int>(std::lround(bounds.x));
+    frame.frame_y = static_cast<int>(std::lround(bounds.y));
+    frame.frame_width = static_cast<int>(std::lround(bounds.width));
+    frame.frame_height = static_cast<int>(std::lround(bounds.height));
+    frame.maximized = maximized;
 }
 
 #ifdef _WIN32
@@ -142,86 +174,121 @@ static std::vector<WinMonitor> monitors() {
     return result;
 }
 
+// The monitors, for placing a window: in logical units, the primary's index beside them
+struct Desk {
+    std::vector<WinMonitor> found;
+    std::vector<Monitor> logical;
+    int primary = -1;
+};
+
+static Desk desk() {
+    Desk result;
+    result.found = monitors();
+    for (size_t i = 0; i < result.found.size(); ++i) {
+        result.logical.push_back(result.found[i].logical);
+        if (result.found[i].primary) result.primary = static_cast<int>(i);
+    }
+    return result;
+}
+
+// The frame's size for a content size, in DIPs
+static Rect frameOf(int width, int height) {
+    RECT frame{0, 0, width, height};
+    AdjustWindowRectExForDpi(&frame, WS_OVERLAPPEDWINDOW, FALSE, 0, 96);
+    return {0, 0, static_cast<double>(frame.right - frame.left),
+            static_cast<double>(frame.bottom - frame.top)};
+}
+
+// A placement in its monitor's pixels
+static Rect pixelsOf(const WindowPlacement::Placement& placement, const Desk& on) {
+    const WinMonitor& target = on.found[placement.monitor];
+    const double scale = target.logical.scale;
+    return {static_cast<double>(toPixels(placement.bounds.x, target.origin.x, scale)),
+            static_cast<double>(toPixels(placement.bounds.y, target.origin.y, scale)),
+            placement.bounds.width * scale, placement.bounds.height * scale};
+}
+
 void prepare(int defaultWidth, int defaultHeight) {
     // Monitors in pixels and their own DPIs: the process is per-monitor aware before it asks (the
     // webview asks the same again; a second call is refused harmlessly)
     webview::detail::enable_dpi_awareness();
 
-    const auto found = monitors();
-    std::vector<Monitor> logical;
-    int primary = -1;
-    for (size_t i = 0; i < found.size(); ++i) {
-        logical.push_back(found[i].logical);
-        if (found[i].primary) primary = static_cast<int>(i);
+    const Desk now = desk();
+    for (size_t i = 0; i < now.found.size(); ++i) {
+        const auto& m = now.logical[i];
         fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}{}\n", i,
-                 found[i].logical.work.x, found[i].logical.work.y, found[i].logical.work.width,
-                 found[i].logical.work.height, found[i].logical.scale,
-                 found[i].primary ? " (primary)" : "");
+                 m.work.x, m.work.y, m.work.width, m.work.height, m.scale,
+                 now.found[i].primary ? " (primary)" : "");
     }
 
-    // A first start's frame for its content size, in DIPs
-    RECT frame{0, 0, defaultWidth, defaultHeight};
-    AdjustWindowRectExForDpi(&frame, WS_OVERLAPPEDWINDOW, FALSE, 0, 96);
-    const Rect defaultFrame{0, 0, static_cast<double>(frame.right - frame.left),
-                            static_cast<double>(frame.bottom - frame.top)};
-
-    const auto saved = readSaved();
-    const auto placement = WindowPlacement::placeWindow(saved, logical, primary, defaultFrame);
-    logPlacement(saved, placement);
-    if (placement.monitor < 0) {
-        return;
+    const auto saved = readSaved(MAIN_ROLE);
+    const auto placement = WindowPlacement::placeWindow(saved, now.logical, now.primary,
+                                                        frameOf(defaultWidth, defaultHeight));
+    logPlacement(MAIN_ROLE, saved, placement);
+    if (placement.monitor >= 0) {
+        fillFrame(webview::early_window(), pixelsOf(placement, now), placement.maximized);
     }
-    const WinMonitor& target = found[placement.monitor];
-    const double scale = target.logical.scale;
-    const LONG left = toPixels(placement.bounds.x, target.origin.x, scale);
-    const LONG top = toPixels(placement.bounds.y, target.origin.y, scale);
-
-    auto& early = webview::early_window();
-    early.has_frame = true;
-    early.frame_x = left;
-    early.frame_y = top;
-    early.frame_width = static_cast<int>(std::lround(placement.bounds.width * scale));
-    early.frame_height = static_cast<int>(std::lround(placement.bounds.height * scale));
-    early.maximized = placement.maximized;
 }
 
-static HWND window = nullptr;
-static WNDPROC originalProc = nullptr;
+// A window whose place is kept
+struct Kept {
+    const char* role;
+    HWND window = nullptr;
+    WNDPROC originalProc = nullptr;
+    // Whether the record says it's open: the sidebar's window only
+    std::optional<bool> open;
+};
+static Kept mainWindow{MAIN_ROLE, nullptr, nullptr, std::nullopt};
+static Kept sidebarWindow{SIDEBAR_ROLE, nullptr, nullptr, std::nullopt};
 static constexpr UINT_PTR SAVE_TIMER_ID = 0xB1F;
 
-// The normal bounds (GetWindowPlacement's, so a maximized or minimized window gives the size it
-// returns to) and the monitor they're on, in logical units
-static void save() {
+// A window's normal bounds in the screen's pixels (GetWindowPlacement's, so a maximized or
+// minimized window gives the size it returns to), and whether it's maximized, or returns to that
+static bool normalBounds(HWND window, RECT& normal, bool& maximized) {
     WINDOWPLACEMENT placement{};
     placement.length = sizeof(placement);
     if (!window || !GetWindowPlacement(window, &placement)) {
-        return;
+        return false;
     }
     // rcNormalPosition is in workspace coordinates: relative to the work area of the monitor it's
     // on, where the screen's are relative to the monitor
-    RECT normal = placement.rcNormalPosition;
-    HMONITOR handle = MonitorFromRect(&normal, MONITOR_DEFAULTTONEAREST);
+    normal = placement.rcNormalPosition;
     MONITORINFO info{};
     info.cbSize = sizeof(info);
-    GetMonitorInfoW(handle, &info);
+    GetMonitorInfoW(MonitorFromRect(&normal, MONITOR_DEFAULTTONEAREST), &info);
     OffsetRect(&normal, info.rcWork.left - info.rcMonitor.left,
                info.rcWork.top - info.rcMonitor.top);
-    handle = MonitorFromRect(&normal, MONITOR_DEFAULTTONEAREST);
-    const WinMonitor monitor = describe(handle);
-    const double scale = monitor.logical.scale;
-
-    Saved saved;
-    saved.bounds = {toLogical(normal.left, monitor.origin.x, scale),
-                    toLogical(normal.top, monitor.origin.y, scale),
-                    (normal.right - normal.left) / scale, (normal.bottom - normal.top) / scale};
-    saved.maximized =
+    maximized =
         placement.showCmd == SW_SHOWMAXIMIZED ||
         (placement.showCmd == SW_SHOWMINIMIZED && (placement.flags & WPF_RESTORETOMAXIMIZED) != 0);
-    saved.monitor = monitor.logical;
-    write(saved);
+    return true;
+}
+
+// A rectangle of the screen in logical units, and the monitor it's on
+static Rect logicalRect(const RECT& rect, Monitor& on) {
+    const WinMonitor monitor = describe(MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST));
+    const double scale = monitor.logical.scale;
+    on = monitor.logical;
+    return {toLogical(rect.left, monitor.origin.x, scale),
+            toLogical(rect.top, monitor.origin.y, scale), (rect.right - rect.left) / scale,
+            (rect.bottom - rect.top) / scale};
+}
+
+static void save(const Kept& kept) {
+    RECT normal{};
+    Saved saved;
+    if (!normalBounds(kept.window, normal, saved.maximized)) {
+        return;
+    }
+    Monitor monitor;
+    saved.bounds = logicalRect(normal, monitor);
+    saved.monitor = monitor;
+    saved.open = kept.open;
+    write(kept.role, saved);
 }
 
 static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    Kept& kept = hwnd == sidebarWindow.window ? sidebarWindow : mainWindow;
     switch (msg) {
     case WM_WINDOWPOSCHANGED:
         // Moved, resized, maximized or restored: saved once it settles; never while minimized
@@ -233,38 +300,82 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == SAVE_TIMER_ID) {
             KillTimer(hwnd, SAVE_TIMER_ID);
             if (!IsIconic(hwnd)) {
-                save();
+                save(kept);
             }
             return 0;
         }
         break;
     case WM_CLOSE:
-        // The close that goes through (WindowClose asks the page first): the place as it's left
-        KillTimer(hwnd, SAVE_TIMER_ID);
-        save();
+        // The main window's close that goes through (WindowClose asks the page first): the place
+        // as it's left. The sidebar's is written when it goes (sidebarGone)
+        if (&kept == &mainWindow) {
+            KillTimer(hwnd, SAVE_TIMER_ID);
+            save(kept);
+        }
         break;
     case WM_ENDSESSION:
         // A logoff or shutdown ends the process without a close: the place as it's left, before
         // returning
         if (wp) {
             KillTimer(hwnd, SAVE_TIMER_ID);
-            save();
+            save(kept);
         }
         break;
     default:
         break;
     }
-    return CallWindowProcW(originalProc, hwnd, msg, wp, lp);
+    return CallWindowProcW(kept.originalProc, hwnd, msg, wp, lp);
+}
+
+static void keep(Kept& kept, void* nativeWindow) {
+    kept.window = static_cast<HWND>(nativeWindow);
+    kept.originalProc = reinterpret_cast<WNDPROC>(
+        SetWindowLongPtrW(kept.window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(windowProc)));
 }
 
 void install(webview::webview& w) {
     auto handle = w.window();
-    if (!handle.ok() || !handle.value()) {
+    if (handle.ok() && handle.value()) {
+        keep(mainWindow, handle.value());
+    }
+}
+
+void prepareSidebar(webview::new_window_t& frame) {
+    const Desk now = desk();
+    RECT main{};
+    bool maximized = false;
+    // A minimized window's own rectangle is far off every screen: the one it returns to
+    if (IsIconic(mainWindow.window)) {
+        normalBounds(mainWindow.window, main, maximized);
+    } else {
+        GetWindowRect(mainWindow.window, &main);
+    }
+    Monitor on;
+    const auto placement =
+        placeSidebar(now.logical, now.primary, logicalRect(main, on),
+                     frameOf(static_cast<int>(WindowPlacement::kSidebarWidth),
+                             static_cast<int>(WindowPlacement::kSidebarHeight)));
+    if (placement.monitor >= 0) {
+        fillFrame(frame, pixelsOf(placement, now), placement.maximized);
+    }
+}
+
+void installSidebar(void* nativeWindow) {
+    sidebarWindow.open = true;
+    keep(sidebarWindow, nativeWindow);
+}
+
+void sidebarGone(bool closedByUser) {
+    if (!sidebarWindow.window) {
         return;
     }
-    window = static_cast<HWND>(handle.value());
-    originalProc = reinterpret_cast<WNDPROC>(
-        SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(windowProc)));
+    sidebarWindow.open = !closedByUser;
+    KillTimer(sidebarWindow.window, SAVE_TIMER_ID);
+    save(sidebarWindow);
+    // The window goes on to its end with its own procedure
+    SetWindowLongPtrW(sidebarWindow.window, GWLP_WNDPROC,
+                      reinterpret_cast<LONG_PTR>(sidebarWindow.originalProc));
+    sidebarWindow.window = nullptr;
 }
 
 #elif defined(__APPLE__)
@@ -292,44 +403,62 @@ static Monitor describe(NSScreen* screen, CGFloat height) {
     return monitor;
 }
 
-// The window's record, its normal frame kept while it's zoomed (AppKit has no restored frame)
-static WindowPlacement::Tracker tracker;
+static std::vector<Monitor> monitors(CGFloat height) {
+    std::vector<Monitor> result;
+    for (NSScreen* screen in [NSScreen screens]) {
+        result.push_back(describe(screen, height));
+    }
+    return result;
+}
+
+// A window whose place is kept
+struct Kept {
+    const char* role;
+    NSWindow* window = nil;
+    // Its record, its normal frame kept while it's zoomed (AppKit has no restored frame)
+    WindowPlacement::Tracker tracker;
+    unsigned long long pending = 0;
+    // Whether the record says it's open: the sidebar's window only
+    std::optional<bool> open;
+    NSMutableArray* observers = nil;
+
+    explicit Kept(const char* name) : role(name) {}
+};
+static Kept mainWindow{MAIN_ROLE};
+static Kept sidebarWindow{SIDEBAR_ROLE};
+
+template <typename Frame>
+static void apply(Kept& kept, Frame& frame, const WindowPlacement::Placement& placement,
+                  CGFloat height) {
+    kept.tracker.start(placement.bounds, true);
+    const NSRect at = toFrame(placement.bounds, height);
+    fillFrame(frame, {at.origin.x, at.origin.y, at.size.width, at.size.height},
+              placement.maximized);
+}
 
 void prepare(int defaultWidth, int defaultHeight) {
     [NSApplication sharedApplication];
     const CGFloat height = primaryHeight();
-    std::vector<Monitor> logical;
-    for (NSScreen* screen in [NSScreen screens]) {
-        logical.push_back(describe(screen, height));
-        const auto& m = logical.back();
-        fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}\n",
-                 logical.size() - 1, m.work.x, m.work.y, m.work.width, m.work.height, m.scale);
+    const auto logical = monitors(height);
+    for (size_t i = 0; i < logical.size(); ++i) {
+        const auto& m = logical[i];
+        fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}\n", i,
+                 m.work.x, m.work.y, m.work.width, m.work.height, m.scale);
     }
-    const auto saved = readSaved();
+    const auto saved = readSaved(MAIN_ROLE);
     // The default is the frame's size (as the webview's set_size gives it)
     const auto placement = WindowPlacement::placeWindow(
         saved, logical, 0,
         Rect{0, 0, static_cast<double>(defaultWidth), static_cast<double>(defaultHeight)});
-    logPlacement(saved, placement);
-    if (placement.monitor < 0) {
-        return;
+    logPlacement(MAIN_ROLE, saved, placement);
+    if (placement.monitor >= 0) {
+        apply(mainWindow, webview::early_window(), placement, height);
     }
-    tracker.start(placement.bounds, true);
-    const NSRect frame = toFrame(placement.bounds, height);
-    auto& early = webview::early_window();
-    early.has_frame = true;
-    early.frame_x = static_cast<int>(std::lround(frame.origin.x));
-    early.frame_y = static_cast<int>(std::lround(frame.origin.y));
-    early.frame_width = static_cast<int>(std::lround(frame.size.width));
-    early.frame_height = static_cast<int>(std::lround(frame.size.height));
-    early.maximized = placement.maximized;
 }
 
-static NSWindow* window = nil;
-static unsigned long long pending = 0;
-
 // The window as it is now, into the record
-static void observe() {
+static void observe(Kept& kept) {
+    NSWindow* window = kept.window;
     if (!window) {
         return;
     }
@@ -345,24 +474,66 @@ static void observe() {
     if (screen) {
         monitor = describe(screen, height);
     }
-    tracker.observe(state, toLogical(window.frame, height), monitor);
+    kept.tracker.observe(state, toLogical(window.frame, height), monitor);
 }
 
-static void saveNow() {
-    if (tracker.record()) {
-        write(*tracker.record());
+static void saveNow(const Kept& kept) {
+    if (kept.tracker.record()) {
+        Saved saved = *kept.tracker.record();
+        saved.open = kept.open;
+        write(kept.role, saved);
     }
 }
 
 // Written once moves and resizes settle
-static void scheduleSave() {
-    const unsigned long long ticket = ++pending;
+static void scheduleSave(Kept& kept) {
+    Kept* const k = &kept;
+    const unsigned long long ticket = ++kept.pending;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)SAVE_DELAY_MS * NSEC_PER_MSEC),
                    dispatch_get_main_queue(), ^{
-                     if (ticket == pending) {
-                         saveNow();
+                     if (ticket == k->pending) {
+                         saveNow(*k);
                      }
                    });
+}
+
+// The place as it's left, written now; the window isn't read again
+static void letGo(Kept& kept) {
+    ++kept.pending;
+    observe(kept);
+    saveNow(kept);
+    kept.window = nil;
+    for (id observer in kept.observers) {
+        [[NSNotificationCenter defaultCenter] removeObserver:observer];
+    }
+    [kept.observers release];
+    kept.observers = nil;
+}
+
+static void keep(Kept& kept, void* nativeWindow) {
+    Kept* const k = &kept;
+    kept.window = static_cast<NSWindow*>(nativeWindow);
+    kept.observers = [[NSMutableArray alloc] init];
+    observe(kept);
+    for (NSNotificationName name in
+         @[ NSWindowDidMoveNotification, NSWindowDidResizeNotification ]) {
+        id observer = [[NSNotificationCenter defaultCenter]
+            addObserverForName:name
+                        object:kept.window
+                         queue:nil
+                    usingBlock:^(NSNotification*) {
+                      // Read on the main queue, which runs only in the common run loop modes: a
+                      // zoom's animation posts its frames in a mode of its own, each one neither
+                      // the normal frame nor zoomed, and the read then sees the end
+                      dispatch_async(dispatch_get_main_queue(), ^{
+                        if (k->window) {
+                            observe(*k);
+                            scheduleSave(*k);
+                        }
+                      });
+                    }];
+        [kept.observers addObject:observer];
+    }
 }
 
 void install(webview::webview& w) {
@@ -370,42 +541,57 @@ void install(webview::webview& w) {
     if (!handle.ok() || !handle.value()) {
         return;
     }
-    window = static_cast<NSWindow*>(handle.value());
-    observe();
+    keep(mainWindow, handle.value());
     NSNotificationCenter* center = [NSNotificationCenter defaultCenter];
-    for (NSNotificationName name in
-         @[ NSWindowDidMoveNotification, NSWindowDidResizeNotification ]) {
-        [center addObserverForName:name
-                            object:window
-                             queue:nil
-                        usingBlock:^(NSNotification*) {
-                          // Read on the main queue, which runs only in the common run loop modes:
-                          // a zoom's animation posts its frames in a mode of its own, each one
-                          // neither the normal frame nor zoomed, and the read then sees the end
-                          dispatch_async(dispatch_get_main_queue(), ^{
-                            observe();
-                            scheduleSave();
-                          });
-                        }];
-    }
-    // The window's close, ⌘Q and a logout (the app quits without closing the window)
+    // The window's close, ⌘Q and a logout (the app quits without closing its windows)
     [center addObserverForName:NSWindowWillCloseNotification
-                        object:window
+                        object:mainWindow.window
                          queue:nil
                     usingBlock:^(NSNotification*) {
-                      ++pending;
-                      observe();
-                      saveNow();
-                      window = nil;
+                      if (mainWindow.window) {
+                          letGo(mainWindow);
+                      }
                     }];
     [center addObserverForName:NSApplicationWillTerminateNotification
                         object:nil
                          queue:nil
                     usingBlock:^(NSNotification*) {
-                      ++pending;
-                      observe();
-                      saveNow();
+                      for (Kept* kept : {&mainWindow, &sidebarWindow}) {
+                          if (kept->window) {
+                              letGo(*kept);
+                          }
+                      }
                     }];
+}
+
+void prepareSidebar(webview::new_window_t& frame) {
+    const CGFloat height = primaryHeight();
+    const NSRect size = [NSWindow
+        frameRectForContentRect:NSMakeRect(0, 0, WindowPlacement::kSidebarWidth,
+                                           WindowPlacement::kSidebarHeight)
+                      styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                                NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable];
+    const auto placement = placeSidebar(
+        monitors(height), 0,
+        mainWindow.window ? toLogical(mainWindow.window.frame, height) : Rect{},
+        {0, 0, size.size.width, size.size.height});
+    if (placement.monitor >= 0) {
+        apply(sidebarWindow, frame, placement, height);
+    }
+}
+
+void installSidebar(void* nativeWindow) {
+    sidebarWindow.open = true;
+    keep(sidebarWindow, nativeWindow);
+    scheduleSave(sidebarWindow);
+}
+
+void sidebarGone(bool closedByUser) {
+    if (!sidebarWindow.window) {
+        return;
+    }
+    sidebarWindow.open = !closedByUser;
+    letGo(sidebarWindow);
 }
 
 #elif defined(__linux__)
@@ -424,9 +610,43 @@ static Monitor describe(GdkMonitor* monitor) {
     return result;
 }
 
-// The window's record, its normal bounds kept while it's maximized (GTK has no restored size)
-static WindowPlacement::Tracker tracker;
 static bool wayland = false;
+
+static std::vector<Monitor> monitors(GdkDisplay* display, int& primary) {
+    std::vector<Monitor> result;
+    primary = -1;
+    GdkMonitor* primaryMonitor = gdk_display_get_primary_monitor(display);
+    const int count = gdk_display_get_n_monitors(display);
+    for (int i = 0; i < count; ++i) {
+        GdkMonitor* monitor = gdk_display_get_monitor(display, i);
+        result.push_back(describe(monitor));
+        if (monitor == primaryMonitor) primary = i;
+    }
+    return result;
+}
+
+// A window whose place is kept
+struct Kept {
+    const char* role;
+    GtkWidget* window = nullptr;
+    // Its record, its normal bounds kept while it's maximized (GTK has no restored size)
+    WindowPlacement::Tracker tracker;
+    guint pending = 0;
+    guint reading = 0;
+    // Whether the record says it's open: the sidebar's window only
+    std::optional<bool> open;
+
+    explicit Kept(const char* name) : role(name) {}
+};
+static Kept mainWindow{MAIN_ROLE};
+static Kept sidebarWindow{SIDEBAR_ROLE};
+
+template <typename Frame>
+static void apply(Kept& kept, Frame& frame, const WindowPlacement::Placement& placement) {
+    kept.tracker.start(placement.bounds, !wayland);
+    fillFrame(frame, placement.bounds, placement.maximized);
+    frame.has_position = !wayland && placement.monitor >= 0;
+}
 
 void prepare(int defaultWidth, int defaultHeight) {
     if (!gtk_init_check(nullptr, nullptr)) {
@@ -437,40 +657,23 @@ void prepare(int defaultWidth, int defaultHeight) {
         return;
     }
     wayland = isWayland(display);
-    std::vector<Monitor> logical;
     int primary = -1;
-    GdkMonitor* primaryMonitor = gdk_display_get_primary_monitor(display);
-    const int count = gdk_display_get_n_monitors(display);
-    for (int i = 0; i < count; ++i) {
-        GdkMonitor* monitor = gdk_display_get_monitor(display, i);
-        logical.push_back(describe(monitor));
-        if (monitor == primaryMonitor) primary = i;
-        const auto& m = logical.back();
+    const auto logical = monitors(display, primary);
+    for (size_t i = 0; i < logical.size(); ++i) {
+        const auto& m = logical[i];
         fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}{}\n", i,
                  m.work.x, m.work.y, m.work.width, m.work.height, m.scale,
-                 monitor == primaryMonitor ? " (primary)" : "");
+                 static_cast<int>(i) == primary ? " (primary)" : "");
     }
     fmtprint("[Window] Session: {}\n", wayland ? "Wayland (size only)" : "X11");
 
-    auto saved = readSaved();
+    const auto saved = readSaved(MAIN_ROLE);
     const auto placement = WindowPlacement::placeWindow(
         saved, logical, primary,
         Rect{0, 0, static_cast<double>(defaultWidth), static_cast<double>(defaultHeight)});
-    logPlacement(saved, placement);
-    tracker.start(placement.bounds, !wayland);
-    auto& early = webview::early_window();
-    early.has_frame = true;
-    early.has_position = !wayland && placement.monitor >= 0;
-    early.frame_x = static_cast<int>(std::lround(placement.bounds.x));
-    early.frame_y = static_cast<int>(std::lround(placement.bounds.y));
-    early.frame_width = static_cast<int>(std::lround(placement.bounds.width));
-    early.frame_height = static_cast<int>(std::lround(placement.bounds.height));
-    early.maximized = placement.maximized;
+    logPlacement(MAIN_ROLE, saved, placement);
+    apply(mainWindow, webview::early_window(), placement);
 }
-
-static GtkWidget* window = nullptr;
-static guint pending = 0;
-static guint reading = 0;
 
 // Tiled to an edge or a corner: GTK 3.22.23 added a flag per edge, and some compositors send only
 // those
@@ -488,7 +691,8 @@ static bool isTiled(GdkWindowState state) {
 // The window as it is now, into the record. Only while it's mapped: GTK gives an unmapped
 // window's requested place and size, not the window's (a window being destroyed is unmapped
 // first)
-static void observe() {
+static void observe(Kept& kept) {
+    GtkWidget* window = kept.window;
     GdkWindow* gdkWindow = window ? gtk_widget_get_window(window) : nullptr;
     if (!gdkWindow || !gtk_widget_get_mapped(window)) {
         return;
@@ -511,55 +715,74 @@ static void observe() {
             monitor = describe(on);
         }
     }
-    tracker.observe(state,
-                    {static_cast<double>(x), static_cast<double>(y), static_cast<double>(width),
-                     static_cast<double>(height)},
-                    monitor);
+    kept.tracker.observe(state,
+                         {static_cast<double>(x), static_cast<double>(y),
+                          static_cast<double>(width), static_cast<double>(height)},
+                         monitor);
 }
 
-static void saveNow() {
-    if (tracker.record()) {
-        write(*tracker.record());
+static void saveNow(const Kept& kept) {
+    if (kept.tracker.record()) {
+        Saved saved = *kept.tracker.record();
+        saved.open = kept.open;
+        write(kept.role, saved);
     }
 }
 
-static gboolean onSaveTimer(gpointer) {
-    pending = 0;
-    saveNow();
+static gboolean onSaveTimer(gpointer data) {
+    Kept& kept = *static_cast<Kept*>(data);
+    kept.pending = 0;
+    saveNow(kept);
     return G_SOURCE_REMOVE;
 }
 
 // Read once the events at hand are handled: a maximize's configure and its state change come
 // apart, and the read between them would take the maximized size for the normal one
-static gboolean onRead(gpointer) {
-    reading = 0;
-    observe();
-    if (pending) {
-        g_source_remove(pending);
+static gboolean onRead(gpointer data) {
+    Kept& kept = *static_cast<Kept*>(data);
+    kept.reading = 0;
+    observe(kept);
+    if (kept.pending) {
+        g_source_remove(kept.pending);
     }
-    pending = g_timeout_add(SAVE_DELAY_MS, onSaveTimer, nullptr);
+    kept.pending = g_timeout_add(SAVE_DELAY_MS, onSaveTimer, data);
     return G_SOURCE_REMOVE;
 }
 
 // Read at once, then written once moves and resizes settle
-static void scheduleRead() {
-    if (!reading) {
-        reading = g_idle_add(onRead, nullptr);
+static gboolean onWindowEvent(GtkWidget*, GdkEvent*, gpointer data) {
+    Kept& kept = *static_cast<Kept*>(data);
+    if (!kept.reading) {
+        kept.reading = g_idle_add(onRead, data);
     }
+    return FALSE;
 }
 
 // A save that's due, written now
-static void flush() {
-    if (reading) {
-        g_source_remove(reading);
-        reading = 0;
+static void flush(Kept& kept) {
+    if (kept.reading) {
+        g_source_remove(kept.reading);
+        kept.reading = 0;
     }
-    if (pending) {
-        g_source_remove(pending);
-        pending = 0;
+    if (kept.pending) {
+        g_source_remove(kept.pending);
+        kept.pending = 0;
     }
-    observe();
-    saveNow();
+    observe(kept);
+    saveNow(kept);
+}
+
+static void keep(Kept& kept, void* nativeWindow) {
+    kept.window = static_cast<GtkWidget*>(nativeWindow);
+    g_signal_connect(kept.window, "configure-event", G_CALLBACK(onWindowEvent), &kept);
+    g_signal_connect(kept.window, "window-state-event", G_CALLBACK(onWindowEvent), &kept);
+    // Every close asks here first (connected before WindowClose's, which may stop the emission)
+    g_signal_connect(kept.window, "delete-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer data) -> gboolean {
+                         flush(*static_cast<Kept*>(data));
+                         return FALSE;
+                     }),
+                     &kept);
 }
 
 void install(webview::webview& w) {
@@ -567,41 +790,72 @@ void install(webview::webview& w) {
     if (!handle.ok() || !handle.value()) {
         return;
     }
-    window = static_cast<GtkWidget*>(handle.value());
-    g_signal_connect(window, "configure-event",
-                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
-                         scheduleRead();
-                         return FALSE;
-                     }),
-                     nullptr);
-    g_signal_connect(window, "window-state-event",
-                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
-                         scheduleRead();
-                         return FALSE;
-                     }),
-                     nullptr);
-    // Every close asks here first (connected before WindowClose's, which may stop the emission)
-    g_signal_connect(window, "delete-event",
-                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
-                         flush();
-                         return FALSE;
-                     }),
-                     nullptr);
+    keep(mainWindow, handle.value());
     // A window destroyed without a close: a save that's due is written. The window can't be read
     // any more (it's unmapped first), so the record is the one the last read gave
-    g_signal_connect(window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
-                         if (reading || pending) {
-                             flush();
+    g_signal_connect(mainWindow.window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
+                         if (mainWindow.reading || mainWindow.pending) {
+                             flush(mainWindow);
                          }
-                         window = nullptr;
+                         mainWindow.window = nullptr;
                      }),
                      nullptr);
+}
+
+void prepareSidebar(webview::new_window_t& frame) {
+    GdkDisplay* display = gdk_display_get_default();
+    if (!display) {
+        return;
+    }
+    int primary = -1;
+    const auto logical = monitors(display, primary);
+    // GTK's sizes are the content's: beside the main window, both count with the main one's frame,
+    // which is then taken off
+    Rect main;
+    double extraWidth = 0, extraHeight = 0;
+    GdkWindow* gdkWindow = mainWindow.window ? gtk_widget_get_window(mainWindow.window) : nullptr;
+    if (gdkWindow && !wayland) {
+        GdkRectangle outer{};
+        int width = 0, height = 0;
+        gdk_window_get_frame_extents(gdkWindow, &outer);
+        gtk_window_get_size(GTK_WINDOW(mainWindow.window), &width, &height);
+        main = {static_cast<double>(outer.x), static_cast<double>(outer.y),
+                static_cast<double>(outer.width), static_cast<double>(outer.height)};
+        extraWidth = std::max(0, outer.width - width);
+        extraHeight = std::max(0, outer.height - height);
+    }
+    const bool first = !readSaved(SIDEBAR_ROLE);
+    auto placement = placeSidebar(logical, primary, main,
+                                  {0, 0, WindowPlacement::kSidebarWidth + extraWidth,
+                                   WindowPlacement::kSidebarHeight + extraHeight});
+    if (first) {
+        placement.bounds.width -= extraWidth;
+        placement.bounds.height -= extraHeight;
+    }
+    apply(sidebarWindow, frame, placement);
+}
+
+void installSidebar(void* nativeWindow) {
+    sidebarWindow.open = true;
+    keep(sidebarWindow, nativeWindow);
+}
+
+void sidebarGone(bool closedByUser) {
+    if (!sidebarWindow.window) {
+        return;
+    }
+    sidebarWindow.open = !closedByUser;
+    flush(sidebarWindow);
+    sidebarWindow.window = nullptr;
 }
 
 #else
 
 void prepare(int, int) {}
 void install(webview::webview&) {}
+void prepareSidebar(webview::new_window_t&) {}
+void installSidebar(void*) {}
+void sidebarGone(bool) {}
 
 #endif
 

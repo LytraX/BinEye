@@ -1,4 +1,5 @@
 #include "FileSystemBindings.h"
+#include "SidebarWindow.h"
 #ifdef BINEYE_HAS_ENGINE
 #include "bitsmixer/Bindings.h"
 #include "bitsmixer/Links.h"
@@ -85,9 +86,31 @@ std::string createPathResponse(bool success, const std::string& path, const std:
 }
 
 #ifdef _WIN32
-// The dialogs are owned by BinEye's window: it's disabled while one is open, so nothing
-// behind the dialog takes a click, and the dialog stays above it
-static HWND dialogOwner = nullptr;
+// The dialogs are owned by the window that asked, the app's or the sidebar's own: it's disabled
+// while one is open, so nothing behind the dialog takes a click, the dialog stays above it, and it
+// has the focus again afterwards. The app's other window is disabled too: a click there would act
+// on the same page.
+class DialogOwner {
+public:
+    DialogOwner()
+        : owner_(static_cast<HWND>(SidebarWindow::activeWindow())),
+          other_(static_cast<HWND>(SidebarWindow::otherWindow(owner_))) {}
+
+    HWND window() const {
+        return owner_;
+    }
+    // Around the dialog, on its thread
+    void disableOther() const {
+        if (other_) EnableWindow(other_, FALSE);
+    }
+    void enableOther() const {
+        if (other_ && IsWindow(other_)) EnableWindow(other_, TRUE);
+    }
+
+private:
+    HWND owner_;
+    HWND other_;
+};
 
 static std::wstring wideOf(const std::string& s) {
     if (s.empty()) return {};
@@ -163,7 +186,9 @@ static std::wstring existingFolder(const std::string& folder) {
 
 void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
                          const std::string& folder, std::function<void(const std::string&)> done) {
-    std::thread([filterName, filterExtensions, folder, done = std::move(done)] {
+    const DialogOwner owner;
+    owner.disableOther();
+    std::thread([owner, filterName, filterExtensions, folder, done = std::move(done)] {
         // Answered once: at Open, or at the end (cancelled, or a dialog that failed)
         bool answered = false;
         auto answer = [&](const std::string& result) {
@@ -201,8 +226,9 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
                 [&](const std::string& path) { answer(createPathResponse(true, path)); });
             DWORD cookie = 0;
             bool advised = SUCCEEDED(dialog->Advise(&events, &cookie));
-            // Owned by BinEye's window, from this thread: Show disables it until the dialog ends
-            HRESULT shown = dialog->Show(dialogOwner);
+            // Owned by the window that asked, from this thread: Show disables it until the dialog
+            // ends
+            HRESULT shown = dialog->Show(owner.window());
             if (SUCCEEDED(shown) && !answered) {
                 // Not heard at Open (no events): the result now
                 IShellItem* item = nullptr;
@@ -218,6 +244,7 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
             if (advised) dialog->Unadvise(cookie);
             dialog->Release();
         }
+        owner.enableOther();
         answer(createPathResponse(false, "", FSB_ERROR_USER_CANCELLED));
         if (SUCCEEDED(init)) CoUninitialize();
     }).detach();
@@ -269,7 +296,8 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
     ZeroMemory(&ofn, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = dialogOwner;
+    const DialogOwner owner;
+    ofn.hwndOwner = owner.window();
     ofn.lpstrFile = szFile;
     ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
     ofn.lpstrFilter = filterStr.c_str();
@@ -281,7 +309,10 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     ofn.lpstrDefExt = wDefExt.empty() ? NULL : wDefExt.c_str();
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
 
-    if (GetSaveFileNameW(&ofn) == TRUE) {
+    owner.disableOther();
+    const BOOL chosen = GetSaveFileNameW(&ofn);
+    owner.enableOther();
+    if (chosen == TRUE) {
         // Convert wide string to UTF-8
         int size_needed = WideCharToMultiByte(CP_UTF8, 0, szFile, -1, NULL, 0, NULL, NULL);
         std::string path(size_needed - 1, 0);
@@ -331,6 +362,15 @@ static NSURL* existingFolderURL(const std::string& folder) {
     return [NSURL fileURLWithPath:path isDirectory:YES];
 }
 
+// Modal for the whole app, so the page stays as it was behind it. A panel has no parent window, so
+// the one that asked, the app's or the sidebar's own, is given the focus back.
+static NSModalResponse runPanel(NSSavePanel* panel) {
+    NSWindow* asking = static_cast<NSWindow*>(SidebarWindow::activeWindow());
+    const NSModalResponse response = [panel runModal];
+    [asking makeKeyAndOrderFront:nil];
+    return response;
+}
+
 std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
                            const std::string& filterExtensions, const std::string& folder) {
     @autoreleasepool {
@@ -348,7 +388,7 @@ std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
             }
         }
 
-        NSModalResponse response = [panel runModal];
+        NSModalResponse response = runPanel(panel);
 
         if (response == NSModalResponseOK) {
             NSURL* url = [[panel URLs] firstObject];
@@ -384,7 +424,7 @@ std::string showSaveDialog(const std::string& suggestedName,
             [panel setNameFieldStringValue:nameStr];
         }
 
-        NSModalResponse response = [panel runModal];
+        NSModalResponse response = runPanel(panel);
 
         if (response == NSModalResponseOK) {
             NSURL* url = [panel URL];
@@ -399,6 +439,12 @@ std::string showSaveDialog(const std::string& suggestedName,
 
 #elif defined(__linux__)
 
+// The window that asked, the app's or the sidebar's own: its dialog stays above it, and it has the
+// focus again afterwards
+static GtkWindow* askingWindow() {
+    return GTK_WINDOW(SidebarWindow::activeWindow());
+}
+
 // The folder a chooser starts in, when it exists
 static void startIn(GtkWidget* dialog, const std::string& folder) {
     if (!folder.empty() && g_file_test(folder.c_str(), G_FILE_TEST_IS_DIR))
@@ -411,7 +457,7 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
         "Open File",
-        NULL,
+        askingWindow(),
         GTK_FILE_CHOOSER_ACTION_OPEN,
         "_Cancel", GTK_RESPONSE_CANCEL,
         "_Open", GTK_RESPONSE_ACCEPT,
@@ -466,7 +512,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
         "Save File",
-        NULL,
+        askingWindow(),
         GTK_FILE_CHOOSER_ACTION_SAVE,
         "_Cancel", GTK_RESPONSE_CANCEL,
         "_Save", GTK_RESPONSE_ACCEPT,
@@ -664,9 +710,6 @@ std::string writeBinaryFile(const std::string& path, const std::string& base64) 
 }
 
 void registerBindings(webview::webview& w) {
-#ifdef _WIN32
-    if (auto window = w.window(); window.ok()) dialogOwner = static_cast<HWND>(window.value());
-#endif
     // Every binding goes through BindingGuard: an unexpected throw rejects the promise
     // { error } instead of killing the app (HOST.md#bindings). Expected failures stay
     // { success: false, error: code } results.

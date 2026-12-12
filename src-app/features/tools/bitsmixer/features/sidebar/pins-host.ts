@@ -77,21 +77,43 @@ export const hostPins: PinsBackend = {
 };
 
 /**
- * The pins of the sidebar's own window, beside the panel's in the same map. Only the web has the
- * window: on another host there's nothing to read or write
+ * The pins of the sidebar's own window, beside the panel's in the same map. VS Code hasn't the
+ * window: there's nothing to read or write there
  */
 export const windowPins: PinsBackend = {
-  scope: () => (documents.host === 'web' ? hostPins.scope() : null),
+  scope: () => (documents.host === 'vscode' ? null : hostPins.scope()),
   async read(key, sheet) {
     const scope = scopes.get(key);
-    if (!scope?.file) return null;
-    const { doc, slot, file } = scope;
+    if (!scope) return null;
+    const { doc, path, slot, file } = scope;
+    if (documents.host === 'desktop') {
+      const reply = await docFile(globalThis, {
+        op: 'savePins',
+        doc,
+        docPath: path,
+        sheet,
+        place: 'window',
+      });
+      return Array.isArray(reply.pins) ? reply.pins.map(String) : [];
+    }
+    if (!file) return null;
     return web.webPins(doc, await webOwner(doc, slot, file), sheet, 'window');
   },
   async write(key, sheet, pins) {
     const scope = scopes.get(key);
-    if (!scope?.file) return;
-    const { doc, slot, file } = scope;
-    await web.setWebPins(doc, await webOwner(doc, slot, file), sheet, pins, 'window');
+    if (!scope) return;
+    const { doc, path, slot, file } = scope;
+    if (documents.host === 'desktop') {
+      await docFile(globalThis, {
+        op: 'saveSetPins',
+        doc,
+        docPath: path,
+        sheet,
+        pins: [...pins],
+        place: 'window',
+      });
+    } else if (file) {
+      await web.setWebPins(doc, await webOwner(doc, slot, file), sheet, pins, 'window');
+    }
   },
 };

@@ -302,6 +302,109 @@ int main() {
         check(w && !w->hasPosition, "a record without a place is written without x and y");
     }
 
+    // ---- the sidebar's window
+    const Rect sidebarSize{0, 0, 536, 799};
+    const Rect sidebarMinimum{0, 0, kSidebarMinWidth, kSidebarMinHeight};
+    const auto beside = [&](const Rect& main, const std::vector<Monitor>& monitors) {
+        return placeBeside(main, monitors, 0, sidebarSize, sidebarMinimum);
+    };
+    {
+        const auto p = beside({300, 100, 1000, 800}, desk);
+        check(p.monitor == 0 && !p.maximized && same(p.bounds, {1300, 100, 536, 799}),
+              "no record: after the main window, their tops level");
+    }
+    {
+        const auto p = beside({1400, 100, 1000, 800}, desk);
+        check(same(p.bounds, {1400 - 536, 100, 536, 799}), "no room after it: before it");
+    }
+    {
+        const auto p = beside({0, 0, 2560, 1032}, desk);
+        check(same(p.bounds, {2560 - 536, 0, 536, 799}),
+              "no room on either side (maximized): over it, at the right edge");
+    }
+    {
+        const auto p = beside({300, 600, 1000, 800}, desk);
+        check(same(p.bounds, {1300, 1032 - 799, 536, 799}),
+              "a main window low on the screen: moved up so it fits");
+    }
+    {
+        const auto p = beside({-3700, 50, 900, 700}, desk);
+        check(p.monitor == 1 && same(p.bounds, {-2800, 50, 536, 799}),
+              "the main window on the 175% monitor: beside it there, at its logical size");
+    }
+    {
+        const Monitor small{{0, 40, 500, 600}, 1};
+        const auto p = beside({0, 40, 500, 600}, {small});
+        check(same(p.bounds, {0, 40, 500, 600}), "a monitor smaller than it: its work area");
+    }
+    {
+        const auto p = beside({20000, 0, 900, 700}, desk);
+        check(p.monitor == 0 && same(p.bounds, {2560 - 536, 0, 536, 799}),
+              "the main window on no monitor: inside the primary");
+        check(beside({10, 20, 900, 700}, {}).monitor == -1, "no monitors: no monitor is named");
+    }
+    {
+        const auto p = placeWindow(at(100, 100, 400, 350), desk, 0, sidebarSize, sidebarMinimum);
+        check(p.restored && same(p.bounds, {100, 100, 400, 350}),
+              "its own minimum: a size below the main window's is kept");
+        const auto q = placeWindow(at(100, 100, 100, 100), desk, 0, sidebarSize, sidebarMinimum);
+        check(same(q.bounds, {100, 100, kSidebarMinWidth, kSidebarMinHeight}),
+              "a size below its own minimum is raised to it");
+        const auto r = placeWindow(at(20000, 100, 536, 799), desk, 0, sidebarSize, sidebarMinimum);
+        check(!r.restored && r.monitor == 0 &&
+                  same(r.bounds, {(2560 - 536) / 2.0, (1032 - 799) / 2.0, 536, 799}),
+              "its place off every screen: centred on the primary, by the main window's rule");
+    }
+    {
+        // As the app wrote it while it had one window
+        const std::string before = R"({
+  "main": {
+    "x": -3000.57,
+    "y": 150.25,
+    "width": 1100,
+    "height": 800.50,
+    "maximized": false,
+    "monitor": {
+      "x": -3840,
+      "y": 0,
+      "width": 2194.29,
+      "height": 1186.29,
+      "scale": 1.75
+    }
+  }
+}
+)";
+        const auto main = parseRecord(before, "main");
+        check(main && same(main->bounds, {-3000.57, 150.25, 1100, 800.5}) && main->monitor &&
+                  !main->maximized && !main->open,
+              "a file from before the second window is read as it is");
+        check(withRecord(before, "main", *main) == before,
+              "and its record written again is the same text");
+        check(!parseRecord(before, "sidebar"), "it has no record of the sidebar's window");
+
+        Saved sidebar = at(1300, 100, 536, 799);
+        sidebar.open = true;
+        const std::string both = withRecord(before, "sidebar", sidebar);
+        const auto mainAfter = parseRecord(both, "main");
+        const auto sidebarAfter = parseRecord(both, "sidebar");
+        check(mainAfter && same(mainAfter->bounds, main->bounds) && mainAfter->monitor &&
+                  sidebarAfter && same(sidebarAfter->bounds, {1300, 100, 536, 799}) &&
+                  sidebarAfter->open == true,
+              "the sidebar's record is added, the main window's kept");
+        const auto moved = withRecord(both, "main", at(10, 20, 900, 700));
+        const auto kept = parseRecord(moved, "sidebar");
+        check(kept && kept->open == true && same(kept->bounds, {1300, 100, 536, 799}) &&
+                  same(parseRecord(moved, "main")->bounds, {10, 20, 900, 700}),
+              "the main window's record written, the sidebar's kept, its open flag too");
+        sidebar.open = false;
+        const auto closed = parseRecord(withRecord(moved, "sidebar", sidebar), "sidebar");
+        check(closed && closed->open == false && same(closed->bounds, {1300, 100, 536, 799}),
+              "closed on its own: not open, its place kept");
+        const auto odd =
+            parseRecord(R"({"sidebar":{"x":1,"y":2,"width":500,"height":600,"open":1}})", "sidebar");
+        check(odd && !odd->open, "an open flag that isn't true or false is none");
+    }
+
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

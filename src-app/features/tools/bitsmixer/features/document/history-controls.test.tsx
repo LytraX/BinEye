@@ -241,3 +241,71 @@ describe('typing that does not edit the document', () => {
     off();
   });
 });
+
+describe('the desktop’s Edit menu', () => {
+  const host = globalThis as { __bmHistoryMenu?: jest.Mock };
+  /** What the menu does now: a field's own undo, else the sheet's with what it has */
+  let menu: jest.Mock;
+  const last = () => menu.mock.lastCall;
+  let win: OwnerWindow;
+  let focused: boolean;
+  let closeWindow: () => void;
+
+  beforeEach(() => {
+    menu = jest.fn(() => Promise.resolve());
+    host.__bmHistoryMenu = menu;
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    win = frame.contentWindow as OwnerWindow;
+    focused = false;
+    win.document.hasFocus = () => focused;
+    win.document.body.innerHTML = '<input type="text" /><button>b</button>';
+    const unlist = addOwnerWindow(win);
+    const off = installWindowHistory();
+    closeWindow = () => {
+      off();
+      unlist();
+      frame.remove();
+    };
+  });
+  afterEach(() => {
+    closeWindow();
+    delete host.__bmHistoryMenu;
+  });
+  /** The window to the front, or back behind the page's */
+  const front = (on: boolean) => {
+    focused = on;
+    win.dispatchEvent(new win.Event(on ? 'focus' : 'blur'));
+  };
+
+  it('acts in the other window too: its field’s own undo, elsewhere the sheet’s', () => {
+    render(<Harness />);
+    twoSteps();
+    front(true);
+    expect(last()).toEqual([false, true, false]);
+    (win.document.querySelector('input') as HTMLElement).focus();
+    expect(last()).toEqual([true, true, false]);
+    (win.document.querySelector('button') as HTMLElement).focus();
+    expect(last()).toEqual([false, true, false]);
+  });
+
+  it('is the sheet’s in the other window while the page shows another tool, not in the page', () => {
+    const { unmount } = render(<Harness />);
+    const id = twoSteps();
+    unmount();
+    expect(last()?.[0]).toBe(true);
+    front(true);
+    expect(last()).toEqual([false, true, false]);
+    window.dispatchEvent(new CustomEvent('bineye-history', { detail: 'undo' }));
+    expect(useSheetStore.getState().nodes.find(n => n.id === id)).toMatchObject({ x: 0, y: 0 });
+    front(false);
+    expect(last()?.[0]).toBe(true);
+    closeWindow();
+    expect(last()).toEqual([true, false, false]);
+    // Nobody follows any more
+    const calls = menu.mock.calls.length;
+    applyHistory('redo');
+    expect(menu.mock.calls).toHaveLength(calls);
+    closeWindow = () => undefined;
+  });
+});
