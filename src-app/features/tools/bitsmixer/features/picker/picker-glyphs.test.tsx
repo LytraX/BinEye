@@ -15,7 +15,7 @@ import { hoverType } from '@/bitsmixer/features/nodes/port-hover';
 
 void i18n;
 
-jest.mock('./picker.module.scss', () => ({
+jest.mock('@features/node-canvas/picker/ops-sidebar.module.scss', () => ({
   __esModule: true,
   default: new Proxy({}, { get: (_target, key) => (typeof key === 'string' ? key : undefined) }),
 }));

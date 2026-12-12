@@ -4,7 +4,7 @@ import { CATEGORY_ORDER } from '@/bitsmixer/engine/ops';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { Entry } from './entry';
 import { chainEntry, chainsGroup, withBuiltInChains } from './chain-entries';
-import { searchEntries } from './picker-search';
+import { searchSidebarEntries as searchEntries } from '@features/node-canvas/picker/ops-sidebar-search';
 
 const entry = (key: string, title: string, group: string, extra: Partial<Entry> = {}): Entry =>
   ({

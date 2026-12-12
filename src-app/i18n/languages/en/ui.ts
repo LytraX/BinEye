@@ -46,6 +46,28 @@ export default {
     dragLock: 'Drag Lock',
     more: 'More view controls',
   },
+  // The operations sidebar of a node sheet (features/node-canvas/picker/ops-sidebar.tsx)
+  opsSidebar: {
+    search: 'Search operations',
+    clear: 'Clear the search',
+    noMatch: 'Nothing matches “{{query}}”',
+    addHint: 'Click to add, or drag onto the sheet',
+    // The pins
+    pinned: 'Pinned',
+    pin: 'Pin to the top',
+    unpin: 'Unpin',
+    pinHint: 'P, or the pin on the right: pin it to the top of the list',
+    unpinHint: 'Pinned to the top: P, or the pin, unpins it',
+    // The panel: its edge resizes it, the toolbar's button closes it, its groups fold
+    close: 'Close the operations panel',
+    open: 'Open the operations panel',
+    resize: 'Resize the panel',
+    resizeHint: 'Drag to resize, double-click for the default width',
+    fold: 'Fold',
+    unfold: 'Unfold',
+    count_one: '{{count}} entry',
+    count_other: '{{count}} entries',
+  },
   // The drop-to-add popover (features/node-canvas/picker/drop-add-popover.tsx): a wire
   // let go on empty canvas, and the tool's list of what can go there
   dropAdd: {

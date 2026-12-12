@@ -29,7 +29,7 @@ import { Button, Checkbox, Modal, ModalClose, ModalDialog, Typography } from '@m
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
+import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { SectionHeading } from '@/bitsmixer/features/surface/section-heading';
 import { CardFields } from '@/bitsmixer/features/surface/chain-properties';
@@ -61,7 +61,7 @@ import {
   writeCard,
   type UseOnSheet,
 } from './library-place-actions';
-import pickerStyles from '@/bitsmixer/features/picker/picker.module.scss';
+import pickerStyles from '@features/node-canvas/picker/ops-sidebar.module.scss';
 import styles from './library-place.module.scss';
 
 const K = 'tools.bitsmixer.library.place';
@@ -418,7 +418,7 @@ export function LibraryPlace() {
       description: e.ok ? (e.chain.card.description ?? '') : '',
     }));
     listed.sort((a, b) => a.title.localeCompare(b.title));
-    return searchEntries(listed, query);
+    return searchSidebarEntries(listed, query);
   }, [entries, query]);
   const host = getLibrary().host;
   useEffect(() => {
@@ -503,7 +503,7 @@ export function LibraryPlace() {
               <button
                 type="button"
                 className={pickerStyles.clear}
-                aria-label={t('tools.bitsmixer.picker.clear')}
+                aria-label={t('ui.opsSidebar.clear')}
                 onClick={() => setQuery('')}
               >
                 <LuX />
@@ -546,9 +546,7 @@ export function LibraryPlace() {
                 <span className={styles.none}>{t(`${K}.empty`)}</span>
               )}
               {entries !== null && entries.length > 0 && rows.length === 0 && (
-                <span className={styles.none}>
-                  {t('tools.bitsmixer.picker.noMatch', { query })}
-                </span>
+                <span className={styles.none}>{t('ui.opsSidebar.noMatch', { query })}</span>
               )}
               {rows.map(({ entry: e, title }) => (
                 <div

@@ -46,30 +46,12 @@ export default {
       ordinal: 'DD is the day of the year. Use dd for the day of the month.',
     },
   },
-  // The picker (bitsmixer-nodes.md 4.6): a sidebar of the categories with a search box on top
+  // The picker (bitsmixer-nodes.md 4.6): the operations sidebar (`ui.opsSidebar`) with BitsMixer's
+  // groups and chains
   picker: {
-    search: 'Search operations',
-    clear: 'Clear the search',
-    noMatch: 'Nothing matches “{{query}}”',
-    addHint: 'Click to add, or drag onto the sheet',
-    // The pins
-    pin: 'Pin to the top',
-    unpin: 'Unpin',
-    pinHint: 'P, or the pin on the right: pin it to the top of the list',
-    unpinHint: 'Pinned to the top: P, or the pin, unpins it',
     // An op's operation, found by its names while searching: ADD · Arithmetic
     pick: '{{operation}} · {{op}}',
-    // The panel: its edge resizes it, a button closes it to a rail, its groups fold
-    close: 'Close the operations panel',
-    open: 'Open the operations panel',
-    resize: 'Resize the panel',
-    resizeHint: 'Drag to resize, double-click for the default width',
-    fold: 'Fold',
-    unfold: 'Unfold',
-    count_one: '{{count}} entry',
-    count_other: '{{count}} entries',
     groups: {
-      pinned: 'Pinned',
       inputs: 'Inputs',
       wiring: 'Wiring',
       monitors: 'Monitors',

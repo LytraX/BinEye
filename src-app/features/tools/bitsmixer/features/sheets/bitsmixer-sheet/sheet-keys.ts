@@ -14,7 +14,7 @@ const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
 export function onControl(target: EventTarget | null): boolean {
   if (!isElement(target)) return false;
   return !!target.closest(
-    `${BUTTONS}, [data-node-canvas-node], [data-bm-picker-list-wrap], [data-bm-sheet-tabs]`
+    `${BUTTONS}, [data-node-canvas-node], [data-picker-list-wrap], [data-bm-sheet-tabs]`
   );
 }
 
@@ -22,7 +22,7 @@ export function onControl(target: EventTarget | null): boolean {
  * Controls whose own Escape and F2 they are, buttons or not: a sheet tab (its rename), the picker's
  * list (Escape clears its search or closes it)
  */
-const OWN_KEYS = '[role="tab"], [data-bm-picker-list-wrap]';
+const OWN_KEYS = '[role="tab"], [data-picker-list-wrap]';
 
 /**
  * The focus is in a field (typed into, or its frame left by Escape inside a node) or on a control
