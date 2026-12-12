@@ -52,7 +52,7 @@ import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
-import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorNode } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorNode } from '@/bitsmixer/features/report/report-monitor-node';

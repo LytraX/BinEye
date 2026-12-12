@@ -52,7 +52,7 @@ import {
 } from '@/bitsmixer/features/nodes/monitor-view';
 import { HexMonitorView } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorView } from '@/bitsmixer/features/nodes/text-monitor-node';
-import { TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-view';
 import { ImageMonitorView } from '@/bitsmixer/features/image/image-monitor-node';
 import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';

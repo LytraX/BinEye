@@ -27,7 +27,7 @@ import { NumberInputNode } from './number-input-node';
 import { ListInputNode } from './list-input-node';
 import { HexMonitorNode } from './hex-monitor-node';
 import { TextMonitorNode } from './text-monitor-node';
-import { TreeMonitorNode } from './tree-monitor-node';
+import { TreeMonitorNode } from './tree-monitor-node/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { treeOutline } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { TreeNode, treeErrorRows } from '@/bitsmixer/features/tree-builder/tree-node';

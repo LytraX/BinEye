@@ -22,7 +22,7 @@ import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
-import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import type { MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';

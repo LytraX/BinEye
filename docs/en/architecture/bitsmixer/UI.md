@@ -2655,7 +2655,7 @@ and the text's size, and counts **items** too (task 125: it said "values"), one 
 
 ### The Tree monitor
 
-`features/nodes/tree-monitor-node.tsx`, `features/tree/` (task 120). A `record` (a parser's
+`features/nodes/tree-monitor-node/`, `features/tree/` (task 120). A `record` (a parser's
 output, a Query's, or a record pin's) folded, with its pins. Like the other monitors it never receives the
 value: it reads the record's layout through ordinary windows (ENGINE.md, "Records").
 
@@ -2733,7 +2733,7 @@ a 2.5 MiB JPEG's record said "JSON 2.5 MiB" where Parse media's port said 6.1 Ki
 - **How the page knows** (`features/tree/record-origin.ts`): the trailer's `TRAILER_SCATTERED`
   flag. Both builders set it, no parser does, and a Query's or a pin's record of a built record
   keeps it (`writeSubRecord`). No op's output changed, so no op's version did.
-- **The bar** (`BuiltBar` in `tree-monitor-node.tsx`, its facts from `use-record-origin.ts`):
+- **The bar** (`BuiltBar` in `built-bar.tsx`, its facts from `use-record-origin.ts`):
   - **the chip is the op's name** ("Parse media", "List archive", "Strings"), its hover saying the
     tree is the op's words about its input, not text read from it. Why the op, not the source's
     format or "Record": the record's names and shape are the op's (`exif`, `entries`, `start`,
