@@ -22,6 +22,11 @@ export function specOf(opId: string): OpSpec | undefined {
   return SPECS.get(opId);
 }
 
+/** The op acts outside the sheet (it sends or writes), so nothing runs it on its own */
+export function isEffectOp(opId: string): boolean {
+  return specOf(opId)?.purity === 'effect';
+}
+
 /** The picker's order of the categories (bitsmixer-nodes.md 2.4) */
 export const CATEGORY_ORDER: readonly OpCategory[] = [
   'encode',

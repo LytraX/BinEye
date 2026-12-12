@@ -3,6 +3,7 @@
  * as hex digits (spaces, colons and a `0x` allowed) or as UTF-8 text, and shown grouped in 4-byte
  * groups. A length constraint (`len`: one length, a list, or a range) colours the length chip.
  */
+import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 
 /** A length constraint, as an op's spec gives it */
 export type LengthConstraint = number | number[] | { min?: number; max?: number };
@@ -23,18 +24,6 @@ export function parseHexInput(input: string): string | null {
 /** The hex of a text's UTF-8 bytes */
 export function textToHex(text: string): string {
   return bytesToHex(new TextEncoder().encode(text));
-}
-
-export function bytesToHex(bytes: Uint8Array): string {
-  let s = '';
-  for (const b of bytes) s += b.toString(16).padStart(2, '0');
-  return s;
-}
-
-export function hexToBytes(hex: string): Uint8Array {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return out;
 }
 
 /** The byte count of a hex value */

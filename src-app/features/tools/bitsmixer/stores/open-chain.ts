@@ -23,6 +23,7 @@
  * A tab switch, or another document, leaves every level.
  */
 import { create } from 'zustand';
+import { bytesToHex } from '@shared/utils/hex';
 import { nameHistoryEdit } from './history-hint';
 import i18n from 'i18next';
 import type {
@@ -53,8 +54,8 @@ import {
   type EdgeEnds,
 } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { inlineBytes, bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { isEffectOp } from '@/bitsmixer/engine/ops';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   flushShownSheet,
@@ -161,8 +162,6 @@ function quietly<T>(fn: () => T): T {
     applying--;
   }
 }
-
-const isEffectOp = (op: string) => specOf(op)?.purity === 'effect';
 
 export function isOpen(): boolean {
   return useOpenChain.getState().levels.length > 0;

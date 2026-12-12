@@ -10,6 +10,7 @@
  * before) are posted once, the first time the key is read, if the extension hasn't moved that key
  * yet; the extension writes the ones the user hasn't set.
  */
+import { isPlainObject } from '@shared/utils/object';
 import {
   isSettingsChangedMessage,
   isValidSettingValue,
@@ -22,7 +23,6 @@ import {
 import type { KeyValueStorage } from '../host-storage';
 import { Watchers, type SettingsHost } from './host';
 import {
-  isPlainObject,
   leafAt,
   readSettingsValue,
   sameJson,

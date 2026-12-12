@@ -44,7 +44,6 @@ export function AgainstChip({
   check,
   row,
   subject,
-  leftType,
   typing,
   letters,
   update,
@@ -52,14 +51,12 @@ export function AgainstChip({
   check: string;
   row: CheckRow;
   subject: string | undefined;
-  leftType: string | undefined;
   typing: Typing;
   letters: readonly string[];
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
   const t = asTr(tr);
-  void leftType;
   const a = row.against ?? { kind: 'typed' as const, text: '' };
   // The record an against path runs on (its letter's wire, as the engine has it)
   const rightLetter = a.kind === 'input' ? a.operand.input : null;

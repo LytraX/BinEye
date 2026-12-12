@@ -33,6 +33,7 @@ import type { PickedFile } from '@/bitsmixer/engine/files';
 import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { baseName } from '@shared/utils/path';
 import type { Documents } from './document';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
@@ -1147,7 +1148,7 @@ export async function linkInstead(id: string): Promise<void> {
       kind: 'file',
       kindVersion: 1,
       mode: 'linked',
-      name: saved.path.split(/[\\/]/).pop() ?? name,
+      name: baseName(saved.path),
       path: { ...(relative ? { relative } : {}), absolute: saved.path, platform: platformName() },
       fingerprint: { size: saved.size, mtime: saved.mtime, quick: null, content: null },
       follow: 'snapshot',
@@ -1171,8 +1172,7 @@ export async function linkInstead(id: string): Promise<void> {
   const r = await docFile(globalThis, { op: 'open', path });
   const opened = { file: String(r.file), size: Number(r.size) };
   const s = useSourceStore.getState().sources[id];
-  const name =
-    (s?.ref as { name?: string | null } | undefined)?.name ?? path.split(/[\\/]/).pop() ?? path;
+  const name = (s?.ref as { name?: string | null } | undefined)?.name ?? baseName(path);
   const next = await linkPicked(id, opened, { source: path, name });
   (await docs()).forget(id);
   useSourceStore.getState().put(id, next);

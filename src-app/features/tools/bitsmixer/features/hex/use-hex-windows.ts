@@ -15,7 +15,7 @@
  * `ShownWindows`).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
@@ -245,7 +245,7 @@ export function useHexWindows(
           (e: unknown) => {
             if (pending.current.get(i) !== r) return;
             pending.current.delete(i);
-            if (e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale')) {
+            if (isRetryable(e)) {
               // The client replays the graph after a restart; an edit made the window stale
               setTimeout(() => setRetry(n => n + 1), e.code === 'stale' ? 20 : 100);
             } else if (e instanceof BmError && (e.code === 'op-error' || e.code === 'refused')) {

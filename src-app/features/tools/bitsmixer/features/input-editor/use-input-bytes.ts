@@ -45,7 +45,8 @@ import {
   useSourceStore,
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
-import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { bytesToHex } from '@shared/utils/hex';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import {
   inlineRef,
   loadedFrom,

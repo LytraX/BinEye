@@ -25,6 +25,7 @@ import {
   rowNodeId,
   type CheckRow,
 } from '@shared/tools/bitsmixer/projection/check';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { failureWords, rowLine, rowTypes, type Typing } from './check-words';
 import { asTr } from '@/bitsmixer/utils/tr';
 import { useRowFacts } from './use-row-facts';
@@ -37,8 +38,6 @@ import { IsChip, QuantChip } from './is-chip';
 import { AgainstChip } from './against-chip';
 
 const K = 'tools.bitsmixer.nodes.check';
-
-/** A row's generated words: `a $.version matches ^\d+$` */
 
 const STATE_ICON = {
   passed: LuCircleCheck,
@@ -86,7 +85,7 @@ function CheckRowComponent({
   const t = asTr(tr);
   const result = useRowResult(t, check, row, info);
   const ends = info.ends;
-  const { leftType, subject } = rowTypes(row, typing);
+  const { subject } = rowTypes(row, typing);
   const facts = useRowFacts(
     check,
     row,
@@ -225,7 +224,6 @@ function CheckRowComponent({
             check={check}
             row={row}
             subject={subject}
-            leftType={leftType}
             typing={typing}
             letters={letters}
             update={update}
@@ -246,7 +244,7 @@ function CheckRowComponent({
         {menuAt && (
           <ContextMenu
             open
-            anchorEl={virtualAt(menuAt) as unknown as HTMLElement}
+            anchorEl={virtualAnchor(menuAt)}
             triggerEl={menuAt.trigger}
             placement="bottom-start"
             onClose={() => setMenuAt(null)}
@@ -319,20 +317,3 @@ function CheckRowComponent({
 
 /** A row (exported for its tests) */
 export const CheckRowView = memo(CheckRowComponent);
-
-function virtualAt(at: { x: number; y: number }) {
-  return {
-    getBoundingClientRect: () =>
-      ({
-        x: at.x,
-        y: at.y,
-        left: at.x,
-        top: at.y,
-        right: at.x,
-        bottom: at.y,
-        width: 0,
-        height: 0,
-        toJSON: () => ({}),
-      }) as DOMRect,
-  };
-}

@@ -39,6 +39,7 @@ on:
       - 'src-shared/typescript/format/detection/types.ts'
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'
+      - 'src-shared/typescript/utils/hex.ts'
       - 'scripts/bitsmixer/**'
       - 'scripts/ci/setup-ccache.sh'
       - 'vcpkg.json'

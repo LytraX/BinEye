@@ -16,7 +16,7 @@
  * million objects.
  */
 import type { DecodedSegment } from '@shared/tools/bitsmixer/encodings/encodings';
-import { isWide, TAB } from '@/bitsmixer/features/text/text-layout';
+import { hex2, isWide, TAB } from '@/bitsmixer/features/text/text-layout';
 
 /** A change in the line diff: A's lines [a, a + an) became B's lines [b, b + bn) (from 0) */
 export interface Hunk {
@@ -549,8 +549,6 @@ export interface LineCell {
   control?: boolean;
   bad?: boolean;
 }
-
-const hex2 = (b: number) => b.toString(16).padStart(2, '0');
 
 /**
  * A line's cells, as the Text view lays a row out: a tab to the next multiple of `TAB` columns, a

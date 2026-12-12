@@ -3,24 +3,7 @@ import { ContextMenu } from '@ui/menu';
 import type { ListedChain } from '@/bitsmixer/stores/chain-list';
 import { chainActions, openListed } from '@/bitsmixer/features/library/chain-menu';
 import { asTr } from '@/bitsmixer/utils/tr';
-
-/** A point the menu opens at (Popper takes a virtual element) */
-function virtualAt(at: { x: number; y: number }) {
-  return {
-    getBoundingClientRect: () =>
-      ({
-        x: at.x,
-        y: at.y,
-        left: at.x,
-        top: at.y,
-        right: at.x,
-        bottom: at.y,
-        width: 0,
-        height: 0,
-        toJSON: () => ({}),
-      }) as DOMRect,
-  };
-}
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 
 export function ChainEntryMenu({
   chain,
@@ -37,7 +20,7 @@ export function ChainEntryMenu({
 }) {
   const { t } = useTranslation();
   const K = 'tools.bitsmixer.picker.chains';
-  const anchorEl = at instanceof HTMLElement ? at : (virtualAt(at) as unknown as HTMLElement);
+  const anchorEl = at instanceof HTMLElement ? at : virtualAnchor(at);
   const run = (fn: () => void) => () => {
     onClose();
     fn();

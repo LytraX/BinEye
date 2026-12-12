@@ -117,7 +117,8 @@ function quote(name: string): string {
   return normalizedName(name);
 }
 
-function filterBy<T extends { label: string }>(list: T[], partial: string): T[] {
+/** The options a typed part leaves: those that start with it, then those that contain it */
+export function filterBy<T extends { label: string }>(list: T[], partial: string): T[] {
   if (!partial) return list;
   const p = partial.toLowerCase();
   const starts = list.filter(o => o.label.toLowerCase().startsWith(p));

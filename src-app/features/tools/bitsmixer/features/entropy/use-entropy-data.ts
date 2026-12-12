@@ -8,7 +8,7 @@
  * A new value (the hidden op's key) starts again.
  */
 import { useEffect, useRef, useState } from 'react';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest, BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { LIST_TRAILER, itemRange, readListTrailer } from '@shared/tools/bitsmixer/list-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
@@ -34,15 +34,6 @@ export interface EntropyBlocks {
   reading: boolean;
   /** Changes with every read, for the drawing */
   version: number;
-}
-
-function errorOf(e: unknown): BmErrorInfo | null {
-  if (e instanceof BmError && e.key) return { key: e.key, values: e.values ?? {}, node: e.node };
-  return null;
-}
-
-function retryable(e: unknown): boolean {
-  return e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale');
 }
 
 /**
@@ -136,12 +127,12 @@ export function useEntropyBlocks(
         (e: unknown) => {
           if (pending.current !== r) return;
           pending.current = null;
-          if (retryable(e)) {
+          if (isRetryable(e)) {
             setState(s => ({ ...s, reading: false }));
             setTimeout(() => setRetry(n => n + 1), 100);
             return;
           }
-          setState(s => ({ ...s, reading: false, error: errorOf(e) ?? s.error }));
+          setState(s => ({ ...s, reading: false, error: errorInfoOf(e) ?? s.error }));
         }
       );
     });
@@ -212,11 +203,11 @@ export function useByteCounts(
         },
         (e: unknown) => {
           if (gone) return;
-          if (retryable(e)) {
+          if (isRetryable(e)) {
             setTimeout(() => setRetry(n => n + 1), 100);
             return;
           }
-          setState({ counts: null, error: errorOf(e), reading: false });
+          setState({ counts: null, error: errorInfoOf(e), reading: false });
         }
       );
     });

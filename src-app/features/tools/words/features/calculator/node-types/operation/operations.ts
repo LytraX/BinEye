@@ -12,6 +12,7 @@ import {
 } from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { FLOAT_FORMATS } from '@utils/float/formats';
+import { maxUnsigned } from '@utils/integer/convert';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import {
   FLOAT_OPERATIONS,
@@ -93,11 +94,6 @@ export function isShiftOperation(operation: BitOperation): operation is ShiftOpe
   );
 }
 
-/** The mask of a `bits`-wide value */
-function maskOf(bits: BitIntResolution): bigint {
-  return (1n << BigInt(bits)) - 1n;
-}
-
 /** The result width: the widest operand (amount and target-width ports never count, see the spec) */
 export function widthOf(values: readonly Value[]): BitIntResolution {
   return Math.max(...values.map(value => value.bits)) as BitIntResolution;
@@ -116,7 +112,7 @@ export type Widening =
 
 /** The operand's pattern, at its own width */
 function patternOf(value: Value): bigint {
-  return value.value & maskOf(value.bits);
+  return value.value & maxUnsigned(value.bits);
 }
 
 /** Whether the operand's sign bit (its top bit) is set */
@@ -130,9 +126,9 @@ function isNegativePattern(pattern: bigint, bits: BitIntResolution): boolean {
  */
 export function widen(value: Value, width: BitIntResolution, widening: Widening): bigint {
   const pattern = patternOf(value);
-  if (width <= value.bits) return pattern & maskOf(width);
+  if (width <= value.bits) return pattern & maxUnsigned(width);
   if (widening === 'sign' && value.signed && isNegativePattern(pattern, value.bits)) {
-    return pattern | (maskOf(width) ^ maskOf(value.bits));
+    return pattern | (maxUnsigned(width) ^ maxUnsigned(value.bits));
   }
   return pattern;
 }
@@ -147,12 +143,12 @@ export function operandValue(value: Value): bigint {
 
 /** The exact integer wrapped to a `bits`-bit pattern (BigInt's `&` is two's complement) */
 function wrap(exact: bigint, bits: BitIntResolution): bigint {
-  return exact & maskOf(bits);
+  return exact & maxUnsigned(bits);
 }
 
 /** Read a `bits`-bit pattern as the integer it stands for under the given sign */
 function readPattern(pattern: bigint, bits: BitIntResolution, signed: boolean): bigint {
-  const masked = pattern & maskOf(bits);
+  const masked = pattern & maxUnsigned(bits);
   return signed && isNegativePattern(masked, bits) ? masked - (1n << BigInt(bits)) : masked;
 }
 
@@ -183,7 +179,7 @@ function arithmeticOutcome(
  * widens them — the flag describes the addition whose result the node shows (OPERATION.md, "Width").
  */
 function sumCarries(a: Value, b: Value, bits: BitIntResolution): boolean {
-  return widen(a, bits, 'sign') + widen(b, bits, 'sign') > maskOf(bits);
+  return widen(a, bits, 'sign') + widen(b, bits, 'sign') > maxUnsigned(bits);
 }
 
 /** `borrow` (sub): that same sign-widened subtraction needed to borrow */
@@ -208,7 +204,7 @@ export function flagPortValue(on: boolean | undefined): Value {
 /** `~` within A's own width */
 export function bitwiseNot(a: Value): ComputedValue {
   // Mask to the input's width to keep its resolution
-  return { value: ~a.value & maskOf(a.bits), bits: a.bits, signed: false };
+  return { value: ~a.value & maxUnsigned(a.bits), bits: a.bits, signed: false };
 }
 
 /** AND / OR / XOR over every connected operand; fewer than two give no value */
@@ -224,7 +220,7 @@ export function logicGate(
   for (let i = 1; i < values.length; i++) {
     result = combine(result, values[i].value);
   }
-  return { value: result & maskOf(maxBits), bits: maxBits, signed: false };
+  return { value: result & maxUnsigned(maxBits), bits: maxBits, signed: false };
 }
 
 /**
@@ -257,7 +253,7 @@ export function shiftValue(
   signed: boolean
 ): bigint {
   const width = BigInt(bits);
-  const mask = maskOf(bits);
+  const mask = maxUnsigned(bits);
   const a = value & mask;
   const negative = operation === BitOperations.ShiftRight && signed && isNegativePattern(a, bits);
 
@@ -289,7 +285,7 @@ export function outCarry(
 ): boolean {
   if (amount === 0n || amount >= BigInt(bits)) return false;
   const index = towards === 'left' ? BigInt(bits) - amount : amount - 1n;
-  return (((value & maskOf(bits)) >> index) & 1n) === 1n;
+  return (((value & maxUnsigned(bits)) >> index) & 1n) === 1n;
 }
 
 // ---------------------------------------------------------------------------
@@ -342,7 +338,7 @@ export function amountSourceOf(
   bConnected: boolean,
   stored: number | null | undefined
 ): AmountSource | null {
-  if (bConnected) return b === null ? null : { from: 'port', raw: b.value & maskOf(b.bits) };
+  if (bConnected) return b === null ? null : { from: 'port', raw: b.value & maxUnsigned(b.bits) };
   if (stored === undefined || stored === null) return null;
   return { from: 'stored', raw: BigInt(Math.max(stored, 0)) };
 }
@@ -459,7 +455,7 @@ export function rotateValue(
   amount: bigint
 ): bigint {
   const width = BigInt(bits);
-  const mask = maskOf(bits);
+  const mask = maxUnsigned(bits);
   const a = value & mask;
   const k = amount % width;
   if (k === 0n) return a;
@@ -521,14 +517,14 @@ function bitLength(pattern: bigint): bigint {
 /** `popcount`: the number of set bits, at A's width, unsigned */
 export function popcount(a: ComputedValue): ComputedValue {
   if (a === null) return null;
-  return { value: countSetBits(a.value & maskOf(a.bits)), bits: a.bits, signed: false };
+  return { value: countSetBits(a.value & maxUnsigned(a.bits)), bits: a.bits, signed: false };
 }
 
 /** `leading-zeros`: zeros above the top set bit; of zero the width, not an error and not zero */
 export function leadingZeros(a: ComputedValue): ComputedValue {
   if (a === null) return null;
   return {
-    value: BigInt(a.bits) - bitLength(a.value & maskOf(a.bits)),
+    value: BigInt(a.bits) - bitLength(a.value & maxUnsigned(a.bits)),
     bits: a.bits,
     signed: false,
   };
@@ -537,7 +533,7 @@ export function leadingZeros(a: ComputedValue): ComputedValue {
 /** `trailing-zeros`: zeros below the bottom set bit; of zero the width ("Bits") */
 export function trailingZeros(a: ComputedValue): ComputedValue {
   if (a === null) return null;
-  const pattern = a.value & maskOf(a.bits);
+  const pattern = a.value & maxUnsigned(a.bits);
   if (pattern === 0n) return { value: BigInt(a.bits), bits: a.bits, signed: false };
   let rest = pattern;
   let zeros = 0n;
@@ -554,7 +550,7 @@ export function trailingZeros(a: ComputedValue): ComputedValue {
  */
 export function highestBit(a: ComputedValue): ComputedValue {
   if (a === null) return null;
-  const pattern = a.value & maskOf(a.bits);
+  const pattern = a.value & maxUnsigned(a.bits);
   if (pattern === 0n) return null;
   return { value: bitLength(pattern) - 1n, bits: a.bits, signed: false };
 }
@@ -562,7 +558,7 @@ export function highestBit(a: ComputedValue): ComputedValue {
 /** `parity`: popcount mod 2, 1 bit unsigned; of zero it is 0 */
 export function parity(a: ComputedValue): ComputedValue {
   if (a === null) return null;
-  return { value: countSetBits(a.value & maskOf(a.bits)) & 1n, bits: 1, signed: false };
+  return { value: countSetBits(a.value & maxUnsigned(a.bits)) & 1n, bits: 1, signed: false };
 }
 
 /**
@@ -581,7 +577,7 @@ export function bitTest(
   const { used, invalid } = amountFor('bit', a.bits, source);
   if (invalid) return { value: null };
   return {
-    value: { value: ((a.value & maskOf(a.bits)) >> used) & 1n, bits: 1, signed: false },
+    value: { value: ((a.value & maxUnsigned(a.bits)) >> used) & 1n, bits: 1, signed: false },
   };
 }
 
@@ -723,7 +719,9 @@ function growOutcome(
   const base = widthOf(operands);
   const signed = operands.some(operand => operand.signed) || exactValue < 0n;
   const holds = (bits: BitIntResolution) =>
-    signed ? signedRangeHolds(exactValue, bits) : exactValue >= 0n && exactValue <= maskOf(bits);
+    signed
+      ? signedRangeHolds(exactValue, bits)
+      : exactValue >= 0n && exactValue <= maxUnsigned(bits);
 
   for (const bits of GROW_WIDTHS) {
     if (bits < base) continue;
@@ -778,7 +776,7 @@ export function mul(a: ComputedValue, b: ComputedValue, wrapping = false): Opera
   if (!wrapping) return growOutcome([a, b], operandValue(a) * operandValue(b));
   const outcome = arithmeticOutcome(a, b, (va, vb) => va * vb);
   const bits = outcome.value.bits;
-  outcome.flags.carry = widen(a, bits, 'sign') * widen(b, bits, 'sign') > maskOf(bits);
+  outcome.flags.carry = widen(a, bits, 'sign') * widen(b, bits, 'sign') > maxUnsigned(bits);
   return outcome;
 }
 
@@ -882,8 +880,8 @@ export function halfAdder(a: ComputedValue, b: ComputedValue): AdderOutcome {
   const va = widen(a, bits, 'zeros');
   const vb = widen(b, bits, 'zeros');
   return {
-    sum: { value: (va ^ vb) & maskOf(bits), bits, signed: false },
-    carry: { value: va & vb & maskOf(bits), bits, signed: false },
+    sum: { value: (va ^ vb) & maxUnsigned(bits), bits, signed: false },
+    carry: { value: va & vb & maxUnsigned(bits), bits, signed: false },
   };
 }
 
@@ -900,8 +898,8 @@ export function fullAdder(a: ComputedValue, b: ComputedValue, cin: ComputedValue
   const vb = widen(b, bits, 'zeros');
   const vc = widen(cin, bits, 'zeros');
   return {
-    sum: { value: (va ^ vb ^ vc) & maskOf(bits), bits, signed: false },
-    carry: { value: ((va & vb) | (va & vc) | (vb & vc)) & maskOf(bits), bits, signed: false },
+    sum: { value: (va ^ vb ^ vc) & maxUnsigned(bits), bits, signed: false },
+    carry: { value: ((va & vb) | (va & vc) | (vb & vc)) & maxUnsigned(bits), bits, signed: false },
   };
 }
 

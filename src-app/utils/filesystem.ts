@@ -1,5 +1,6 @@
 import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
 import { requestPickSaveFile, requestWriteSaveFile } from '@features/tools/words/vscode/requests';
+import { baseName } from '@shared/utils/path';
 import { isCppBackend, isVSCode } from './system';
 
 /**
@@ -158,7 +159,7 @@ export class FileSystemAdapter {
         throw new Error(result.error || 'Failed to open file');
       }
       if (!result.path) throw new Error('No file path returned');
-      return { name: result.path.split(/[/\\]/).pop() || 'unknown', path: result.path };
+      return { name: baseName(result.path), path: result.path };
     }
     if (isVSCode) throw new Error('VSCode file opening should be handled by the extension');
     if (this.supportsFSA) {
@@ -371,7 +372,7 @@ export class FileSystemAdapter {
       throw new Error(readResult.error || 'Failed to read file');
     }
 
-    const fileName = result.path.split(/[/\\]/).pop() || 'unknown';
+    const fileName = baseName(result.path);
 
     return {
       fileHandle: {
@@ -458,7 +459,7 @@ export class FileSystemAdapter {
       };
     }
 
-    const fileName = path.split(/[/\\]/).pop() || 'unknown';
+    const fileName = baseName(path) || 'unknown';
 
     return {
       success: true,
@@ -612,7 +613,7 @@ export class FileSystemAdapter {
    * Handles both forward slashes and backslashes
    */
   public static getFileNameFromPath(path: string): string {
-    return path.split(/[/\\]/).pop() || 'unknown';
+    return baseName(path) || 'unknown';
   }
 }
 

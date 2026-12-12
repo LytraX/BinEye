@@ -9,7 +9,8 @@ import { documentSheetReader } from './document-sheet';
 import { graphProjection } from './graph';
 import { listDefaultId, type CopyProbe } from './hidden-ids';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
-import { bytesToHex, inlineBytes } from './inline-data';
+import { bytesToHex } from '../../../utils/hex';
+import { inlineBytes } from './inline-data';
 import type { OpLookup } from './ports';
 
 const projectedDefinitions = new WeakMap<BmChain, { definition: ChainDoc; sheet: BmSheet }>();

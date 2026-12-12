@@ -1,3 +1,4 @@
+import { bytesToHex } from '@shared/utils/hex';
 import { nameHistoryEdit } from './history-hint';
 /**
  * The page's chain actions that aren't a sheet's own edit (bitsmixer-chains.md 1.2, 1.5, 1.6):
@@ -35,9 +36,9 @@ import {
   floatText,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import { estimatedSize } from './node-sizes';
-import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { isEffectOp, specOf } from '@/bitsmixer/engine/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
@@ -72,8 +73,6 @@ import {
 import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
 import { newChainCopy } from './chain-copy';
 import { expandEnvOf } from './expand-env';
-
-const isEffectOp = (op: string) => specOf(op)?.purity === 'effect';
 
 /** A refusal said in the toolbar's message, and on the bar's line inside a definition */
 export function sayRefused(words: string): void {

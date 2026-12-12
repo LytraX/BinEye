@@ -23,7 +23,7 @@ import {
   versionKey,
   withoutDocumentFlags,
 } from '@shared/tools/bitsmixer/chain-edit';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { isEffectOp } from '@/bitsmixer/engine/ops';
 import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { readLibrary, useLibraryStore } from '@/bitsmixer/stores/library-store';
@@ -52,8 +52,6 @@ import {
 import { UpdateDiff, valueText } from './library-dialogs';
 
 const K = 'tools.bitsmixer.library.place';
-
-const isEffectOp = (op: string) => specOf(op)?.purity === 'effect';
 
 /** The versions a library chain's checks and writes find its nested ones in */
 function poolOf(entry: { uses: readonly ChainDoc[] }): ChainDoc[] {

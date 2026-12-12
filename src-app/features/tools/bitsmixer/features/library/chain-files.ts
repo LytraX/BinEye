@@ -38,6 +38,7 @@ import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import { copyOpened } from '@/bitsmixer/features/document/vscode-pick';
+import { baseName } from '@shared/utils/path';
 import { addVersions } from './library-actions';
 
 const K = 'tools.bitsmixer.library.files';
@@ -217,7 +218,7 @@ async function pickDocument(): Promise<{
       `*${BITSMIXER_EXTENSION}`
     );
     if (!r.success || !r.path) return null;
-    return { source: r.path, name: r.path.split(/[\\/]/).pop() || r.path };
+    return { source: r.path, name: baseName(r.path) };
   }
   if (where === 'vscode') {
     const r = await vs.request({

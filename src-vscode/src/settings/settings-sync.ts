@@ -24,6 +24,7 @@ import {
   type SettingsSnapshot,
   type VsCodeSettingName,
 } from '@shared/settings/vscode-settings';
+import { isPlainObject } from '@shared/utils/object';
 
 /** VS Code's configuration for the settings, by name under `bineye.` */
 export interface ConfigurationApi {
@@ -45,9 +46,6 @@ export interface MementoApi {
 export const APP_STATE_KEY = 'bineye.appState';
 /** The storage keys whose webview `localStorage` values were moved */
 export const MIGRATED_KEY = 'bineye.settings.migrated';
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -71,7 +69,7 @@ export class SettingsSync {
 
   private appState(): Record<string, unknown> {
     const v = this.memento.get(APP_STATE_KEY);
-    return isObject(v) ? v : {};
+    return isPlainObject(v) ? v : {};
   }
 
   private migrated(): string[] {

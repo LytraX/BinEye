@@ -21,12 +21,12 @@ import {
   type ReportFormat,
 } from '@shared/tools/bitsmixer/projection/graph';
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { hexToBytes } from '@shared/utils/hex';
 import { readListInfo, readListItem } from '../lists/use-list';
 import { detectImageType } from '../image/image-model';
 import { reportError, reportErrorText } from './report-errors';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
 import { REPORT_TEXT_MAX, reportHex, type ReportValue } from './report-render';
-import { hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 
 export { REPORT_TEXT_MAX };

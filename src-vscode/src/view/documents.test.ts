@@ -1,5 +1,4 @@
 import {
-  baseName,
   DocumentFile,
   editorFor,
   findFilesExclude,
@@ -92,13 +91,7 @@ describe('listDocuments', () => {
   });
 });
 
-describe('baseName and relativeFolder', () => {
-  it('reads the name after the last separator of either kind', () => {
-    expect(baseName('d:\\ws\\a.words.bineye')).toBe('a.words.bineye');
-    expect(baseName('/ws/a.words.bineye')).toBe('a.words.bineye');
-    expect(baseName('a.words.bineye')).toBe('a.words.bineye');
-  });
-
+describe('relativeFolder', () => {
   it('compares the folder prefix case-insensitively (Windows)', () => {
     expect(relativeFolder('D:\\WS\\docs\\a.words.bineye', 'd:\\ws')).toBe('docs');
     expect(relativeFolder('d:\\ws\\a.words.bineye', 'D:\\WS')).toBe('');

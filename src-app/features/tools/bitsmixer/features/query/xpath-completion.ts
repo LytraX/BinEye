@@ -10,7 +10,7 @@
  *   the axes and the element names.
  * The names come from the query's first matches (their own names, the most common first).
  */
-import type { CompletionData, CompletionOption } from './completion-model';
+import { filterBy, type CompletionData, type CompletionOption } from './completion-model';
 
 export type XPathCompletionKind = 'name' | 'attribute' | 'word';
 
@@ -95,16 +95,6 @@ export function xpathContextAt(text: string, caret: number): XPathCompletionCont
     return { kind: 'word', query: '//*', partial, start };
   }
   return null;
-}
-
-function filterBy<T extends { label: string }>(list: T[], partial: string): T[] {
-  if (!partial) return list;
-  const p = partial.toLowerCase();
-  const starts = list.filter(o => o.label.toLowerCase().startsWith(p));
-  const inside = list.filter(
-    o => !o.label.toLowerCase().startsWith(p) && o.label.toLowerCase().includes(p)
-  );
-  return [...starts, ...inside];
 }
 
 export function xpathCompletionOptions(

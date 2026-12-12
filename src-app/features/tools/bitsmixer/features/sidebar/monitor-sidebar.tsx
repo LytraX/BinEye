@@ -58,6 +58,7 @@ import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-node';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { startSidebarSync, sidebarTabs, useSidebar, windowTabs } from './sidebar';
 import { tabKey, type SidebarTabs } from './sidebar-store';
 import { hasSidebarWindow, openSidebarWindow } from './sidebar-window';
@@ -333,7 +334,7 @@ function useSidebarParts(
   const menuElement = menu && (
     <ContextMenu
       open
-      anchorEl={'x' in menu.at ? virtualAt(menu.at) : menu.at}
+      anchorEl={'x' in menu.at ? virtualAnchor(menu.at) : menu.at}
       onClose={() => setMenu(null)}
     >
       {menuPinned ? (
@@ -384,24 +385,6 @@ function useSidebarParts(
     </ContextMenu>
   );
   return { header, body, menu: menuElement };
-}
-
-/** A point the menu opens at (Popper takes a virtual element) */
-function virtualAt(at: { x: number; y: number }) {
-  return {
-    getBoundingClientRect: () =>
-      ({
-        x: at.x,
-        y: at.y,
-        left: at.x,
-        top: at.y,
-        right: at.x,
-        bottom: at.y,
-        width: 0,
-        height: 0,
-        toJSON: () => ({}),
-      }) as DOMRect,
-  };
 }
 
 /** The measured box of an element, and whether it's still changing */

@@ -9,7 +9,7 @@
  * if it were the whole value.
  */
 import { useEffect, useState } from 'react';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import {
@@ -112,15 +112,6 @@ export function decodeMessage(e: unknown): string | null {
   return null;
 }
 
-function errorOf(e: unknown): BmErrorInfo | null {
-  if (e instanceof BmError && e.key) return { key: e.key, values: e.values ?? {}, node: e.node };
-  return null;
-}
-
-function retryable(e: unknown): boolean {
-  return e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale');
-}
-
 /** One read of a value's picture, shared by the views that show it */
 interface SharedRead {
   data: ImageData;
@@ -199,7 +190,7 @@ function readImage(
     } catch (e) {
       pending = null;
       if (!alive) return;
-      if (retryable(e)) {
+      if (isRetryable(e)) {
         timer = setTimeout(() => {
           timer = null;
           if (alive) start();
@@ -207,7 +198,7 @@ function readImage(
         return;
       }
       // Every failure ends here, in words: the engine's, else its message
-      const error = errorOf(e);
+      const error = errorInfoOf(e);
       set(error ? { state: 'error', error } : { state: 'failed', message: decodeMessage(e) });
       return;
     }

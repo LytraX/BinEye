@@ -1,5 +1,6 @@
 import { DecodedFloat, decodeFloat, finiteValue } from './decode';
 import { FloatFormat } from './formats';
+import { bitLength } from './round';
 
 /**
  * A positive decimal: `digits` (no leading or trailing zeros) with the decimal point after the
@@ -11,10 +12,6 @@ export interface DecimalDigits {
 }
 
 const LOG10_2 = Math.log10(2);
-
-function bitLength(n: bigint): number {
-  return n === 0n ? 0 : n.toString(2).length;
-}
 
 const pow10Cache = new Map<number, bigint>();
 

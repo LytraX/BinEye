@@ -50,6 +50,7 @@ import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/enco
 import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { registerBeforeClose } from '@utils/before-close';
 import { flushHostStorage, hostStorage } from '@utils/store/host-storage';
+import { bytesToHex } from '@shared/utils/hex';
 import { VsHistory } from './vs-history';
 import {
   forgetHistoryArchive,
@@ -80,7 +81,7 @@ import {
   REPORT_IMAGE_MAX,
   sourceReferences,
 } from '@shared/tools/bitsmixer/projection/node-sources';
-import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import {
   lookFields,
   lookOf,
@@ -152,7 +153,8 @@ import {
 import { foldDue } from './patch-fold';
 import { flushInputs, onInputFlush } from './input-flush';
 import { randomSeed } from './random-seed';
-import { baseName, webFileStamp } from './file-names';
+import { baseName } from '@shared/utils/path';
+import { webFileStamp } from './file-stamp';
 import { docErrorText, readError } from './document-errors';
 import { claimPage } from './claim-page';
 
