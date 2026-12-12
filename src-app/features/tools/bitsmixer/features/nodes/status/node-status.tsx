@@ -1,57 +1,41 @@
 /**
- * The status icon in a node's header (bitsmixer-nodes.md 4.4) and the progress bar along the
- * header's bottom edge (4.5). Each reads only its own node's entries in the engine store, so a
- * status event re-renders the icons of the nodes it names, never the node bodies.
+ * The status icon in a node's header (bitsmixer-nodes.md 4.4). It reads only its own node's entries in
+ * the engine store, so a status event re-renders the icons of the nodes it names, never the node
+ * bodies.
  *
  * - Nothing when all is well. Otherwise the most important state's glyph, 12 px, in the header's
  *   text colour at 60 % (errors and warnings in their own colours); a click opens the popover with
- *   every state, one line each, with its actions.
+ *   every state, one line each (`state-line.ts`), with its actions.
  * - Running shows after 300 ms: the ring with the progress, × on hover to cancel, and the run's
  *   line (with the time left after 1 s) as its hover text.
  * - A repeating node has a quiet badge before the icon, "×3" (its passes, the one under
  *   way while it runs), which opens the same popover: the passes, why they stopped, a pass to
  *   give, *Last*; at the pass limit, *Run with 10×*.
  */
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
-import { errorText, opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
-import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
-import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
+import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
-import { readNumber } from '@shared/tools/bitsmixer/number-value';
-import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
-import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { chainErrorTarget, chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { chainErrorTarget } from '@/bitsmixer/engine/chain-path';
 import { openPath } from '@/bitsmixer/stores/open-chain';
 import { setStep } from '@/bitsmixer/stores/chain-step';
-import { flowOf, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
-import { useCheckResults } from '@/bitsmixer/stores/check-results';
+import { liftedPorts } from '@/bitsmixer/stores/ports';
 import { useRowSelection } from '@/bitsmixer/stores/row-selection';
-import { isBypassed, passingPair } from '@/bitsmixer/stores/bypass';
 import {
   REPEAT_MAX_LIMIT,
   REPEAT_SIZE_LIMIT,
 } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
-import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
-import { formatSize } from '@/bitsmixer/utils/format';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { useLineage, useLibraryStore } from '@/bitsmixer/stores/library-store';
-import {
-  addToLibrary,
-  allowedActions,
-  copyInstance,
-  keepHere,
-  openUpdateDialog,
-  pushToLibrary,
-} from '@/bitsmixer/features/library/library-actions';
+import { allowedActions } from '@/bitsmixer/features/library/library-actions';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import { RepeatPasses } from './repeat-passes';
 import {
@@ -60,538 +44,23 @@ import {
   offersRaise,
   offersRepeatOff,
   offersTurnOn,
-  secondsLeft,
   SPEED_NOTES,
-  statusStates,
-  type ParamDraft,
   type StatusState,
 } from './status-model';
-import { caseText } from '@/bitsmixer/features/library/chain-row';
-import { asTr } from '@/bitsmixer/utils/tr';
 import styles from './status.module.scss';
-
-/** A run shows its bar and ring only after this long, so a fast one never flickers (4.5) */
-export const RUNNING_DELAY_MS = 300;
+import { useNodeStates } from './use-node-states';
+import { stateLine } from './state-line';
+import { chainActions } from './chain-actions';
 
 const COLORS = {
   error: themeColor('tools.bitsmixer.status.error'),
   warning: themeColor('tools.bitsmixer.status.warning'),
 };
 
-/** Re-renders when a run passes 300 ms, then every second (the time left) while it runs */
-function useRunClock(since: number | undefined): number {
-  const [now, setNow] = useState(() => performance.now());
-  useEffect(() => {
-    if (since === undefined) return;
-    const elapsed = performance.now() - since;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const timeout = setTimeout(
-      () => {
-        setNow(performance.now());
-        interval = setInterval(() => setNow(performance.now()), 500);
-      },
-      Math.max(0, RUNNING_DELAY_MS - elapsed)
-    );
-    return () => {
-      clearTimeout(timeout);
-      clearInterval(interval);
-    };
-  }, [since]);
-  return now;
-}
-
-/**
- * An op with an internal `truncated` output (Strings, past Most matches): whether it's
- * true for the value shown, and the op's Count then, read again when the value changes
- */
-function useTruncated(
-  nodeId: string,
-  spec: OpSpec | undefined,
-  result: StripResult | undefined
-): { count: number } | null {
-  const has = !!spec?.outputs.some(o => o.id === 'truncated' && o.internal && o.type === 'bool');
-  const done = has && !!result && result.size !== null && !result.error;
-  const key = done ? (result?.key ?? '') : null;
-  const [value, setValue] = useState<{ count: number } | null>(null);
-  useEffect(() => {
-    setValue(null);
-    if (key === null) return;
-    let gone = false;
-    void runtime.ensureClient().then(async client => {
-      try {
-        const t = await client.request(nodeId, 'truncated', 0, 8, { priority: 8 }).result;
-        if (gone || t.bytes[0] !== 1) return;
-        const c = await client.request(nodeId, 'count', 0, 64, { priority: 8 }).result;
-        const n = readNumber(c.bytes);
-        if (!gone) setValue({ count: n?.kind === 'integer' ? Number(n.value) : 0 });
-      } catch {
-        // No value: no note
-      }
-    });
-    return () => {
-      gone = true;
-    };
-  }, [nodeId, key]);
-  return value;
-}
-
-/**
- * An op with an internal `weakKey` number output (DES encrypt and decrypt): why its key
- * is weak (1 weak, 2 semi-weak, 3 a 3DES key whose parts cancel), 0 for none, read again when the
- * value changes. A note: the standard accepts these keys, and so does the op
- */
-function useWeakKey(
-  nodeId: string,
-  spec: OpSpec | undefined,
-  result: StripResult | undefined
-): number | null {
-  const has = !!spec?.outputs.some(o => o.id === 'weakKey' && o.internal && o.type === 'number');
-  const done = has && !!result && result.size !== null && !result.error;
-  const key = done ? (result?.key ?? '') : null;
-  const [value, setValue] = useState<number | null>(null);
-  useEffect(() => {
-    setValue(null);
-    if (key === null) return;
-    let gone = false;
-    void runtime.ensureClient().then(async client => {
-      try {
-        const w = await client.request(nodeId, 'weakKey', 0, 64, { priority: 8 }).result;
-        const n = readNumber(w.bytes);
-        if (!gone && n?.kind === 'integer' && Number(n.value) > 0) setValue(Number(n.value));
-      } catch {
-        // No value: no note
-      }
-    });
-    return () => {
-      gone = true;
-    };
-  }, [nodeId, key]);
-  return value;
-}
-
-function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
-  const status = useEngineStore(s => s.status[nodeId]);
-  const result = useEngineStore(s => s.results[nodeId]);
-  const since = useEngineStore(s => s.runningSince[nodeId]);
-  const spilledBytes = useEngineStore(s => s.spilledBytes);
-  const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
-  const missing = useSheetStore(s => missingInput(s, nodeId));
-  const chain = useSheetStore(s => {
-    const n = s.nodes.find(x => x.id === nodeId);
-    return n?.kind === 'chain' || (n?.kind === 'opaque' && n.raw.type === 'chain') ? n : null;
-  });
-  const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
-  const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
-  // A readable instance against its source: the library, or this BinEye
-  const lineage = useLineage(chain?.kind === 'chain' ? chain.definition : undefined);
-  const mark = useMemo(
-    () => (lineage ? { case: lineage.case, origin: lineage.origin } : null),
-    [lineage]
-  );
-  const drafts = useParamDraftsOf(nodeId, spec);
-  // A Check monitor's checks that didn't pass
-  const failingChecks = useCheckResults(s => s.failing[nodeId]);
-  // An op that stopped at its own most (Strings)
-  const truncated = useTruncated(nodeId, spec, result);
-  // A DES key that's weak
-  const weakKey = useWeakKey(nodeId, spec, result);
-  const now = useRunClock(since);
-  // A fused run's nodes take turns at "running": the node stays in its run between its turns
-  const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
-  const shownStatus = useMemo(
-    () =>
-      running && status && status.state !== 'running'
-        ? { ...status, state: 'running' as const }
-        : status,
-    [running, status]
-  );
-  const states = useMemo(
-    () =>
-      statusStates({
-        nodeId,
-        isChain: !!chain,
-        chainNotice: chain?.chainNotice,
-        lineage: mark,
-        status: shownStatus,
-        result,
-        spec,
-        host: engineHost(),
-        multiThreaded: webMultiThreaded(),
-        spilledBytes,
-        hideSpeedNotes,
-        missingInput: missing,
-        drafts,
-        bypassed,
-        repeats,
-        failingChecks,
-        truncated,
-        weakKey,
-      }),
-    [
-      nodeId,
-      chain,
-      mark,
-      shownStatus,
-      result,
-      spec,
-      spilledBytes,
-      hideSpeedNotes,
-      missing,
-      drafts,
-      bypassed,
-      repeats,
-      failingChecks,
-      truncated,
-      weakKey,
-    ]
-  );
-  const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
-  const shown = runningShown ? states : states.filter(s => s.kind !== 'running');
-  return { states: shown, elapsed: since === undefined ? 0 : now - since };
-}
-
-/**
- * The node's parameters whose field holds a refused text (param-drafts.ts), each with the value
- * the engine still has: the stored one, or the spec's default when a sheet has none
- */
-function useParamDraftsOf(nodeId: string, spec: OpSpec | undefined): ParamDraft[] | undefined {
-  const forNode = useParamDrafts(s => s.drafts[nodeId]);
-  const params = useSheetStore(s => {
-    const n = s.nodes.find(x => x.id === nodeId);
-    return n?.kind === 'op' ? n.params : undefined;
-  });
-  return useMemo(() => {
-    if (!forNode || !spec) return undefined;
-    return Object.entries(forNode).map(([param, problem]) => {
-      const stored = params?.[param];
-      const fallback = spec.params.find(p => p.id === param)?.default;
-      return {
-        param,
-        problem,
-        kept: typeof stored === 'string' ? stored : typeof fallback === 'string' ? fallback : '',
-      };
-    });
-  }, [forNode, params, spec]);
-}
-
-/** A draft's line: the parameter, its problem, and what the output uses (an alphabet by name) */
-function draftLine(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
-  opId: string,
-  draft: ParamDraft
-): string {
-  const p = specOf(opId)?.params.find(x => x.id === draft.param);
-  const values = {
-    param: opText(opId, `params.${draft.param}.label`),
-    problem: draft.problem,
-    value: draft.kept,
-  };
-  if (!p?.alphabet) return t('tools.bitsmixer.status.draft', values);
-  const name = alphabetName(p.alphabet.size, draft.kept);
-  if (name && p.visibleWhen) {
-    const full = opText(opId, `params.${p.visibleWhen.param}.values.${name}`);
-    const cut = full.indexOf(' (');
-    return t('tools.bitsmixer.status.draftNamed', {
-      ...values,
-      name: cut > 0 ? full.slice(0, cut) : full,
-    });
-  }
-  return t('tools.bitsmixer.status.draftAlphabet', values);
-}
-
-/** A cut's limit in words: the engine names it (outputBudget, time, maxInput) */
-function cutLimitKey(limit: string | undefined): TranslationKey {
-  return (
-    limit === 'outputBudget' || limit === 'time' || limit === 'maxInput'
-      ? `tools.bitsmixer.status.limits.${limit}`
-      : 'tools.bitsmixer.status.limits.other'
-  ) as TranslationKey;
-}
-
-/** Where a cut stopped: a size for a budget (the engine gives bytes), as it is otherwise */
-function cutValue(cut: { limit: string; value: string } | undefined): string {
-  if (!cut) return '';
-  const n = Number(cut.value);
-  return cut.limit !== 'time' && Number.isFinite(n) ? formatSize(n) : cut.value;
-}
-
-function timeText(t: (key: TranslationKey, v?: Record<string, unknown>) => string, s: number) {
-  return s < 90
-    ? t('tools.bitsmixer.status.seconds', { n: s })
-    : t('tools.bitsmixer.status.minutes', { n: Math.round(s / 60) });
-}
-
 /** An instance's error inside it: the path to open and the node to select there */
 function errorTarget(nodeId: string, state: StatusState) {
   const error = (state as { error?: { node?: string } }).error;
   return error?.node ? chainErrorTarget(nodeId, error.node) : null;
-}
-
-/** One state's line in the popover (and the running ring's hover text) */
-export function stateLine(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
-  state: StatusState,
-  nodeId: string,
-  opId: string | undefined,
-  title: string,
-  elapsedMs: number
-): string {
-  const tr = asTr(t);
-  switch (state.kind) {
-    case 'chainOpaque':
-    case 'chainChanged':
-      return state.notice ? t(state.notice.key, state.notice.values) : '';
-    case 'running': {
-      const done = state.done ?? 0;
-      const total = state.total ?? 0;
-      // A chain run per item or repeating: its own name, with the item ("item 312 of 10,000")
-      // or the pass; inlined, the inner node that runs
-      const sheet = currentSheet();
-      const shown = sheet.nodes.find(n => n.id === nodeId);
-      const typing = shown?.kind === 'chain' ? flowOf(sheet, nodeId).typing : undefined;
-      const group =
-        shown?.kind === 'chain' &&
-        !isBypassed(shown) &&
-        (repeating(shown) || (typing?.ok && typing.lifted));
-      const inner = group ? null : chainPath(sheet, nodeId, state.inner, state.innerOp);
-      if (inner) title = inner.titles.join(' › ');
-      if (group) {
-        const item =
-          state.items && total > 0
-            ? t('tools.bitsmixer.list.chainProgress' as TranslationKey, {
-                item: Math.min(done + 1, Math.max(total, 1)).toLocaleString('en-US'),
-                items: total.toLocaleString('en-US'),
-              })
-            : '';
-        if (state.repeat) {
-          const pass = t('tools.bitsmixer.repeat.running', {
-            node: title,
-            pass: state.repeat.passes || 1,
-          });
-          return item ? `${pass}, ${item}` : pass;
-        }
-        return item
-          ? `${title}: ${item}`
-          : t('tools.bitsmixer.status.runningUnknown', { node: title });
-      }
-      // A repeat: the pass under way, with that pass's progress
-      if (state.repeat) {
-        const pass = state.repeat.passes || 1;
-        return total > 0
-          ? t('tools.bitsmixer.repeat.runningOf', {
-              node: title,
-              pass,
-              done: formatSize(done),
-              total: formatSize(total),
-            })
-          : t('tools.bitsmixer.repeat.running', { node: title, pass });
-      }
-      if (!(total > 0)) return t('tools.bitsmixer.status.runningUnknown', { node: title });
-      // Run per item: "3,412 of 10,000 items"
-      if (state.items) {
-        return `${title}: ${t('tools.bitsmixer.list.progress' as TranslationKey, {
-          done: done.toLocaleString('en-US'),
-          items: total.toLocaleString('en-US'),
-        })}`;
-      }
-      const left = secondsLeft(done, total, elapsedMs);
-      const values = { node: title, done: formatSize(done), total: formatSize(total) };
-      return left === null
-        ? t('tools.bitsmixer.status.running', values)
-        : t('tools.bitsmixer.status.runningLeft', { ...values, time: timeText(t, left) });
-    }
-    case 'inputError':
-    case 'limitError': {
-      if (state.cut?.limit === 'passes') {
-        return t('tools.bitsmixer.repeat.limit', { max: Number(state.cut.value).toLocaleString() });
-      }
-      if (state.cut?.limit === 'passSize') {
-        // The size limit: the pass that would pass it, and the last kept
-        const r = state.repeat;
-        return t('tools.bitsmixer.repeat.sizeLimit', {
-          size: formatSize(Number(state.cut.value)),
-          pass: r?.passes ?? '',
-          last: r?.last ?? '',
-        });
-      }
-      if (!state.error) return '';
-      const sheet = currentSheet();
-      return sheet.nodes.some(n => n.id === nodeId && n.kind === 'chain')
-        ? chainErrorText(sheet, nodeId, state.error, state.innerOp)
-        : errorText({ ...state.error, node: nodeId }, opId);
-    }
-    case 'checksFailed':
-      // A plural (checksFailed_one, _other): its base key isn't one of the typed keys
-      return t('tools.bitsmixer.status.checksFailed' as never, {
-        count: state.checks?.length ?? 0,
-      });
-    case 'repeat':
-      return state.repeat ? stopLine(t, state.repeat, nodeId, opId) : '';
-    case 'noInput':
-      if (state.port) {
-        return t('tools.bitsmixer.status.noInput', {
-          port: opId ? opText(opId, `ports.${state.port}.label`) : state.port,
-        });
-      }
-      return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
-    case 'cut':
-      return t('tools.bitsmixer.status.cut', {
-        size: cutValue(state.cut),
-        limit: t(cutLimitKey(state.cut?.limit)),
-      });
-    case 'truncated':
-      return t('tools.bitsmixer.status.truncatedRuns', {
-        count: (state.count ?? 0).toLocaleString('en-US'),
-      });
-    case 'weakKey':
-      return t(
-        state.weak === 1
-          ? 'tools.bitsmixer.status.weakKey'
-          : state.weak === 2
-            ? 'tools.bitsmixer.status.semiWeakKey'
-            : 'tools.bitsmixer.status.singleDesKey'
-      );
-    case 'desktopOnly':
-      return t('tools.bitsmixer.status.desktopOnly');
-    case 'spilling':
-      return t('tools.bitsmixer.status.spilling', { size: formatSize(state.spilled ?? 0) });
-    case 'slower':
-      return t('tools.bitsmixer.status.slower', { factor: state.factor ?? '' });
-    case 'singleThreaded':
-      return t('tools.bitsmixer.status.singleThreaded');
-    case 'draft':
-      return state.draft && opId ? draftLine(t, opId, state.draft) : '';
-    case 'bypassed':
-      return t('tools.bitsmixer.status.bypassed');
-    case 'chainNewer':
-    case 'chainChangedHere':
-    case 'chainBothChanged':
-    case 'chainNotInLibrary':
-    case 'chainMadeByNewer':
-    case 'chainNotShipped':
-      return caseText(tr, MARK_CASES[state.kind], sourceName(state)) ?? '';
-    case 'chainSourceUnreadable': {
-      const node = currentSheet().nodes.find(n => n.id === nodeId);
-      const entry =
-        node?.kind === 'chain'
-          ? useLibraryStore.getState().entries?.find(e => e.id === node.definition.id)
-          : undefined;
-      const reason =
-        entry && !entry.ok ? t(entry.reason.key as TranslationKey, entry.reason.values) : '';
-      return caseText(tr, 'sourceUnreadable', 'library', reason) ?? '';
-    }
-    default:
-      return '';
-  }
-}
-
-/** The case each mark's state says, in the one vocabulary of cases */
-const MARK_CASES = {
-  chainNewer: 'newerAtSource',
-  chainChangedHere: 'changedHere',
-  chainBothChanged: 'bothChanged',
-  chainNotInLibrary: 'notInLibrary',
-  chainMadeByNewer: 'madeByNewer',
-  chainNotShipped: 'notShipped',
-} as const;
-
-/** The source a chain's mark names: BinEye for a built-in chain, else the library */
-function sourceName(state: StatusState): 'library' | 'builtIn' {
-  return state.origin === 'builtIn' ? 'builtIn' : 'library';
-}
-
-/** A chain's mark's actions, by its case (bitsmixer-chains.md 5.2) */
-function chainActions(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
-  state: StatusState,
-  nodeId: string
-): { key: string; label: string; run: () => void }[] {
-  const builtIn = state.origin === 'builtIn';
-  const review = (label: string) => ({
-    key: 'review',
-    label: t(label as TranslationKey),
-    run: () => void openUpdateDialog(nodeId, 'update'),
-  });
-  switch (state.kind) {
-    case 'chainNewer':
-      return [review('tools.bitsmixer.library.action.reviewUpdate')];
-    case 'chainBothChanged':
-      return [review('tools.bitsmixer.library.action.review')];
-    case 'chainChangedHere':
-      return [
-        ...(builtIn
-          ? [
-              {
-                key: 'copy',
-                label: t('tools.bitsmixer.library.action.useCopy'),
-                run: () => copyInstance(nodeId),
-              },
-            ]
-          : [
-              {
-                key: 'push',
-                label: t('tools.bitsmixer.library.action.push'),
-                run: () => void pushToLibrary(nodeId),
-              },
-              {
-                key: 'keep',
-                label: t('tools.bitsmixer.library.action.keep'),
-                run: () => keepHere(nodeId),
-              },
-            ]),
-        {
-          key: 'revert',
-          label: t(`tools.bitsmixer.library.action.revert.${sourceName(state)}` as TranslationKey),
-          run: () => void openUpdateDialog(nodeId, 'revert'),
-        },
-      ];
-    case 'chainNotInLibrary':
-      return [
-        {
-          key: 'add',
-          label: t('tools.bitsmixer.library.action.add'),
-          run: () => void addToLibrary(nodeId),
-        },
-      ];
-    default:
-      return [];
-  }
-}
-
-/** Why a repeat stopped, in words */
-function stopLine(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
-  facts: BmRepeatFacts,
-  nodeId: string,
-  opId: string | undefined
-): string {
-  const pass = facts.passes;
-  const last = facts.last ?? 0;
-  const error = facts.error ? errorText({ ...facts.error, node: nodeId }, opId) : '';
-  switch (facts.stop) {
-    case 'fails':
-      return t('tools.bitsmixer.repeat.stop.fails', { pass, last, error });
-    case 'same':
-      return last === pass && pass === 1
-        ? t('tools.bitsmixer.repeat.stop.sameFirst')
-        : t('tools.bitsmixer.repeat.stop.same', { pass, last });
-    case 'text':
-      return last === 1 && pass === 1
-        ? t('tools.bitsmixer.repeat.stop.textFirst')
-        : t('tools.bitsmixer.repeat.stop.text', { pass, last });
-    case 'count':
-      return t('tools.bitsmixer.repeat.stop.count', { last });
-    case 'time':
-      return t('tools.bitsmixer.repeat.stop.time', { last });
-    case 'error':
-      return t('tools.bitsmixer.repeat.stop.error', { pass, error });
-    case 'max':
-    case 'size':
-      // The limit's own line says it (limitError)
-      return '';
-    default:
-      return t('tools.bitsmixer.repeat.stop.other', { last });
-  }
 }
 
 /** The badge's count: the last pass that counts, or the pass under way; null before a run */
@@ -993,28 +462,3 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
 }
 
 export const NodeStatus = memo(NodeStatusComponent);
-
-/**
- * The 2 px bar along the header's bottom edge while the node runs (4.5), after 300 ms:
- * determinate when the engine reports bytes done of a known total
- */
-function ProgressBarComponent({ nodeId }: { nodeId: string }) {
-  const status = useEngineStore(s => s.status[nodeId]);
-  const since = useEngineStore(s => s.runningSince[nodeId]);
-  const now = useRunClock(since);
-  const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
-  if (!running || !status || since === undefined || now - since < RUNNING_DELAY_MS) return null;
-  const total = status.total ?? 0;
-  const fraction = total > 0 ? Math.min(1, (status.done ?? 0) / total) : null;
-  return (
-    <span className={styles.bar} data-export="skip" aria-hidden>
-      {fraction === null ? (
-        <span className={styles.barIndeterminate} />
-      ) : (
-        <span className={styles.barFill} style={{ width: `${fraction * 100}%` }} />
-      )}
-    </span>
-  );
-}
-
-export const ProgressBar = memo(ProgressBarComponent);

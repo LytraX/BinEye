@@ -37,7 +37,7 @@ import { bypassReason, errorText, repeatReason, specOf } from '@/bitsmixer/engin
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { RepeatPopover } from '@/bitsmixer/features/nodes/repeat-popover';
-import { stateLine } from '@/bitsmixer/features/nodes/status/node-status';
+import { stateLine } from '@/bitsmixer/features/nodes/status/state-line';
 import { BreadcrumbBar } from './breadcrumb';
 
 jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({

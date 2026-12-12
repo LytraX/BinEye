@@ -4721,7 +4721,7 @@ read here`. Nothing is guessed past the detector's answer.
 - Strings gives the first _Most matches_ runs (ENGINE.md, "Strings"), and the node's status icon
   shows the cut's scissors with a note: "The first 1,048,576 runs: the input has more. Raise Most
   matches or Shortest for the rest" (`truncated`, after `cut`, in its tone). The page reads the op's
-  internal _Truncated_ output and its _Count_ when the value changes (`node-status.tsx`,
+  internal _Truncated_ output and its _Count_ when the value changes (`use-node-states.ts`,
   `useTruncated`), for any op with a `truncated` bool output.
 - **Measured** on Pattern's 1 GiB of `runs\0` (214 M runs) at _Shortest_ 4: the first 1,048,576 runs
   and the note in about 4 s in Chrome Beta (WebAssembly) and 25 s on the desktop (native, a Debug
@@ -4754,7 +4754,7 @@ The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from thei
   key: encrypting twice gives the plaintext back (FIPS 74). Accepted, as the standard does"; "A
   semi-weak DES key: its pair key decrypts what it encrypts (FIPS 74). Accepted, as the standard
   does"; "These 3DES keys cancel: with K1 = K2 or K2 = K3 it is single DES, a 56-bit key". The page
-  reads the op's internal _Weak key_ number when the value changes (`node-status.tsx`,
+  reads the op's internal _Weak key_ number when the value changes (`use-node-states.ts`,
   `useWeakKey`), as Strings' Truncated is read; an ordinary key (0) shows nothing.
 - **The picker** finds them by their aliases: "md4", "ntlm", "nt hash", "ripemd", "rmd160",
   "bitcoin", "hash160", "whirlpool", "nessie", "des", "3des", "tdes", "triple des", "des-ede3",

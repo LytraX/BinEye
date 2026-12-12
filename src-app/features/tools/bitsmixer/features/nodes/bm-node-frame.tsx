@@ -24,7 +24,8 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hasTwinSockets, wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
 import { nodePortHover } from './port-hover';
-import { NodeStatus, ProgressBar } from './status/node-status';
+import { NodeStatus } from './status/node-status';
+import { ProgressBar } from './status/progress-bar';
 import { SourceStatus } from './status/source-status';
 import {
   NodeMenu,
