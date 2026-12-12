@@ -1,7 +1,7 @@
 import React, { CSSProperties, useContext, useEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipProps } from '@mui/joy';
 import { HintLayer } from '@ui/layers';
-import { ownerDocumentOf, useOwnerDocument } from '@ui/owner-window';
+import { ownerDocumentOf, ownerWindowOf, useOwnerDocument } from '@ui/owner-window';
 
 /**
  * The bits sheet's hover texts: small, several lines, and long numbers wrap. They never take the
@@ -83,8 +83,9 @@ function focusVisible(element: HTMLElement): boolean {
 
 /**
  * Whether the hover of a marker's parent element is open: after the hint delay on the pointer's
- * entry (and, with `focus`, on the element's keyboard focus), closed on its leave, its blur, or a
- * press on it. The listening is on that element itself, so it adds nothing to its render
+ * entry (and, with `focus`, on the element's keyboard focus), closed on its leave, its blur, its
+ * window's blur, or a press on it. The listening is on that element itself, so it adds nothing to
+ * its render
  */
 export function useHoverOpen(
   marker: React.RefObject<HTMLElement | null>,
@@ -123,8 +124,12 @@ export function useHoverOpen(
       if (e.target === element) leave();
     };
 
+    const win = ownerWindowOf(element);
+
     element.addEventListener('mouseenter', enter);
     element.addEventListener('mouseleave', leave);
+    // WebKit on macOS tells a window without the focus nothing of the pointer leaving it
+    win.addEventListener('blur', leave);
     if (focus) {
       element.addEventListener('focusin', focused);
       element.addEventListener('focusout', blurred);
@@ -135,6 +140,7 @@ export function useHoverOpen(
       clear();
       element.removeEventListener('mouseenter', enter);
       element.removeEventListener('mouseleave', leave);
+      win.removeEventListener('blur', leave);
       element.removeEventListener('focusin', focused);
       element.removeEventListener('focusout', blurred);
       element.removeEventListener('mousedown', leave);
