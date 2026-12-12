@@ -301,7 +301,7 @@ export interface ReadDocument {
 
 /**
  * A wire with a converter as the app's: its parameters that aren't the defaults. One
- * this build can't run (another op, a newer version) is kept as read (`raw`), and written back
+ * this build can't run (another op, fields it doesn't know) is kept as read (`raw`), and written back
  */
 /**
  * A sheet's wires as the manifest's: a wire with a converter (Decode text, or Encode text

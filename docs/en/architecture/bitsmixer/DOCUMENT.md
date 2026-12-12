@@ -249,7 +249,7 @@ the op's (below).
   ENGINE.md "Repeat"): its op runs again on its own output.
 
   ```jsonc
-  { "id": "n2", "type": "op", "x": 20, "y": 250, "op": "encode.base64.decode", "opVersion": 2,
+  { "id": "n2", "type": "op", "x": 20, "y": 250, "op": "encode.base64.decode", "opVersion": 1,
     "params": { "strict": true },
     "repeat": { "until": "fails", "max": 64, "text": false, "pass": "last" } }
   ```
@@ -530,8 +530,8 @@ the op's (below).
     reads (its bytes are the entry); its editor's chip shows the id as itself. An op's `encoding`
     parameter with such an id is refused by the engine (`engine.errors.paramValue`).
   - **An op's `encoding` parameter** holds a table id or one of its spec's own `values` (task 135):
-    Decode text's `"detect"` (the encoding from the bytes; Decode text version 2, `paramsVersion`
-    1, so an older document's ids mean what they meant), Fix mojibake's `"auto"` (its *Wrong
+    Decode text's `"detect"` (the encoding from the bytes; an older document's ids mean what they
+    meant), Fix mojibake's `"auto"` (its *Wrong
     encoding*'s list). An older BinEye refuses `"detect"` as an id it doesn't have.
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
 - **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
@@ -544,7 +544,7 @@ the op's (below).
   "edges": [{ "from": { "node": "n3", "port": "out" }, "to": { "node": "n4", "port": "in" } }],
   "convertedEdges": [
     { "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" },
-      "converter": { "op": "text.encoding.decode", "opVersion": 2,
+      "converter": { "op": "text.encoding.decode", "opVersion": 1,
                      "params": { "encoding": "windows-1252", "invalid": "error", "bom": "use" } } }
   ]
   ```
@@ -559,9 +559,12 @@ the op's (below).
     reads the document and shows the port unwired, the field kept. Wired again there, the receiver
     keeps its first edge: the plain `edges` come first, then `convertedEdges`, under one rule.
   - **Read back,** the parameters that equal the converter's defaults are dropped (the app keeps
-    only what differs). A converter of an op this build doesn't know, or of a newer version of its
-    op, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
-    what it feeds waits as for an unplugged input, never a guess.
+    only what differs). A converter of an op this build doesn't know, or with a field it doesn't
+    know, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
+    what it feeds waits as for an unplugged input, never a guess. Its `opVersion` isn't compared:
+    like an op node's, a converter saved at a higher version runs the op this build has, and is
+    written with this build's version at the next save. A version rises with any fix of an op, so
+    refusing a higher one would stop most converters of a newer BinEye's documents.
   - **When the types stop differing** (the wire's start now gives text into a text port), the
     converter is gone from the sheet, and the wire is written in `edges`.
   - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,

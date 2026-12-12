@@ -485,6 +485,10 @@ function withTwinSockets(edges: BmEdge[], entries: SheetDoc['twinSockets']): BmE
   });
 }
 
+// A converter's fields this build reads and writes. One with another is a newer BinEye's, kept as
+// read. Its version alone isn't a reason: as an op node, it runs the op this build has
+const CONVERTER_FIELDS = new Set(['op', 'opVersion', 'params']);
+
 export function documentSheetReader(specOf: OpLookup) {
   const { withConverterParam } = converterRules(specOf);
   function edgeFromConverted(e: ConvertedEdgeDoc, opaqueChainEnd: boolean): BmEdge {
@@ -494,11 +498,12 @@ export function documentSheetReader(specOf: OpLookup) {
     };
     const c = e.converter;
     const spec = specOf(c.op);
+    const known = Object.keys(c).every(key => CONVERTER_FIELDS.has(key));
     if (
       opaqueChainEnd ||
       (c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT && c.op !== FORMAT_JSON) ||
       !spec ||
-      c.opVersion > spec.version
+      !known
     ) {
       return { ...edge, converter: { op: c.op, params: {}, raw: c as Record<string, unknown> } };
     }

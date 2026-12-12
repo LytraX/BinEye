@@ -17,6 +17,7 @@ import {
   ENCODE_TEXT,
   FORMAT_JSON,
 } from '@shared/tools/bitsmixer/projection/converters';
+import { specOf } from '@/bitsmixer/engine/ops';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { turnIntoNode } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
@@ -88,7 +89,7 @@ describe('the converter on a wire', () => {
     expect(graph.nodes[id]).toMatchObject({
       type: 'op',
       op: FORMAT_JSON,
-      opVersion: 12,
+      opVersion: 1,
       params: { style: 'minified' },
     });
     expect(graph.wires).toEqual(
@@ -114,7 +115,7 @@ describe('the converter on a wire', () => {
         to,
         converter: {
           op: FORMAT_JSON,
-          opVersion: 12,
+          opVersion: 1,
           params: { style: 'pretty', indent: 'four', bytesItems: 'refuse' },
         },
       },
@@ -290,8 +291,8 @@ describe('the converter in the document', () => {
             pan: { x: 0, y: 0 },
             nodes: [
               { id: 'n1', type: 'input', x: 0, y: 0, source: 'src-1' },
-              { id: 'n2', type: 'op', x: 300, y: 0, op: FIX, opVersion: 2, params: {} },
-              { id: 'n3', type: 'op', x: 300, y: 200, op: DECODE_TEXT, opVersion: 2, params: {} },
+              { id: 'n2', type: 'op', x: 300, y: 0, op: FIX, opVersion: 1, params: {} },
+              { id: 'n3', type: 'op', x: 300, y: 200, op: DECODE_TEXT, opVersion: 1, params: {} },
               { id: 'n4', type: 'op', x: 600, y: 200, op: B64, opVersion: 1, params: {} },
             ],
             edges,
@@ -323,7 +324,7 @@ describe('the converter in the document', () => {
         ...W('n1', 'n2'),
         converter: {
           op: DECODE_TEXT,
-          opVersion: 3,
+          opVersion: 1,
           params: { encoding: 'utf-8', invalid: 'error', bom: 'use' },
         },
       },
@@ -334,13 +335,13 @@ describe('the converter in the document', () => {
     const converted = [
       {
         ...W('n1', 'n2'),
-        converter: { op: DECODE_TEXT, opVersion: 2, params: { encoding: 'windows-1252' } },
+        converter: { op: DECODE_TEXT, opVersion: 1, params: { encoding: 'windows-1252' } },
       },
       {
         ...W('n3', 'n4'),
         converter: {
           op: ENCODE_TEXT,
-          opVersion: 2,
+          opVersion: 1,
           params: { encoding: 'utf-16le', unencodable: 'error', bom: true },
         },
       },
@@ -359,7 +360,7 @@ describe('the converter in the document', () => {
     expect(back.edges).toEqual([W('n1', 'n3')]);
     expect(back.convertedEdges?.[0].converter).toEqual({
       op: DECODE_TEXT,
-      opVersion: 3,
+      opVersion: 1,
       params: { encoding: 'windows-1252', invalid: 'error', bom: 'use' },
     });
     expect(back.convertedEdges?.[1].converter.params).toEqual({
@@ -369,7 +370,25 @@ describe('the converter in the document', () => {
     });
   });
 
-  it('a newer converter (another op, a newer version) is kept as read, and not run', () => {
+  it('a converter saved at a higher version of its op runs the op this build has', () => {
+    const params = { encoding: 'windows-1252', invalid: 'error', bom: 'use' };
+    const m = sheetWith(
+      [],
+      [{ ...W('n1', 'n2'), converter: { op: DECODE_TEXT, opVersion: 99, params } }]
+    );
+    const read = fromManifest(m);
+    const sheet = read.sheets[0];
+    expect(converterOf(sheet, sheet.edges[0])).toMatchObject({ op: DECODE_TEXT, params });
+    expect(Object.keys(graphOf(sheet).nodes).some(id => id.includes('~conv~'))).toBe(true);
+    const back = toManifest(m, read.sheets, read.activeSheet, read.sources).sheets[0];
+    expect(back.convertedEdges?.[0].converter).toEqual({
+      op: DECODE_TEXT,
+      opVersion: specOf(DECODE_TEXT)?.version,
+      params,
+    });
+  });
+
+  it('a newer converter (fields this build doesn’t know) is kept as read, and not run', () => {
     const newer = {
       ...W('n1', 'n2'),
       converter: { op: DECODE_TEXT, opVersion: 99, params: { encoding: 'x-future' }, more: 1 },
@@ -390,7 +409,7 @@ describe('the converter in the document', () => {
     // An older BinEye's document wired the port again: its plain wire wins
     const m = sheetWith(
       [W('n3', 'n2')],
-      [{ ...W('n1', 'n2'), converter: { op: DECODE_TEXT, opVersion: 2, params: {} } }]
+      [{ ...W('n1', 'n2'), converter: { op: DECODE_TEXT, opVersion: 1, params: {} } }]
     );
     const read = fromManifest(m).sheets[0];
     expect(read.edges).toEqual([W('n3', 'n2')]);

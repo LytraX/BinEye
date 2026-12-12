@@ -455,7 +455,7 @@ export interface WireConverter {
   /** The parameters that aren't the defaults */
   params: Record<string, BmParam>;
   /**
-   * A converter this build can't run (another op, or a newer version of its op): its saved form,
+   * A converter this build can't run (another op, or fields it doesn't know): its saved form,
    * written back as it was. Its wire isn't the engine's, and shows no chip
    */
   raw?: Record<string, unknown>;
