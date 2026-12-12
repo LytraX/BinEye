@@ -49,8 +49,9 @@ env:
   # The fork of webview/webview the desktop app builds against (clytras/webview, branch main):
   # upstream master as of 2026-10-22 plus the Windows fix for moving the window between monitors
   # with different scaling, the configure hook (the macOS scheme handler), no script evaluated after
-  # WebView2's browser is released, and the early window with its frame (place, size, maximized)
-  WEBVIEW_REF: c976193954a9ccb8f95debadc0a11b730c7d9438
+  # WebView2's browser is released, the early window with its frame (place, size, maximized), and a
+  # second window the page opens (the sidebar's)
+  WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
   # AppImage tooling, pinned with checksums: appimagetool and the runtime it embeds (without
   # --runtime-file, appimagetool downloads the latest runtime at build time)
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
