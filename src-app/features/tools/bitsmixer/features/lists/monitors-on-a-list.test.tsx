@@ -29,8 +29,8 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeLayout: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
+jest.mock('@/bitsmixer/engine/strip-sizes', () => ({ HEAD_BYTES: 64 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  HEAD_BYTES: 64,
   runtime: new Proxy(
     {},
     {

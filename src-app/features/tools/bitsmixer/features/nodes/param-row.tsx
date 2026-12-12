@@ -28,7 +28,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText } from '@/bitsmixer/engine/ops';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
-import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
+import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';

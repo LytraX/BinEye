@@ -2,7 +2,7 @@ import '@i18n';
 import type { BmGraph, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { clearGoneDiffs, diffMonitorStatus, shownNodes, withDiffStatuses } from './runtime';
+import { clearGoneDiffs, diffMonitorStatus, shownNodes, withDiffStatuses } from './diff-status';
 
 beforeEach(() => {
   useSheetStore.getState().reset();

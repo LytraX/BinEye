@@ -26,6 +26,13 @@ src-app/features/tools/bitsmixer/
     graph-glue.ts        the sheet as the engine's graph, and the edits between two graphs (pure)
     graph-sync.ts        sends the graph: load once, then edits, one at a time
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
+    scoped-client.ts     the client as the shown sheet sees it: its ids under an instance's path
+    scope-graph.ts       the shown sheet's graph, what's after a node in it, its cancellations' keys
+    kept-results.ts      the results an edit keeps
+    diff-status.ts       a Diff monitor's status, from its hidden ops'
+    probes.ts            graphs computed beside the sheet's (a chain version's checks)
+    link-read.ts         a linked file the engine couldn't read: its sources' state
+    strip-sizes.ts       how many bytes the strips ask for
   stores/
     types.ts             the sheet's nodes: op, file, input, monitor.hex, monitor.text,
                          monitor.tree (with its pins), and opaque (unknown kinds)
@@ -46,6 +53,10 @@ src-app/features/tools/bitsmixer/
                          window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx)
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
+      manifest-parts.ts  a file's manifest read, and its parts
+      document-errors.ts what an open or a save that failed says
+      claim-page.ts      one document of the page's window, also over a hot update
+      input-flush.ts     the fields that write their typing before a save
       manifest-glue.ts   the sheet and the sources as the manifest, and back
       links.ts           linked sources: resolving, focus checks, the states' actions
       web-storage.ts     the web's OPFS working copies and its kept file handles (IndexedDB);
