@@ -164,6 +164,8 @@ export default {
     temporary: 'temporary',
     closeTab: 'Close tab',
     empty: 'Select a monitor to show it here.',
+    emptyInWindow:
+      'Selected monitors show in the sidebar’s window. Lock the view there to show them here.',
     noInput: 'Connect an input.',
     pin: 'Pin tab',
     unpin: 'Unpin tab',

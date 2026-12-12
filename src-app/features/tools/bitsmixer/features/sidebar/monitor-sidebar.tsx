@@ -11,8 +11,9 @@
  *   own window (sidebar-window.ts).
  * - **The lock,** at the strip's end while there's a tab: the view shown stays whatever is selected.
  * - **The body:** only the active tab's view is drawn (it reads the value; the others keep their
- *   reading position); "Select a monitor to show it here." when there's no tab; "Connect an
- *   input." for a monitor nothing is wired into.
+ *   reading position); "Select a monitor to show it here." when there's no tab, or where a
+ *   selection goes when that's the sidebar's window; "Connect an input." for a monitor nothing is
+ *   wired into.
  * - **Reveal:** the canvas pans only as far as the monitor needs to be in sight, at its zoom, then
  *   the monitor is selected and its node focused. Switching tabs never moves the canvas. From the
  *   window with the page on the settings or another tool, the page goes to the sheet first.
@@ -62,7 +63,7 @@ import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { startSidebarSync, sidebarTabs, useSidebar, windowTabs } from './sidebar';
 import { tabKey, type SidebarTabs } from './sidebar-store';
 import { hasSidebarWindow, openSidebarWindow } from './sidebar-window';
-import { useInWindowLabel } from './sidebar-window-state';
+import { useInWindowLabel, useSidebarWindow } from './sidebar-window-state';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
 import { watchBar } from './bar-fit';
@@ -237,6 +238,10 @@ function useSidebarParts(
   const tabs = useSidebar(store, s => s.tabs);
   const shown = useSidebar(store, s => s.shown);
   const windowLabel = useInWindowLabel();
+  const windowOpen = useSidebarWindow(s => s.win !== null);
+  const windowLocked = useSidebar(windowTabs, s => s.tabs.locked);
+  // The panel's words for a selection that goes to the window (`followingTabs`)
+  const followedInWindow = place === 'panel' && windowOpen && !windowLocked;
   const order = tabOrder(tabs);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
@@ -326,7 +331,7 @@ function useSidebarParts(
         />
       ) : (
         <div className={styles.empty} tabIndex={-1} data-side-panel-focus data-bm-sidebar-empty>
-          {t('tools.bitsmixer.sidebar.empty')}
+          {t(`tools.bitsmixer.sidebar.${followedInWindow ? 'emptyInWindow' : 'empty'}`)}
         </div>
       )}
     </div>

@@ -1580,9 +1580,10 @@ open or closed. What differs on the desktop is at the end of the list.
   opens again. Both follow the sheet, the chain level and the document shown.
 - **What follows the canvas.** A selection goes to one place (`followingTabs`, `sidebar/sidebar.ts`):
   the window while it's open and not locked, else the panel when that isn't locked, else nowhere. So
-  with the window locked on a Report, the panel shows each monitor selected. *Show in sidebar* goes to
-  the same place, and with both locked to the window while it's open, else the panel (which opens for
-  it). The window isn't brought to the front for either. Each place has its own lock.
+  with the window locked on a Report, the panel shows each monitor selected. While a selection goes to
+  the window, a panel with no tab says so in place of "Select a monitor to show it here." *Show in
+  sidebar* goes to the same place, and with both locked to the window while it's open, else the panel
+  (which opens for it). The window isn't brought to the front for either. Each place has its own lock.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
   and typing in one is one step. They're the window's own (`installWindowHistory`,
   `document/history-controls.ts`), there while it's open, so they work whatever the page shows; the

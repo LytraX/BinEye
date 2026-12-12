@@ -448,6 +448,29 @@ describe('its own tabs', () => {
     expect(windowTabs.state.tabs.active).toBe(other);
   });
 
+  it('are where the empty panel says a selection goes, unless the window is locked', () => {
+    const [report, hex] = setup();
+    const empty = () => document.querySelector('[data-bm-sidebar-empty]')?.textContent;
+    const here = empty();
+    expect(here).toBeTruthy();
+    fireEvent.click(button());
+    ready();
+    const there = empty();
+    expect(there).toBeTruthy();
+    expect(there).not.toBe(here);
+    select(report);
+    expect([windowShows(), empty()]).toEqual([report, there]);
+    act(() => windowTabs.setLocked(true));
+    expect(empty()).toBe(here);
+    select(hex);
+    expect(shownIn(document, 'body')).toBe(hex);
+    act(() => sidebarTabs.close(hex));
+    act(() => windowTabs.setLocked(false));
+    expect(empty()).toBe(there);
+    act(() => closeSidebarWindow());
+    expect(empty()).toBe(here);
+  });
+
   it('keep their pins under the window’s key, back when it opens again', async () => {
     const [report, hex, other] = setup();
     select(other);
