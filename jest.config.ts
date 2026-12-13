@@ -116,6 +116,8 @@ const config: Config = {
     '^virtual:bitsmixer-engine$': '<rootDir>/scripts/jest/bitsmixer-engine.ts',
     // The built-in chains' bundle (Vite globs): a stub tests fill (scripts/jest/)
     '(^|/)engine/builtin-chains$': '<rootDir>/scripts/jest/bitsmixer-builtin-chains.ts',
+    // The examples' folders (a Vite glob): read from the disk
+    '(^|/)examples-library$': '<rootDir>/scripts/jest/examples-library.ts',
     // The tools' settings sections (a Vite glob): imported by name
     '(^|/)tools/settings-sections$': '<rootDir>/scripts/jest/settings-sections.ts',
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),

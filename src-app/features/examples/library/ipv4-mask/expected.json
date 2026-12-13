@@ -1,0 +1,38 @@
+{
+  "mask": {
+    "number": "4294967232"
+  },
+  "network": {
+    "number": "3232238144"
+  },
+  "broadcast": {
+    "number": "3232238207"
+  },
+  "network-octets-0": {
+    "number": "192"
+  },
+  "network-octets-1": {
+    "number": "168"
+  },
+  "network-octets-2": {
+    "number": "10"
+  },
+  "network-octets-3": {
+    "number": "64"
+  },
+  "broadcast-octets-0": {
+    "number": "192"
+  },
+  "broadcast-octets-1": {
+    "number": "168"
+  },
+  "broadcast-octets-2": {
+    "number": "10"
+  },
+  "broadcast-octets-3": {
+    "number": "127"
+  },
+  "host-count": {
+    "number": "62"
+  }
+}

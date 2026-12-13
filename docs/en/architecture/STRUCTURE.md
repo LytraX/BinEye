@@ -74,7 +74,7 @@ src-app/
                       protocol: channel.ts, requests.ts)
       bitsmixer/      BitsMixer: features/, stores/, engine/, oracle/, utils/
     history/          undo and redo, for every tool with steps
-    node-canvas/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide features
+    node-canvas/ examples/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide features
   services/           app-wide: the VS Code host (vscode/host.ts, the route for both tools), the
                       desktop's open-file (both tools), the service worker, shortcuts
   domain/ ui/ utils/ i18n/ assets/ styles/    app-wide

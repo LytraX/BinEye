@@ -40,6 +40,7 @@ import {
   createManifest,
   isEmbedded,
   isKnownSourceDoc,
+  newDocumentId,
   resolveManifestChains,
   serializeManifest,
   type EmbeddedSourceDoc,
@@ -157,6 +158,8 @@ import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
 import { docErrorText, readError } from './document-errors';
 import { claimPage } from './claim-page';
+import { findExample } from '@features/examples';
+import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 
 /** The session record (session-record.ts: the launch reads it too) */
 type Session = BmSessionRecord;
@@ -225,6 +228,8 @@ export class Documents {
   private slotDirty: boolean | null = null;
   /** Which container holds each entry (engine doc id) */
   private homes = new Map<string, string>();
+  /** The example it came from: the session names it until something is written for the document */
+  private example: string | null = null;
   /** The manifest read or last written: what the app doesn't show is kept from it */
   private manifest: ManifestDoc = createManifest();
   private openedChains: ManifestDoc['chains'];
@@ -323,6 +328,8 @@ export class Documents {
       path: d.path,
       dirty: d.dirty,
       work: this.work !== null,
+      ...(d.isNew ? { isNew: true } : {}),
+      ...(this.example && d.isNew && !this.work ? { example: this.example } : {}),
       ...(this.host === 'web' ? { slot: this.webSlot() } : {}),
     };
     // The web: whether the slot's working copy has changes its file doesn't, for an Open of that
@@ -755,6 +762,7 @@ export class Documents {
   /** Shows the sheet and its sources. Only the displayed manifest needs to open links. */
   private show(m: ManifestDoc, resolve = true, viewFile?: SessionViewFile): void {
     this.cancelViewWrite();
+    sheetFit.cancel();
     this.loading++;
     try {
       this.manifest = m;
@@ -1283,6 +1291,7 @@ export class Documents {
       await this.reset(createManifest());
       return;
     }
+    useDocStore.getState().set({ isNew: session.isNew === true });
     // The start's loader: "Opening <document>"
     useStartStore.getState().setDocumentName(session.name);
     useDocStore.getState().set({ busy: 'opening' });
@@ -1373,7 +1382,10 @@ export class Documents {
       if (!shown && this.host === 'web') {
         this.fileHandle = await web.getHandle(this.webSlot(), web.DOC_HANDLE);
       }
-      if (!shown) await this.reset(createManifest());
+      if (!shown) {
+        const example = session.example ? await this.readExample(session.example) : null;
+        await this.reset(example ?? createManifest(), true, example && session.example);
+      }
     } finally {
       useDocStore.getState().set({ busy: null });
     }
@@ -1564,6 +1576,7 @@ export class Documents {
       this.work = { doc, file: wf, writable: true };
       for (const e of r.entries) this.homes.set(e.name, doc);
       this.reopenSession = null;
+      useDocStore.getState().set({ isNew: false });
       useDocStore.getState().set({
         reopen: null,
         docId: session.docId,
@@ -1598,9 +1611,16 @@ export class Documents {
     }
   }
 
-  /** An empty document in place of the open one (its file and working copy closed, kept) */
-  /** `session`: written to the session's record (not while another window has the record's) */
-  private async reset(m: ManifestDoc, session = true): Promise<void> {
+  /**
+   * A document with no file in place of the open one (its file and working copy closed, kept).
+   * `session`: written to the session's record (not while another window has the record's).
+   * `example`: the one it came from, shown whole whatever the window's size
+   */
+  private async reset(
+    m: ManifestDoc,
+    session = true,
+    example: string | null = null
+  ): Promise<void> {
     await this.closeContainer(this.work);
     await this.closeContainer(this.base);
     this.work = null;
@@ -1609,6 +1629,8 @@ export class Documents {
     this.webSourceStamp = undefined;
     this.slot = '';
     this.slotDirty = null;
+    useDocStore.getState().set({ isNew: true });
+    this.example = example;
     this.homes.clear();
     useDocStore.getState().set({
       docId: m.id,
@@ -1620,6 +1642,10 @@ export class Documents {
       message: null,
     });
     this.show(m);
+    if (example) {
+      const { tabs, activeId } = useSheetsStore.getState();
+      sheetFit.request(tabs.map(tab => tab.id).filter(id => id !== activeId));
+    }
     if (session) {
       this.dropSessionView();
       this.writeSession();
@@ -1635,6 +1661,35 @@ export class Documents {
       await this.leaveWork(true);
       await this.reset(createManifest());
     });
+  }
+
+  /** An example, as a document of its own: untitled, and with no changes until one is made */
+  openExample(id: string, document: unknown): Promise<void> {
+    return this.run(async () => {
+      const m = this.exampleManifest(document);
+      await this.persistNow();
+      await this.dropReopen(true);
+      await this.leaveWork(true);
+      await this.reset(m, true, id);
+    });
+  }
+
+  /** An example's manifest with an id of its own: a working copy is kept by the document's id */
+  private exampleManifest(document: unknown): ManifestDoc {
+    const parsed = parseManifest(document);
+    if (!parsed.success) throw new Error(readError(parsed.error));
+    return { ...parsed.manifest, id: newDocumentId() };
+  }
+
+  /** The session's example again, or null when this build doesn't have it */
+  private async readExample(id: string): Promise<ManifestDoc | null> {
+    try {
+      const example = findExample(id);
+      return example ? this.exampleManifest(await example.load()) : null;
+    } catch (error) {
+      console.warn('bitsmixer: the example did not open again', error);
+      return null;
+    }
   }
 
   private async persistNow(): Promise<void> {
@@ -1742,6 +1797,7 @@ export class Documents {
         this.work = null;
         this.homes.clear();
         this.base = { doc, file: String(r.file), writable: r.writable === true };
+        useDocStore.getState().set({ isNew: false });
         for (const e of opened.entries) this.homes.set(e.name, doc);
         this.manifest = parsed.manifest;
         // This file's own working copy, if one was kept: never a copy's, whose working copy has
@@ -1833,6 +1889,7 @@ export class Documents {
         this.manifest = parsed.manifest;
         this.slot = slot.slot;
         this.slotDirty = null;
+        useDocStore.getState().set({ isNew: false });
         // Its changes are kept: another tab's, or a document left with no question. The open one's
         // own are gone when the user discarded them (asked)
         const keep = current ? !asked : web.keepsChanges(slot);
@@ -2140,6 +2197,7 @@ export class Documents {
     this.manifest = manifest;
     const oldBase = this.base;
     this.base = { doc: into, file: String(opened.file), writable: true };
+    useDocStore.getState().set({ isNew: false });
     const info = await client.docInfo(into);
     for (const e of info.entries) this.homes.set(e.name, into);
     this.applyWritten(add, res.entries);
@@ -2248,6 +2306,7 @@ export class Documents {
         }
         const saved = await handle.getFile();
         this.webSourceStamp = webFileStamp(saved);
+        useDocStore.getState().set({ isNew: false });
         useDocStore.getState().set({
           dirty: this.recordSave(checkpoint),
           hasFile: true,
@@ -2300,6 +2359,7 @@ export class Documents {
         URL.revokeObjectURL(url);
         void web.removeEntry(scratch);
       }, 60_000);
+      useDocStore.getState().set({ isNew: false });
       useDocStore.getState().set({
         dirty: this.recordSave(checkpoint),
         savedFileBytes: file.size,

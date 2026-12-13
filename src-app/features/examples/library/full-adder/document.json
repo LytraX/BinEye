@@ -1,0 +1,217 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculator",
+      "displayName": "Full adder",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "type": "switch",
+          "x": 0,
+          "y": 20,
+          "on": true
+        },
+        {
+          "id": "b",
+          "type": "switch",
+          "x": 0,
+          "y": 160,
+          "on": false
+        },
+        {
+          "id": "carry-in",
+          "type": "switch",
+          "x": 0,
+          "y": 300,
+          "on": true
+        },
+        {
+          "id": "half-sum",
+          "type": "operation",
+          "x": 290,
+          "y": 30,
+          "operation": "bitwise-xor",
+          "inputCount": 2
+        },
+        {
+          "id": "sum",
+          "type": "operation",
+          "x": 740,
+          "y": 60,
+          "operation": "bitwise-xor",
+          "inputCount": 2
+        },
+        {
+          "id": "both",
+          "type": "operation",
+          "x": 290,
+          "y": 440,
+          "operation": "bitwise-and",
+          "inputCount": 2
+        },
+        {
+          "id": "carried",
+          "type": "operation",
+          "x": 740,
+          "y": 270,
+          "operation": "bitwise-and",
+          "inputCount": 2
+        },
+        {
+          "id": "carry",
+          "type": "operation",
+          "x": 1190,
+          "y": 350,
+          "operation": "bitwise-or",
+          "inputCount": 2
+        },
+        {
+          "id": "sum-led",
+          "type": "monitor",
+          "x": 1640,
+          "y": 55,
+          "monitorType": "led",
+          "ledColor": "green"
+        },
+        {
+          "id": "carry-led",
+          "type": "monitor",
+          "x": 1640,
+          "y": 345,
+          "monitorType": "led",
+          "ledColor": "amber"
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "a",
+            "port": "output"
+          },
+          "to": {
+            "node": "half-sum",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "b",
+            "port": "output"
+          },
+          "to": {
+            "node": "half-sum",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "half-sum",
+            "port": "output"
+          },
+          "to": {
+            "node": "sum",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "carry-in",
+            "port": "output"
+          },
+          "to": {
+            "node": "sum",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "a",
+            "port": "output"
+          },
+          "to": {
+            "node": "both",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "b",
+            "port": "output"
+          },
+          "to": {
+            "node": "both",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "half-sum",
+            "port": "output"
+          },
+          "to": {
+            "node": "carried",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "carry-in",
+            "port": "output"
+          },
+          "to": {
+            "node": "carried",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "carried",
+            "port": "output"
+          },
+          "to": {
+            "node": "carry",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "both",
+            "port": "output"
+          },
+          "to": {
+            "node": "carry",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "sum",
+            "port": "output"
+          },
+          "to": {
+            "node": "sum-led",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "carry",
+            "port": "output"
+          },
+          "to": {
+            "node": "carry-led",
+            "port": "input"
+          }
+        }
+      ]
+    }
+  ]
+}

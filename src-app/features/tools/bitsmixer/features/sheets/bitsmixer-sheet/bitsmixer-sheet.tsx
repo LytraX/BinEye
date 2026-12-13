@@ -21,6 +21,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { Edge, edgesByReceiver, portKey, samePort } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
@@ -53,6 +54,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
+import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
@@ -489,6 +491,7 @@ export function BitsMixerSheet() {
   useLayoutEffect(() => {
     engine.setViewport(useSheetStore.getState().viewport, { commit: false });
   }, [engine, loads]);
+  useSheetFit(engine, sheetFit);
 
   useEffect(
     () =>

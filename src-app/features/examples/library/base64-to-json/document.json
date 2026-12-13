@@ -1,0 +1,184 @@
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-base64-to-json",
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "displayName": "Base64 to JSON",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "message",
+          "type": "input",
+          "x": 0,
+          "y": 0,
+          "source": "src-message",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "decode",
+          "type": "op",
+          "x": 50,
+          "y": 250,
+          "op": "encode.base64.decode",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "parse",
+          "type": "op",
+          "x": 50,
+          "y": 510,
+          "op": "parse.json.parse",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "tree",
+          "type": "monitor",
+          "x": 520,
+          "y": 0,
+          "monitorType": "tree",
+          "width": 480,
+          "height": 480,
+          "kindVersion": 1,
+          "pins": [
+            {
+              "id": "p1",
+              "name": "note",
+              "path": "$.note",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "id": "decode-note",
+          "type": "op",
+          "x": 1120,
+          "y": 120,
+          "op": "encode.base64.decode",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "note",
+          "type": "monitor",
+          "x": 1120,
+          "y": 390,
+          "monitorType": "text",
+          "width": 420,
+          "height": 180
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "decode",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "decode",
+            "port": "out"
+          },
+          "to": {
+            "node": "parse",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "parse",
+            "port": "out"
+          },
+          "to": {
+            "node": "tree",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "tree",
+            "port": "p1"
+          },
+          "to": {
+            "node": "decode-note",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "decode-note",
+            "port": "out"
+          },
+          "to": {
+            "node": "note",
+            "port": "in"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "decode",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "decode",
+            "port": "out"
+          },
+          "to": {
+            "node": "parse",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "decode-note",
+            "port": "out"
+          },
+          "to": {
+            "node": "note",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "eyJzdGF0aW9uIjoiUGFybml0aGEtMiIsInBvc2l0aW9uIjp7ImxhdCI6MzguMTcsImxvbiI6MjMuNzJ9LCJ0ZW1wZXJhdHVyZSI6WzQuNiw1LjEsNy44XSwib25saW5lIjp0cnVlLCJub3RlIjoiUW1GMGRHVnllU0JoZENBNE55VXNJR0ZzYkNCelpXNXpiM0p6SUdacGJtVXUifQ=="
+    }
+  ]
+}

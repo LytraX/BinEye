@@ -1,0 +1,9 @@
+{
+  "kind": "calculator",
+  "order": 2,
+  "picture": {
+    "x": 1610,
+    "y": -20,
+    "width": 620
+  }
+}

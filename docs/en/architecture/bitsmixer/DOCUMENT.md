@@ -1057,7 +1057,9 @@ flush this record synchronously through `pagehide`.
   copy when there is one (a torn save cut back, and the toolbar says so), else (the desktop) the
   file the note names. A launch of the desktop or the installed web app without a file goes
   straight to BitsMixer when it was the last tool shown and its record names a file or a working
-  copy ([State management: The last tool](../STATE_MANAGEMENT.md)).
+  copy, unless it's a new document with no changes: the record says which is new (`isNew`: no file
+  yet). An [example](../START_SCREEN.md#the-examples) is new too. Until something is written for it
+  the record names it (`example`), and a reload reads it from the app again ([State management: The last tool](../STATE_MANAGEMENT.md)).
 - **A file that doesn't reopen forgets nothing** (the desktop, task 112 fix 1). When the
   session's file can't be opened at start (gone, held by another program, denied, damaged, or
   another document), the sheet says why in words and waits

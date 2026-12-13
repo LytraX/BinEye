@@ -1,0 +1,111 @@
+# The start screen and the examples
+
+`/` shows the start screen (`src-app/features/welcome/`): a new document of each kind, **Open a
+file…**, the examples, and below them what BinEye is, its downloads (`docs/en/app/links-all.md`, or
+`links-ms-pkg.md` in the Store's package) and its support. VS Code never shows it: each editor opens
+on its document.
+
+## What a button does
+
+`use-start-actions.ts` has all of it. Each button works in the same order:
+
+1. **The question.** The tool the document goes to is asked whether its open document has unsaved
+   changes, and then the user is, in that tool's own words: Words' `askForUnsavedFile`, BitsMixer's
+   `useDiscardQuestion`. Cancel leaves everything as it was. The other tool's document isn't asked
+   about and isn't touched.
+2. **The document.** Words' goes into its stores (`newDocument(type)`, `openExampleDocument`).
+   BitsMixer's is a request (`open-request.ts`): the tool's code may not be loaded yet.
+3. **The tool's route.**
+
+An example's document is read before the question, so changes made while it's on its way are asked
+about too. Only what was pressed last opens, and nothing once the screen was left.
+
+The launch's error (a file from the command line that couldn't be opened) is shown over the page until
+it's closed.
+
+**Open a file…** (`features/tools/open-document.ts`, Words' toolbar's Open too) reads which tool the
+file is for from its first bytes, so its question comes after the file is picked.
+
+**BitsMixer, before its document shows.** A running BitsMixer takes requests while it's hidden, and
+the start screen waits for it before it goes there. One that isn't loaded opens its last session
+first, and stays invisible until the new document or the example is in its place
+(`newDocumentWaits`), with the start's loader in its place when that takes more than a moment. Either way the document that was open never shows in between. Whether it has
+changes is known without its code: the running tool says so (`provideUnsavedDocument`), else its
+session's record.
+
+A document nobody changed is no work: see [State
+management](STATE_MANAGEMENT.md#a-document-nobody-touched).
+
+## The examples
+
+An example is an ordinary document of its tool. It opens as a new one: untitled, with no changes
+until the user makes one, and Save asks for a place. The sheet is shown whole whatever the window's
+size (`SheetFit` in `node-canvas/canvas/sheet-fit.ts`): the canvas is fitted until the nodes have
+their results, or until the user does anything. In BitsMixer each of its other sheets is shown whole
+the same way, the first time its tab is shown. After that a sheet keeps the view the user left it
+with. Fitting changes a view, never the document, and a document that isn't an example opens with its
+stored views.
+
+`src-app/features/examples/library/<id>/` is one example:
+
+| File | Holds |
+| --- | --- |
+| `example.json` | `kind` (`number`, `calculator` or `bitsmixer`: the filter and the colour), `order` among its kind's, `featured` (first, on a card twice as wide), and `picture`: the part of the sheet its card shows, `x`, `y` and `width` in the sheet's own units |
+| `texts.en.json` | `title`, and the `line` under it |
+| `document.json` | the document, as its tool's format has it |
+| `expected.json` | the values the example must give on every sheet, by node (`node.output` in BitsMixer): [Values](#values) |
+| `picture.png` | the card's picture |
+
+`examples-library.ts` finds the folders with a glob. The texts and the pictures' addresses come with the start
+screen; each document is a file of its own, read when the example is opened. The installed web app
+keeps all of them with the rest of the app, so they open offline. VS Code's build leaves the library
+out (`vite.config.ts`).
+
+### Adding one
+
+1. Make the document in the app and save it. A Words file is JSON: it's `document.json` as it is. A
+   BitsMixer file is a ZIP: take its `manifest.json`. An example has no embedded or linked files.
+2. Write `example.json` and `texts.en.json` beside it, in a folder of its own.
+3. Work the values out **outside the app** (a script, another program, a published check value) and
+   write them in `expected.json`.
+4. With the dev server up, make the picture and look at it:
+   `node scripts/examples/make-pictures.mjs --only <id>`. `--whole <folder>` writes whole sheets, to
+   choose the part from.
+5. `npx jest src-app/features/examples`, and for BitsMixer `node scripts/examples/check-values.mjs`.
+
+A BitsMixer example may have several sheets:
+
+- Each is understood without the others, so it repeats the nodes it needs and has Inputs of its own:
+  a source two sheets share changes on both.
+- A node's id is used once in the whole example, so that `expected.json` needs no sheet's name. In
+  any other document an id is only its sheet's own.
+- The card's picture is of the first sheet, the one it opens on.
+
+No code changes: the card, the filter and the tests follow the folder.
+
+### Pictures
+
+`scripts/examples/make-pictures.mjs` opens each example by its card and exports its sheet with the
+app's own export ([Export](sheets/calculator/EXPORT.md)), at the scale that makes `picture.width` the
+picture's width. It cuts the part out, so the watermark's band is left out, and writes a PNG with a
+palette of 600 × 360 (1230 × 360 for a featured one): twice the size a card shows. Choose a part whose
+values can be read at that size. Make the pictures again when the look of the sheets changes.
+
+### Values
+
+A BitsMixer value is written as `hex`, `text` or `bool`, or as `size` and `sha256` when it's long. A
+Check's `passed` is `true` when all its rows pass. An error that a sheet is there to show is expected
+by its name, on the node it starts at:
+
+```json
+"changed-decrypt.out": { "error": "cipher.aes.decrypt.errors.badTag" }
+```
+
+The nodes after that one show the same error and need no line. Any other error fails the check, and so
+does an expected one that doesn't come.
+
+`examples.test.ts` fails for a folder without one of its files, for a wire the app calls invalid, for
+an op this build doesn't have at the version named, for a BitsMixer sheet with no value expected or a
+node id used twice, and for a calculator's value that isn't `expected.json`'s. BitsMixer's values need
+the engine, which Jest doesn't have: `scripts/examples/check-values.mjs` goes through each example's
+tabs and compares them in the browser. Run it when an example, or an op one uses, changes.

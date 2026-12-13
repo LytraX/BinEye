@@ -14,6 +14,14 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- A new start screen: start with numbers, a calculator sheet or BitsMixer, open a file of either, or
+  open one of seven examples from its picture. The examples work offline too.
+  Each opens as a new document of your own: change it as you like, and Save asks where to keep it.
+  - Post-quantum cryptography, on four sheets: a message only its receiver can open (ML-KEM-768 and
+    AES-256-GCM), the same message changed on its way and refused, a signature (ML-DSA-65), and a
+    public key signed by its owner.
+  - AES encrypt, Base64 to JSON and CRC-32 of a text, for BitsMixer.
+  - Full adder, IPv4 mask and Fixed-point number, for the calculator.
 - Words: the calculator's ports say what they carry by their shape: a circle is a number, a diamond
   one bit (a Switch, a compare, a flag), a square a mapper's link. A wired port is bright and a free
   one faded, and its hover says in words what it takes or gives and what it's wired to. A `?` in the
@@ -264,6 +272,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
+- Words opens with a new document and a number sheet, where it asked you to create or open one. Close
+  goes to the start screen.
+- A new document you haven't changed counts as nothing to save: BinEye doesn't ask before it replaces
+  one, and the next start shows the start screen instead of it.
 - Words: the calculator's nodes have BitsMixer's colours where they do the same thing, and the
   monitors its dark headers, each with its own icon. A Number Link has a link's icon and the number
   sheets' colour.

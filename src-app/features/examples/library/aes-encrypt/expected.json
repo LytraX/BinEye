@@ -1,0 +1,11 @@
+{
+  "encrypt.out": {
+    "hex": "75167dc94a3b755dabca886feb4fa1a056d1e0f1da6e5214638cc8766c349987ad809ab0088786"
+  },
+  "encrypt.tag": {
+    "hex": "d31ac9eea5c2e68cb67b60d72688ddc7"
+  },
+  "decrypt.out": {
+    "hex": "546865206c61756e636820636f646520697320696e207468652072656420656e76656c6f70652e"
+  }
+}

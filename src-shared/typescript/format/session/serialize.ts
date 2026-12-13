@@ -34,6 +34,7 @@ export function toSessionJson(session: SessionV2): SessionV2Json {
           }
         : null,
       isUnsaved: view.isUnsaved,
+      ...(view.isNew ? { isNew: true } : {}),
       sheets: Object.fromEntries(
         Object.entries(view.sheets).map(([id, sheet]) => [id, sheetViewToJson(sheet)])
       ),

@@ -15,7 +15,7 @@
 import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
 import { isCppBackend, isPWA, isVSCode, vscodeTool } from '@utils/system';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { useViewStateStore } from '@/words/stores/view-state-store';
+import { isUntouched, useViewStateStore } from '@/words/stores/view-state-store';
 import {
   bmSessionHasDocument,
   readBmSession,
@@ -32,9 +32,9 @@ export interface LaunchState {
   isVSCode: boolean;
   /** the desktop host's command line (`InitializeFrontend.h`); absent on the web and VS Code */
   args: { error: string | null; filePath: string | null } | null;
-  /** the restored session has an open document: sheets, or a file it was opened from */
+  /** the restored session has a document to come back to: not a new one nobody touched */
   hasOpenDocument: boolean;
-  /** BitsMixer's session record names a document: its file, or a working copy */
+  /** BitsMixer's session record names such a document: its file, or a working copy */
   hasBitsMixerDocument?: boolean;
   /** the last tool shown; null before any was kept (Words first) */
   lastTool?: Tool | null;
@@ -63,11 +63,14 @@ export function reopenRouteOnLaunch(state: LaunchState): string | null {
   return tool ? TOOL_ROUTES[tool] : null;
 }
 
-/** The rehydrated stores: does the restored session have an open document? */
+/**
+ * The rehydrated stores: does the restored session have a document to come back to? A new one, or
+ * an example, that nobody changed isn't
+ */
 export function restoredDocumentIsOpen(): boolean {
-  return (
-    useDocumentStore.getState().sheetOrder.length > 0 || useViewStateStore.getState().file !== null
-  );
+  const view = useViewStateStore.getState();
+  if (isUntouched(view)) return false;
+  return useDocumentStore.getState().sheetOrder.length > 0 || view.file !== null;
 }
 
 /** The decision's inputs from the app's globals and the rehydrated stores */

@@ -1,4 +1,5 @@
 import { setStep, useChainStep } from '@/bitsmixer/stores/chain-step';
+import { waitFor } from '@testing-library/react';
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
@@ -1113,6 +1114,24 @@ it('records an exact and done strip from an instance window', async () => {
     state: 'done',
     known: 2,
   });
+  request.mockRestore();
+});
+
+it('a strip given up with the node after it is asked for again', async () => {
+  goTo(0);
+  await ticks();
+  const answer = (result: Promise<unknown>) => () => ({ result, cancel: () => undefined });
+  const request = jest
+    .spyOn(mockClient, 'request')
+    .mockImplementationOnce(answer(Promise.reject(new BmError('stale', 'given up'))) as never)
+    .mockImplementation(
+      answer(Promise.resolve({ bytes: new Uint8Array([7]), size: 1, state: 'done' })) as never
+    );
+  runtime.refreshStrip('seek');
+  await waitFor(() =>
+    expect(useEngineStore.getState().results.seek).toMatchObject({ size: 1, state: 'done' })
+  );
+  expect(request).toHaveBeenCalledTimes(2);
   request.mockRestore();
 });
 

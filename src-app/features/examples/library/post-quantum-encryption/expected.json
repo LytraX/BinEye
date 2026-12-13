@@ -1,0 +1,151 @@
+{
+  "keys.ek": {
+    "size": 1184,
+    "sha256": "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9"
+  },
+  "keys.dk": {
+    "size": 2400,
+    "sha256": "dac268bde6a8dd238e9887117d6b664e7a7a9350ad6b7c08a948e504809572a5"
+  },
+  "make-secret.ciphertext": {
+    "size": 1088,
+    "sha256": "dbf4e9aa48b078ad46ec1c9c47bda8c2d2fec9d0e7a21bd48d2238a2abedb856"
+  },
+  "make-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "nonce.out": {
+    "hex": "c510c70f6daff2b3ea4c3647"
+  },
+  "encrypt.out": {
+    "hex": "9cb65d292dd72d6640e83b3d32bcdac28aad64f3a2d3a489dbad6c92e55177"
+  },
+  "encrypt.tag": {
+    "hex": "ff045f2f1f96c7bc3a9128bdeb3180ce"
+  },
+  "open-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "decrypt.out": {
+    "hex": "4d65657420617420746865206c69676874686f757365206174206e696e652e"
+  },
+  "check.passed": {
+    "bool": true
+  },
+  "changed-keys.ek": {
+    "size": 1184,
+    "sha256": "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9"
+  },
+  "changed-keys.dk": {
+    "size": 2400,
+    "sha256": "dac268bde6a8dd238e9887117d6b664e7a7a9350ad6b7c08a948e504809572a5"
+  },
+  "changed-make-secret.ciphertext": {
+    "size": 1088,
+    "sha256": "dbf4e9aa48b078ad46ec1c9c47bda8c2d2fec9d0e7a21bd48d2238a2abedb856"
+  },
+  "changed-make-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "changed-nonce.out": {
+    "hex": "c510c70f6daff2b3ea4c3647"
+  },
+  "changed-encrypt.out": {
+    "hex": "9cb65d292dd72d6640e83b3d32bcdac28aad64f3a2d3a489dbad6c92e55177"
+  },
+  "changed-encrypt.tag": {
+    "hex": "ff045f2f1f96c7bc3a9128bdeb3180ce"
+  },
+  "changed-open-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "changed-byte.out": {
+    "hex": "9db65d292dd72d6640e83b3d32bcdac28aad64f3a2d3a489dbad6c92e55177"
+  },
+  "changed-decrypt.out": {
+    "error": "cipher.aes.decrypt.errors.badTag"
+  },
+  "changed-check.passed": {
+    "bool": true
+  },
+  "sign-keys.publicKey": {
+    "size": 1952,
+    "sha256": "439631717363c986b0bc4e986ae6d995f520d60e2ca43c34e137d6819d38fe97"
+  },
+  "sign-keys.privateKey": {
+    "size": 4032,
+    "sha256": "4a47664768928c8f04d9c61a509b17f754613189eabea328b7604cc5099a147c"
+  },
+  "sign.signature": {
+    "size": 3309,
+    "sha256": "53668702727329a8a0c711111c58c572dad27f7536d2d23fcc8bc60f608ec163"
+  },
+  "verify-signed.valid": {
+    "bool": true
+  },
+  "verify-signed.reason": {
+    "text": ""
+  },
+  "verify-other.valid": {
+    "bool": false
+  },
+  "verify-other.reason": {
+    "text": "The signature doesn't verify: another message, context or key, or a changed signature"
+  },
+  "sign-check.passed": {
+    "bool": true
+  },
+  "key-sign-keys.publicKey": {
+    "size": 1952,
+    "sha256": "439631717363c986b0bc4e986ae6d995f520d60e2ca43c34e137d6819d38fe97"
+  },
+  "key-sign-keys.privateKey": {
+    "size": 4032,
+    "sha256": "4a47664768928c8f04d9c61a509b17f754613189eabea328b7604cc5099a147c"
+  },
+  "key-kem-keys.ek": {
+    "size": 1184,
+    "sha256": "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9"
+  },
+  "key-kem-keys.dk": {
+    "size": 2400,
+    "sha256": "dac268bde6a8dd238e9887117d6b664e7a7a9350ad6b7c08a948e504809572a5"
+  },
+  "key-sign.signature": {
+    "size": 3309,
+    "sha256": "145229cf1a806ce303340d27eff2f14c3ae6e3830251dcff24057b3ba1a2e5b4"
+  },
+  "key-verify.valid": {
+    "bool": true
+  },
+  "key-verify.reason": {
+    "text": ""
+  },
+  "key-make-secret.ciphertext": {
+    "size": 1088,
+    "sha256": "dbf4e9aa48b078ad46ec1c9c47bda8c2d2fec9d0e7a21bd48d2238a2abedb856"
+  },
+  "key-make-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "key-open-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "key-attacker-keys.ek": {
+    "size": 1184,
+    "sha256": "47922d0734559ff7695d5ae2e2d63837cd51a2c1ebc67b6f8ba2843252c030c6"
+  },
+  "key-attacker-keys.dk": {
+    "size": 2400,
+    "sha256": "455bbdd27cc9fe080d2c963e89075a73782bc21ab22b5ed791f9de97ff3f311d"
+  },
+  "key-verify-attacker.valid": {
+    "bool": false
+  },
+  "key-verify-attacker.reason": {
+    "text": "The signature doesn't verify: another message, context or key, or a changed signature"
+  },
+  "key-check.passed": {
+    "bool": true
+  }
+}

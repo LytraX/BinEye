@@ -1,13 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import {
-  kindOfFile,
-  kindOfPath,
-  requestBitsMixerOpen,
-} from '@features/tools/bitsmixer/open-request';
 import { useNavigate } from 'react-router';
-import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
-import { TOOL_ROUTES } from '@shared/domain/tools';
-import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
+import { fileSystem, FileSystemAdapter } from '@utils/filesystem';
 import { serializeDocument } from '@shared/format/words';
 import { showSnack } from '@shared/ui/snack';
 import {
@@ -15,20 +8,13 @@ import {
   historySnapshot,
   markSaved,
   newDocument,
-  openDocument,
   useDocumentFile,
   useDocumentStore,
   useIsUnsaved,
   useViewStateStore,
 } from '@/words/stores';
+import { BINEYE_FILE_FILTER, openPickedDocument } from '@features/tools/open-document';
 import { usePrompts } from '@/words/ui/use-prompts';
-
-const BINEYE_FILE_FILTER: FileFilter = {
-  name: 'BinEye Files',
-  extensions: ['.words.bineye', '.bineye'],
-  mimeType: 'application/json',
-  defaultExt: '.words.bineye', // Use specific extension for VS Code custom editor routing
-};
 
 export function useMainToolbarHandler() {
   const { t } = useTranslation();
@@ -58,52 +44,7 @@ export function useMainToolbarHandler() {
       }
     }
 
-    try {
-      const picked = await fileSystem.pickFile(BINEYE_FILE_FILTER);
-      // A BitsMixer document goes to BitsMixer (its first bytes say so); anything else is read
-      // here
-      const kind = picked.path
-        ? await kindOfPath(picked.path)
-        : picked.file
-          ? await kindOfFile(picked.file)
-          : 'unknown';
-      switch (kind) {
-        case 'bitsmixer':
-          requestBitsMixerOpen(
-            picked.path
-              ? { path: picked.path }
-              : { file: picked.file as File, handle: picked.handle ?? null }
-          );
-          void navigate(TOOL_ROUTES.bitsmixer);
-          return;
-        case 'words':
-        case 'unknown':
-          break;
-        default:
-          return kind satisfies never;
-      }
-      const file = await fileSystem.readPicked(picked);
-
-      const loaded = tryLoadDocumentData({ showErrorSnack: true, data: file.content });
-
-      if (loaded.success) {
-        const opened = {
-          name: file.fileHandle.name || 'Untitled.words.bineye',
-          path: file.fileHandle.path,
-        };
-        openDocument(loaded.data, opened);
-        // The document is what the file holds, also when the browser gives no path (File System
-        // Access handles have none, and openDocument counts a file without a path as unsaved)
-        markSaved(opened);
-        void navigate(loaded.navigationRoute);
-      }
-    } catch (error) {
-      if (FileSystemAdapter.isDialogAbortError(error)) {
-        return;
-      }
-
-      showSnack(t('messages.file.open.error'), { variant: 'error' });
-    }
+    await openPickedDocument(navigate);
   };
 
   const doSaveFile = async (askForFile = false) => {
@@ -159,6 +100,8 @@ export function useMainToolbarHandler() {
       }
     }
 
+    // The start screen is what's there without a document
+    void navigate('/');
     closeDocument();
   };
 

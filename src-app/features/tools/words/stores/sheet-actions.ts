@@ -27,6 +27,7 @@ import {
 } from './history';
 import { flushPendingViews } from './pending-views';
 import { runAsLoad } from './persistence';
+import { sheetFit } from './sheet-fit';
 
 const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
 
@@ -45,6 +46,7 @@ export function openDocument(
     unsaved = !file?.path,
   }: { keepViewState?: boolean; unsaved?: boolean } = {}
 ): void {
+  sheetFit.cancel();
   // A scroll that still waits is part of the view to keep
   if (keepViewState) flushPendingViews();
   const previous = useViewStateStore.getState();
@@ -64,6 +66,7 @@ export function openDocument(
       activeSheetId,
       file: file ?? UNTITLED,
       isUnsaved: unsaved,
+      isNew: !file,
       sheets: Object.fromEntries(
         document.sheets.flatMap(sheet =>
           sheet.type === 'number'
@@ -110,10 +113,28 @@ export function closeDocument(): void {
   });
 }
 
-/** A new document with one number sheet */
-export function newDocument(): void {
+/** A new document with one sheet of a type */
+export function newDocument(type: SheetType = SheetTypes.Number): void {
   closeDocument();
-  addSheet(SheetTypes.Number);
+  addSheet(type);
+}
+
+/**
+ * Words shows a document as soon as it opens, as a spreadsheet does: a new one when there is none.
+ * A document whose sheets were all closed is still one
+ */
+export function ensureDocument(): void {
+  if (useViewStateStore.getState().file || useDocumentStore.getState().sheetOrder.length) return;
+  newDocument();
+}
+
+/** An example, as a document of its own: untitled, and with no changes until one is made */
+export function openExampleDocument(document: DocumentV2): void {
+  // An example has the same sheets each time: nothing of the one opened before stays
+  closeDocument();
+  openDocument(document, undefined, { unsaved: false });
+  // Only a calculator has a canvas to fit
+  if (document.sheets[0]?.type === SheetTypes.Calculator) sheetFit.request();
 }
 
 /** Add a sheet of a type, with the next free default name, and make it active */
@@ -134,9 +155,10 @@ export function addSheet(type: SheetType): SheetId {
 
   view.setActiveSheet(id);
   if (!view.file) {
-    view.setFile(UNTITLED);
+    view.setFile(UNTITLED, true);
     // This is the new document, not an edit of one
-    resetHistory({ unsaved: true });
+    view.setUnsaved(false);
+    resetHistory({ unsaved: false });
   }
 
   return id;

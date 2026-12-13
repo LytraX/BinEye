@@ -1,0 +1,1633 @@
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-post-quantum-encryption",
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "displayName": "Encrypt",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "receiver",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Receiver\n\nMakes a key pair and sends the **public key**. The private key never leaves, and opens what comes back.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "keys",
+          "type": "op",
+          "x": 0,
+          "y": 250,
+          "op": "pq.mlkem.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "open-secret",
+          "type": "op",
+          "x": 1140,
+          "y": 20,
+          "op": "pq.mlkem.decapsulate",
+          "opVersion": 1,
+          "params": {
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "decrypt",
+          "type": "op",
+          "x": 1700,
+          "y": 0,
+          "op": "cipher.aes.decrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "received",
+          "type": "monitor",
+          "x": 2210,
+          "y": 0,
+          "monitorType": "text",
+          "width": 420,
+          "height": 180
+        },
+        {
+          "id": "sender",
+          "type": "monitor",
+          "x": 0,
+          "y": 860,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Sender\n\nMakes a secret only the receiver can get back, and sends the **KEM ciphertext**, the message’s **ciphertext**, its **nonce** and its **tag**.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 1110,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seed, the randomness and the nonce are fixed here. For real use make fresh ones every time: press **Generate** on each.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "message",
+          "type": "input",
+          "x": 590,
+          "y": 740,
+          "source": "src-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "nonce",
+          "type": "op",
+          "x": 590,
+          "y": 900,
+          "op": "generate.random.bytes",
+          "opVersion": 1,
+          "params": {
+            "size": 12,
+            "seed": 1
+          },
+          "forms": {}
+        },
+        {
+          "id": "make-secret",
+          "type": "op",
+          "x": 560,
+          "y": 1140,
+          "op": "pq.mlkem.encapsulate",
+          "opVersion": 1,
+          "params": {
+            "randomness": {
+              "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "encrypt",
+          "type": "op",
+          "x": 1140,
+          "y": 880,
+          "op": "cipher.aes.encrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "around",
+          "type": "reroute",
+          "x": 1650,
+          "y": 1350
+        },
+        {
+          "id": "check",
+          "type": "monitor",
+          "x": 2210,
+          "y": 640,
+          "monitorType": "check",
+          "width": 480,
+          "height": 370,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": ["a", "b", "c", "d"],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "Both have the same secret",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "b",
+                  "prop": "value"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "name": "The message arrived",
+              "what": {
+                "input": "c",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "d",
+                  "prop": "value"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "make-secret",
+            "port": "ek"
+          }
+        },
+        {
+          "from": {
+            "node": "keys",
+            "port": "dk"
+          },
+          "to": {
+            "node": "open-secret",
+            "port": "dk"
+          }
+        },
+        {
+          "from": {
+            "node": "make-secret",
+            "port": "ciphertext"
+          },
+          "to": {
+            "node": "open-secret",
+            "port": "ciphertext"
+          }
+        },
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "tag"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "tag"
+          }
+        },
+        {
+          "from": {
+            "node": "decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "received",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "around",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "around",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "c"
+          }
+        },
+        {
+          "from": {
+            "node": "decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "d"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "check",
+            "port": "a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    },
+    {
+      "id": "sheet-2",
+      "displayName": "Changed message",
+      "zoom": 0.36,
+      "pan": {
+        "x": 14,
+        "y": 95
+      },
+      "nodes": [
+        {
+          "id": "changed-receiver",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Receiver\n\nGets the right secret back, and opens the message only if its **tag** fits.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "changed-keys",
+          "type": "op",
+          "x": 0,
+          "y": 250,
+          "op": "pq.mlkem.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-open-secret",
+          "type": "op",
+          "x": 1140,
+          "y": 20,
+          "op": "pq.mlkem.decapsulate",
+          "opVersion": 1,
+          "params": {
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-check",
+          "type": "monitor",
+          "x": 1140,
+          "y": 290,
+          "monitorType": "check",
+          "width": 480,
+          "height": 290,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": ["a", "b"],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "Both have the same secret",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "b",
+                  "prop": "value"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "changed-decrypt",
+          "type": "op",
+          "x": 2230,
+          "y": 0,
+          "op": "cipher.aes.decrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-received",
+          "type": "monitor",
+          "x": 2230,
+          "y": 370,
+          "monitorType": "text",
+          "width": 480,
+          "height": 180
+        },
+        {
+          "id": "changed-error",
+          "type": "monitor",
+          "x": 2230,
+          "y": 630,
+          "monitorType": "report",
+          "width": 480,
+          "height": 200,
+          "kindVersion": 1,
+          "text": "### This error is expected\n\nSomeone changed the ciphertext on its way, so its tag no longer fits. AES-GCM refuses it and gives no plaintext: that’s the right answer, not a fault.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "changed-sender",
+          "type": "monitor",
+          "x": 0,
+          "y": 860,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Sender\n\nMakes a secret only the receiver can get back, encrypts the message with it, and sends the **KEM ciphertext**, the **ciphertext**, its **nonce** and its **tag**.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "changed-demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 1110,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seed, the randomness and the nonce are fixed here. For real use make fresh ones every time: press **Generate** on each.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "changed-message",
+          "type": "input",
+          "x": 590,
+          "y": 740,
+          "source": "src-changed-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "changed-nonce",
+          "type": "op",
+          "x": 590,
+          "y": 900,
+          "op": "generate.random.bytes",
+          "opVersion": 1,
+          "params": {
+            "size": 12,
+            "seed": 1
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-make-secret",
+          "type": "op",
+          "x": 560,
+          "y": 1140,
+          "op": "pq.mlkem.encapsulate",
+          "opVersion": 1,
+          "params": {
+            "randomness": {
+              "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-encrypt",
+          "type": "op",
+          "x": 1140,
+          "y": 880,
+          "op": "cipher.aes.encrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-nonce-up",
+          "type": "reroute",
+          "x": 1010,
+          "y": 750
+        },
+        {
+          "id": "changed-nonce-way",
+          "type": "reroute",
+          "x": 1640,
+          "y": 750
+        },
+        {
+          "id": "changed-tag-way",
+          "type": "reroute",
+          "x": 1640,
+          "y": 810
+        },
+        {
+          "id": "changed-byte",
+          "type": "op",
+          "x": 1720,
+          "y": 900,
+          "op": "bits.logic.xor",
+          "opVersion": 1,
+          "params": {
+            "key": {
+              "hex": "01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          },
+          "forms": {}
+        },
+        {
+          "id": "changed-way",
+          "type": "monitor",
+          "x": 1720,
+          "y": 1140,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## On its way\n\nSomeone changes the ciphertext: the **first** of every 64 bytes, so one byte of a short message. To put it right, make the key’s `01` a `00`, or bypass XOR: the message opens.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "changed-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "changed-make-secret",
+            "port": "ek"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-keys",
+            "port": "dk"
+          },
+          "to": {
+            "node": "changed-open-secret",
+            "port": "dk"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-make-secret",
+            "port": "ciphertext"
+          },
+          "to": {
+            "node": "changed-open-secret",
+            "port": "ciphertext"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-encrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "changed-encrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-encrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-encrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-byte",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-byte",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-decrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "changed-decrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-nonce-up",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-nonce-up",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-nonce-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-nonce-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-decrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-encrypt",
+            "port": "tag"
+          },
+          "to": {
+            "node": "changed-tag-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-tag-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-decrypt",
+            "port": "tag"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-received",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "changed-check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "changed-make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "changed-check",
+            "port": "b"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "changed-decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "changed-received",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "changed-open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "changed-check",
+            "port": "a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    },
+    {
+      "id": "sheet-3",
+      "displayName": "Sign",
+      "zoom": 0.43,
+      "pan": {
+        "x": 17,
+        "y": 89
+      },
+      "nodes": [
+        {
+          "id": "signer",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Signer\n\nMakes a key pair and signs the message with the **private key**. Sends the message with its **signature**.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "sign-keys",
+          "type": "op",
+          "x": 0,
+          "y": 290,
+          "op": "pq.mldsa.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+            },
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "signed-message",
+          "type": "input",
+          "x": 590,
+          "y": 0,
+          "source": "src-signed-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "sign",
+          "type": "op",
+          "x": 590,
+          "y": 170,
+          "op": "pq.mldsa.sign",
+          "opVersion": 1,
+          "params": {
+            "randomness": "deterministic",
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "verifier",
+          "type": "monitor",
+          "x": 0,
+          "y": 620,
+          "monitorType": "report",
+          "width": 443,
+          "height": 220,
+          "kindVersion": 1,
+          "text": "## Verifier\n\nHas the signer’s **public key** from somewhere they trust. **Valid** is true for the message that was signed. For any other it’s false, and **Reason** says so in words.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "sign-demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 940,
+          "monitorType": "report",
+          "width": 443,
+          "height": 160,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seed is fixed here. For real use make a fresh one: press **Generate**.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "verify-signed",
+          "type": "op",
+          "x": 1200,
+          "y": 440,
+          "op": "pq.mldsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "other-message",
+          "type": "input",
+          "x": 590,
+          "y": 940,
+          "source": "src-other-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "verify-other",
+          "type": "op",
+          "x": 1200,
+          "y": 840,
+          "op": "pq.mldsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "sign-check",
+          "type": "monitor",
+          "x": 1760,
+          "y": 100,
+          "monitorType": "check",
+          "width": 480,
+          "height": 370,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": ["a", "b"],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "The signed message verifies",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": true
+              }
+            },
+            {
+              "id": "r2",
+              "name": "Another message doesn’t",
+              "what": {
+                "input": "b",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "sign-reason",
+          "type": "monitor",
+          "x": 1760,
+          "y": 530,
+          "monitorType": "text",
+          "width": 480,
+          "height": 150
+        },
+        {
+          "id": "sign-expected",
+          "type": "monitor",
+          "x": 1760,
+          "y": 750,
+          "monitorType": "report",
+          "width": 480,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### This is expected\n\nThe second message isn’t the one that was signed, so its signature doesn’t verify: that’s the right answer, not a fault. Give both the same text, and it verifies.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "signed-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "sign",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "sign-keys",
+            "port": "privateKey"
+          },
+          "to": {
+            "node": "sign",
+            "port": "privateKey"
+          }
+        },
+        {
+          "from": {
+            "node": "signed-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "verify-signed",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "sign-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "verify-signed",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "verify-signed",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "other-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "verify-other",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "sign-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "verify-other",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "verify-other",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "verify-signed",
+            "port": "valid"
+          },
+          "to": {
+            "node": "sign-check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "verify-other",
+            "port": "valid"
+          },
+          "to": {
+            "node": "sign-check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "verify-other",
+            "port": "reason"
+          },
+          "to": {
+            "node": "sign-reason",
+            "port": "in"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "signed-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "sign",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    },
+    {
+      "id": "sheet-4",
+      "displayName": "Signed key",
+      "zoom": 0.42,
+      "pan": {
+        "x": 17,
+        "y": 17
+      },
+      "nodes": [
+        {
+          "id": "key-receiver",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 220,
+          "kindVersion": 1,
+          "text": "## Receiver\n\nSigns their **ML-KEM public key** (the encapsulation key) with ML-DSA, and sends it with the **signature**: ML-KEM alone doesn’t say whose key it is.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "key-sign-keys",
+          "type": "op",
+          "x": 0,
+          "y": 370,
+          "op": "pq.mldsa.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+            },
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-kem-keys",
+          "type": "op",
+          "x": 590,
+          "y": 0,
+          "op": "pq.mlkem.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-sign",
+          "type": "op",
+          "x": 590,
+          "y": 290,
+          "op": "pq.mldsa.sign",
+          "opVersion": 1,
+          "params": {
+            "randomness": "deterministic",
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-open-secret",
+          "type": "op",
+          "x": 1790,
+          "y": 0,
+          "op": "pq.mlkem.decapsulate",
+          "opVersion": 1,
+          "params": {
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-sender",
+          "type": "monitor",
+          "x": 0,
+          "y": 690,
+          "monitorType": "report",
+          "width": 443,
+          "height": 260,
+          "kindVersion": 1,
+          "text": "## Sender\n\nAlready has the receiver’s **ML-DSA public key** from somewhere they trust. Verifies the key they got, and goes on only if **Valid** is true. Nothing here stops the nodes when it’s false: that’s for the sender to do.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "key-verify",
+          "type": "op",
+          "x": 1200,
+          "y": 520,
+          "op": "pq.mldsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-make-secret",
+          "type": "op",
+          "x": 1200,
+          "y": 850,
+          "op": "pq.mlkem.encapsulate",
+          "opVersion": 1,
+          "params": {
+            "randomness": {
+              "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-attacker",
+          "type": "monitor",
+          "x": 0,
+          "y": 1040,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Attacker\n\nSends their own ML-KEM key with the receiver’s signature. It isn’t the key that was signed, so it fails the sender’s check.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "key-attacker-keys",
+          "type": "op",
+          "x": 590,
+          "y": 1120,
+          "op": "pq.mlkem.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-verify-attacker",
+          "type": "op",
+          "x": 1200,
+          "y": 1150,
+          "op": "pq.mldsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "key-check",
+          "type": "monitor",
+          "x": 1790,
+          "y": 230,
+          "monitorType": "check",
+          "width": 480,
+          "height": 450,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": ["a", "b", "c", "d"],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "The receiver’s key verifies",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": true
+              }
+            },
+            {
+              "id": "r2",
+              "name": "Both have the same secret",
+              "what": {
+                "input": "b",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "c",
+                  "prop": "value"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "name": "The attacker’s key doesn’t",
+              "what": {
+                "input": "d",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "key-reason",
+          "type": "monitor",
+          "x": 1790,
+          "y": 750,
+          "monitorType": "text",
+          "width": 480,
+          "height": 150
+        },
+        {
+          "id": "key-expected",
+          "type": "monitor",
+          "x": 1790,
+          "y": 970,
+          "monitorType": "report",
+          "width": 480,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### This is expected\n\nThe attacker’s key isn’t the one the receiver signed, so the signature doesn’t verify: that’s the right answer, not a fault.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "key-demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 1290,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seeds and the randomness are fixed here. For real use make your own: press **Generate** on each.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "key-kem-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "key-sign",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key-sign-keys",
+            "port": "privateKey"
+          },
+          "to": {
+            "node": "key-sign",
+            "port": "privateKey"
+          }
+        },
+        {
+          "from": {
+            "node": "key-kem-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "key-verify",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key-sign-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "key-verify",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "key-sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "key-verify",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "key-kem-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "key-make-secret",
+            "port": "ek"
+          }
+        },
+        {
+          "from": {
+            "node": "key-kem-keys",
+            "port": "dk"
+          },
+          "to": {
+            "node": "key-open-secret",
+            "port": "dk"
+          }
+        },
+        {
+          "from": {
+            "node": "key-make-secret",
+            "port": "ciphertext"
+          },
+          "to": {
+            "node": "key-open-secret",
+            "port": "ciphertext"
+          }
+        },
+        {
+          "from": {
+            "node": "key-attacker-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "key-verify-attacker",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key-sign-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "key-verify-attacker",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "key-sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "key-verify-attacker",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "key-verify-attacker",
+            "port": "reason"
+          },
+          "to": {
+            "node": "key-reason",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key-verify",
+            "port": "valid"
+          },
+          "to": {
+            "node": "key-check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "key-make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "key-check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "key-open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "key-check",
+            "port": "c"
+          }
+        },
+        {
+          "from": {
+            "node": "key-verify-attacker",
+            "port": "valid"
+          },
+          "to": {
+            "node": "key-check",
+            "port": "d"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "key-kem-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "key-sign",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "key-open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "key-check",
+            "port": "c"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at nine."
+    },
+    {
+      "id": "src-changed-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at nine."
+    },
+    {
+      "id": "src-signed-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at nine."
+    },
+    {
+      "id": "src-other-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at ten."
+    }
+  ]
+}

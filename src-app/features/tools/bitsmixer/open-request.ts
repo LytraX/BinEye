@@ -10,31 +10,70 @@
  */
 import { docFile, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/common/detect';
+import { bmSessionIsUnsaved, readBmSession } from './features/document/session-record';
 
+/**
+ * A document for BitsMixer: a file, a new one, or an example with its document. `asked`: whoever
+ * requests it asked about the open document's changes first. A file handed over wasn't asked for,
+ * and the desktop keeps the open document's working copy (its file's next open shows the changes)
+ */
 export type OpenRequest =
-  | { path: string; atStartup?: boolean }
-  | { file: File; handle: FileSystemFileHandle | null };
+  | { path: string; atStartup?: boolean; asked?: boolean }
+  | { file: File; handle: FileSystemFileHandle | null; asked?: boolean }
+  | { new: true }
+  | { example: string; document: unknown };
 
 let pending: OpenRequest | null = null;
-let handler: ((r: OpenRequest) => void) | null = null;
+let handler: ((r: OpenRequest) => Promise<void>) | null = null;
 
-/** Hands a BitsMixer document to the tool (now, or when it starts) */
-export function requestBitsMixerOpen(r: OpenRequest): void {
-  if (handler) handler(r);
+/**
+ * Hands a BitsMixer document to the tool, now or when it starts. Resolves once a running tool has
+ * opened it: one shown before that still shows the document it had
+ */
+export async function requestBitsMixerOpen(r: OpenRequest): Promise<void> {
+  if (handler) await handler(r);
   else pending = r;
 }
 
-/** The tool takes requests from now on (and the one waiting, if any) */
-export function takeOpenRequests(fn: (r: OpenRequest) => void): () => void {
+/**
+ * A new document or an example waits for the tool to start: the document of the last session, which
+ * the tool opens first, isn't what was asked for. A file isn't counted: its progress shows
+ */
+export function newDocumentWaits(): boolean {
+  return pending !== null && ('new' in pending || 'example' in pending);
+}
+
+/**
+ * The tool takes requests from now on, hidden or not. Resolves once the one that waited, if any, is
+ * opened
+ */
+export async function takeOpenRequests(fn: (r: OpenRequest) => Promise<void>): Promise<void> {
   handler = fn;
-  if (pending) {
-    const r = pending;
-    pending = null;
-    fn(r);
-  }
-  return () => {
-    if (handler === fn) handler = null;
-  };
+  const r = pending;
+  pending = null;
+  if (r) await fn(r);
+}
+
+/**
+ * The open document's unsaved state, from the running tool: the name of a document with changes, or
+ * null. `undefined` while the tool still restores its document
+ */
+type UnsavedSource = () => string | null | undefined;
+let unsavedSource: UnsavedSource | null = null;
+
+export function provideUnsavedDocument(source: UnsavedSource): void {
+  unsavedSource = source;
+}
+
+/**
+ * The name of BitsMixer's document when it has changes its file doesn't, else null: the running
+ * tool's word, or the session's record before it runs
+ */
+export function unsavedBitsMixerDocument(): string | null {
+  const live = unsavedSource?.();
+  if (live !== undefined) return live;
+  const record = readBmSession();
+  return record && bmSessionIsUnsaved(record) ? record.name : null;
 }
 
 function fromHex(hex: string): Uint8Array {

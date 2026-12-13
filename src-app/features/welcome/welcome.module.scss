@@ -1,58 +1,268 @@
-$breakpoint-mobile: 480px;
-$breakpoint-tablet: 768px;
-$breakpoint-desktop: 1024px;
-$breakpoint-large: 1200px;
-
-@mixin mobile {
-  @media (max-width: #{$breakpoint-mobile}) {
-    @content;
-  }
-}
-
-@mixin tablet {
-  @media (max-width: #{$breakpoint-tablet}) {
-    @content;
-  }
-}
-
-@mixin desktop {
-  @media (min-width: #{$breakpoint-desktop}) {
-    @content;
-  }
-}
+$radius: 8px;
 
 .container {
-  --bottom-spacer: 3rem;
+  container-type: inline-size;
   width: 100%;
   height: 100%;
   overflow-y: auto;
+  color: var(--joy-palette-text-secondary);
+}
 
-  article {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 20px;
-    padding-bottom: var(--bottom-spacer);
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 5cqi, 3rem) clamp(0.875rem, 4cqi, 2.5rem) 3rem;
 
-    // Nest media query right inside the selector!
-    @include tablet {
-      max-width: 100%;
-      padding: 15px;
-      padding-bottom: var(--bottom-spacer);
-    }
+  h2 {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--joy-palette-text-tertiary);
+  }
+}
 
-    @include mobile {
-      padding: 10px;
-      padding-bottom: var(--bottom-spacer);
-    }
+.header {
+  h1 {
+    margin: 0;
+    font-size: 2rem;
+    line-height: 1.2;
+    color: var(--joy-palette-text-primary);
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+    font-size: 1.0625rem;
   }
 }
 
 .version {
-  color: gray;
-  margin-top: -10px;
-  margin-bottom: 20px;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--joy-palette-text-tertiary);
 }
 
-.content {
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  min-height: 1.75rem;
+  margin-bottom: 0.625rem;
+}
+
+// A control of this page: the tiles, the cards and Open
+@mixin surface {
+  box-sizing: border-box;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  background-color: rgb(0 0 0 / 18%);
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: $radius;
+  transition:
+    border-color 120ms,
+    background-color 120ms;
+
+  &:focus-visible {
+    outline: 2px solid var(--kind-accent, var(--joy-palette-focusVisible));
+    outline-offset: 2px;
+  }
+}
+
+.title {
+  font-weight: 600;
+  color: var(--joy-palette-text-primary);
+}
+
+.line {
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--joy-palette-text-tertiary);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.875rem;
+
+  @container (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 0.625rem;
+  }
+}
+
+.tile {
+  @include surface;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.875rem;
+  align-items: center;
+  padding: 1rem 1.125rem 1rem 1.375rem;
+
+  // The sheet's mark, as its tab has it
+  &::before {
+    position: absolute;
+    inset-block: 1rem;
+    inset-inline-start: 0.5rem;
+    width: 3px;
+    content: '';
+    background-color: var(--kind-accent);
+    border-radius: 2px;
+  }
+
+  .title {
+    align-self: end;
+    font-size: 1.125rem;
+  }
+
+  .line {
+    align-self: start;
+  }
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--kind-accent) 8%, rgb(0 0 0 / 18%));
+    border-color: color-mix(in srgb, var(--kind-accent) 55%, transparent);
+  }
+}
+
+.tileIcon {
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+}
+
+.openFile {
+  @include surface;
+
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0.875rem;
+  margin-top: 0.875rem;
+  color: var(--joy-palette-text-primary);
+
+  &:hover {
+    background-color: rgb(255 255 255 / 5%);
+    border-color: rgb(255 255 255 / 24%);
+  }
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 0.875rem;
+}
+
+.card {
+  @include surface;
+
+  // The pictures of a row end on one line, a wide one's too
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  row-gap: 0;
+  padding: 0;
+  overflow: hidden;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--kind-accent) 55%, transparent);
+
+    .picture {
+      opacity: 1;
+    }
+  }
+}
+
+.wide {
+  // One column has no second
+  @container (min-width: 600px) {
+    grid-column: span 2;
+
+    .picture {
+      aspect-ratio: 1230 / 360;
+    }
+  }
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 600 / 360;
+  object-fit: cover;
+  object-position: left center;
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+  opacity: 0.92;
+  transition: opacity 120ms;
+}
+
+.cardText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.875rem 0.75rem 1.25rem;
+
+  &::before {
+    position: absolute;
+    top: 0.8rem;
+    inset-inline-start: 0.5rem;
+    width: 3px;
+    height: 1.1rem;
+    content: '';
+    background-color: var(--kind-accent);
+    border-radius: 2px;
+  }
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 2rem 2.5rem;
+  padding-top: 1.75rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--joy-palette-text-tertiary);
+  border-top: 1px solid rgb(255 255 255 / 8%);
+
+  @container (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+
+  p {
+    margin: 0.625rem 0 0;
+  }
+}
+
+// The links' own headings and lists (docs/en/app/links-*.md), in as many columns as fit
+.links {
+  margin-top: 0.625rem;
+  columns: 2 240px;
+  column-gap: 2rem;
+
+  h2,
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--joy-palette-text-secondary);
+    break-after: avoid;
+  }
+
+  ul {
+    padding: 0;
+    margin: 0 0 0.875rem;
+    list-style: none;
+    break-inside: avoid;
+  }
 }

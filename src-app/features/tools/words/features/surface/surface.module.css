@@ -21,6 +21,15 @@
   margin-top: 1px;
 }
 
+.noSheets {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
 .sheetContainer {
   position: relative;
   height: 100%;

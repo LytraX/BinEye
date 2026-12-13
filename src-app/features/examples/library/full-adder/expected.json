@@ -1,0 +1,8 @@
+{
+  "sum-led": {
+    "number": "0"
+  },
+  "carry-led": {
+    "number": "1"
+  }
+}

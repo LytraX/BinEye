@@ -1,0 +1,4 @@
+{
+  "title": "Post-quantum cryptography",
+  "line": "Encryption and signatures: ML-KEM-768 and ML-DSA-65, designed to resist quantum attacks, with AES-256-GCM"
+}

@@ -21,6 +21,10 @@ export interface BmSessionRecord {
    * before: read as there, so such a record is never taken for an empty one
    */
   work?: boolean;
+  /** The document has no file yet: New made it, or it came from an example */
+  isNew?: boolean;
+  /** The example the document is, while nothing was written for it: a reload shows it again */
+  example?: string;
   /**
    * The web: the slot of the document's file (web-storage.ts, "slots"): its
    * working copy and its handle. Absent in records from before: the document's id, its first slot
@@ -39,10 +43,16 @@ export function readBmSession(storage: KeyValueStorage = hostStorage): BmSession
 
 /**
  * The record names a document to reopen: a file (the desktop's) or a working copy.
- * Nothing to reopen: no record, or one of a new document nothing was written for (no file, no
- * working copy), which opening BitsMixer would show as a new Untitled anyway
+ * Nothing to reopen: no record, or one of a new document nobody touched (nothing was written for
+ * it, or every change was undone)
  */
 export function bmSessionHasDocument(record: BmSessionRecord | null): boolean {
   if (!record) return false;
+  if (record.isNew && record.dirty === false) return false;
   return !!record.path || record.work !== false;
+}
+
+/** The record's document has changes its file doesn't: leaving it loses them */
+export function bmSessionIsUnsaved(record: BmSessionRecord | null): boolean {
+  return bmSessionHasDocument(record) && record?.dirty !== false;
 }

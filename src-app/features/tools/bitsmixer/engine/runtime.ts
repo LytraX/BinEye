@@ -1020,7 +1020,12 @@ class Runtime {
     }
     switch (error.code) {
       case 'stale':
-        // An edit made it stale: the sync after the edit asks again
+        // An edit made it stale, and the sync after it asks again. Or the node ran as one job with
+        // a node after it that failed, which gives up the values before it: nothing else asks
+        this.retryTimers.set(
+          id,
+          setTimeout(() => this.refreshStrip(id), 20)
+        );
         return;
       case 'cancelled':
         if (store.cancelled[id]) {

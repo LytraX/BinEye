@@ -209,9 +209,10 @@ function pageHelpers() {
     return import(entry ?? path);
   }
 
-  /** The mounted calculator sheet's engine, from the React fiber of its container */
+  /** The shown sheet's engine, from the React fiber of its container: a hidden tool keeps its own */
   function engine() {
-    let el = document.querySelector('[data-node-canvas-container]');
+    const containers = [...document.querySelectorAll('[data-node-canvas-container]')];
+    let el = containers.find(c => c.getClientRects().length > 0) ?? containers[0];
     while (el) {
       const key = Object.keys(el).find(k => k.startsWith('__reactFiber$'));
       if (key) {

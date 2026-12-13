@@ -1,7 +1,7 @@
 export default {
   name: 'Words',
-  welcome: 'Welcome to Words tool!',
-  getStarted: 'Create or open a document to get started.',
+  // Its last sheet was closed
+  noSheets: 'No sheets. Add one:',
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
   closeSheet: 'Close {{name}}? Its contents go with it.',

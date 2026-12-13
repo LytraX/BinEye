@@ -1,0 +1,233 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculator",
+      "displayName": "Fixed-point number",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "raw",
+          "type": "number",
+          "x": 0,
+          "y": 40,
+          "refId": null,
+          "int": "0x3243f",
+          "intResolution": 32,
+          "signMap": {
+            "0:32": true
+          },
+          "converters": [
+            "A16"
+          ]
+        },
+        {
+          "id": "parts",
+          "type": "selector",
+          "x": 37,
+          "y": 560,
+          "selectorType": "bit-range",
+          "ranges": [
+            {
+              "id": "whole",
+              "start": 16,
+              "length": 16
+            },
+            {
+              "id": "fraction",
+              "start": 0,
+              "length": 16
+            }
+          ]
+        },
+        {
+          "id": "whole-shown",
+          "type": "monitor",
+          "x": 460,
+          "y": 560,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "fraction-shown",
+          "type": "monitor",
+          "x": 460,
+          "y": 690,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "scale",
+          "type": "number",
+          "x": 460,
+          "y": 320,
+          "refId": null,
+          "int": "0x40f0000000000000",
+          "intResolution": 64,
+          "signMap": {},
+          "converters": [
+            "F"
+          ]
+        },
+        {
+          "id": "as-float",
+          "type": "operation",
+          "x": 440,
+          "y": 0,
+          "operation": "int-to-float",
+          "format": "binary64"
+        },
+        {
+          "id": "value",
+          "type": "operation",
+          "x": 920,
+          "y": 30,
+          "operation": "float-div",
+          "format": "binary64"
+        },
+        {
+          "id": "value-shown",
+          "type": "monitor",
+          "x": 1400,
+          "y": 60,
+          "monitorType": "number",
+          "converters": [
+            "F"
+          ],
+          "signed": false
+        },
+        {
+          "id": "scaled",
+          "type": "operation",
+          "x": 920,
+          "y": 450,
+          "operation": "float-mul",
+          "format": "binary64"
+        },
+        {
+          "id": "back",
+          "type": "operation",
+          "x": 1400,
+          "y": 330,
+          "operation": "float-to-int",
+          "format": "binary64",
+          "targetBits": 32
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "raw",
+            "port": "output"
+          },
+          "to": {
+            "node": "as-float",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "raw",
+            "port": "output"
+          },
+          "to": {
+            "node": "parts",
+            "port": "input"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "parts",
+            "port": "whole"
+          },
+          "to": {
+            "node": "whole-shown",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "parts",
+            "port": "fraction"
+          },
+          "to": {
+            "node": "fraction-shown",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "as-float",
+            "port": "output"
+          },
+          "to": {
+            "node": "value",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "scale",
+            "port": "output"
+          },
+          "to": {
+            "node": "value",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "value",
+            "port": "output"
+          },
+          "to": {
+            "node": "value-shown",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "value",
+            "port": "output"
+          },
+          "to": {
+            "node": "scaled",
+            "port": "input-a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "scale",
+            "port": "output"
+          },
+          "to": {
+            "node": "scaled",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "scaled",
+            "port": "output"
+          },
+          "to": {
+            "node": "back",
+            "port": "input-a"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -41,7 +41,7 @@ export async function openFileFromPath(
   const kind = await kindOfPath(path);
   switch (kind) {
     case 'bitsmixer':
-      requestBitsMixerOpen({ path, atStartup });
+      void requestBitsMixerOpen({ path, atStartup });
       void navigate(TOOL_ROUTES.bitsmixer);
       return null;
     case 'words':

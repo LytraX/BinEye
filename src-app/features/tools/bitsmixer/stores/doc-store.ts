@@ -24,6 +24,8 @@ export interface DocState {
    * that's set false (a save, an open, a new document).
    */
   viewChanged: boolean;
+  /** The document has no file yet: New made it, or it came from an example. Save is offered */
+  isNew: boolean;
   /** Something is being written now */
   busy: 'saving' | 'opening' | null;
   /** Progress of a long save to the user's file (the web's, above 256 MiB): bytes done, total */
@@ -69,6 +71,7 @@ export const useDocStore = create<DocState>()(set => ({
   savedFileBytes: null,
   dirty: false,
   viewChanged: false,
+  isNew: true,
   busy: null,
   progress: null,
   lastWrite: null,
