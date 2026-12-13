@@ -131,7 +131,7 @@ describe('the examples', () => {
 
   it('BitsMixer’s is handed to the tool', async () => {
     show();
-    await press(/^Post-quantum encryption/);
+    await press(/^Post-quantum cryptography/);
     await waitFor(() => expect(place()).toBe('/tools/bitsmixer'));
     expect(requests).toEqual([
       {

@@ -41,7 +41,10 @@ management](STATE_MANAGEMENT.md#a-document-nobody-touched).
 An example is an ordinary document of its tool. It opens as a new one: untitled, with no changes
 until the user makes one, and Save asks for a place. The sheet is shown whole whatever the window's
 size (`SheetFit` in `node-canvas/canvas/sheet-fit.ts`): the canvas is fitted until the nodes have
-their results, or until the user does anything.
+their results, or until the user does anything. In BitsMixer each of its other sheets is shown whole
+the same way, the first time its tab is shown. After that a sheet keeps the view the user left it
+with. Fitting changes a view, never the document, and a document that isn't an example opens with its
+stored views.
 
 `src-app/features/examples/library/<id>/` is one example:
 
@@ -50,7 +53,7 @@ their results, or until the user does anything.
 | `example.json` | `kind` (`number`, `calculator` or `bitsmixer`: the filter and the colour), `order` among its kind's, `featured` (first, on a card twice as wide), and `picture`: the part of the sheet its card shows, `x`, `y` and `width` in the sheet's own units |
 | `texts.en.json` | `title`, and the `line` under it |
 | `document.json` | the document, as its tool's format has it |
-| `expected.json` | the values the example must give, by node (`node.output` in BitsMixer) |
+| `expected.json` | the values the example must give on every sheet, by node (`node.output` in BitsMixer): [Values](#values) |
 | `picture.png` | the card's picture |
 
 `examples-library.ts` finds the folders with a glob. The texts and the pictures' addresses come with the start
@@ -70,6 +73,14 @@ out (`vite.config.ts`).
    choose the part from.
 5. `npx jest src-app/features/examples`, and for BitsMixer `node scripts/examples/check-values.mjs`.
 
+A BitsMixer example may have several sheets:
+
+- Each is understood without the others, so it repeats the nodes it needs and has Inputs of its own:
+  a source two sheets share changes on both.
+- A node's id is used once in the whole example, so that `expected.json` needs no sheet's name. In
+  any other document an id is only its sheet's own.
+- The card's picture is of the first sheet, the one it opens on.
+
 No code changes: the card, the filter and the tests follow the folder.
 
 ### Pictures
@@ -82,8 +93,19 @@ values can be read at that size. Make the pictures again when the look of the sh
 
 ### Values
 
+A BitsMixer value is written as `hex`, `text` or `bool`, or as `size` and `sha256` when it's long. A
+Check's `passed` is `true` when all its rows pass. An error that a sheet is there to show is expected
+by its name, on the node it starts at:
+
+```json
+"changed-decrypt.out": { "error": "cipher.aes.decrypt.errors.badTag" }
+```
+
+The nodes after that one show the same error and need no line. Any other error fails the check, and so
+does an expected one that doesn't come.
+
 `examples.test.ts` fails for a folder without one of its files, for a wire the app calls invalid, for
-an op this build doesn't have at the version named, and for a calculator's value that isn't
-`expected.json`'s. BitsMixer's values need the engine, which Jest doesn't have:
-`scripts/examples/check-values.mjs` compares them in the browser. Run it when an example, or an op one
-uses, changes.
+an op this build doesn't have at the version named, for a BitsMixer sheet with no value expected or a
+node id used twice, and for a calculator's value that isn't `expected.json`'s. BitsMixer's values need
+the engine, which Jest doesn't have: `scripts/examples/check-values.mjs` goes through each example's
+tabs and compares them in the browser. Run it when an example, or an op one uses, changes.

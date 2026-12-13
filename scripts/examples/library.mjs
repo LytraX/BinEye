@@ -13,11 +13,12 @@ export function readExamples(only) {
   return (only ? only.split(',') : readdirSync(LIBRARY)).map(id => ({
     id,
     info: read(id, 'example.json'),
+    document: read(id, 'document.json'),
     expected: read(id, 'expected.json'),
   }));
 }
 
-/** In the page: opens an example and waits until what its nodes show stays the same for a second */
+/** In the page: clicks an example's card on the start screen */
 async function clickCard(id) {
   const { sleep } = window.__e2e;
   history.pushState(null, '', '/');
@@ -25,7 +26,11 @@ async function clickCard(id) {
   const card = () => document.querySelector(`[data-start-example="${id}"]`);
   for (let i = 0; i < 100 && !card()?.getClientRects().length; i++) await sleep(50);
   card().click();
+}
 
+/** In the page: waits until what the shown sheet's nodes show stays the same for a second */
+async function settled() {
+  const { sleep } = window.__e2e;
   const shown = () =>
     [...document.querySelectorAll('[data-node-canvas-node]')]
       .filter(node => node.getClientRects().length)
@@ -42,4 +47,13 @@ async function clickCard(id) {
 
 export async function openExample(page, id) {
   await page.evaluate(`(${clickCard})(${JSON.stringify(id)})`);
+  await page.evaluate(`(${settled})()`);
+}
+
+/** Shows another sheet of the open example, by a click on its tab */
+export async function showSheet(page, sheet) {
+  await page.evaluate(
+    `document.querySelector('[data-bm-sheet-tabs] [data-sheet-tab="${sheet}"]').click()`
+  );
+  await page.evaluate(`(${settled})()`);
 }

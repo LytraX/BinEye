@@ -17,7 +17,9 @@ own; their changes are listed under the release they lead to. Versions follow
 - A new start screen: start with numbers, a calculator sheet or BitsMixer, open a file of either, or
   open one of seven examples from its picture. The examples work offline too.
   Each opens as a new document of your own: change it as you like, and Save asks where to keep it.
-  - Post-quantum encryption: a message only its receiver can open, with ML-KEM-768 and AES-256-GCM.
+  - Post-quantum cryptography, on four sheets: a message only its receiver can open (ML-KEM-768 and
+    AES-256-GCM), the same message changed on its way and refused, a signature (ML-DSA-65), and a
+    public key signed by its owner.
   - AES encrypt, Base64 to JSON and CRC-32 of a text, for BitsMixer.
   - Full adder, IPv4 mask and Fixed-point number, for the calculator.
 - Words: the calculator's ports say what they carry by their shape: a circle is a number, a diamond

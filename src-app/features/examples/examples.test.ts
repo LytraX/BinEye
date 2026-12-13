@@ -16,8 +16,6 @@ import { LIBRARY } from '../../../scripts/jest/examples-library';
 import { EXAMPLE_KINDS, examples, findExample } from '.';
 import { listExamples } from './examples';
 
-type Expected = { number: string } | { bool: boolean } | { hex: string } | { text: string };
-
 const file = (id: string, name: string) => join(LIBRARY, id, name);
 const json = (id: string, name: string) =>
   JSON.parse(readFileSync(file(id, name), 'utf8')) as unknown;
@@ -130,10 +128,16 @@ describe.each(ofTool(true))('BitsMixer: %s', id => {
     }
   });
 
-  it('every value expected is of a node it has', () => {
+  // A node id is a sheet's own in a document; an example's are its own, so a value needs no sheet
+  it('no two nodes of its sheets have the same id', () => {
     const nodes = read().sheets.flatMap(sheet => sheet.nodes.map(node => node.id));
-    const expected = json(id, 'expected.json') as Record<string, Expected>;
-    expect(Object.keys(expected).length).toBeGreaterThan(0);
-    for (const output of Object.keys(expected)) expect(nodes).toContain(output.split('.')[0]);
+    expect(nodes.filter((node, i) => nodes.indexOf(node) !== i)).toEqual([]);
+  });
+
+  it('values are expected of every sheet, and only of nodes it has', () => {
+    const expected = Object.keys(json(id, 'expected.json') as object).map(o => o.split('.')[0]);
+    const sheets = read().sheets.map(sheet => sheet.nodes.map(node => node.id));
+    for (const nodes of sheets) expect(nodes.some(node => expected.includes(node))).toBe(true);
+    expect(expected.filter(node => !sheets.flat().includes(node))).toEqual([]);
   });
 });
