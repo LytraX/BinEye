@@ -29,14 +29,16 @@ export interface DropEntry extends PickerEntry {
   disabled?: boolean;
 }
 
-export interface DropAddPopoverProps {
+export interface DropAddPopoverProps<E extends DropEntry> {
   /** What the drag carries, in the tool's words, shown under the search */
   carrying?: string;
   /** The choices, in the tool's own order; `null`/empty shows the quiet nothing-found line */
-  entries: readonly DropEntry[];
+  entries: readonly E[];
   /** Screen point the drop happened at: the popover opens there, inside the window */
   at: { x: number; y: number };
-  onPick: (entry: DropEntry) => void;
+  /** How the list is searched, where the tool's own list has its own search (a stable function) */
+  search?: (entries: readonly E[], query: string) => E[];
+  onPick: (entry: E) => void;
   onCancel: () => void;
 }
 
@@ -44,7 +46,14 @@ export interface DropAddPopoverProps {
 const OFFSET = 6;
 const EDGE = 8;
 
-export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: DropAddPopoverProps) {
+export function DropAddPopover<E extends DropEntry>({
+  carrying,
+  entries,
+  at,
+  search = searchEntries,
+  onPick,
+  onCancel,
+}: DropAddPopoverProps<E>) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -56,9 +65,9 @@ export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: Drop
   const shown = useMemo(() => {
     const pinned = entries.filter(entry => entry.pinned);
     const rest = entries.filter(entry => !entry.pinned);
-    const found = query.trim() === '' ? rest : searchEntries(rest, query.trim());
+    const found = query.trim() === '' ? rest : search(rest, query.trim());
     return [...pinned, ...found];
-  }, [entries, query]);
+  }, [entries, query, search]);
 
   // The search has the focus the moment the popover opens, and never loses it by itself
   useEffect(() => {
@@ -101,7 +110,7 @@ export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: Drop
     };
   }, [onCancel]);
 
-  const pick = (entry: DropEntry | undefined) => {
+  const pick = (entry: E | undefined) => {
     if (!entry || entry.disabled) return;
     onPick(entry);
   };

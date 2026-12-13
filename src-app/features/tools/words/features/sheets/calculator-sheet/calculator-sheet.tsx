@@ -37,6 +37,7 @@ import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { CalculatorSidebar } from './calculator-sidebar';
 import { CalculatorMinimap } from './calculator-minimap';
 import { handleConnectionDrop } from './connection-drop';
+import { useDropAdd } from './use-drop-add';
 import styles from './calculator-sheet.module.scss';
 
 /** The more menus of the kinds, each mounted once */
@@ -200,6 +201,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     useCalculatorStore.getState().bringNodeToFront(nodeId);
   }, []);
 
+  const { onDropOnEmpty, onContextMenu, popover } = useDropAdd();
+
   useImperativeHandle(ref, () => ({
     reset: () => engine.resetViewport(),
   }));
@@ -249,7 +252,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   return (
     <div className={styles.root}>
       <CalculatorSidebar />
-      <div className={styles.column}>
+      <div className={styles.column} onContextMenu={onContextMenu}>
         <CalculatorSheetToolbar />
         <NodeMoreMenus values={values} />
 
@@ -270,10 +273,12 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onNodeDragStart={handleNodeDragStart}
           onNodeMove={handleNodeMove}
           onConnectionDrop={handleConnectionDrop}
+          onDropOnEmpty={onDropOnEmpty}
           onEdgeMake={handleEdgeMake}
         >
           <CalculatorMinimap containerRef={containerRef} />
         </NodeCanvas>
+        {popover}
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculato
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 
 /** The shown sheet's edges, now (for handlers) */
-function currentEdges() {
+export function currentEdges() {
   const { sheetId } = useCalculatorStore.getState();
   return sheetEdges(selectCalculatorSheet(useDocumentStore.getState(), sheetId));
 }

@@ -56,7 +56,7 @@ export function rank<T extends PickerEntry>(entries: T[], query: string): T[] {
 }
 
 /** Filter by words in the title or the aliases, and rank what is found (a search's whole job) */
-export function searchEntries<T extends PickerEntry>(entries: T[], query: string): T[] {
+export function searchEntries<T extends PickerEntry>(entries: readonly T[], query: string): T[] {
   const haystack = (entry: T) => [entry.title, ...(entry.aliases ?? [])].join(' ').toLowerCase();
   const words = wordsOf(query);
   return rank(

@@ -23,6 +23,7 @@ import { Edge, edgesByReceiver, portKey, samePort } from '@features/node-canvas/
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewBar } from '@features/node-canvas/ui/view-bar';
@@ -359,22 +360,6 @@ function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
   }
 }
 
-/**
- * Whether a right-click is on the empty canvas: its ground, the world layer, or the wires' layer
- * between wires; never a node, a wire, its chip or a port, nor the view bar, the minimap or a
- * notice over the canvas
- */
-function onEmptyCanvas(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  const container = target.closest('[data-node-canvas-container]');
-  if (!container) return false;
-  return (
-    target === container ||
-    target.matches('[data-node-canvas-edges]') ||
-    target.matches('[data-node-canvas-world]')
-  );
-}
-
 /** Whether a drag carries files */
 function draggingFiles(e: React.DragEvent): boolean {
   return Array.from(e.dataTransfer.types).includes('Files');
@@ -540,7 +525,7 @@ export function BitsMixerSheet() {
         setDropAdd({
           drop,
           drag: { direction: 'output', carried },
-          carrying: t('tools.bitsmixer.sheet.dropAdd.carrying', { type: hoverType(carried) }),
+          carrying: t('ui.dropAdd.carrying', { type: hoverType(carried) }),
         });
       } else {
         // An empty input asks the picker for nodes that can supply its value.
@@ -550,7 +535,7 @@ export function BitsMixerSheet() {
         setDropAdd({
           drop,
           drag: { direction: 'input', port },
-          carrying: t('tools.bitsmixer.sheet.dropAdd.wanted', { type: hoverType(port.type) }),
+          carrying: t('ui.dropAdd.wanted', { type: hoverType(port.type) }),
         });
       }
     },

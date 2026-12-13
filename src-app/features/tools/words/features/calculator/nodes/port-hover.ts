@@ -6,8 +6,8 @@
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
-import { nodeEdges } from '@features/node-canvas/graph/edges';
+import type { ConnectionPointDefinition, PortType } from '@features/node-canvas/geometry/ports';
+import { nodeEdges, type PortRef } from '@features/node-canvas/graph/edges';
 import { portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import {
@@ -20,7 +20,7 @@ import { isKind, kindOf, modelOf } from '../node-types/models';
 import { nodeTitle } from '../node-types/node-titles';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import { portCarries, type PortCarries } from '../node-types/port-shapes';
-import { rerouteCarries } from '../node-types/reroute/wires';
+import { carriesFrom, carriesInto, rerouteCarries } from '../node-types/reroute/wires';
 
 /** What a port carries, in a hover's words: "a number", "one bit: yes or no" */
 const CARRIES_KEYS: Record<PortCarries, TranslationKey> = {
@@ -107,4 +107,18 @@ export function calculatorPortHover(
     ? i18n.t(port.description.key, port.description.values ?? {})
     : undefined;
   return own ? `${words}\n${own}` : words;
+}
+
+/**
+ * What a wire drawn from a port of the shown sheet carries, or, drawn backwards from an input, what
+ * that port wants: the popover's line for a wire let go on empty canvas
+ */
+export function wireWords(port: PortRef & { type: PortType }): string {
+  const { sheetId } = useCalculatorStore.getState();
+  const sheet = selectCalculatorSheet(useDocumentStore.getState(), sheetId);
+  const forward = port.type === 'transmitter';
+  const carries = (forward ? carriesFrom : carriesInto)(sheetNodes(sheet), sheetEdges(sheet), port);
+  // The comma of "one bit: yes or no," is for the hover's ", out."
+  const type = carriesWords(carries).replace(/,$/, '');
+  return i18n.t(forward ? 'ui.dropAdd.carrying' : 'ui.dropAdd.wanted', { type });
 }

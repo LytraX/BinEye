@@ -154,7 +154,7 @@ export function dropCandidates(
           title: entry.title,
           aliases: [...entry.aliases],
           icon: signature(entry),
-          detail: t('tools.bitsmixer.sheet.dropAdd.into', {
+          detail: t('ui.dropAdd.into', {
             port: portLabel(entry.node, best.port),
           }),
         },
@@ -182,7 +182,7 @@ export function dropCandidates(
           title: entry.title,
           aliases: [...entry.aliases],
           icon: signature(entry),
-          detail: t('tools.bitsmixer.sheet.dropAdd.from', {
+          detail: t('ui.dropAdd.from', {
             port: portLabel(entry.node, best.port),
           }),
         },

@@ -170,6 +170,24 @@ gives the operations both, and cuts the longest names. A few rows have a shorter
 so it isn't cut (`ROW_NAMES`: Words Selector, RGBA Selector, Words Composer, RGBA Composer, Endian
 Converter); the full one is in the row's hover and the search finds it.
 
+### The popover on empty canvas
+
+The same entries are offered on the canvas, with the sidebar's names, icons and search, in its order
+(`sheets/calculator-sheet/drop-add.tsx`, `use-drop-add.tsx`; the popover and the placing are the
+[library's](../../node-canvas/README.md#junctions-and-drop-to-add-task-160)):
+
+- **A right-click** offers them all and adds the chosen one there, as an entry dropped there.
+- **A new wire let go** offers those with a port that takes it, the [Reroute](nodes/REROUTE.md) first.
+  The rule is the drop's own: an entry's new node is made and `droppedWire` is asked for each of its
+  ports, so a new kind needs nothing here. The wire lands on the first that takes it, named after the
+  title when there are more ("into DIVIDEND"). From
+  a Number's round port the mappers come after the rest, as the wire goes by the Mapper port.
+- **A Number Link** asks for its number sheet at the point, with the sidebar's menu
+  (`number-sheet-menu.tsx`). Closed without a choice, nothing is added.
+
+A node with its wire is one change of the document, and its exact place, known once it's measured, a
+second. `drop-add.test.tsx` lists what every entry takes and gives: a new one without a row fails.
+
 ## Port shapes
 
 A port's shape says what it carries, its strength whether it's wired, its colour its side. The shapes

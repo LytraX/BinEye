@@ -25,6 +25,9 @@ own; their changes are listed under the release they lead to. Versions follow
   Double-click or Alt-click a wire to put one in it, or take it from the sidebar's new Wiring group. It
   passes on whatever it's given, a mapper's link too, and deleting it joins the wire again. Earlier
   versions keep the dot and its wires, but show no value behind it.
+- Words: let a wire go on empty canvas and pick the node it goes to, as in BitsMixer. The list has the
+  nodes that take the wire, or, for a wire drawn backwards from a free input, the ones that can feed
+  it. A right-click on empty canvas opens the same list with every node.
 - BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
   Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
   two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift
