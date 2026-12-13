@@ -4464,7 +4464,8 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16).
 - **Decoded by the page, never the engine** (`use-image-data.ts`): the value is read in 1 MiB
   windows, in order, into a Blob, then `createImageBitmap` decodes a raster picture, and an SVG is
-  loaded by an `<img>` from a `blob:` URL, never put in the DOM. A decode failure says so in words,
+  loaded by an `<img>` from a `data:` URL, never put in the DOM (from a `blob:` URL an SVG with a
+  `foreignObject` taints the canvas, which then can't be copied or exported). A decode failure says so in words,
   with the browser's own words when it gives any ("The browser couldn't decode this PNG: The
   source image could not be decoded."). Any other failure ends in words too ("The value couldn't
   be read: …"), never a "Loading…" that stays. An SVG is shown only as an image, sized by its
@@ -4512,9 +4513,9 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   again. Widened, the buttons come back. Below that, the words truncate as before. The same in the
   sidebar tab, where a bar too narrow to show the words at all (`bar-fit.ts`) folds too.
 - **Saved** with the document (DOCUMENT.md, "The Image view"): its size and zoom.
-- **The hosts:** the web app and the desktop app set no Content Security Policy, so `blob:`
-  images load; the VS Code webview's policy allows `img-src blob:` for BitsMixer
-  (`src-vscode/src/app-html.ts`). The PWA's service worker doesn't see `blob:` URLs, so a picture
+- **The hosts:** the web app and the desktop app set no Content Security Policy, so `data:`
+  images load; the VS Code webview's policy allows `img-src data:`
+  (`src-vscode/src/app-html.ts`). The PWA's service worker doesn't see `data:` URLs, so a picture
   shows offline as online.
 - **Tests:** `image-monitor.test.tsx`: each format's signature, SVG's forms (an internal subset, a
   style sheet's instruction) and what only looks like one (text "BMW …", BMP and icon headers

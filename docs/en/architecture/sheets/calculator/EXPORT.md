@@ -124,7 +124,7 @@ remainder is tiny: canvases (five shared components, each with a draw function t
 | A CSS feature the walker doesn't translate (new gradient, filter, pseudo-element) | The walker warns once per element in development when it meets an unsupported style (`background-image` other than the supported ones, `::before`/`::after` content, `filter`, a transform other than rotate). The e2e comparison (≤ 6 % per node) catches a gap on the fixture. |
 | Transient state leaks into the file: hover highlight, focus caret, a hovered Integer Words value, an open select list | Before capture: blur the active element, clear `hoveredPointId` and connection state, wait two frames. The walker walks only inside node roots (portals such as open lists are outside). Kinds mark hover-only elements `data-export="skip"`. |
 | Text shifts when the viewer lacks the font | Text is anchored as its block aligns it (`text-anchor="middle"` at the run's centre for centred text), so a fallback font grows or shrinks around the same point instead of drifting right. |
-| A canvas without a registered drawer | It is exported as an `<image>` of its bitmap (correct but not vector, blurry above 1×), with a development warning. |
+| A canvas without a registered drawer | It is exported as an `<image>` of its bitmap (correct but not vector, blurry above 1×), with a development warning. One the browser doesn't give back shows as an empty frame. |
 | Wrapped text | The walker splits a text node into line boxes (`Range.getClientRects`, one `<text>` per line). |
 | Export runs before the first measurement after a load | The export waits until the engine has a layout for every node (two frames, then a short timeout); after that it fails with "Nodes are not measured yet". |
 
@@ -191,13 +191,13 @@ the node's world position from `engine.getNodeRect`:
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
 | inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved; the root's own stroke width, caps and joins, which an icon library sets there, go on a `<g>` around its children |
-| `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
+| `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. When the browser doesn't give that either (a picture on it taints the canvas), a thin dashed frame in its place, so one picture never stops an export. Its own background is a `box` before it |
 | an element whose `overflow` isn't `visible` | `clip`: its padding box, with the corners its borders leave, around what it holds. Only when something in it really reaches past it (by more than 0.5 px, or into a round corner); what is wholly outside isn't written at all, so a scrolled list or a long text costs what it shows. Cuts nest. A positioned element whose containing block is outside the box isn't cut by it, as in CSS |
 | `text-overflow: ellipsis` | the line up to the last character that fits whole, then `…` as a text of its own in the block's font and colour; what follows on the line isn't there |
-| `text-decoration` | `stroke`s under, over or through the text, for the elements inside too; wavy, dotted, dashed and double as Chromium draws them |
+| `text-decoration` | `stroke`s under, over or through the text, for the elements inside too, and without it when the text is transparent (an error's mark, on a copy of a field's text under the field); wavy, dotted, dashed and double as Chromium draws them |
 | `textarea` | its text as it wraps and is scrolled, cut at its edges. The DOM doesn't say where its lines break, so a hidden stand-in of the same width and type lays the text out for a moment, outside the sheet |
 | the placeholder of an empty input or text area | `text` in the placeholder's colour and opacity |
-| `<img>` | `image` where `object-fit` and `object-position` put it, cut at its content box, its own pixels (not the screen's) as a data URL: the file never links to anything. `image-rendering: pixelated` is kept |
+| `<img>` | `image` where `object-fit` and `object-position` put it, cut at its content box, its own pixels (not the screen's) as a data URL: the file never links to anything. The pixels are written again, turned as they're shown, a JPEG as a JPEG (quality 0.95) and all else as PNG: a picture's own file can say where and with what it was taken. An SVG gets four times the size it's drawn at, up to 4096 px a side, and is always smooth; `image-rendering: pixelated` is kept for the others. One that can't be read shows as an empty frame |
 | `::before`, `::after`, `::marker` | a box and its text. The DOM gives no rects for them: a positioned one's come from its used offsets, another's from what is beside it. Bullets as Chromium draws them, numbers counted from the list's `start` |
 | `background-image: radial-gradient(...)`, several images, an unrepeated one of its own size | the circle in world coordinates; one `box` per image, the topmost last; a `box` over the part it covers |
 | a dashed or dotted border | `stroke`s with the pattern Chromium uses |
@@ -293,15 +293,18 @@ clip-path ids; and its content in an `isolation: isolate` group when it used `li
 circle's `mix-blend-mode: screen` blends its three discs with each other, not with the checkerboard
 under the canvas). The colour circle's alpha (`destination-out`, an opacity group) and circular
 mask (`destination-in`, a clip path) were already handled. For BitsMixer's views it has `clip()`,
-`strokeRect` and `drawImage` (a picture at its own pixels), and **text runs** (`textRuns`): a view
+`strokeRect` and `drawImage` (a picture at its own pixels; of an SVG the part that shows, at four
+times the size it's drawn at and smooth), and **text runs** (`textRuns`): a view
 that draws character by character gives one `<text>` per line and colour, with whole spaces where
 whole characters are missing, so a line can be selected, searched and copied. A character off the
 font's own step (a wide one in a monospaced line) keeps an `x` of its own. Text waits until something
-is painted over it, so a highlight under the next characters doesn't split a run. Letters
-written right to left each have a `<text>` of their own: in one, a viewer reorders and joins them,
-where the canvas drew them one by one. Filled rects of one look, drawn one after the other and each
-starting where the last ended (the entropy chart's bars, marked cells in a row), are written as one
-shape, so no seams show between them when a viewer draws them off whole pixels.
+is painted over it, so a highlight under the next characters doesn't split a run. Letters that change
+with their neighbours each have a `<text>` of their own: those written right to left, accents and
+vowel signs (Thai, Devanagari), joiners, emoji's selectors and skin tones. In one, a viewer reorders
+and joins them, where the canvas drew them one by one. Filled rects of one look, drawn one after the
+other, left to right in lines going down and not over each other (the entropy chart's bars, marked
+cells, a text's block characters), are written as one shape, so no seams show between them when a
+viewer draws them off whole pixels. A drawer helps by drawing all of one colour before the next.
 
 ### 4. Rasterise (PNG)
 
@@ -369,9 +372,11 @@ and wire chips. An export doesn't wait for the engine: a value still being compu
 the sheet shows it.
 
 - **Canvas views** register the drawing they make on the screen, without the pointer's marks: Hex
-  (and the Input's hex editor), Text, both Diff views, Entropy, Image. All but Entropy and Image join
-  their characters into runs. Image's picture is in the file at its own pixels, so a photo makes the
-  file as large as the photo.
+  (and the Input's hex editor), Text, both Diff views, Entropy, Image. Text leaves its selection out:
+  that is the pointer's mark too. All but Entropy and Image join their characters into runs. Image's
+  picture is in the file at its own pixels, so a photo makes the file as large as the photo.
+- **What is cut:** an SVG can also hold the parts of a value that are cut on the sheet; a PNG has
+  only what you see.
 - **Not in the file** (`data-export="skip"`): the header's buttons and menu, the tools that show on
   hover, the resize corners, the ring around a running node; a selection's outline goes with the
   focus. The status icon, the badges and the line of a bypassed node are information and stay.

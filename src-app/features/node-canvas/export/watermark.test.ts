@@ -1,5 +1,5 @@
 /**
- * The BinEye watermark of calculator exports: present by default and absent only with the
+ * The BinEye watermark of the sheets' exports: present by default and absent only with the
  * internal parameter, its size (the clamps), its place in the grown band, the dark/light choice.
  */
 import { num, renderSvg } from './render-svg';

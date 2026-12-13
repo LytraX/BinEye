@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the BinEye horizontal logo and the watermark paths of the calculator export.
+"""Generate the BinEye horizontal logo and the watermark paths of the sheets' exports.
 
 Outputs (all written by this script, do not edit by hand):
   - design/logo/SVG/bineye-logo-horizontal.svg         name in the brand green gradient, general use
@@ -199,7 +199,7 @@ def main():
     # the module the app embeds at build time: the same artwork, with ids of its own (bwg...) so it
     # cannot collide with the ids a rendered scene gives its defs (g1..., c1-1...)
     ts = f"""/**
- * The BinEye horizontal logo as vector paths, for the watermark of the calculator exports: the
+ * The BinEye horizontal logo as vector paths, for the watermark of the sheets' exports: the
  * mark of bineye-text-logo.svg and the Outlined Exo 2 Italic name and line (SIL OFL 1.1, Google
  * Fonts, ofl/exo2), in the logo's own unit space (the mark square is 303 units high).
  *
