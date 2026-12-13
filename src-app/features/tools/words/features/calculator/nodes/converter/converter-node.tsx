@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useTranslation } from '@i18n';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { endiannessRows, swapBytes } from '../../node-types/converter-endianness/model';
@@ -45,6 +45,7 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
       : null;
   }, [value]);
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -53,6 +54,7 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
       style={{ ...colors.var.definitions, minWidth: MIN_WIDTH } as React.CSSProperties}
     >
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -64,7 +66,12 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <NodeBody {...baseProps} node={node} connectionDefinitions={connectionDefinitions}>
+      <NodeBody
+        {...baseProps}
+        node={node}
+        titleRef={titleRef}
+        connectionDefinitions={connectionDefinitions}
+      >
         <div className={nodesStyles.container}>
           {rows ? (
             <div className={styles.rows}>

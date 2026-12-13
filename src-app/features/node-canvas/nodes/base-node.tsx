@@ -48,12 +48,14 @@ export interface BaseNodeProps {
    * Twin sockets (a tool turns them on): every port gets a second dot, an input's on the node's
    * top edge, an output's on its bottom edge. `wired` is the ids of the ports whose twin has a
    * wire: those twins always show; the others show faintly while the node is hovered, and fully
-   * on the node a dragged wire is near. Absent, no twins (Words)
+   * on the node a dragged wire is near. Absent, no twins
    */
   twinSockets?: {
     wired: ReadonlySet<string>;
     /** The header title's text bounds, for placing input twins around it. */
     titleRef?: React.RefObject<HTMLElement | null>;
+    /** The header's buttons at each end, for leaving them free where the twins fit beside them */
+    inset?: number;
   };
 }
 
@@ -98,6 +100,7 @@ export function BaseNode({
 
   const twins = twinSockets !== undefined;
   const titleRef = twinSockets?.titleRef;
+  const twinInset = twinSockets?.inset;
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
@@ -105,9 +108,20 @@ export function BaseNode({
       twins,
       title: titleRef?.current,
       twinHitWidth: dotRadius * 3,
+      twinInset,
       layoutPorts,
     });
-  }, [engine, nodeId, connectionDefinitions, anchorRefs, twins, titleRef, dotRadius, layoutPorts]);
+  }, [
+    engine,
+    nodeId,
+    connectionDefinitions,
+    anchorRefs,
+    twins,
+    titleRef,
+    dotRadius,
+    twinInset,
+    layoutPorts,
+  ]);
 
   // The socket the pointer is on: the port's other socket and its row are lit with it
   const [linked, setLinked] = useState<{ id: string; twin: boolean } | null>(null);
@@ -224,7 +238,8 @@ export function BaseNode({
                 className={cc([styles.twin, (wired || linked?.id === def.id) && styles.twinShown])}
                 data-twin-side={def.type}
                 data-twin-wired={wired ? '' : undefined}
-                data-export="skip"
+                // A twin that shows only by hover isn't the sheet's: the export has the wired ones
+                data-export={wired ? undefined : 'skip'}
               >
                 <ConnectionDot
                   id={def.id}

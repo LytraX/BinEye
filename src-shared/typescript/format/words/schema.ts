@@ -11,7 +11,8 @@
  *   absent on others);
  * - LED monitor `ledColor` (kept on LED monitors when it is a known colour, absent otherwise);
  * - Number `converters` (kept on a Number and on a Number Link when stored);
- * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
+ * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only;
+ *   `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise.
  *
  * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know (an
  * `operation` node's operation included), are kept whole as opaque objects (D7), as are `composer`
@@ -38,9 +39,11 @@ import {
   string,
   transform,
   union,
+  unknown,
   enum as zEnum,
   infer as zInfer,
 } from 'zod/mini';
+import { edgeSockets, type EdgeSockets } from '../common/edge-sockets';
 import { maskInt } from '../common/int-value';
 import { IntSchema } from '../common/int-schema';
 
@@ -596,9 +599,25 @@ const PortRefSchema = object({ node: string(), port: string() });
 
 export type PortRef = zInfer<typeof PortRefSchema>;
 
-export const EdgeSchema = object({ from: PortRefSchema, to: PortRefSchema });
+/**
+ * An edge, and which socket each end uses: `true` for the port's twin socket, absent for its side
+ * one. Any other value reads as absent: the socket is only where the line is drawn, so it never
+ * makes a document unreadable.
+ */
+export const EdgeSchema = pipe(
+  object({
+    from: PortRefSchema,
+    to: PortRefSchema,
+    fromTwin: optional(unknown()),
+    toTwin: optional(unknown()),
+  }),
+  transform(({ from, to, ...sockets }): Edge => ({ from, to, ...edgeSockets(sockets) }))
+);
 
-export type Edge = zInfer<typeof EdgeSchema>;
+export interface Edge extends EdgeSockets {
+  from: PortRef;
+  to: PortRef;
+}
 
 /** Drop edges to missing nodes, and keep only the first edge of each receiver port */
 function normalizeEdges(nodes: readonly { id: string }[], edges: readonly Edge[]): Edge[] {

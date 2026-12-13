@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
@@ -68,6 +68,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
 
   const showsBits = isKind(node, 'monitor.bits') && value !== null;
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -81,6 +82,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
       }
     >
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -92,7 +94,12 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <NodeBody {...baseProps} node={node} connectionDefinitions={connectionDefinitions}>
+      <NodeBody
+        {...baseProps}
+        node={node}
+        titleRef={titleRef}
+        connectionDefinitions={connectionDefinitions}
+      >
         <div className={nodesStyles.container}>
           {showsBits && value ? (
             // The Bits mapper's grid, read-only, at the input's width

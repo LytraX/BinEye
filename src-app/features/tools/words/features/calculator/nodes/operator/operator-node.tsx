@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { Option, Select } from '@mui/joy';
@@ -340,6 +340,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const muxTall =
     node.operation === BitOperations.Mux && clampedInputCount(node) + 1 >= MUX_TALL_DOTS;
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -349,6 +350,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
     >
       {/* Header */}
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -363,6 +365,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
       <NodeBody
         {...baseProps}
         node={node}
+        titleRef={titleRef}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >

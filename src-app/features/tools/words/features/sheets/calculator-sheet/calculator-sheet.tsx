@@ -14,7 +14,13 @@ import {
   getNodeConnectionDefinitions,
 } from '@/words/features/calculator/helpers/connection-helpers';
 import { ConnectionPoint } from '@features/node-canvas/geometry/ports';
-import { Edge, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
+import {
+  Edge,
+  edgesByReceiver,
+  edgeTo,
+  portKey,
+  samePort,
+} from '@features/node-canvas/graph/edges';
 import {
   NodeCanvasEngineProvider,
   useNodeCanvasEngine,
@@ -117,13 +123,23 @@ function handleNodeMove(nodeId: string, x: number, y: number) {
 }
 
 /**
- * Connect when the receiver accepts the line; a line dragged off a receiver and not connected
- * elsewhere is disconnected
+ * Connect when the receiver accepts the line, on the sockets it was drawn between; a line dragged
+ * off a receiver and not connected elsewhere is disconnected. The wire a receiver has already,
+ * dropped on its other socket or drawn again from another one, moves there.
  */
-function handleConnectionDrop({ from, to, pickedUp }: ConnectionDrop) {
+function handleConnectionDrop({ from, to, pickedUp, sockets }: ConnectionDrop) {
   const { connectNodes, disconnectTransmitterConnection } = useCalculatorStore.getState();
   const nodes = getCalculatorNodes();
   const edges = currentEdges();
+
+  const feeding = to && edgeTo(edges, to)?.from;
+  if (to && feeding && samePort(feeding, from)) {
+    if (pickedUp && !samePort(pickedUp, to)) {
+      disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
+    }
+    connectNodes(from.node, from.port, to.node, to.port, sockets);
+    return;
+  }
 
   let connectionMade = false;
   if (to) {
@@ -134,7 +150,7 @@ function handleConnectionDrop({ from, to, pickedUp }: ConnectionDrop) {
       if (pickedUp) {
         disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
       }
-      connectNodes(fromPoint.nodeId, fromPoint.id, to.node, to.port);
+      connectNodes(fromPoint.nodeId, fromPoint.id, to.node, to.port, sockets);
       connectionMade = true;
     }
   }

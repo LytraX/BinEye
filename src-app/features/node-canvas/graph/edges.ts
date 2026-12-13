@@ -14,25 +14,14 @@
  *
  * Spec: docs/en/architecture/node-canvas/README.md#the-graph (Words: sheets/calculator/GRAPH.md).
  */
+import { edgeSockets, type EdgeSockets } from '@shared/format/common/edge-sockets';
 import type { Edge, PortRef } from '@shared/format/words';
 
-export type { Edge, PortRef };
-
-/** Which socket each end of an edge uses: `true` for the port's twin, absent for its side socket */
-export interface EdgeSockets {
-  fromTwin?: true;
-  toTwin?: true;
-}
-
-/** An edge that may say which sockets it uses */
-export type SocketEdge = Edge & EdgeSockets;
+export type { Edge, EdgeSockets, PortRef };
 
 /** The sockets of an edge, with only the twins kept (`{}` for two side sockets) */
 export function socketsOf(edge: EdgeSockets | undefined): EdgeSockets {
-  return {
-    ...(edge?.fromTwin ? { fromTwin: true as const } : {}),
-    ...(edge?.toTwin ? { toTwin: true as const } : {}),
-  };
+  return edge ? edgeSockets(edge) : {};
 }
 
 function sameSockets(a: EdgeSockets, b: EdgeSockets): boolean {
@@ -41,7 +30,7 @@ function sameSockets(a: EdgeSockets, b: EdgeSockets): boolean {
 
 /** `edge` with its sockets replaced by `sockets` (its other fields kept) */
 export function withSockets<E extends Edge>(edge: E, sockets: EdgeSockets): E {
-  const { fromTwin: _from, toTwin: _to, ...rest } = edge as E & EdgeSockets;
+  const { fromTwin: _from, toTwin: _to, ...rest } = edge;
   void _from;
   void _to;
   return { ...rest, ...socketsOf(sockets) } as E;
@@ -71,7 +60,7 @@ export function connect(
 ): Edge[] {
   const existing = edges.find(edge => samePort(edge.to, to));
   if (existing && samePort(existing.from, from)) {
-    if (sameSockets(existing as EdgeSockets, sockets)) return edges as Edge[];
+    if (sameSockets(existing, sockets)) return edges as Edge[];
     return edges.map(edge => (edge === existing ? withSockets(edge, sockets) : edge));
   }
   return [

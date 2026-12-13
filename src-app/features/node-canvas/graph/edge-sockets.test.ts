@@ -2,7 +2,7 @@
  * The sockets an edge uses: `connect` puts a wire on the sockets given, moves the same wire to
  * other sockets keeping its other fields, and a receiver keeps one wire whichever socket it is on.
  */
-import { connect, socketsOf, withSockets, type Edge, type SocketEdge } from './edges';
+import { connect, socketsOf, withSockets, type Edge } from './edges';
 
 const from = { node: 'a', port: 'out' };
 const to = { node: 'b', port: 'in' };
@@ -24,7 +24,7 @@ describe('the sockets of an edge', () => {
   });
 
   it('moves the same wire to other sockets, its other fields kept', () => {
-    const edges: (SocketEdge & { converter?: unknown })[] = [
+    const edges: (Edge & { converter?: unknown })[] = [
       { from, to, converter: { op: 'x', params: { a: 1 } } },
     ];
     const moved = connect(edges, from, to, { toTwin: true });
@@ -43,7 +43,7 @@ describe('the sockets of an edge', () => {
   it('keeps only the twins in a socket choice', () => {
     expect(socketsOf(undefined)).toEqual({});
     expect(socketsOf({ fromTwin: undefined, toTwin: true })).toEqual({ toTwin: true });
-    const edge: SocketEdge = { from, to, fromTwin: true };
+    const edge: Edge = { from, to, fromTwin: true };
     expect(withSockets<Edge>(edge, {})).toEqual({ from, to });
   });
 });

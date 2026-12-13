@@ -78,6 +78,8 @@ export interface NodeBodyOptions {
   twins?: boolean;
   title?: HTMLElement | null;
   twinHitWidth?: number;
+  /** The width of the header's buttons at each end, which the top twins leave free when they can */
+  twinInset?: number;
   /** Resolve scrolling ports and their bundles from the same measurements as the wires. */
   layoutPorts?: (
     ports: Map<string, PortLayout>,
@@ -582,7 +584,7 @@ export class NodeCanvasEngine {
     }
 
     if (body && entry.bodyOptions?.twins) {
-      const { title, twinHitWidth = 18 } = entry.bodyOptions;
+      const { title, twinHitWidth = 18, twinInset } = entry.bodyOptions;
       // The bottom edge where it is drawn: a fractional height, not `offsetHeight`'s whole pixels
       measureTwins(
         ports,
@@ -591,7 +593,8 @@ export class NodeCanvasEngine {
         body.width,
         rootRect.height / scale,
         title ? local(title.getBoundingClientRect()) : null,
-        twinHitWidth
+        twinHitWidth,
+        twinInset
       );
     }
 
@@ -845,7 +848,8 @@ function measureTwins(
   bodyWidth: number,
   height: number,
   title: { left: number; width: number } | null,
-  hitWidth: number
+  hitWidth: number,
+  inset = 0
 ) {
   for (const type of ['receiver', 'transmitter'] as const) {
     const side = defs
@@ -857,7 +861,14 @@ function measureTwins(
       .sort((a, b) => a.port.y - b.port.y || a.index - b.index);
     const topPositions =
       type === 'receiver' && title && side.length > 0
-        ? spreadAroundTitle(side.length, bodyWidth, title.left - bodyLeft, title.width, hitWidth)
+        ? spreadAroundTitle(
+            side.length,
+            bodyWidth,
+            title.left - bodyLeft,
+            title.width,
+            hitWidth,
+            inset
+          )
         : null;
     side.forEach(({ def }, i) => {
       const x = topPositions?.[i] ?? (bodyWidth * (i + 1)) / (side.length + 1);
@@ -873,21 +884,45 @@ function measureTwins(
   }
 }
 
-function spreadAroundTitle(
+/**
+ * Where `count` top twins stand on an edge `width` wide: in order, on both sides of the title.
+ * With `inset` (the header's buttons at each end) they stand between the buttons and the title
+ * when their glyphs fit there, else as without it. Null when the clear spans are too narrow.
+ */
+export function spreadAroundTitle(
   count: number,
   width: number,
   titleLeft: number,
   titleWidth: number,
-  hitWidth: number
+  hitWidth: number,
+  inset = 0
+): number[] | null {
+  // A socket's normal glyph; its hover box (`hitWidth`) is half as wide again
+  const glyphWidth = (hitWidth * 2) / 3;
+  return (
+    (inset > 0
+      ? spreadBetween(count, width, titleLeft, titleWidth, glyphWidth, hitWidth, inset)
+      : null) ?? spreadBetween(count, width, titleLeft, titleWidth, hitWidth, hitWidth, 0)
+  );
+}
+
+function spreadBetween(
+  count: number,
+  width: number,
+  titleLeft: number,
+  titleWidth: number,
+  boxWidth: number,
+  hitWidth: number,
+  inset: number
 ): number[] | null {
   const gap = 4;
-  const leftWidth = clamp(titleLeft - gap, 0, width);
+  const leftWidth = clamp(titleLeft - gap - inset, 0, width);
   const rightStart = clamp(titleLeft + titleWidth + gap, 0, width);
-  const rightWidth = width - rightStart;
+  const rightWidth = Math.max(0, width - inset - rightStart);
   // Keep the enlarged hover boxes clear of the title; leave each socket's normal glyph
   // its own space even when neighbouring hover boxes overlap.
   const spacing = (hitWidth * 2) / 3;
-  const slots = (span: number) => Math.max(0, 1 + Math.floor((span - hitWidth) / spacing));
+  const slots = (span: number) => Math.max(0, 1 + Math.floor((span - boxWidth) / spacing));
   const leftSlots = slots(leftWidth);
   const rightSlots = slots(rightWidth);
   // Give the sockets the full edge when the clear spans cannot fit them in order.
@@ -903,10 +938,13 @@ function spreadAroundTitle(
         );
   const rightCount = count - leftCount;
   const positions = (start: number, span: number, count: number) => {
-    const step = count > 1 ? Math.min(span / count, (span - hitWidth) / (count - 1)) : 0;
+    const step = count > 1 ? Math.min(span / count, (span - boxWidth) / (count - 1)) : 0;
     return Array.from({ length: count }, (_, i) => start + span / 2 + step * (i - (count - 1) / 2));
   };
-  return [...positions(0, leftWidth, leftCount), ...positions(rightStart, rightWidth, rightCount)];
+  return [
+    ...positions(inset, leftWidth, leftCount),
+    ...positions(rightStart, rightWidth, rightCount),
+  ];
 }
 
 function clamp(value: number, min: number, max: number) {

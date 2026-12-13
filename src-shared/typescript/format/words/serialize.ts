@@ -2,6 +2,7 @@
  * Writing v2 documents. Only the current version is written; there are no downgrade writers.
  */
 import { intToHex } from '../common/int-value';
+import { edgeSockets } from '../common/edge-sockets';
 import {
   CalculatorSheetV2,
   DocumentV2,
@@ -128,7 +129,11 @@ function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {
     zoom: sheet.zoom,
     pan: { x: sheet.pan.x, y: sheet.pan.y },
     nodes: sheet.nodes.map(nodeToJson),
-    edges: sheet.edges.map(({ from, to }) => ({ from: { ...from }, to: { ...to } })),
+    edges: sheet.edges.map(edge => ({
+      from: { ...edge.from },
+      to: { ...edge.to },
+      ...edgeSockets(edge),
+    })),
   };
 }
 

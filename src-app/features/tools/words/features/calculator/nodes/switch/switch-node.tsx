@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import Switch, { switchClasses } from '@mui/joy/Switch';
@@ -71,6 +71,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
     </span>
   );
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -79,6 +80,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
       style={{ ...colors.var.definitions, minWidth: 200 } as React.CSSProperties}
     >
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -90,7 +92,12 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <NodeBody {...baseProps} node={node} connectionDefinitions={connectionDefinitions}>
+      <NodeBody
+        {...baseProps}
+        node={node}
+        titleRef={titleRef}
+        connectionDefinitions={connectionDefinitions}
+      >
         <div className={cc([nodesStyles.container, styles.container])}>
           <div className={styles.control} onMouseDown={handleMouseDown}>
             <Switch

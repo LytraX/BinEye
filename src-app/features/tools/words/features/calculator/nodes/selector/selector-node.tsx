@@ -132,6 +132,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     return resolution >= 256 ? 380 : 280;
   }, [bitIntValue, isColorRGBA, ranges]);
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -141,6 +142,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     >
       {/* Header */}
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -154,6 +156,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
       <NodeBody
         {...baseProps}
         node={node}
+        titleRef={titleRef}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >

@@ -7,6 +7,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
+import type { EdgeSockets } from '@features/node-canvas/graph/edges';
 import { immer } from 'zustand/middleware/immer';
 import { castDraft } from 'immer';
 import { nanoid } from 'nanoid';
@@ -86,7 +87,7 @@ interface DocumentActions {
   addNode: (sheetId: SheetId, node: NodeV2) => void;
   moveNode: (sheetId: SheetId, nodeId: string, x: number, y: number) => void;
   removeNode: (sheetId: SheetId, nodeId: string) => void;
-  connect: (sheetId: SheetId, from: PortRef, to: PortRef) => void;
+  connect: (sheetId: SheetId, from: PortRef, to: PortRef, sockets?: EdgeSockets) => void;
   disconnectReceiver: (sheetId: SheetId, to: PortRef) => void;
   disconnectPort: (sheetId: SheetId, port: PortRef) => void;
   setInputCount: (sheetId: SheetId, nodeId: string, inputCount: number) => void;
@@ -247,8 +248,8 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.moveNode(sheet, nodeId, x, y)),
       removeNode: (sheetId, nodeId) =>
         calculator(sheetId, sheet => calculatorModel.removeNode(sheet, nodeId)),
-      connect: (sheetId, from, to) =>
-        calculator(sheetId, sheet => calculatorModel.connect(sheet, from, to)),
+      connect: (sheetId, from, to, sockets) =>
+        calculator(sheetId, sheet => calculatorModel.connect(sheet, from, to, sockets)),
       disconnectReceiver: (sheetId, to) =>
         calculator(sheetId, sheet => calculatorModel.disconnectReceiver(sheet, to)),
       disconnectPort: (sheetId, port) =>

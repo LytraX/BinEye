@@ -176,6 +176,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
     [onMoreMenu, node.id]
   );
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -185,6 +186,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
     >
       {/* Header */}
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -199,6 +201,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
       <NodeBody
         {...baseProps}
         node={node}
+        titleRef={titleRef}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >

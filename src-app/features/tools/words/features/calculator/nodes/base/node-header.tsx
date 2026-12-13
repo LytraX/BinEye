@@ -7,17 +7,26 @@ import {
   NodeHeaderProps as CanvasNodeHeaderProps,
 } from '@features/node-canvas/nodes/node-header';
 import { useCalculatorNodeMoreMenu } from '@/words/stores/calculator-store';
+import styles from './node-header.module.scss';
 
 export interface NodeHeaderProps extends Omit<CanvasNodeHeaderProps, 'actions'> {
   onMorePress?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
   onDeletePress?: (e: React.MouseEvent, nodeId: string) => void;
+  /** The title's own box, as wide as what it shows (`NodeBody`'s twins stand beside it) */
+  titleRef?: React.Ref<HTMLSpanElement>;
 }
 
 /**
  * The node canvas's header, told by the calculator store whether this node's More menu is open
  * (only the headers re-render when a menu opens or closes, not the nodes)
  */
-export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePress, ...props }) => {
+export const NodeHeader: React.FC<NodeHeaderProps> = ({
+  onMorePress,
+  onDeletePress,
+  titleRef,
+  children,
+  ...props
+}) => {
   const { t } = useTranslation();
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   return (
@@ -50,6 +59,10 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePre
             ]
           : [],
       }}
-    />
+    >
+      <span ref={titleRef} className={styles.title}>
+        {children}
+      </span>
+    </CanvasNodeHeader>
   );
 };

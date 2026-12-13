@@ -88,6 +88,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
     []
   );
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -101,6 +102,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
       }
     >
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -114,6 +116,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
       <NodeBody
         {...baseProps}
         node={node}
+        titleRef={titleRef}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >

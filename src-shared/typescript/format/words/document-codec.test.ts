@@ -1092,6 +1092,43 @@ describe('document codec: v2', () => {
     });
   });
 
+  describe('the sockets of an edge', () => {
+    const NODES = [
+      { id: 'n', type: 'number', x: 0, y: 0, refId: 'a' },
+      { id: 'm', type: 'monitor', x: 0, y: 200, monitorType: 'number' },
+    ];
+    const EDGE = { from: { node: 'n', port: 'output' }, to: { node: 'm', port: 'input' } };
+    const edgesOf = (document: DocumentV2) =>
+      document.sheets.flatMap(sheet => (sheet.type === 'calculator' ? sheet.edges : []));
+    const readEdge = (fields: object) =>
+      edgesOf(read(v2Calculator(NODES, [{ ...EDGE, ...fields }])));
+
+    it.each([[{}], [{ fromTwin: true }], [{ toTwin: true }], [{ fromTwin: true, toTwin: true }]])(
+      '%j reads and is written back, only the true ones',
+      fields => {
+        expect(readEdge(fields)).toEqual([{ ...EDGE, ...fields }]);
+        const document = v2Calculator(NODES, [{ ...EDGE, ...fields }]);
+        expect(serializeDocument(read(document))).toBe(JSON.stringify(document, null, 2));
+      }
+    );
+
+    it.each([[false], [null], ['true'], [1], [0], [{}], [[true]]])(
+      'a fromTwin or toTwin of %j reads as absent, the document opens',
+      value => {
+        const [edge] = readEdge({ fromTwin: value, toTwin: value });
+        expect(Object.keys(edge)).toEqual(['from', 'to']);
+      }
+    );
+
+    it('no existing document gets a field: every edge is written as its two ports', () => {
+      for (const name of [...V2_FIXTURES, ...UPGRADED]) {
+        for (const edge of edgesOf(read(readFixtureJson(name)))) {
+          expect([name, Object.keys(edge)]).toEqual([name, ['from', 'to']]);
+        }
+      }
+    });
+  });
+
   it('selections only exist on Integer Words selectors', () => {
     const selector = { id: 's', type: 'selector', x: 0, y: 0 };
     const doc = read(

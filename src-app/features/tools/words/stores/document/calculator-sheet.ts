@@ -111,9 +111,17 @@ export function removeNode(sheet: CalculatorSheetV2, nodeId: string): Calculator
   return { ...sheet, nodes, edges: graph.removeNode(sheet.edges, nodeId) };
 }
 
-/** Connect a transmitter to a receiver, replacing the receiver's existing edge */
-export function connect(sheet: CalculatorSheetV2, from: PortRef, to: PortRef): CalculatorSheetV2 {
-  return withEdges(sheet, graph.connect(sheet.edges, from, to));
+/**
+ * Connect a transmitter to a receiver, replacing the receiver's existing edge; the same edge again
+ * moves to `sockets`
+ */
+export function connect(
+  sheet: CalculatorSheetV2,
+  from: PortRef,
+  to: PortRef,
+  sockets?: graph.EdgeSockets
+): CalculatorSheetV2 {
+  return withEdges(sheet, graph.connect(sheet.edges, from, to, sockets));
 }
 
 /** Remove the edge of a receiver */
