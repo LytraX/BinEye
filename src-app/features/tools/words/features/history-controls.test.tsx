@@ -103,6 +103,32 @@ describe('one gesture, one step', () => {
     expect(undoAll()).toBe(2);
   });
 
+  it('a press goes on after another window takes the focus, while its button is down', async () => {
+    pointer('pointerdown', document.body);
+    set(1);
+    act(() => void window.dispatchEvent(new Event('blur')));
+    act(() => jest.advanceTimersByTime(0));
+    for (const int of [2, 3]) {
+      pointer('pointermove', document.body, { buttons: 1 });
+      set(int);
+      await tick();
+    }
+    pointer('pointerup', document.body);
+    act(() => jest.advanceTimersByTime(0));
+    expect(undoAll()).toBe(2);
+
+    // Let go meanwhile: what comes next is another edit
+    pointer('pointerdown', document.body);
+    act(() => void window.dispatchEvent(new Event('blur')));
+    act(() => jest.advanceTimersByTime(0));
+    for (const int of [4, 5]) {
+      pointer('pointermove', document.body, { buttons: 0 });
+      set(int);
+      await tick();
+    }
+    expect(undoAll()).toBe(2);
+  });
+
   it('a press that ends a field’s edit: the edit, then what the press does', () => {
     const field = screen.getByTestId('field');
     act(() => field.focus());

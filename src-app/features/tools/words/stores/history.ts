@@ -222,13 +222,13 @@ export function dropLostFocus(previous: DocumentData['sheets']): void {
 }
 
 /** A node's menu, a wire in the hand and a port's hover go with the node they're of */
-function closeWhatIsGone(): void {
+export function closeWhatIsGone(): void {
   const { sheetId, moreMenu, hoveredPointId, connectionState, ...calculator } =
     useCalculatorStore.getState();
   const sheet = useDocumentStore.getState().sheets[sheetId];
   const ids = sheet?.type === 'calculator' ? sheet.nodes.map(node => node.id) : [];
   if (moreMenu.node && !ids.includes(moreMenu.node.id)) calculator.hideMoreMenu();
-  if (connectionState) calculator.setConnectionState(null);
+  if (connectionState && !ids.includes(connectionState.nodeId)) calculator.setConnectionState(null);
   if (hoveredPointId && !ids.some(node => hoveredPointId.startsWith(portKey({ node, port: '' }))))
     calculator.setHoveredPointId(null);
 }

@@ -3,7 +3,7 @@
  * is the same object on both sides is not looked into, so two states of a document that share all
  * but one sheet cost that sheet. A field that is `undefined` equals one that is absent.
  */
-export function sameData(a: unknown, b: unknown): boolean {
+function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;

@@ -46,8 +46,8 @@ describe('Chain shortcuts in the BitsMixer editor', () => {
 
   it('binds the standard redo command on Ctrl+Shift+Z in the BitsMixer editor', () => {
     expect(
-      manifest.contributes.keybindings.filter(k =>
-        ['ctrl+z', 'ctrl+y', 'ctrl+shift+z'].includes(k.key)
+      manifest.contributes.keybindings.filter(
+        k => ['ctrl+z', 'ctrl+y', 'ctrl+shift+z'].includes(k.key) && k.when?.includes(inEditor)
       )
     ).toEqual([{ command: 'redo', key: 'ctrl+shift+z', mac: 'cmd+shift+z', when: focused }]);
   });

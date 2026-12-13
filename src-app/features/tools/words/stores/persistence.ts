@@ -29,6 +29,7 @@ import { registerBeforeClose } from '@utils/before-close';
 import { flushHostStorage } from '@utils/store/host-storage';
 import { isCppBackend, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
+import { VIEW_FIELDS } from './document/change';
 import { useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { flushHistory, onStepClosed, resetHistory } from './history';
@@ -97,9 +98,6 @@ export function startEmptyAfterCrash(): Promise<void> {
 function documentChanged(state: DocumentData, previous: DocumentData): boolean {
   return state.sheets !== previous.sheets || state.sheetOrder !== previous.sheetOrder;
 }
-
-/** A calculator sheet's view fields: its pan and zoom */
-const VIEW_FIELDS = new Set(['zoom', 'pan']);
 
 /**
  * Whether a document change is only of calculator sheets' pan and zoom: every other field of every

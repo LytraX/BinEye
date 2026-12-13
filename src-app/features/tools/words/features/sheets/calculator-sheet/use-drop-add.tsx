@@ -23,7 +23,8 @@ import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-s
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import { wireWords } from '@/words/features/calculator/nodes/port-hover';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
-import { finishHistoryPlacement, holdHistory, onHistoryRestore } from '@/words/stores/history';
+import { useDocumentStore } from '@/words/stores/document-store';
+import { finishHistoryPlacement, holdHistory } from '@/words/stores/history';
 import { useActiveSheetId } from '@/words/stores/sheet-hooks';
 import { currentEdges } from './connection-drop';
 import { dropCandidates, everyCandidate, wiresTo, type CalculatorDropEntry } from './drop-add';
@@ -99,17 +100,16 @@ export function useDropAdd() {
     setLink(null);
   }, [activeSheetId]);
 
-  // The wire's node is gone with an undone step: there is nothing to wire
-  useEffect(
-    () =>
-      onHistoryRestore(() => {
-        const nodes = new Set(getCalculatorNodes().map(node => node.id));
-        const there = (current: Ask | null) => !current?.drop || nodes.has(current.drop.port.node);
-        setAsk(current => (there(current) ? current : null));
-        setLink(current => (there(current) ? current : null));
-      }),
-    []
-  );
+  // The wire's node is gone, with an undone step or VS Code's text: there is nothing to wire
+  const wired = (ask ?? link)?.drop?.port.node;
+  useEffect(() => {
+    if (wired === undefined) return;
+    return useDocumentStore.subscribe(() => {
+      if (getCalculatorNodes().some(node => node.id === wired)) return;
+      setAsk(null);
+      setLink(null);
+    });
+  }, [wired]);
 
   const onDropOnEmpty = useCallback(
     (drop: DropOnEmpty) => setAsk({ world: drop.world, client: drop.client, drop }),

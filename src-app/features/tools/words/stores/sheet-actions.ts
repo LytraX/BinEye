@@ -16,6 +16,7 @@ import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
 import { closedSheetView, forgetClosedViews, keepClosedView } from './closed-views';
 import {
+  closeWhatIsGone,
   dropLostFocus,
   flushHistory,
   historySnapshot,
@@ -44,6 +45,8 @@ export function openDocument(
     unsaved = !file?.path,
   }: { keepViewState?: boolean; unsaved?: boolean } = {}
 ): void {
+  // A scroll that still waits is part of the view to keep
+  if (keepViewState) flushPendingViews();
   const previous = useViewStateStore.getState();
   const { sheets: previousSheets } = useDocumentStore.getState();
   const ids = document.sheets.map(sheet => sheet.id);
@@ -82,6 +85,7 @@ export function openDocument(
   // One that is on the screen already stays as it is there: its scroll, its nodes' order
   if (keepViewState) dropLostFocus(previousSheets);
   showActiveSheet({ reload: !keepViewState });
+  if (keepViewState) closeWhatIsGone();
 }
 
 /**
@@ -90,7 +94,6 @@ export function openDocument(
  * an undo in VS Code would move the view, and so would a pan in the other editor of a split.
  */
 function keepSeenAsNow(document: DocumentV2): DocumentV2 {
-  flushPendingViews();
   const { sheets: live } = useDocumentStore.getState();
   const ids = new Set(document.sheets.map(sheet => sheet.id));
   for (const id of Object.keys(live)) if (!ids.has(id)) keepClosedView(id);

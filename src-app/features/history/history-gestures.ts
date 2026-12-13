@@ -27,6 +27,8 @@ export function followGestures(
   type Kind = 'press' | 'key' | 'wheel';
   let gesture: { kind: Kind; release: () => void } | undefined;
   let pressed: number | undefined;
+  /** A press the window lost while it was down: it may go on */
+  let interrupted: number | undefined;
   let heldKey: string | undefined;
   let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -50,6 +52,7 @@ export function followGestures(
       return;
     begin('press');
     pressed = event.pointerId;
+    interrupted = undefined;
   };
   /** The click and the double-click come after the press is let go, and belong to it */
   const up = () => {
@@ -64,6 +67,11 @@ export function followGestures(
   const move = (event: PointerEvent) => {
     // Let go where the page doesn't hear it, such as outside the window
     if (event.pointerId === pressed && event.buttons === 0) up();
+    // Another window took the focus, and a slider still follows the pointer
+    if (event.pointerId === interrupted) {
+      interrupted = undefined;
+      if (event.buttons !== 0) down(event);
+    }
   };
   /**
    * A press elsewhere takes the focus. A field that writes then has made an edit of its own, before
@@ -99,7 +107,10 @@ export function followGestures(
   };
   const leave = () => {
     if (pressed === undefined) end();
-    else up();
+    else {
+      interrupted = pressed;
+      up();
+    }
   };
 
   const capture = { capture: true, passive: true };

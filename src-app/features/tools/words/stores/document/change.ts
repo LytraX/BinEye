@@ -42,14 +42,14 @@ export interface DocumentChange {
 }
 
 /** A calculator's pan and zoom are where its reader looks, not what it holds */
-const VIEW_FIELDS = ['zoom', 'pan'];
+export const VIEW_FIELDS: ReadonlySet<string> = new Set(['zoom', 'pan']);
 
 function sheetChanges(before: DocumentData, after: DocumentData, id: SheetId): string[] {
   const a = before.sheets[id];
   const b = after.sheets[id];
   if (a === b) return [];
   const fields = changedFields(a ?? {}, b ?? {});
-  return b?.type === 'calculator' ? fields.filter(field => !VIEW_FIELDS.includes(field)) : fields;
+  return b?.type === 'calculator' ? fields.filter(field => !VIEW_FIELDS.has(field)) : fields;
 }
 
 /** The same sheets in the same order, whatever their calculators' pan and zoom */

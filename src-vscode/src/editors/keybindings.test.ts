@@ -21,9 +21,8 @@ it('binds the standard redo command on Ctrl+Shift+Z, only while a Words editor h
   expect(manifest.contributes.keybindings.filter(k => k.when?.includes(inEditor))).toEqual([
     {
       command: 'redo',
-      // VS Code reads the modifiers in any order
-      key: 'shift+ctrl+z',
-      mac: 'shift+cmd+z',
+      key: 'ctrl+shift+z',
+      mac: 'cmd+shift+z',
       when: `${inEditor} && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus`,
     },
   ]);

@@ -4,7 +4,7 @@ export default {
   getStarted: 'Create or open a document to get started.',
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
-  closeSheet: 'Close {{name}}? Its contents will be lost.',
+  closeSheet: 'Close {{name}}? Its contents go with it.',
   closeSheetQuestion: 'Close {{name}}?',
   closeSheetLinks_one: 'This will break {{count}} Number Link.',
   closeSheetLinks_other: 'This will break {{count}} Number Links.',

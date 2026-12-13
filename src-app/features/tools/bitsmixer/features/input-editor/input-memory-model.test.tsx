@@ -940,6 +940,9 @@ describe('the engine on the same entry with another patch', () => {
 const SEEDS = Number(process.env.INPUT_MEMORY_SEEDS ?? 6);
 
 describe('an Input over an entry: the history and the source keep in step (seeded model)', () => {
+  // A pause in the typing closes a step by the clock: here the model says when one ends
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
   afterAll(() => {
     if (SEEDS < 6) return;
     // Every case the seeds are meant to reach, reached

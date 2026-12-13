@@ -223,6 +223,34 @@ describe('VS Code host', () => {
     expect(vscode.postMessage).not.toHaveBeenCalled();
   });
 
+  it('a load keeps a scroll that still waits, and closes the menu of a node that is gone', async () => {
+    installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    const fixture = readFixture('export/calculator-all-kinds.words.bineye');
+    fromExtension(loadMessage(fixture, 1));
+    const { sheets } = stores.useDocumentStore.getState();
+    const calc = Object.values(sheets).find(sheet => sheet.type === 'calculator');
+    const number = Object.values(sheets).find(sheet => sheet.type === 'number');
+    if (calc?.type !== 'calculator' || !number) throw new Error('not in the fixture');
+    stores.setActiveSheet(calc.id);
+    const [gone] = calc.nodes;
+    stores.useCalculatorStore
+      .getState()
+      .showMoreMenu(document.createElement('button'), gone as never);
+    const unregister = stores.onBeforeSessionFlush(() =>
+      stores.useViewStateStore.getState().setVerticalScroll(number.id, 96)
+    );
+
+    const text = JSON.parse(fixture) as { sheets: { id: string; nodes: { id: string }[] }[] };
+    for (const sheet of text.sheets)
+      if (sheet.id === calc.id) sheet.nodes = sheet.nodes.filter(node => node.id !== gone.id);
+    fromExtension(loadMessage(JSON.stringify(text), 2));
+    unregister();
+    expect(stores.useCalculatorStore.getState().moreMenu.node).toBeNull();
+    expect(stores.useViewStateStore.getState().sheets[number.id].scroll.vertical).toBe(96);
+  });
+
   it('an empty text is a new document', async () => {
     installVsCode();
     const { host, stores } = await freshModules();
