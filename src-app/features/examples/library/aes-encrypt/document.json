@@ -1,0 +1,205 @@
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-aes-encrypt",
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "displayName": "AES encrypt",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "message",
+          "type": "input",
+          "x": 0,
+          "y": 0,
+          "source": "src-message",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "key",
+          "type": "input",
+          "x": 0,
+          "y": 230,
+          "source": "src-key",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "nonce",
+          "type": "input",
+          "x": 0,
+          "y": 480,
+          "source": "src-nonce",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "encrypt",
+          "type": "op",
+          "x": 520,
+          "y": 0,
+          "op": "cipher.aes.encrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "encrypted",
+          "type": "monitor",
+          "x": 1070,
+          "y": 0,
+          "monitorType": "hex",
+          "width": 600,
+          "height": 170
+        },
+        {
+          "id": "decrypt",
+          "type": "op",
+          "x": 1070,
+          "y": 310,
+          "op": "cipher.aes.decrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "decrypted",
+          "type": "monitor",
+          "x": 1620,
+          "y": 480,
+          "monitorType": "text",
+          "width": 420,
+          "height": 180
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypted",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "tag"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "tag"
+          }
+        },
+        {
+          "from": {
+            "node": "decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypted",
+            "port": "in"
+          }
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "The launch code is in the red envelope."
+    },
+    {
+      "id": "src-key",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "hex",
+      "value": "8f1c5d2ab7e6409316fd7c48a95be0327a64d1f80c93be571e2846afc37b905d"
+    },
+    {
+      "id": "src-nonce",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "hex",
+      "value": "3ad7160bb4c8f29e51607d4a"
+    }
+  ]
+}

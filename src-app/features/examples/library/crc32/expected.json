@@ -1,0 +1,14 @@
+{
+  "hex-digits.out": {
+    "text": "0xCBF43926"
+  },
+  "hex-dog.out": {
+    "text": "0x414FA339"
+  },
+  "hex-cog.out": {
+    "text": "0x4400B5BC"
+  },
+  "check.passed": {
+    "bool": true
+  }
+}

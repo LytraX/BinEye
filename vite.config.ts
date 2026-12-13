@@ -173,6 +173,15 @@ export default defineConfig(({ mode }) => {
           fs.writeFileSync(file, code);
         },
       },
+      // VS Code has no start screen: its page gets no example, nor their pictures
+      vscode && {
+        name: 'bineye-no-examples',
+        enforce: 'pre',
+        load: (id: string) =>
+          /[\\/]features[\\/]examples[\\/]library\.ts$/.test(id)
+            ? 'export const examples = [];'
+            : null,
+      },
       !vscode &&
         // The offline worker (web host only): sw.js precaches the whole app but the engine's .wasm. The
         // app registers it (src-app/services/service-worker.tsx; never in the desktop app) and

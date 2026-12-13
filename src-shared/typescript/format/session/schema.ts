@@ -49,6 +49,8 @@ export const SessionViewV2Schema = object({
   activeSheetId: nullable(string()),
   file: nullable(FileV2Schema),
   isUnsaved: boolean(),
+  /** The document has no file yet: New made it, or it came from an example. Absent: false */
+  isNew: optional(boolean()),
   /** Number sheets only; calculator zoom/pan are part of the document */
   sheets: record(string(), SheetViewV2Schema),
 });

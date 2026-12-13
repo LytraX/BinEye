@@ -10,10 +10,18 @@
  */
 import { docFile, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/common/detect';
+import { bmSessionIsUnsaved, readBmSession } from './features/document/session-record';
 
+/**
+ * A document for BitsMixer: a file, a new one, or an example with its document. `asked`: whoever
+ * requests it asked about the open document's changes first. A file handed over wasn't asked for,
+ * and the desktop keeps the open document's working copy (its file's next open shows the changes)
+ */
 export type OpenRequest =
-  | { path: string; atStartup?: boolean }
-  | { file: File; handle: FileSystemFileHandle | null };
+  | { path: string; atStartup?: boolean; asked?: boolean }
+  | { file: File; handle: FileSystemFileHandle | null; asked?: boolean }
+  | { new: true }
+  | { example: string; document: unknown };
 
 let pending: OpenRequest | null = null;
 let handler: ((r: OpenRequest) => void) | null = null;
@@ -35,6 +43,28 @@ export function takeOpenRequests(fn: (r: OpenRequest) => void): () => void {
   return () => {
     if (handler === fn) handler = null;
   };
+}
+
+/**
+ * The open document's unsaved state, from the running tool: the name of a document with changes, or
+ * null. `undefined` while the tool still restores its document
+ */
+type UnsavedSource = () => string | null | undefined;
+let unsavedSource: UnsavedSource | null = null;
+
+export function provideUnsavedDocument(source: UnsavedSource): void {
+  unsavedSource = source;
+}
+
+/**
+ * The name of BitsMixer's document when it has changes its file doesn't, else null: the running
+ * tool's word, or the session's record before it runs
+ */
+export function unsavedBitsMixerDocument(): string | null {
+  const live = unsavedSource?.();
+  if (live !== undefined) return live;
+  const record = readBmSession();
+  return record && bmSessionIsUnsaved(record) ? record.name : null;
 }
 
 function fromHex(hex: string): Uint8Array {

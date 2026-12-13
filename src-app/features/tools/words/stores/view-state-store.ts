@@ -26,6 +26,8 @@ export interface ViewState {
   activeSheetId: SheetId | null;
   file: DocumentFile | null;
   isUnsaved: boolean;
+  /** It has no file yet: New made it, or it came from an example */
+  isNew: boolean;
   /** Number sheets only */
   sheets: Record<SheetId, SheetViewV2>;
 }
@@ -35,7 +37,8 @@ interface ViewStateActions {
   load: (view: SessionViewV2) => void;
   reset: () => void;
   setActiveSheet: (id: SheetId | null) => void;
-  setFile: (file: DocumentFile | null) => void;
+  /** The document's file; `isNew` when it's only a name, for a document that has none yet */
+  setFile: (file: DocumentFile | null, isNew?: boolean) => void;
   setUnsaved: (isUnsaved: boolean) => void;
   /** Set a number sheet's view state (all of it) */
   setSheetView: (id: SheetId, view: SheetViewV2) => void;
@@ -53,6 +56,7 @@ const initialViewState = (): ViewState => ({
   activeSheetId: null,
   file: null,
   isUnsaved: false,
+  isNew: false,
   sheets: {},
 });
 
@@ -61,6 +65,11 @@ const DEFAULT_SHEET_VIEW: SheetViewV2 = defaultSheetView();
 /** A number sheet's view state, or the defaults when it has none */
 export function selectSheetView(state: ViewState, id: SheetId): SheetViewV2 {
   return state.sheets[id] ?? DEFAULT_SHEET_VIEW;
+}
+
+/** A document nobody changed since New or an example made it: no work to ask about or come back to */
+export function isUntouched({ isNew, isUnsaved }: ViewState): boolean {
+  return isNew && !isUnsaved;
 }
 
 /** Only the name and path of a file (a file handle may carry more) */
@@ -93,6 +102,7 @@ export const useViewStateStore = create<ViewStateStore>()(
           activeSheetId: view.activeSheetId,
           file: copyFile(view.file),
           isUnsaved: view.isUnsaved,
+          isNew: view.isNew ?? false,
           sheets: Object.fromEntries(
             Object.entries(view.sheets).map(([id, sheetView]) => [id, copySheetView(sheetView)])
           ),
@@ -107,8 +117,8 @@ export const useViewStateStore = create<ViewStateStore>()(
         if (get().activeSheetId !== activeSheetId) set({ activeSheetId });
       },
 
-      setFile(file) {
-        set({ file: copyFile(file) });
+      setFile(file, isNew = false) {
+        set({ file: copyFile(file), isNew });
       },
 
       setUnsaved(isUnsaved) {

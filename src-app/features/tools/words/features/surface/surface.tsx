@@ -5,8 +5,8 @@ import { TabStrip } from '@ui/tab-strip';
 import { ToolSurface } from '@ui/tool-surface';
 import { BitsSheet, CalculatorSheet } from '@/words/features/sheets';
 import { MainToolbar } from '@/words/features/main-toolbar';
-import { Welcome } from '@/words/features/welcome';
 import { NewSheetSelectionPopup } from './new-sheet-selection-popup';
+import { SheetTypeMenu } from './sheet-type-menu';
 import { useSurfaceHandler } from './use-surface-handler';
 import { sheetAccent } from './sheet-appearance';
 import styles from './surface.module.css';
@@ -64,7 +64,13 @@ function SurfaceComponent() {
         }}
       />
       <div className={styles.content}>
-        {!hasSheets && <Welcome />}
+        {/* Its last sheet was closed: the document is still open, and takes another */}
+        {!hasSheets && documentFile && (
+          <div className={styles.noSheets}>
+            <span>{t('tools.words.noSheets')}</span>
+            <SheetTypeMenu />
+          </div>
+        )}
         {!isFirstRender && hasSheets && (
           <div className={styles.sheetContainer}>
             <div

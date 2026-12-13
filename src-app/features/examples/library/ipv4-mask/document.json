@@ -1,0 +1,631 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculator",
+      "displayName": "IPv4 mask",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "octet-1",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0xc0",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "octet-2",
+          "type": "number",
+          "x": 0,
+          "y": 165,
+          "refId": null,
+          "int": "0xa8",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "octet-3",
+          "type": "number",
+          "x": 0,
+          "y": 330,
+          "refId": null,
+          "int": "0xa",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "octet-4",
+          "type": "number",
+          "x": 0,
+          "y": 495,
+          "refId": null,
+          "int": "0x4d",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "bytes",
+          "type": "composer",
+          "x": 290,
+          "y": 250,
+          "composerType": "integer-words",
+          "wordBits": 8,
+          "wordCount": 4
+        },
+        {
+          "id": "address",
+          "type": "converter",
+          "x": 700,
+          "y": 240,
+          "converterType": "endianness"
+        },
+        {
+          "id": "prefix",
+          "type": "number",
+          "x": 0,
+          "y": 900,
+          "refId": "prefix-length"
+        },
+        {
+          "id": "width",
+          "type": "number",
+          "x": 0,
+          "y": 720,
+          "refId": null,
+          "int": "0x20",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "host-bits",
+          "type": "operation",
+          "x": 290,
+          "y": 760,
+          "operation": "sub"
+        },
+        {
+          "id": "all-ones",
+          "type": "number",
+          "x": 290,
+          "y": 570,
+          "refId": null,
+          "int": "0xffffffff",
+          "intResolution": 32,
+          "signMap": {}
+        },
+        {
+          "id": "mask",
+          "type": "operation",
+          "x": 700,
+          "y": 570,
+          "operation": "shift-left"
+        },
+        {
+          "id": "host-mask",
+          "type": "operation",
+          "x": 700,
+          "y": 830,
+          "operation": "bitwise-not"
+        },
+        {
+          "id": "network",
+          "type": "operation",
+          "x": 1170,
+          "y": 220,
+          "operation": "bitwise-and",
+          "inputCount": 2
+        },
+        {
+          "id": "broadcast",
+          "type": "operation",
+          "x": 1170,
+          "y": 660,
+          "operation": "bitwise-or",
+          "inputCount": 2
+        },
+        {
+          "id": "network-octets",
+          "type": "selector",
+          "x": 1640,
+          "y": 110,
+          "selectorType": "bit-range",
+          "ranges": [
+            {
+              "id": "o0",
+              "start": 24,
+              "length": 8
+            },
+            {
+              "id": "o1",
+              "start": 16,
+              "length": 8
+            },
+            {
+              "id": "o2",
+              "start": 8,
+              "length": 8
+            },
+            {
+              "id": "o3",
+              "start": 0,
+              "length": 8
+            }
+          ]
+        },
+        {
+          "id": "network-octets-0",
+          "type": "monitor",
+          "x": 2000,
+          "y": 0,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "network-octets-1",
+          "type": "monitor",
+          "x": 2000,
+          "y": 122,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "network-octets-2",
+          "type": "monitor",
+          "x": 2000,
+          "y": 244,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "network-octets-3",
+          "type": "monitor",
+          "x": 2000,
+          "y": 366,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "broadcast-octets",
+          "type": "selector",
+          "x": 1640,
+          "y": 640,
+          "selectorType": "bit-range",
+          "ranges": [
+            {
+              "id": "o0",
+              "start": 24,
+              "length": 8
+            },
+            {
+              "id": "o1",
+              "start": 16,
+              "length": 8
+            },
+            {
+              "id": "o2",
+              "start": 8,
+              "length": 8
+            },
+            {
+              "id": "o3",
+              "start": 0,
+              "length": 8
+            }
+          ]
+        },
+        {
+          "id": "broadcast-octets-0",
+          "type": "monitor",
+          "x": 2000,
+          "y": 530,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "broadcast-octets-1",
+          "type": "monitor",
+          "x": 2000,
+          "y": 652,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "broadcast-octets-2",
+          "type": "monitor",
+          "x": 2000,
+          "y": 774,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "broadcast-octets-3",
+          "type": "monitor",
+          "x": 2000,
+          "y": 896,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        },
+        {
+          "id": "one",
+          "type": "number",
+          "x": 290,
+          "y": 1070,
+          "refId": null,
+          "int": "0x1",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "less-one",
+          "type": "operation",
+          "x": 700,
+          "y": 1030,
+          "operation": "sub"
+        },
+        {
+          "id": "zero",
+          "type": "number",
+          "x": 700,
+          "y": 1250,
+          "refId": null,
+          "int": "0x0",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "hosts",
+          "type": "operation",
+          "x": 1170,
+          "y": 1070,
+          "operation": "max"
+        },
+        {
+          "id": "host-count",
+          "type": "monitor",
+          "x": 1194,
+          "y": 1260,
+          "monitorType": "number",
+          "converters": [],
+          "signed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "octet-1",
+            "port": "output"
+          },
+          "to": {
+            "node": "bytes",
+            "port": "input-0"
+          }
+        },
+        {
+          "from": {
+            "node": "octet-2",
+            "port": "output"
+          },
+          "to": {
+            "node": "bytes",
+            "port": "input-1"
+          }
+        },
+        {
+          "from": {
+            "node": "octet-3",
+            "port": "output"
+          },
+          "to": {
+            "node": "bytes",
+            "port": "input-2"
+          }
+        },
+        {
+          "from": {
+            "node": "octet-4",
+            "port": "output"
+          },
+          "to": {
+            "node": "bytes",
+            "port": "input-3"
+          }
+        },
+        {
+          "from": {
+            "node": "bytes",
+            "port": "output"
+          },
+          "to": {
+            "node": "address",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "width",
+            "port": "output"
+          },
+          "to": {
+            "node": "host-bits",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "prefix",
+            "port": "output"
+          },
+          "to": {
+            "node": "host-bits",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "all-ones",
+            "port": "output"
+          },
+          "to": {
+            "node": "mask",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "host-bits",
+            "port": "output"
+          },
+          "to": {
+            "node": "mask",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "mask",
+            "port": "output"
+          },
+          "to": {
+            "node": "host-mask",
+            "port": "input-a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "address",
+            "port": "output"
+          },
+          "to": {
+            "node": "network",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "mask",
+            "port": "output"
+          },
+          "to": {
+            "node": "network",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "network",
+            "port": "output"
+          },
+          "to": {
+            "node": "broadcast",
+            "port": "input-a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "host-mask",
+            "port": "output"
+          },
+          "to": {
+            "node": "broadcast",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "network",
+            "port": "output"
+          },
+          "to": {
+            "node": "network-octets",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "broadcast",
+            "port": "output"
+          },
+          "to": {
+            "node": "broadcast-octets",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "network-octets",
+            "port": "o0"
+          },
+          "to": {
+            "node": "network-octets-0",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "network-octets",
+            "port": "o1"
+          },
+          "to": {
+            "node": "network-octets-1",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "network-octets",
+            "port": "o2"
+          },
+          "to": {
+            "node": "network-octets-2",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "network-octets",
+            "port": "o3"
+          },
+          "to": {
+            "node": "network-octets-3",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "broadcast-octets",
+            "port": "o0"
+          },
+          "to": {
+            "node": "broadcast-octets-0",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "broadcast-octets",
+            "port": "o1"
+          },
+          "to": {
+            "node": "broadcast-octets-1",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "broadcast-octets",
+            "port": "o2"
+          },
+          "to": {
+            "node": "broadcast-octets-2",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "broadcast-octets",
+            "port": "o3"
+          },
+          "to": {
+            "node": "broadcast-octets-3",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "host-mask",
+            "port": "output"
+          },
+          "to": {
+            "node": "less-one",
+            "port": "input-a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "one",
+            "port": "output"
+          },
+          "to": {
+            "node": "less-one",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "less-one",
+            "port": "output"
+          },
+          "to": {
+            "node": "hosts",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "zero",
+            "port": "output"
+          },
+          "to": {
+            "node": "hosts",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "hosts",
+            "port": "output"
+          },
+          "to": {
+            "node": "host-count",
+            "port": "input"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    },
+    {
+      "id": "prefix-length",
+      "displayName": "Prefix length",
+      "type": "number",
+      "int": "0x1a",
+      "intResolution": 8,
+      "signMap": {},
+      "numberDefinitions": [
+        {
+          "type": "integer",
+          "bits": 8,
+          "visible": true
+        },
+        {
+          "type": "color32",
+          "bits": 32,
+          "visible": false
+        }
+      ]
+    }
+  ]
+}

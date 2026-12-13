@@ -1,0 +1,403 @@
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-post-quantum-encryption",
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "displayName": "Post-quantum encryption",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "receiver",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Receiver\n\nMakes a key pair and sends the **public key**. The private key never leaves, and opens what comes back.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "keys",
+          "type": "op",
+          "x": 0,
+          "y": 250,
+          "op": "pq.mlkem.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "open-secret",
+          "type": "op",
+          "x": 1140,
+          "y": 20,
+          "op": "pq.mlkem.decapsulate",
+          "opVersion": 1,
+          "params": {
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "decrypt",
+          "type": "op",
+          "x": 1700,
+          "y": 0,
+          "op": "cipher.aes.decrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "received",
+          "type": "monitor",
+          "x": 2210,
+          "y": 0,
+          "monitorType": "text",
+          "width": 420,
+          "height": 180
+        },
+        {
+          "id": "sender",
+          "type": "monitor",
+          "x": 0,
+          "y": 860,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "## Sender\n\nMakes a secret only the receiver can get back, and sends the **KEM ciphertext**, the message’s **ciphertext**, its **nonce** and its **tag**.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 1110,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seed, the randomness and the nonce are fixed here. For real use make fresh ones every time: press **Generate** on each.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "message",
+          "type": "input",
+          "x": 590,
+          "y": 740,
+          "source": "src-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "nonce",
+          "type": "op",
+          "x": 590,
+          "y": 900,
+          "op": "generate.random.bytes",
+          "opVersion": 1,
+          "params": {
+            "size": 12,
+            "seed": 1
+          },
+          "forms": {}
+        },
+        {
+          "id": "make-secret",
+          "type": "op",
+          "x": 560,
+          "y": 1140,
+          "op": "pq.mlkem.encapsulate",
+          "opVersion": 1,
+          "params": {
+            "randomness": {
+              "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "encrypt",
+          "type": "op",
+          "x": 1140,
+          "y": 880,
+          "op": "cipher.aes.encrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "around",
+          "type": "reroute",
+          "x": 1650,
+          "y": 1350
+        },
+        {
+          "id": "check",
+          "type": "monitor",
+          "x": 2210,
+          "y": 640,
+          "monitorType": "check",
+          "width": 480,
+          "height": 370,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "Both have the same secret",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "b",
+                  "prop": "value"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "name": "The message arrived",
+              "what": {
+                "input": "c",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "d",
+                  "prop": "value"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "make-secret",
+            "port": "ek"
+          }
+        },
+        {
+          "from": {
+            "node": "keys",
+            "port": "dk"
+          },
+          "to": {
+            "node": "open-secret",
+            "port": "dk"
+          }
+        },
+        {
+          "from": {
+            "node": "make-secret",
+            "port": "ciphertext"
+          },
+          "to": {
+            "node": "open-secret",
+            "port": "ciphertext"
+          }
+        },
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "encrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "encrypt",
+            "port": "tag"
+          },
+          "to": {
+            "node": "decrypt",
+            "port": "tag"
+          }
+        },
+        {
+          "from": {
+            "node": "decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "received",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "around",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "around",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "c"
+          }
+        },
+        {
+          "from": {
+            "node": "decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "d"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "check",
+            "port": "a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at nine."
+    }
+  ]
+}

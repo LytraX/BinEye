@@ -1,0 +1,10 @@
+{
+  "kind": "bitsmixer",
+  "order": 1,
+  "picture": {
+    "x": 1110,
+    "y": -15,
+    "width": 1070
+  },
+  "featured": true
+}

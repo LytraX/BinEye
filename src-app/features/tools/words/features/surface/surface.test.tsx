@@ -12,7 +12,6 @@ jest.mock('@/words/features/sheets', () => ({
   CalculatorSheet: () => null,
 }));
 jest.mock('@/words/features/main-toolbar', () => ({ MainToolbar: () => null }));
-jest.mock('@/words/features/welcome', () => ({ Welcome: () => null }));
 
 beforeAll(() => {
   window.ResizeObserver ??= class {

@@ -1,0 +1,285 @@
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-crc32",
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "displayName": "CRC-32 of a text",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "digits",
+          "type": "input",
+          "x": 0,
+          "y": 10,
+          "source": "src-digits",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "dog",
+          "type": "input",
+          "x": 0,
+          "y": 230,
+          "source": "src-dog",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "cog",
+          "type": "input",
+          "x": 0,
+          "y": 450,
+          "source": "src-cog",
+          "width": 400,
+          "height": 240
+        },
+        {
+          "id": "crc-digits",
+          "type": "op",
+          "x": 480,
+          "y": 0,
+          "op": "hash.crc.checksum",
+          "opVersion": 1,
+          "params": {
+            "preset": "crc32IsoHdlc"
+          },
+          "forms": {}
+        },
+        {
+          "id": "crc-dog",
+          "type": "op",
+          "x": 480,
+          "y": 220,
+          "op": "hash.crc.checksum",
+          "opVersion": 1,
+          "params": {
+            "preset": "crc32IsoHdlc"
+          },
+          "forms": {}
+        },
+        {
+          "id": "crc-cog",
+          "type": "op",
+          "x": 480,
+          "y": 440,
+          "op": "hash.crc.checksum",
+          "opVersion": 1,
+          "params": {
+            "preset": "crc32IsoHdlc"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hex-digits",
+          "type": "op",
+          "x": 1030,
+          "y": 0,
+          "op": "bridge.number.to-text",
+          "opVersion": 1,
+          "params": {
+            "base": "hex",
+            "prefix": true
+          },
+          "forms": {}
+        },
+        {
+          "id": "hex-dog",
+          "type": "op",
+          "x": 1030,
+          "y": 220,
+          "op": "bridge.number.to-text",
+          "opVersion": 1,
+          "params": {
+            "base": "hex",
+            "prefix": true
+          },
+          "forms": {}
+        },
+        {
+          "id": "hex-cog",
+          "type": "op",
+          "x": 1030,
+          "y": 440,
+          "op": "bridge.number.to-text",
+          "opVersion": 1,
+          "params": {
+            "base": "hex",
+            "prefix": true
+          },
+          "forms": {}
+        },
+        {
+          "id": "check",
+          "type": "monitor",
+          "x": 1430,
+          "y": 90,
+          "monitorType": "check",
+          "width": 500,
+          "height": 340,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": [
+            "a",
+            "b",
+            "c"
+          ],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "The published check value of CRC-32",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "0xCBF43926"
+              }
+            },
+            {
+              "id": "r2",
+              "name": "One other letter, another checksum",
+              "what": {
+                "input": "b",
+                "prop": "value"
+              },
+              "test": "ne",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "c",
+                  "prop": "value"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "digits",
+            "port": "out"
+          },
+          "to": {
+            "node": "crc-digits",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "dog",
+            "port": "out"
+          },
+          "to": {
+            "node": "crc-dog",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "cog",
+            "port": "out"
+          },
+          "to": {
+            "node": "crc-cog",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "crc-digits",
+            "port": "out"
+          },
+          "to": {
+            "node": "hex-digits",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "crc-dog",
+            "port": "out"
+          },
+          "to": {
+            "node": "hex-dog",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "crc-cog",
+            "port": "out"
+          },
+          "to": {
+            "node": "hex-cog",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hex-digits",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hex-dog",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hex-cog",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "c"
+          }
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-digits",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "123456789"
+    },
+    {
+      "id": "src-dog",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "The quick brown fox jumps over the lazy dog"
+    },
+    {
+      "id": "src-cog",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "The quick brown fox jumps over the lazy cog"
+    }
+  ]
+}

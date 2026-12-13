@@ -7,7 +7,6 @@ export default {
   saveAs: 'Save As',
   close: 'Close',
   more: 'More',
-  or: 'or',
   copy: 'Copy',
   copyToClipboard: 'Copy to Clipboard',
   clipboard: {

@@ -1,0 +1,4 @@
+{
+  "title": "Post-quantum encryption",
+  "line": "A message only its receiver can open, safe from quantum computers too: ML-KEM-768 and AES-256-GCM"
+}

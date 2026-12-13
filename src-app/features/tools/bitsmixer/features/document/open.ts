@@ -9,13 +9,20 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import {
   kindOfFile,
   kindOfPath,
+  provideUnsavedDocument,
   takeOpenRequests,
   type OpenRequest,
 } from '@features/tools/bitsmixer/open-request';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { loadMarked } from '@utils/load-marks';
 import { hasFilePickers } from './web-storage';
+
+provideUnsavedDocument(() => {
+  if (!loadMarked('doc-restored')) return undefined;
+  return documents.unsavedChanges() ? useDocStore.getState().name : null;
+});
 
 function refuseWords(): void {
   useDocStore.getState().set({
@@ -23,18 +30,16 @@ function refuseWords(): void {
   });
 }
 
-/**
- * Opens what a request names (the app's Open, or this tool's). `asked`: this tool's Open asked
- * about the open document's changes first; a file handed over wasn't, and the desktop keeps the
- * open document's working copy (its file's next open shows the changes)
- */
-export async function openRequest(r: OpenRequest, asked = false): Promise<void> {
+/** Opens what a request names (the app's Open, the start screen's, or this tool's) */
+export async function openRequest(r: OpenRequest): Promise<void> {
+  if ('new' in r) return documents.newDocument();
+  if ('example' in r) return documents.openExample(r.example, r.document);
   if ('path' in r) {
     if ((await kindOfPath(r.path)) === 'words') return refuseWords();
-    return documents.openPath(r.path, asked, r.atStartup);
+    return documents.openPath(r.path, r.asked, r.atStartup);
   }
   if ((await kindOfFile(r.file)) === 'words') return refuseWords();
-  return documents.openFile(r.file, r.handle, asked);
+  return documents.openFile(r.file, r.handle, r.asked);
 }
 
 /** The Open button: the dialog, then the document */
@@ -48,7 +53,7 @@ export async function openDocumentDialog(): Promise<void> {
     );
     if (!r.success || !r.path) return;
     // The toolbar's Open: asked first (doc-bar's confirmLeave)
-    return openRequest({ path: r.path }, true);
+    return openRequest({ path: r.path, asked: true });
   }
   if (hasFilePickers()) {
     let handle: FileSystemFileHandle;
@@ -65,7 +70,7 @@ export async function openDocumentDialog(): Promise<void> {
     } catch {
       return; // cancelled
     }
-    return openRequest({ file: await handle.getFile(), handle }, true);
+    return openRequest({ file: await handle.getFile(), handle, asked: true });
   }
   // Firefox and Safari: a file input
   const file = await new Promise<File | null>(resolve => {
@@ -76,7 +81,7 @@ export async function openDocumentDialog(): Promise<void> {
     input.oncancel = () => resolve(null);
     input.click();
   });
-  if (file) return openRequest({ file, handle: null }, true);
+  if (file) return openRequest({ file, handle: null, asked: true });
 }
 
 /** The tool takes the app's Open requests once its document has started */

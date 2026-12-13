@@ -11,7 +11,7 @@ import { historyActionLabel, useHistoryStore } from '@/bitsmixer/stores/history'
 import { runHistory } from './history-controls';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
-import { useDialogSystem } from '@shared/ui/dialog-system';
+import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
 import {
   FileToolbar,
   FileToolbarMessage,
@@ -31,23 +31,9 @@ import styles from './doc-bar.module.scss';
 
 /** Asks before a change that leaves the open document's changes behind; true to go on */
 export function useConfirmLeave(): () => Promise<boolean> {
-  const { openDialog, closeDialog } = useDialogSystem();
-  const { t } = useTranslation();
-  return () => {
-    const d = useDocStore.getState();
-    if (!documents.unsavedChanges()) return Promise.resolve(true);
-    return new Promise<boolean>(resolve => {
-      openDialog({
-        title: t('tools.bitsmixer.document.discardTitle'),
-        content: t('tools.bitsmixer.document.discard', { name: d.name }),
-        icon: 'prompt',
-        confirmText: t('ui.discard', { defaultValue: 'Discard' }),
-        confirmButtonProps: { color: 'danger' },
-        onConfirm: () => (closeDialog(), resolve(true)),
-        onCancel: () => resolve(false),
-      });
-    });
-  };
+  const ask = useDiscardQuestion();
+  return () =>
+    documents.unsavedChanges() ? ask(useDocStore.getState().name) : Promise.resolve(true);
 }
 
 export function DocBar() {

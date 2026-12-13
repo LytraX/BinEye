@@ -1,0 +1,35 @@
+{
+  "keys.ek": {
+    "size": 1184,
+    "sha256": "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9"
+  },
+  "keys.dk": {
+    "size": 2400,
+    "sha256": "dac268bde6a8dd238e9887117d6b664e7a7a9350ad6b7c08a948e504809572a5"
+  },
+  "make-secret.ciphertext": {
+    "size": 1088,
+    "sha256": "dbf4e9aa48b078ad46ec1c9c47bda8c2d2fec9d0e7a21bd48d2238a2abedb856"
+  },
+  "make-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "nonce.out": {
+    "hex": "c510c70f6daff2b3ea4c3647"
+  },
+  "encrypt.out": {
+    "hex": "9cb65d292dd72d6640e83b3d32bcdac28aad64f3a2d3a489dbad6c92e55177"
+  },
+  "encrypt.tag": {
+    "hex": "ff045f2f1f96c7bc3a9128bdeb3180ce"
+  },
+  "open-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "decrypt.out": {
+    "hex": "4d65657420617420746865206c69676874686f757365206174206e696e652e"
+  },
+  "check.passed": {
+    "bool": true
+  }
+}

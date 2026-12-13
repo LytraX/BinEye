@@ -107,7 +107,7 @@ export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 |
  */
 export function sessionFromStores(): SessionV2 {
   const document = useDocumentStore.getState().getDocument();
-  const { activeSheetId, file, isUnsaved, sheets } = useViewStateStore.getState();
+  const { activeSheetId, file, isUnsaved, isNew, sheets } = useViewStateStore.getState();
 
   return {
     document,
@@ -117,6 +117,7 @@ export function sessionFromStores(): SessionV2 {
         ? { name: file.name, ...(file.path !== undefined ? { path: file.path } : {}) }
         : null,
       isUnsaved,
+      ...(isNew ? { isNew } : {}),
       sheets: Object.fromEntries(
         document.sheets.flatMap(sheet =>
           sheet.type === 'number' ? [[sheet.id, sheets[sheet.id] ?? defaultSheetView()]] : []
