@@ -187,7 +187,7 @@ wired to a circle; which wires are allowed is `isConnectionValid`'s, as before.
 `NodeBody` (`nodes/base/node-body.tsx`) is every kind's body: it gives the library's `BaseNode` the
 shapes, which ports are wired, the hovers (`nodes/port-hover.ts`) and the twin sockets, so no
 component has a rule of its own. A hover says what the port carries, then its wires, then the port's
-own description: "A: a number in. Wired from Number.", "One bit, yes or no, out. Not wired.". The
+own description: "A: a number in. Wired from Number.", "One bit: yes or no, out. Not wired.". The
 toolbar's `?` opens the legend (`calculator-port-legend.tsx`,
 [The ports' legend](../../node-canvas/README.md#the-ports-legend)).
 
