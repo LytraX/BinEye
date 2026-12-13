@@ -65,7 +65,7 @@ export function computeColor32MapperValue(inputs: PortValues): ComputedValue {
  * @param node - The Color32 mapper
  * @param pointId - The receiver port to check
  * @param nodes - All calculator nodes
- * @param edges - The sheet's edges
+ * @param edges - The sheet's edges, each from its input's real source (`sourceEdges`)
  * @param nodeBitResolutions - Optional map of nodeId -> bit resolution (from computeNodeValues)
  */
 export function isColor32InputInvalid(
@@ -111,7 +111,7 @@ export function isColor32InputInvalid(
  * own input.
  *
  * @param node - The Color32 mapper node
- * @param edges - The sheet's edges
+ * @param edges - The sheet's edges, each from its input's real source (`sourceEdges`)
  * @param invalidPorts - Keys (`portKey`) of ports whose connection is invalid
  */
 export function getColor32MapperEditableChannels(
@@ -203,5 +203,19 @@ export const color32MapperModel: NodeKindModel<'mapper.color32', Color32MapperNo
       .ports(node)
       .filter(def => isColor32InputInvalid(node, def.id, nodes, edges, nodeBitResolutions))
       .map(def => def.id);
+  },
+
+  invalidReason(node, port, { edges, nodeBitResolutions }) {
+    const sourceOf = (id: string) => edgeTo(edges, { node: node.id, port: id })?.from;
+    if (port !== 'input-color32' && sourceOf('input-color32')) {
+      return { key: 'tools.words.nodes.invalid.color32Too' };
+    }
+    const bits = nodeBitResolutions.get(sourceOf(port)?.node ?? '');
+    return bits === undefined
+      ? undefined
+      : {
+          key: 'tools.words.nodes.invalid.wrongWidth',
+          values: { needed: port === 'input-color32' ? 32 : 8, bits },
+        };
   },
 };

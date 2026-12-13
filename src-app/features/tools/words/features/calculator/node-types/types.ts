@@ -22,6 +22,7 @@ export interface ComputeContext {
 
 export interface ValidityContext {
   nodes: CalculatorNode[];
+  /** Each input's edge from its real source, through Reroutes (`sourceEdges`) */
   edges: readonly Edge[];
   /** Port values per node (from computeNodeValues) */
   portValues: ReadonlyMap<string, PortValues>;
@@ -37,6 +38,7 @@ export interface ValidityContext {
  */
 export type PaletteGroup =
   | 'number'
+  | 'wiring'
   | 'mapper'
   | 'selector'
   | 'composer'

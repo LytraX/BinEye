@@ -73,6 +73,13 @@ export default {
   dropAdd: {
     searchPlaceholder: 'Search…',
     none: 'Nothing fits here',
+    // What the wire let go carries, or the port one was drawn backwards from takes; `type` is in the
+    // tool's words, as in the ports' hover
+    carrying: 'The wire carries {{type}}',
+    wanted: 'The port wants {{type}}',
+    // After an entry's title: the port of it the wire lands on
+    into: 'into {{port}}',
+    from: 'from {{port}}',
   },
   // A port's hover (features/node-canvas/nodes/port-hover.ts): `types` is what it carries, in the
   // tool's words ("a number")

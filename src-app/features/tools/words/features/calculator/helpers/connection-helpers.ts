@@ -3,17 +3,21 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type {
   ConnectionPoint,
   ConnectionPointDefinition,
+  PortDescription,
 } from '@features/node-canvas/geometry/ports';
 import {
   Edge,
   edgeTo,
   getNodeLoops,
   portKey,
+  type PortRef,
   samePort,
   wouldCreateLoop,
 } from '@features/node-canvas/graph/edges';
 import type { PortValues } from '../hooks/use-node-values';
 import { isKind, modelOf } from '../node-types/models';
+import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { carriesFrom, carriesInto, sourceEdges } from '../node-types/reroute/wires';
 
 /**
  * The ports of a node, from its kind (`ports` in node-types/). Port ids are strings like
@@ -63,6 +67,14 @@ export function isConnectionValid(
   const from = { node: fromPoint.nodeId, port: fromPoint.id };
   const to = { node: toPoint.nodeId, port: toPoint.id };
 
+  // A Reroute's sockets have no type of their own: what its wire starts at and what it feeds must
+  // be the same thing, a number or a mapper's link
+  const sends = carriesFrom(nodes, edges, from);
+  const takes = carriesInto(nodes, edges, to);
+  if (sends && takes && (sends === 'mapper') !== (takes === 'mapper')) {
+    return false;
+  }
+
   // The transmitter must exist, and the same connection must not exist already
   if (!nodes.some(n => n.id === from.node)) return false;
   const existing = edgeTo(edges, to);
@@ -95,7 +107,8 @@ export interface InvalidPortsContext {
  * - its node's own rules say so (Color32 mapper sources, Integer Words outputs that don't exist for
  *   the input width, a Color RGBA input that isn't 32-bit, a Number Link whose sheet is missing);
  * - it receives a connection that is part of a loop;
- * - it receives from an invalid transmitter port.
+ * - it receives from an invalid transmitter port, through any number of Reroutes: a Reroute passes
+ *   the red on, so both its sockets have it.
  */
 export function getInvalidPorts(
   nodes: CalculatorNode[],
@@ -103,24 +116,67 @@ export function getInvalidPorts(
   context: InvalidPortsContext
 ): Set<string> {
   const invalid = new Set<string>();
+  const wires = sourceEdges(nodes, edges);
 
-  // The kinds' own rules
+  // The kinds' own rules, on each input's real source
   for (const node of nodes) {
-    for (const port of modelOf(node)?.invalidPorts?.(node, { nodes, edges, ...context }) ?? []) {
+    const own = modelOf(node)?.invalidPorts?.(node, { nodes, edges: wires, ...context }) ?? [];
+    for (const port of own) {
       invalid.add(portKey({ node: node.id, port }));
     }
   }
 
+  const sources = new Map(wires.map(({ from, to }) => [portKey(to), portKey(from)]));
+  const reroutes = new Set(nodes.filter(node => isKind(node, 'reroute')).map(node => node.id));
   const loops = getNodeLoops(edges);
+  const fromInvalid: PortRef[] = [];
 
   for (const { from, to } of edges) {
     const fromLoop = loops.get(from.node);
     const isLoopEdge = fromLoop !== undefined && fromLoop === loops.get(to.node);
+    const source = sources.get(portKey(to));
+    const isSourceInvalid = source !== undefined && invalid.has(source);
 
-    if (isLoopEdge || invalid.has(portKey(from))) {
+    if (isSourceInvalid && reroutes.has(to.node)) {
+      fromInvalid.push({ node: to.node, port: JUNCTION_OUT });
+    }
+    if (isLoopEdge || isSourceInvalid) {
       invalid.add(portKey(to));
     }
   }
+  for (const port of fromInvalid) invalid.add(portKey(port));
 
   return invalid;
+}
+
+/**
+ * Why a port of `getInvalidPorts` is in it; `undefined` for a port that isn't. A source that is
+ * invalid itself comes first, as it's the one to repair and what the port's own rule sees is made
+ * of it, then the rule, then the loop.
+ *
+ * @param invalidPorts - `getInvalidPorts` of the same nodes, edges and context
+ */
+export function invalidPortReason(
+  nodes: CalculatorNode[],
+  edges: readonly Edge[],
+  context: InvalidPortsContext,
+  invalidPorts: ReadonlySet<string>,
+  ref: PortRef
+): PortDescription | undefined {
+  const node = nodes.find(n => n.id === ref.node);
+  if (!node || !invalidPorts.has(portKey(ref))) return undefined;
+
+  const wires = sourceEdges(nodes, edges);
+  // A Reroute sends on what is on its input, so both its sockets have the input's source
+  const input = isKind(node, 'reroute') ? { node: node.id, port: JUNCTION_IN } : ref;
+  const source = edgeTo(wires, input)?.from;
+  if (source && invalidPorts.has(portKey(source))) {
+    return { key: 'tools.words.nodes.invalid.source' };
+  }
+
+  const model = modelOf(node);
+  const validity = { nodes, edges: wires, ...context };
+  return model?.invalidPorts?.(node, validity).includes(ref.port)
+    ? model.invalidReason?.(node, ref.port, validity)
+    : { key: 'tools.words.nodes.invalid.loop' };
 }

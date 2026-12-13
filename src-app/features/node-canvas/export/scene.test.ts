@@ -5,6 +5,7 @@ import {
   checkerboardImage,
   EXPORT_MARGIN,
   linearGradientImage,
+  isInsetRing,
   parseBoxShadows,
   sceneBounds,
   snapRect,
@@ -161,6 +162,19 @@ describe('parseBoxShadows', () => {
       ['#0000ff', 0, 3, true],
     ]);
     expect(parseBoxShadows('none')).toEqual([]);
+  });
+});
+
+describe('isInsetRing', () => {
+  it('is an inset shadow with only a spread', () => {
+    const ring = (css: string) => parseBoxShadows(css).map(isInsetRing);
+    expect(ring('rgb(1, 2, 3) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px')).toEqual([
+      true,
+      false,
+    ]);
+    expect(ring('rgb(1, 2, 3) 0px 0px 0px 1px')).toEqual([false]);
+    expect(ring('rgb(1, 2, 3) 0px 1px 0px 1px inset')).toEqual([false]);
+    expect(ring('rgb(1, 2, 3) 0px 0px 2px 1px inset')).toEqual([false]);
   });
 });
 

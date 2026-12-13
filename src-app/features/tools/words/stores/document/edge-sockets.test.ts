@@ -48,6 +48,7 @@ const NODES = [
   { id: 'm', type: 'monitor', ...at, monitorType: 'number' },
   { id: 'led', type: 'monitor', ...at, monitorType: 'led' },
   { id: 's', type: 'switch', ...at, on: false },
+  { id: 'dot', type: 'reroute', ...at, angleIn: 180, angleOut: 0 },
 ] as NodeV2[];
 
 const edge = (from: string, fromPort: string, to: string, toPort: string, twins: object): Edge => ({
@@ -73,6 +74,7 @@ const EDGES: Edge[] = [
   edge('r', 'r1', 'c', 'input-1', both),
   edge('r', 'r2', 'c', 'input-2', { fromTwin: true }),
   edge('c', 'output', 'm', 'input', both),
+  edge('c', 'output', 'dot', 'in', { fromTwin: true }),
 ];
 
 const sheet = (): CalculatorSheetV2 => ({
@@ -85,10 +87,12 @@ type Change = (sheet: CalculatorSheetV2) => CalculatorSheetV2;
 
 /** Every action of the sheet's model, and the receivers whose edges it removes */
 const CHANGES: Record<
-  Exclude<keyof typeof actions, 'connect' | 'nodesById'>,
+  Exclude<keyof typeof actions, 'connect' | 'addWiredNode' | 'splitEdge' | 'nodesById'>,
   [change: Change, removed?: string[]]
 > = {
   addNode: [s => actions.addNode(s, { ...NODES[0], id: 'new' } as NodeV2)],
+  setRerouteDirections: [s => actions.setRerouteDirections(s, 'dot', { angleIn: 90 })],
+  turnReroute: [s => actions.turnReroute(s, 'dot')],
   moveNode: [s => actions.moveNode(s, 'and', 50, 60)],
   removeNode: [s => actions.removeNode(s, 'shl'), ['shl input-a', 'trunc input-a']],
   disconnectReceiver: [
@@ -155,6 +159,32 @@ describe('the sockets of a calculator sheet’s edges', () => {
     // Another wire into the port doesn't take the old one's sockets
     const other = { node: 's', port: 'output' };
     expect(actions.connect(twins, other, to).edges).toEqual([{ from: other, to }]);
+  });
+
+  it('a Reroute made in a wire and deleted again leaves the wire on its sockets', () => {
+    const before = sheet();
+    const to = { node: 'shl', port: 'input-a' };
+    const reroute = { ...NODES[NODES.length - 1], id: 'new' } as NodeV2;
+    const split = actions.splitEdge(before, to, reroute);
+    expect(split.edges).toHaveLength(EDGES.length + 1);
+    expect(split.edges.filter(e => e.from.node === 'new' || e.to.node === 'new')).toEqual([
+      edge('and', 'output', 'new', 'in', { fromTwin: true }),
+      edge('new', 'out', 'shl', 'input-a', { toTwin: true }),
+    ]);
+    const after = actions.removeNode(split, 'new');
+    expect(after.nodes).toEqual(before.nodes);
+    expect(after.edges).toHaveLength(EDGES.length);
+    expect(after.edges).toEqual(expect.arrayContaining(EDGES));
+    // No wire there: nothing to split
+    expect(actions.splitEdge(before, { node: 'n', port: 'none' }, reroute)).toBe(before);
+  });
+
+  it('a node added with its wire has it on the sockets given', () => {
+    const wire = { from: { node: 'n', port: 'output' }, to: { node: 'new', port: 'input' } };
+    const node = { ...NODES[11], id: 'new' } as NodeV2;
+    const after = actions.addWiredNode(sheet(), node, { ...wire, sockets: { toTwin: true } });
+    expect(after.nodes.at(-1)).toBe(node);
+    expect(after.edges).toEqual([...EDGES, { ...wire, toTwin: true }]);
   });
 
   it('a document, as the app saves it and VS Code has it, and a session give them back', () => {

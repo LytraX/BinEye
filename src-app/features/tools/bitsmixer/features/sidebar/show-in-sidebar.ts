@@ -12,6 +12,7 @@
  *   node behind.
  * It works before the value is ready (the view shows its waiting state), and opens the panel.
  */
+import { placeLanding } from '@features/node-canvas/canvas/drop-place';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
 import { twinPortId } from '@features/node-canvas/geometry/ports';
@@ -23,10 +24,7 @@ import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { entryPorts, takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';
-import {
-  keepStoreInStepWithEngine,
-  roughAt,
-} from '@/bitsmixer/features/sheets/bitsmixer-sheet/place-new';
+import { followPlace, roughAt } from '@/bitsmixer/features/sheets/bitsmixer-sheet/place-new';
 import { showInSidebar } from './sidebar';
 
 /** The views *Show in sidebar* offers, in the order *Show in sidebar as…* lists them */
@@ -137,8 +135,7 @@ export function showOutput(
     return null;
   }
   if (engine) {
-    engine.placeNodeWithPortAt(id, MONITOR_IN, at);
-    keepStoreInStepWithEngine(engine, id);
+    placeLanding(engine, { node: id, port: MONITOR_IN }, false, at, followPlace(id));
   }
   showInSidebar(id);
   return id;

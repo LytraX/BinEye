@@ -1,13 +1,18 @@
 /**
  * A calculator port's hover: what it carries, its side and its wires in the sentences both
- * tools share, then the port's own description on a second line. Read from the stores when the
+ * tools share, then the port's own description on a line of its own; an invalid port says why
+ * before both. Read from the stores when the
  * pointer reaches the port, so no node re-renders for a hover's words.
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
-import { nodeEdges } from '@features/node-canvas/graph/edges';
+import type {
+  ConnectionPointDefinition,
+  PortDescription,
+  PortType,
+} from '@features/node-canvas/geometry/ports';
+import { nodeEdges, type PortRef } from '@features/node-canvas/graph/edges';
 import { portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import {
@@ -15,11 +20,13 @@ import {
   selectNumberSheet,
   useDocumentStore,
 } from '@/words/stores/document-store';
-import { sheetEdges, sheetNodes } from '../hooks/sheet-values';
+import { invalidPortReason } from '../helpers/connection-helpers';
+import { selectSheetValues, sheetEdges, sheetNodes } from '../hooks/sheet-values';
 import { isKind, kindOf, modelOf } from '../node-types/models';
 import { nodeTitle } from '../node-types/node-titles';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import { portCarries, type PortCarries } from '../node-types/port-shapes';
+import { carriesFrom, carriesInto, rerouteCarries } from '../node-types/reroute/wires';
 
 /** What a port carries, in a hover's words: "a number", "one bit: yes or no" */
 const CARRIES_KEYS: Record<PortCarries, TranslationKey> = {
@@ -28,39 +35,55 @@ const CARRIES_KEYS: Record<PortCarries, TranslationKey> = {
   mapper: 'tools.words.nodes.portCarries.mapper',
 };
 
+/** The words of what a wire carries; `null` is a wire nothing says it of yet */
+function carriesWords(carries: PortCarries | null): string {
+  return i18n.t(carries ? CARRIES_KEYS[carries] : 'tools.words.nodes.portCarries.any');
+}
+
 /** What a kind of port carries and its side, "A number in.", with the port's name if it has one */
-export function carriesSentence(carries: PortCarries, side: 'in' | 'out', label?: string): string {
-  return portSentence(portSide(side, i18n.t(CARRIES_KEYS[carries])), label);
+export function carriesSentence(
+  carries: PortCarries | null,
+  side: 'in' | 'out',
+  label?: string
+): string {
+  return portSentence(portSide(side, carriesWords(carries)), label);
 }
 
 /**
  * What a port of `node` carries and its side, whether it's on a sheet or not (a sidebar entry's). A
- * port among others on its side says its label first ("B: a number in.").
+ * port among others on its side says its label first ("B: a number in."). A Reroute's carries what
+ * its wire does, `carried`.
  */
 export function portWords(
   node: CalculatorNode,
   ports: readonly ConnectionPointDefinition[],
-  port: ConnectionPointDefinition
+  port: ConnectionPointDefinition,
+  carried: PortCarries | null = null
 ): string {
   const operation = isKind(node, 'operation') ? node.operation : undefined;
   const several = ports.filter(p => p.type === port.type).length > 1;
   return carriesSentence(
-    portCarries(kindOf(node), operation, port),
+    isKind(node, 'reroute') ? carried : portCarries(kindOf(node), operation, port),
     port.type === 'receiver' ? 'in' : 'out',
     several ? port.label : undefined
   );
 }
 
+function describe(description: PortDescription | undefined): string | undefined {
+  return description && i18n.t(description.key, description.values ?? {});
+}
+
 /**
- * The hover of a port of the shown sheet's node `nodeId`: what it carries and its wires, then its
- * own description.
+ * The hover of a port of the shown sheet's node `nodeId`: why it's invalid, if it is, then what it
+ * carries and its wires, then its own description.
  */
 export function calculatorPortHover(
   nodeId: string,
   port: ConnectionPointDefinition
 ): string | undefined {
   const document = useDocumentStore.getState();
-  const sheet = selectCalculatorSheet(document, useCalculatorStore.getState().sheetId);
+  const { sheetId } = useCalculatorStore.getState();
+  const sheet = selectCalculatorSheet(document, sheetId);
   const nodes = sheetNodes(sheet);
   const node = nodes.find(n => n.id === nodeId);
   if (!node) return undefined;
@@ -89,9 +112,33 @@ export function calculatorPortHover(
     if (to.length > 0) wires = { to: to.map(e => titleOf(e.to.node)) };
   }
 
-  const words = `${portWords(node, ports, port)} ${portWires(wires)}`;
-  const own = port.description
-    ? i18n.t(port.description.key, port.description.values ?? {})
-    : undefined;
-  return own ? `${words}\n${own}` : words;
+  const carried = isKind(node, 'reroute') ? rerouteCarries(nodes, sheetEdges(sheet), nodeId) : null;
+  const words = `${portWords(node, ports, port, carried)} ${portWires(wires)}`;
+  const values = selectSheetValues(document, sheetId);
+  const reason = invalidPortReason(
+    nodes,
+    sheetEdges(sheet),
+    {
+      portValues: values.ports,
+      nodeBitResolutions: values.bitResolutions,
+      references: values.references,
+    },
+    values.invalidPorts,
+    { node: nodeId, port: port.id }
+  );
+  return [describe(reason), words, describe(port.description)].filter(Boolean).join('\n');
+}
+
+/**
+ * What a wire drawn from a port of the shown sheet carries, or, drawn backwards from an input, what
+ * that port wants: the popover's line for a wire let go on empty canvas
+ */
+export function wireWords(port: PortRef & { type: PortType }): string {
+  const { sheetId } = useCalculatorStore.getState();
+  const sheet = selectCalculatorSheet(useDocumentStore.getState(), sheetId);
+  const forward = port.type === 'transmitter';
+  const carries = (forward ? carriesFrom : carriesInto)(sheetNodes(sheet), sheetEdges(sheet), port);
+  // The comma of "one bit: yes or no," is for the hover's ", out."
+  const type = carriesWords(carries).replace(/,$/, '');
+  return i18n.t(forward ? 'ui.dropAdd.carrying' : 'ui.dropAdd.wanted', { type });
 }

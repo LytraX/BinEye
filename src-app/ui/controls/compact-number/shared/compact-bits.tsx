@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useCallback, useState } from 'react';
 import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
@@ -136,7 +136,9 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     registerCanvasExport(canvas, svg => drawCompactBits(svg, bits, intValue, layout, colors, null));
   }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale]);
 
-  useEffect(() => {
+  // Before the paint and before a canvas node is measured: until it's drawn, the canvas has the
+  // browser's own size (300 × 150), and a new node would be placed by that
+  useLayoutEffect(() => {
     redraw();
   }, [redraw]);
 

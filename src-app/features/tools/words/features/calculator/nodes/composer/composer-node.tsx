@@ -4,9 +4,9 @@ import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import { useDocumentStore } from '@/words/stores/document-store';
 import { nodeEdges } from '@features/node-canvas/graph/edges';
-import { sheetEdges } from '../../hooks/sheet-values';
+import { selectSheetSources } from '../../hooks/sheet-values';
 import {
   ComposerWords,
   composerWords,
@@ -54,9 +54,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
   // Whether any input is connected (a boolean, so edge changes elsewhere don't re-render it)
   const sheetId = useCalculatorStore(state => state.sheetId);
   const hasInput = useDocumentStore(state =>
-    nodeEdges(sheetEdges(selectCalculatorSheet(state, sheetId)), node.id).some(
-      edge => edge.to.node === node.id
-    )
+    nodeEdges(selectSheetSources(state, sheetId), node.id).some(edge => edge.to.node === node.id)
   );
 
   // Integer Words: its settings

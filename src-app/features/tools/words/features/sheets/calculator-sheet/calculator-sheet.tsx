@@ -1,5 +1,6 @@
 import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffect } from 'react';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import type { Point } from '@shared/tools/words/domain/sheet';
 import { themeColor } from '@shared/theme/theme';
 import {
   DOT_RADIUS,
@@ -35,7 +36,8 @@ import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { CalculatorSidebar } from './calculator-sidebar';
 import { CalculatorMinimap } from './calculator-minimap';
-import { handleConnectionDrop } from './connection-drop';
+import { handleConnectionDrop, hoveredPortOf, withHoveredPort } from './connection-drop';
+import { useDropAdd } from './use-drop-add';
 import styles from './calculator-sheet.module.scss';
 
 /** The more menus of the kinds, each mounted once */
@@ -95,6 +97,11 @@ function handleNodeMove(nodeId: string, x: number, y: number) {
   useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
 }
 
+/** A double-click or an Alt-click on a line makes a Reroute in it, where the pointer was */
+function handleEdgeMake(edge: Edge, world: Point) {
+  useCalculatorStore.getState().splitEdge(edge.to, world);
+}
+
 function CalculatorSheetInner({ ref }: SheetProps) {
   const engine = useNodeCanvasEngine();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -122,6 +129,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // The hovered port while dragging a connection, when it already has one (it would be replaced)
   const activePortKey =
     hoveredPointId !== null && edgesByReceiver(edges).has(hoveredPointId) ? hoveredPointId : null;
+
+  // The port a dragged wire is over is drawn refused when the drop would be
+  const hoveredPort = useMemo(
+    () => hoveredPortOf(nodes, edges, connectionState, hoveredPointId),
+    [nodes, edges, connectionState, hoveredPointId]
+  );
+  const hoveredNodePorts = useMemo(
+    () => hoveredPort && withHoveredPort(nodeInvalidPorts(values, hoveredPort.nodeId), hoveredPort),
+    [values, hoveredPort]
+  );
 
   const zIndexes = useMemo(
     () => new Map(nodeZIndexStack.map((id, index) => [id, index])),
@@ -194,6 +211,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     useCalculatorStore.getState().bringNodeToFront(nodeId);
   }, []);
 
+  const { onDropOnEmpty, onContextMenu, popover } = useDropAdd();
+
   useImperativeHandle(ref, () => ({
     reset: () => engine.resetViewport(),
   }));
@@ -212,7 +231,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       onConnectionMouseDown: handlers.onConnectionMouseDown,
       onDelete: handleNodeDelete,
       onClick: handleNodeClick,
-      invalidPorts: nodeInvalidPorts(values, node.id),
+      invalidPorts:
+        hoveredNodePorts && hoveredPort?.nodeId === node.id
+          ? hoveredNodePorts
+          : nodeInvalidPorts(values, node.id),
     };
 
     const definition = definitionOf(node);
@@ -243,7 +265,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   return (
     <div className={styles.root}>
       <CalculatorSidebar />
-      <div className={styles.column}>
+      <div className={styles.column} onContextMenu={onContextMenu}>
         <CalculatorSheetToolbar />
         <NodeMoreMenus values={values} />
 
@@ -264,9 +286,12 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onNodeDragStart={handleNodeDragStart}
           onNodeMove={handleNodeMove}
           onConnectionDrop={handleConnectionDrop}
+          onDropOnEmpty={onDropOnEmpty}
+          onEdgeMake={handleEdgeMake}
         >
           <CalculatorMinimap containerRef={containerRef} />
         </NodeCanvas>
+        {popover}
       </div>
     </div>
   );

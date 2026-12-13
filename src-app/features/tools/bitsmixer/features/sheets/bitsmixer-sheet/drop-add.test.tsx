@@ -400,9 +400,38 @@ describe('the popover frame', () => {
     );
     expect(rows).toHaveLength(2); // Reroute stays, Split is found by its alias
     expect(rows[1]?.textContent).toContain('Split');
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: 'split' }));
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'split' }));
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
+  });
+
+  it('Enter takes the pinned entry when the search finds it, or finds nothing', () => {
+    const onPick = jest.fn();
+    render(<DropAddPopover entries={entries} at={at} onPick={onPick} onCancel={jest.fn()} />);
+    const input = screen.getByRole('textbox');
+    for (const value of ['dot', 'nothing like it']) {
+      fireEvent.change(input, { target: { value: 'base64' } });
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
+    }
+  });
+
+  it('a press beside the search leaves it the focus', () => {
+    render(
+      <DropAddPopover
+        carrying="The wire carries bytes"
+        entries={entries}
+        at={at}
+        onPick={jest.fn()}
+        onCancel={jest.fn()}
+      />
+    );
+    // `false`: the press's own action, which takes the focus, is stopped
+    expect(fireEvent.mouseDown(screen.getByText('The wire carries bytes'))).toBe(false);
+    expect(fireEvent.mouseDown(screen.getByRole('textbox'))).toBe(true);
   });
 
   it('Escape cancels, leaving nothing picked', () => {

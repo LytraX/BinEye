@@ -1355,10 +1355,11 @@ chip or an `any` port. A bytes input takes a text wire (its bytes) as an exact m
 a text input takes a bytes wire only behind its _Decode text_ chip, and lands lowest for it. An
 op whose list output follows its input (a bare spec `list`) is offered to list ports in the input
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
-or alias; Enter takes the first row; Escape or a click outside leaves nothing.
+or alias; Enter takes the first row, or the best match once something is typed; Escape or a click outside leaves nothing.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
-moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`).
+moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules
+here are the canvas's, the same in Words (`canvas/drop-place.ts`); `place-new.ts` is the sheet's part.
 The dragged end keeps its socket. The new end follows the release direction from that socket,
 in world coordinates:
 
@@ -1370,7 +1371,7 @@ in world coordinates:
 
 Undo removes the node and wire in one step. If the connection fails, the candidate node is removed.
 
-**From a right-click on the empty canvas** (its ground, between the wires; not a node, a wire, its
+**From a right-click on the empty canvas** (`onEmptyCanvas`, the canvas's: its ground, between the wires; not a node, a wire, its
 chip, a port, the view bar or a notice), Quick add opens at the pointer with no wire: every entry the
 picker lists here, in the picker's own order with no search (`pickerOrder`: its groups, inputs,
 wiring, monitors, then the categories, each in its order; `everyCandidate`), the same search. Inside

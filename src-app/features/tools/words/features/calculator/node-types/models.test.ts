@@ -33,6 +33,7 @@ describe('kindOf', () => {
     [{ type: 'monitor', monitorType: 'bits' }, 'monitor.bits'],
     [{ type: 'monitor', monitorType: 'led' }, 'monitor.led'],
     [{ type: 'switch', on: false }, 'switch'],
+    [{ type: 'reroute', angleIn: 180, angleOut: 0 }, 'reroute'],
   ])('%p is %s', (node, kind) => {
     expect(kindOf(node)).toBe(kind);
   });

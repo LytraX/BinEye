@@ -16,7 +16,8 @@
   &:hover .knob,
   &[data-selected] .knob,
   &[data-turning] .knob {
-    visibility: visible;
+    // Not `visible`: a hidden sheet kept mounted would show them through the sheet on it
+    visibility: inherit;
   }
 }
 

@@ -9,6 +9,15 @@
 - **Wires can run up and down:** every port of the calculator has a second socket on its node's top
   or bottom edge, shown when you hover the node or drag a wire near it. Earlier versions open such a
   document with the wires on the sides.
+- **Reroute:** double-click or Alt-click a wire of the calculator to put a dot in it, which bends the
+  wire or splits it to several nodes. It's in the sidebar's Wiring group too, passes on whatever it's
+  given (a mapper's link as well), and deleting it joins the wire again. Earlier versions keep the dot
+  and its wires, but show no value behind it.
+- **Add nodes on the canvas:** let a wire of the calculator go on empty canvas and pick the node it
+  goes to from the ones that take it, or right-click on empty canvas to pick from all of them.
+- **A port that can't take a wire says so** while you drag one over it in the calculator: it turns red.
+- **Every red port of the calculator says why** when you point at it: a value of the wrong width, a range
+  past the input's end, a missing number sheet, or the invalid port it's wired from.
 - **The calculator's nodes have BitsMixer's colours** where they do the same thing, and the monitors
   its dark headers, each with its own icon. A Number Link has a link's icon and the number sheets'
   colour.

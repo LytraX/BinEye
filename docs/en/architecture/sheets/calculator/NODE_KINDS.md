@@ -21,6 +21,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `converter.endianness` | `type: "converter"`, `converterType` | `ConverterNode` ([Converter](nodes/CONVERTER.md)); its more menu is the monitors' (`MonitorNodeMoreMenu`) |
 | `monitor.number`, `monitor.color`, `monitor.bits`, `monitor.led` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the four ([Monitor](nodes/MONITOR.md)); LED: `ledColor` |
 | `switch` | `type: "switch"` | `SwitchNode` ([The Switch node](nodes/OPERATION.md#10-the-switch-node)); `on`; its more menu is the monitors' (`MonitorNodeMoreMenu`) |
+| `reroute` | `type: "reroute"`, `angleIn`, `angleOut` | a dot a wire passes through ([Reroute](nodes/REROUTE.md)); drawn by the library's `JunctionDot`, without `NodeBody` |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
 doesn't know: an unknown type (`future`), an unknown subtype (`monitor.graph`), a `composer` or
@@ -92,6 +93,7 @@ definition missing a required field doesn't compile.
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
 | `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
+| `invalidReason?(node, port, ctx)` | the port's hover (`invalidPortReason`) | why the kind's own rule has the port invalid: an i18n key of `tools.words.nodes.invalid` and its values. Every kind with `invalidPorts` has it (tested) |
 
 Helpers that belong to one kind live in its model too: `isValueNumberNode`,
 `isReferencedNumberNode` and `isTopSigned` (Number), `shiftValue` (Operation),
@@ -149,6 +151,7 @@ The groups and their order are in `palette.ts` (`PALETTE_GROUPS`); one without e
 | Group | What it lists |
 | --- | --- |
 | `number` | Numbers: Number, Number Link and Switch |
+| `wiring` | Wiring: the [Reroute](nodes/REROUTE.md) |
 | `mapper`, `selector`, `composer`, `converter`, `monitor` | Mappers, Selectors, Composers, Converters, Monitors: one entry per kind |
 | `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, with its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) at the row's right ([The sidebar](nodes/GATES.md#the-sidebar)) |
 
@@ -168,6 +171,24 @@ gives the operations both, and cuts the longest names. A few rows have a shorter
 so it isn't cut (`ROW_NAMES`: Words Selector, RGBA Selector, Words Composer, RGBA Composer, Endian
 Converter); the full one is in the row's hover and the search finds it.
 
+### The popover on empty canvas
+
+The same entries are offered on the canvas, with the sidebar's names, icons and search, in its order
+(`sheets/calculator-sheet/drop-add.tsx`, `use-drop-add.tsx`; the popover and the placing are the
+[library's](../../node-canvas/README.md#junctions-and-drop-to-add-task-160)):
+
+- **A right-click** offers them all and adds the chosen one there, as an entry dropped there.
+- **A new wire let go** offers those with a port that takes it, the [Reroute](nodes/REROUTE.md) first.
+  The rule is the drop's own: an entry's new node is made and `droppedWire` is asked for each of its
+  ports, so a new kind needs nothing here. The wire lands on the first that takes it, named after the
+  title when there are more ("into DIVIDEND"). From
+  a Number's round port the mappers come after the rest, as the wire goes by the Mapper port.
+- **A Number Link** asks for its number sheet at the point, with the sidebar's menu
+  (`number-sheet-menu.tsx`). Closed without a choice, nothing is added.
+
+A node with its wire is one change of the document, and its exact place, known once it's measured, a
+second. `drop-add.test.tsx` lists what every entry takes and gives: a new one without a row fails.
+
 ## Port shapes
 
 A port's shape says what it carries, its strength whether it's wired, its colour its side. The shapes
@@ -183,6 +204,8 @@ are BitsMixer's where both tools have the thing:
 (`portCarries`, `node-types/port-shapes.ts`): an AND's output is a circle with two 1-bit values on it,
 so a wire never changes a port's look. **A shape tells, it doesn't forbid:** a diamond may be
 wired to a circle; which wires are allowed is `isConnectionValid`'s, as before.
+
+A Reroute's sockets are circles whatever it carries, as BitsMixer's; its hover says what that is.
 
 `NodeBody` (`nodes/base/node-body.tsx`) is every kind's body: it gives the library's `BaseNode` the
 shapes, which ports are wired, the hovers (`nodes/port-hover.ts`) and the twin sockets, so no
@@ -209,6 +232,7 @@ A node's colour says what it does, and it's BitsMixer's where the two tools mean
 | `selector` | Selectors | `tools.bitsmixer.categories.parse` |
 | `composer` | Composers | `tools.bitsmixer.categories.format` |
 | `converter` | Endianness Converter | `tools.bitsmixer.categories.bytes` |
+| `reroute` | the Reroute on the minimap (its sidebar row has the numbers' colour, the dot itself the canvas's) | `tools.bitsmixer.nodes.line` |
 | `monitor` | Monitors | `tools.bitsmixer.categories.monitor`, with `tools.bitsmixer.nodes.monitorText` for the title |
 
 The node's header and frame, its sidebar row, its minimap box and its icon's tint are all drawn in
@@ -236,7 +260,7 @@ own). Each step says where.
    ([State Management](../../STATE_MANAGEMENT.md)), plus the calculator store action the node
    component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
 2. **The kind's folder** `node-types/monitor-led/`:
-   - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
+   - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?` with its `invalidReason?`;
    - `definition.ts`: `...model`, `view`, `palette`;
    - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
      item);

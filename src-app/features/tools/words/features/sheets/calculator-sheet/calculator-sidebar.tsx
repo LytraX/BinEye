@@ -10,15 +10,13 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import type { Point } from '@shared/tools/words/domain/sheet';
 import { useTranslation } from '@i18n';
-import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { OpsSidebar } from '@features/node-canvas/picker/ops-sidebar';
 import { OpsSidebarToggles } from '@features/node-canvas/picker/ops-sidebar-toggles';
 import type { SidebarSlots } from '@features/node-canvas/picker/ops-sidebar-parts';
-import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
-import { useActiveSheetId, useNumberSheetList } from '@/words/stores/sheet-hooks';
+import { useActiveSheetId } from '@/words/stores/sheet-hooks';
 import { setCalculatorSidebarSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import {
@@ -28,6 +26,7 @@ import {
   entryTrail,
   type CalculatorEntry,
 } from './sidebar-entries';
+import { NumberSheetMenu, type NumberSheetAnchor } from './number-sheet-menu';
 import { getOptimalNodePosition } from './utils';
 
 /** How many times the toolbar asked for the search: each ask focuses the search box */
@@ -56,53 +55,9 @@ interface LinkAsk {
   id: number;
   entry: PaletteEntry;
   /** Where the choice opens: the entry's row, or the drop's point */
-  anchor: HTMLElement | ReturnType<typeof virtualAnchor>;
+  anchor: NumberSheetAnchor;
   /** Where the node goes: where it was dropped; a free spot when it was clicked */
   at: Point | null;
-}
-
-/** The number sheets a Number Link can read: one chosen adds the link, closed without adds nothing */
-function NumberSheetMenu({
-  ask,
-  onChoose,
-  onClose,
-}: {
-  ask: LinkAsk;
-  onChoose: (sheetId: string) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const sheets = useNumberSheetList();
-  return (
-    <ContextMenu
-      open
-      anchorEl={ask.anchor}
-      placement={ask.at ? 'bottom-start' : 'right-start'}
-      onClose={onClose}
-    >
-      <ContextMenu.Surface
-        title={t('tools.words.nodes.linkNumber')}
-        display="flex"
-        flexWrap="wrap"
-        gap={0.5}
-      >
-        {({ closeMenu }) =>
-          sheets.length === 0
-            ? t('tools.words.nodes.linkNumberNone')
-            : sheets.map(sheet => (
-                <SheetSelectionChip
-                  key={sheet.id}
-                  sheet={sheet}
-                  onClick={() => {
-                    onChoose(sheet.id);
-                    closeMenu();
-                  }}
-                />
-              ))
-        }
-      </ContextMenu.Surface>
-    </ContextMenu>
-  );
 }
 
 /** Without props, and so out of the sheet's renders: a node dragged or the sheet panned draws no row */
@@ -143,7 +98,8 @@ export const CalculatorSidebar = memo(function CalculatorSidebar() {
       {ask && (
         <NumberSheetMenu
           key={ask.id}
-          ask={ask}
+          anchor={ask.anchor}
+          beside={!ask.at}
           onChoose={sheetId => add(ask.entry, ask.at, sheetId)}
           onClose={() => setAsk(null)}
         />

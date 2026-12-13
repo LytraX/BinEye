@@ -831,6 +831,13 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         return [];
     }
   },
+
+  invalidReason(node, port, { portValues }) {
+    // A float operand's reason is in the values that arrive; the rest have one each, on the port
+    return isFloatOperation(node.operation)
+      ? floatInvalidDescriptions(node, portValues.get(node.id)).get(port)
+      : operationModel.ports(node).find(def => def.id === port)?.invalidDescription;
+  },
 };
 
 /**

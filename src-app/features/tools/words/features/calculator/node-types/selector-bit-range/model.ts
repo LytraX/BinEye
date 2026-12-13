@@ -97,4 +97,11 @@ export const bitRangeSelectorModel: NodeKindModel<
       .filter(range => !isBitRangeValid(range, inputBits))
       .map(range => range.id);
   },
+
+  invalidReason(node, _port, { portValues }) {
+    const bits = portValues.get(node.id)?.get('input')?.bits;
+    return bits === undefined
+      ? undefined
+      : { key: 'tools.words.nodes.invalid.rangePastInput', values: { bits } };
+  },
 };

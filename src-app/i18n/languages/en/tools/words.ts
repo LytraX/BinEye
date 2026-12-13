@@ -73,6 +73,8 @@ export default {
       number: 'a number',
       bit: 'one bit: yes or no,',
       mapper: 'a mapper link',
+      // A Reroute with nothing wired to say which
+      any: 'a number or a mapper link',
     },
     // The same in the canvas's legend
     portLegend: {
@@ -137,6 +139,8 @@ export default {
     ledLit: 'Lit',
     ledUnlit: 'Unlit',
     switch: 'Switch',
+    reroute: 'Reroute',
+    rerouteDelete: 'Delete reroute',
     switchOn: 'On',
     switchOff: 'Off',
     switchToggle: 'Switch state',
@@ -301,10 +305,12 @@ export default {
       'float-mul': '*',
       'float-div': '/',
       endianness: 'byte swap',
+      reroute: 'junction, dot, bend, split wire, fan out, turn',
     },
     // The sidebar's groups
     groups: {
       numbers: 'Numbers',
+      wiring: 'Wiring',
       mappers: 'Mappers',
       selectors: 'Selectors',
       composers: 'Composers',
@@ -446,6 +452,17 @@ export default {
       formatWidth: 'A {{bits}}-bit value; {{format}} is {{formatBits}} bits',
       formatTag: 'This value is {{tag}}; the node reads {{format}}',
       noFormat: 'No float format has {{bits}} bits',
+    },
+    // Why any other port is invalid, first in its hover
+    invalid: {
+      wrongWidth: 'Takes {{needed}} bits, not {{bits}}',
+      tooWide: 'Takes up to {{needed}} bits, not {{bits}}',
+      color32Too: 'C32 is wired too, and it has all four channels',
+      rangePastInput: 'Ends past the {{bits}}-bit input',
+      wordPastInput: 'The {{bits}}-bit input has no such word',
+      sheetGone: 'The linked number sheet is gone',
+      loop: 'Its wire is part of a loop',
+      source: 'Comes from an invalid port',
     },
   },
   // Words' section of the settings screen

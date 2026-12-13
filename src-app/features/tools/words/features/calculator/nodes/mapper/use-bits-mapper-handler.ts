@@ -12,6 +12,7 @@ export function useBitsMapperHandler({
   value,
 }: {
   node: CalculatorNode;
+  /** The sheet's edges, each from its input's real source (`sourceEdges`) */
   edges: readonly Edge[];
   value: MapperNodeValue;
 }) {

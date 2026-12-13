@@ -511,7 +511,7 @@ because `operations.ts` and `model.ts` were already about 1,000 and 750 lines:
   their tooltips.
 
 `model.ts` keeps the ports, the tooltips and the copy text. The red dots' tooltips depend on the
-values arriving, which `ports(node)` doesn't have, so `OperatorNode` merges them in from
+values arriving, which `ports(node)` doesn't have, so the kind's `invalidReason` takes them from
 `floatInvalidDescriptions`.
 
 ---

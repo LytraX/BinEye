@@ -16,6 +16,8 @@ const ACCENTS = {
   composer: 'tools.bitsmixer.categories.format',
   converter: 'tools.bitsmixer.categories.bytes',
   monitor: 'tools.bitsmixer.categories.monitor',
+  // A Reroute belongs to the wires: in the minimap it has the sheet's line colour
+  reroute: 'tools.bitsmixer.nodes.line',
 } as const;
 
 /** A node colour: what its header, frame, sidebar row, minimap box and icon tint are drawn in */

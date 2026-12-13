@@ -200,7 +200,7 @@ export function JunctionDot({
           {null}
         </BaseNode>
         {draft && (
-          <div className={styles.guide} data-junction-guide aria-hidden="true">
+          <div className={styles.guide} data-junction-guide data-export="skip" aria-hidden="true">
             {Array.from({ length: 8 }, (_, i) => (
               <span key={i} style={{ transform: `rotate(${i * 45}deg)` }} />
             ))}
@@ -212,6 +212,7 @@ export function JunctionDot({
               key={port}
               className={styles.knob}
               data-junction-knob={port}
+              data-export="skip"
               style={{ '--angle': `${angle}deg` } as React.CSSProperties}
               title={t(port === 'in' ? 'ui.junction.turnInput' : 'ui.junction.turnOutput')}
               onPointerDown={e => startTurn(e, port, angle)}

@@ -19,10 +19,12 @@ import {
   StoredFloatRounding,
 } from '@shared/format/words';
 import { maskInt } from '@shared/format/common/int-value';
+import { normalizeAngle, type JunctionDirections } from '@shared/format/common/junction';
 import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 import * as graph from '@features/node-canvas/graph/edges';
+import { dissolveNodeEdges, splitEdgeAt } from '@features/node-canvas/graph/junction';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
 import {
   ComposerWords,
@@ -87,8 +89,63 @@ function updateNode(
   return { ...sheet, nodes };
 }
 
+/** A wire a new node comes with */
+export interface NewWire {
+  from: PortRef;
+  to: PortRef;
+  sockets?: graph.EdgeSockets;
+}
+
 export function addNode(sheet: CalculatorSheetV2, node: NodeV2): CalculatorSheetV2 {
   return { ...sheet, nodes: [...sheet.nodes, node] };
+}
+
+/** Add a node and its wire to a node of the sheet, in one change */
+export function addWiredNode(
+  sheet: CalculatorSheetV2,
+  node: NodeV2,
+  { from, to, sockets }: NewWire
+): CalculatorSheetV2 {
+  return connect(addNode(sheet, node), from, to, sockets);
+}
+
+/** Run the wire into `to` through a new Reroute; both its far ends keep their sockets */
+export function splitEdge(
+  sheet: CalculatorSheetV2,
+  to: PortRef,
+  reroute: NodeV2
+): CalculatorSheetV2 {
+  const edge = graph.edgeTo(sheet.edges, to);
+  if (!edge) return sheet;
+  return {
+    ...sheet,
+    nodes: [...sheet.nodes, reroute],
+    edges: splitEdgeAt(sheet.edges, edge, reroute.id),
+  };
+}
+
+/** Turn a Reroute's sockets; the angles are kept in one turn (`normalizeAngle`) */
+export function setRerouteDirections(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  directions: Partial<JunctionDirections>
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'reroute')) return sheet;
+  const angleIn = normalizeAngle(directions.angleIn ?? node.angleIn);
+  const angleOut = normalizeAngle(directions.angleOut ?? node.angleOut);
+  if (angleIn === node.angleIn && angleOut === node.angleOut) return sheet;
+  return updateNode(sheet, nodeId, () => ({ ...node, angleIn, angleOut }));
+}
+
+/** Turn both of a Reroute's sockets a quarter, clockwise */
+export function turnReroute(sheet: CalculatorSheetV2, nodeId: string): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'reroute')) return sheet;
+  return setRerouteDirections(sheet, nodeId, {
+    angleIn: node.angleIn + 90,
+    angleOut: node.angleOut + 90,
+  });
 }
 
 export function moveNode(
@@ -102,13 +159,17 @@ export function moveNode(
   );
 }
 
-/** Remove a node and its edges */
+/** Remove a node and its edges; a Reroute is only a bend, so its wires carry on without it */
 export function removeNode(sheet: CalculatorSheetV2, nodeId: string): CalculatorSheetV2 {
   const nodes = sheet.nodes.filter(node => node.id !== nodeId);
   if (nodes.length === sheet.nodes.length) {
     return sheet;
   }
-  return { ...sheet, nodes, edges: graph.removeNode(sheet.edges, nodeId) };
+  const gone = sheet.nodes.find(node => node.id === nodeId) as CalculatorNode;
+  const edges = isKind(gone, 'reroute')
+    ? dissolveNodeEdges(sheet.edges, nodeId)
+    : graph.removeNode(sheet.edges, nodeId);
+  return { ...sheet, nodes, edges };
 }
 
 /**

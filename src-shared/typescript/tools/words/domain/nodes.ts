@@ -9,6 +9,7 @@ import type {
   StoredFloatFormat,
   StoredFloatRounding,
 } from '@shared/format/words';
+import type { JunctionDirections } from '@shared/format/common/junction';
 import { BitIntResolution, BitOperation } from '@shared/domain/blocks';
 
 export type CalculatorNodeId = string;
@@ -21,6 +22,7 @@ export const CalculatorNodeTypes = {
   Converter: 'converter',
   Monitor: 'monitor',
   Switch: 'switch',
+  Reroute: 'reroute',
 } as const;
 export type CalculatorNodeType = (typeof CalculatorNodeTypes)[keyof typeof CalculatorNodeTypes];
 
@@ -192,6 +194,10 @@ export type CalculatorNode = {
       type: typeof CalculatorNodeTypes.Switch;
       on: boolean;
     }
+  | ({
+      /** A Reroute: a dot a wire passes through, its sockets facing `angleIn` and `angleOut` */
+      type: typeof CalculatorNodeTypes.Reroute;
+    } & JunctionDirections)
 );
 
 /** Every monitor type may carry `converters`/`signed` (the menu writes them on all) */

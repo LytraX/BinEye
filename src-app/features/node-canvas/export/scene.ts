@@ -408,6 +408,14 @@ export function parseBoxShadows(css: string): BoxShadow[] {
 }
 
 /**
+ * Whether an inset shadow is a ring just inside the box's edge, as a border is (a junction's dot):
+ * no offset and no blur, only a spread
+ */
+export function isInsetRing({ inset, paint, offsetX, offsetY, blur, spread }: BoxShadow): boolean {
+  return inset && paint !== null && offsetX === 0 && offsetY === 0 && blur === 0 && spread > 0;
+}
+
+/**
  * The checkerboard of a computed `repeating-conic-gradient(c1 0%, c1 25%, c2 25%, c2 50%)`
  * (`styles/mixins/_background.scss`): `c1` fills the top-right and bottom-left quarters, the
  * background colour (`c2`) the others. Defaults to the mixin's `#fff`/`#ddd`.

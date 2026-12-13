@@ -111,14 +111,17 @@ import {
   DEFAULT_JUNCTION_DIRECTIONS,
   type JunctionDirections,
 } from '@shared/format/common/junction';
-import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
-import { dissolveNodeEdges } from '@features/node-canvas/graph/junction';
+import {
+  dissolveNodeEdges,
+  junctionCornerAt,
+  splitEdgeAt,
+} from '@features/node-canvas/graph/junction';
 import {
   portKey as canvasPortKey,
   socketsOf,
   type EdgeSockets,
 } from '@features/node-canvas/graph/edges';
-import type { BmEdge, RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type {
   ChainDoc,
   ChainInputNodeDoc,
@@ -432,9 +435,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     set(s => {
       // A Reroute is only a bend: deleting it dissolves it, its wires carry on
       const edges =
-        gone?.kind === 'reroute'
-          ? keepDissolvedSockets(s.edges, dissolveNodeEdges(s.edges, id), id)
-          : removeNodeEdges(s.edges, id);
+        gone?.kind === 'reroute' ? dissolveNodeEdges(s.edges, id) : removeNodeEdges(s.edges, id);
       return {
         nodes: tidyChecks(
           s.nodes.filter(n => n.id !== id),
@@ -1040,25 +1041,12 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
         ...s.nodes,
         {
           id,
-          x: Math.round(at.x - JUNCTION_SIZE / 2),
-          y: Math.round(at.y - JUNCTION_SIZE / 2),
+          ...junctionCornerAt(at),
           kind: 'reroute',
           ...DEFAULT_JUNCTION_DIRECTIONS,
         } as RerouteNode,
       ],
-      edges: [
-        ...s.edges.filter(e => e !== edge),
-        {
-          from: edge.from,
-          to: { node: id, port: 'in' },
-          ...socketsOf({ fromTwin: edge.fromTwin }),
-        },
-        {
-          from: { node: id, port: 'out' },
-          to: edge.to,
-          ...socketsOf({ toTwin: edge.toTwin }),
-        },
-      ],
+      edges: splitEdgeAt(s.edges, edge, id),
       zStack: [...s.zStack, id],
       nextId: s.nextId + 1,
       selected: [id],
@@ -1253,26 +1241,6 @@ useSheetStore.subscribe((state, prev) => {
   const edges = tidyConverters(state.edges, e => neededConverter(state, e));
   if (edges !== state.edges) useSheetStore.setState({ edges });
 });
-
-/**
- * A reroute dissolved (`dissolveNodeEdges`): each wire that carries on keeps the sockets its
- * ends had, the source's from the wire into the dot, the receiver's from the wire out of it
- */
-function keepDissolvedSockets(
-  before: readonly BmEdge[],
-  after: BmEdge[],
-  rerouteId: string
-): BmEdge[] {
-  const incoming = before.find(e => e.to.node === rerouteId);
-  return after.map(e => {
-    if (before.includes(e)) return e;
-    const outgoing = before.find(
-      o => o.from.node === rerouteId && o.to.node === e.to.node && o.to.port === e.to.port
-    );
-    const sockets = socketsOf({ fromTwin: incoming?.fromTwin, toTwin: outgoing?.toTwin });
-    return sockets.fromTwin || sockets.toTwin ? { ...e, ...sockets } : e;
-  });
-}
 
 /**
  * The Check monitors' letters after a change: wired or used by a row, in the order they

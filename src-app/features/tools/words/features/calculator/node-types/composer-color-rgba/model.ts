@@ -6,7 +6,12 @@ import {
 } from '@shared/tools/words/domain/nodes';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { NodeKindModel } from '../types';
-import { composeParts, COMPOSER_OUTPUT_PORT, composerInvalidInputs } from '../composer-parts';
+import {
+  composeParts,
+  COMPOSER_OUTPUT_PORT,
+  composerInvalidInputs,
+  composerInvalidReason,
+} from '../composer-parts';
 
 export type ColorRGBAComposerNode = Extract<
   CalculatorNode,
@@ -68,5 +73,9 @@ export const colorRGBAComposerModel: NodeKindModel<
 
   invalidPorts(node, { portValues }) {
     return composerInvalidInputs(portValues.get(node.id), COLOR_RGBA_COMPOSER_INPUTS, CHANNEL_BITS);
+  },
+
+  invalidReason(node, port, { portValues }) {
+    return composerInvalidReason(portValues.get(node.id), port, CHANNEL_BITS);
   },
 };

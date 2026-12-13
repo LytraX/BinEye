@@ -19,17 +19,21 @@ import {
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
-import type { EdgeSockets } from '@features/node-canvas/graph/edges';
+import type { JunctionDirections } from '@shared/format/common/junction';
+import type { EdgeSockets, PortRef } from '@features/node-canvas/graph/edges';
+import { junctionCornerAt } from '@features/node-canvas/graph/junction';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   isReferencedNumberNode,
   isValueNumberNode,
 } from '../features/calculator/node-types/number/model';
+import { rerouteModel } from '../features/calculator/node-types/reroute/model';
 import { Selection } from '../features/calculator/node-types/selector-integer-words/ports';
 import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
 import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
 import type { NumberNodeEntryState } from '../features/calculator/node-types/number/entry';
 import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
+import type { NewWire } from './document/calculator-sheet';
 import { mergeLowBits } from './document/number-sheet';
 
 interface MoreMenuContext {
@@ -58,6 +62,14 @@ interface CalculatorStore extends CalculatorState {
   /** Persist a settled viewport; `sheetId` for a late commit to a sheet no longer shown */
   setViewport: (zoom: number, pan: Point, sheetId?: SheetId) => void;
   addNode: (node: CalculatorNode) => void;
+  /** Add a node and its wire to a node of the sheet, in one change */
+  addWiredNode: (node: CalculatorNode, wire: NewWire) => void;
+  /** Run the wire into `to` through a new Reroute whose middle is at `at` */
+  splitEdge: (to: PortRef, at: Point) => void;
+  /** Turn a Reroute's sockets to these directions */
+  setRerouteDirections: (nodeId: CalculatorNodeId, directions: Partial<JunctionDirections>) => void;
+  /** Turn a Reroute a quarter, clockwise */
+  turnReroute: (nodeId: CalculatorNodeId) => void;
   updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
   /**
@@ -194,6 +206,23 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
     addNode(node) {
       // The z-order follows the document (see the subscription below): a new node goes on top
       documentStore().addNode(get().sheetId, node);
+    },
+
+    addWiredNode(node, wire) {
+      documentStore().addWiredNode(get().sheetId, node, wire);
+    },
+
+    splitEdge(to, at) {
+      const reroute = rerouteModel.create(junctionCornerAt(at));
+      documentStore().splitEdge(get().sheetId, to, reroute);
+    },
+
+    setRerouteDirections(nodeId, directions) {
+      documentStore().setRerouteDirections(get().sheetId, nodeId, directions);
+    },
+
+    turnReroute(nodeId) {
+      documentStore().turnReroute(get().sheetId, nodeId);
     },
 
     updateNodePosition(nodeId, x, y) {

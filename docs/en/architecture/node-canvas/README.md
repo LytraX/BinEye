@@ -21,9 +21,9 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | Folder (`src-app/features/node-canvas/`) | What |
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
-| `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
+| `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); where a dropped wire's node goes (`drop-place.ts`) and what counts as empty canvas (`empty-canvas.ts`); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
 | `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance` |
-| `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), which of a node's ports have a wire (`wired-ports.ts`), and `dissolveNodeEdges` ([below](#junctions-and-drop-to-add-task-160)) |
+| `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), which of a node's ports have a wire (`wired-ports.ts`), and a junction's edits of it (`junction.ts`, [below](#junctions-and-drop-to-add-task-160)) |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
@@ -175,7 +175,8 @@ component selects from its store, so a wire's change re-renders only the two nod
 `portHover` gives a port's tooltip in words when the pointer reaches it, in place of `description`.
 The sentences are shared (`nodes/port-hover.ts`, texts in `ui.ports`): `portSide` ("a number in"),
 `portSentence` ("B: a number in.") and `portWires` ("Wired from Add."); what a port carries, and a
-node's name, are the tool's. An invalid port's hover starts with why it's invalid.
+node's name, are the tool's. Why a port is invalid is the tool's too: Words' hovers start with it
+([Validity](../sheets/calculator/GRAPH.md#validity)).
 
 `PortShape` draws a port's shape anywhere (the sidebar's rows, the legend); `ConnectionDot` places
 one on a node.
@@ -534,8 +535,9 @@ its hover and dragged connection), picks the node ids and names the file: Words'
 A **junction** is a dot a wire passes through — one input, any number of wires out — and
 **drop-to-add** is what a wire let go on empty canvas can become. Both are the canvas's, so every
 tool's junctions look and behave the same; what a junction *means* (its name, its rules, its
-document, its engine) stays the tool's. BitsMixer calls the junction **Reroute**
-([UI.md](../bitsmixer/UI.md#reroutes-and-drop-to-add-task-160)); nothing here imports it.
+document, its engine) stays the tool's. Both tools call the junction **Reroute**
+([BitsMixer's](../bitsmixer/UI.md#reroutes-and-drop-to-add-task-160),
+[Words'](../sheets/calculator/nodes/REROUTE.md)); nothing here imports them.
 
 **Geometry.** `junctionPortDefs` projects each socket's angle onto the 32 px disc. The measured
 `BaseNode` body fills the disc, so the port dots, hit-test positions and wires share the same
@@ -556,14 +558,18 @@ and delete label.
 seeks transmitters. A completed connection always reaches the tool with the transmitter as
 `from` and the receiver as `to`. A tool can apply its usual validation in both directions.
 
-**Dissolve** (`graph/junction.ts`): `dissolveNodeEdges(edges, id)` removes a junction's edges by
-carrying the wire that entered through to everything that left — deleting a dot never deletes a
-wire. A dot with nothing entering has nothing to carry on, and its outgoing wires leave with it.
-A tool whose nodes keep their own edges calls this when the deleted node is a junction.
+**In the edge list** (`graph/junction.ts`). `splitEdgeAt(edges, edge, id)` runs a wire through a
+junction and `junctionCornerAt(point)` is where that junction goes, its middle on the point.
+`dissolveNodeEdges(edges, id)` removes a junction's edges by carrying the wire that entered through to
+everything that left — deleting a dot never deletes a wire. A dot with nothing entering has nothing to
+carry on, and its outgoing wires leave with it. Both keep the [twin sockets](#twin-sockets-task-165) a
+wire has at its far ends. `sourceThroughJunctions` finds the port a wire really starts at, through any
+number of junctions, and `edgesThroughJunctions` is the whole list with the junctions taken out.
 
 **The gesture** (`canvas/node-canvas.tsx`): releasing a connection drag with no receiver hovered,
-after moving more than 10 px from its start and not over any node (a node's element, or its header
-grown by the ports' 14 px reach), calls `onDropOnEmpty` instead of `onConnectionDrop` — the tool
+after moving more than 10 px from its start, over the canvas (`overCanvas`: not the sidebar, the
+toolbar or the minimap) and not over any node (a node's element, or its header grown by the ports'
+14 px reach), calls `onDropOnEmpty` instead of `onConnectionDrop` — the tool
 owns the release. Which release that is, one pure rule says (`canvas/drop-to-add.ts`'s
 `dropToAddRelease`, task 160 fix 1): only a **new** wire — an output's, or an empty input's drawn
 backwards — asks the tool; a release that had **picked up** a standing wire never opens a popover,
@@ -575,21 +581,35 @@ the drawn line, so a gesture on a thin wire needs no aim.
 **Placing the chosen node** (`engine.placeNodeWithPortAt(nodeId, portId, at)`): moves the node so
 one port sits exactly on a world point — the drop-to-add popover lands the *landing port* (the one
 the new wire will connect to) on the drop point. Until the node is measured the place is kept
-(`alignPending`) and applied at its first measurement; a position set by hand cancels it.
+(`alignPending`) and applied at its first measurement; a position set by hand cancels it. What a body
+draws must have its size by then: a bitmap drawn in a later effect is measured at the browser's own
+300 × 150, and the port ends up off the point.
+
+`canvas/drop-place.ts` is the rest of it, for every tool: `landingSocket` (a wire drawn more down than
+right lands on a top twin, one drawn backwards more up than left on a bottom one, else the side),
+`heldCorner` (where the node is put until it's measured), `socketsOfDrop` (the dragged end keeps its
+socket), and `placeLanding`, which puts the socket on the point and then calls the tool with the exact
+place, for its own copy. So a tool's document changes twice: the node with its wire, then its place.
+
+**Quick add** is the same popover without a wire: the tool opens it from a right-click on empty canvas
+(`onEmptyCanvas(target)`, `canvas/empty-canvas.ts`: the ground, not a node, a wire, a port, or what
+floats over the canvas), with every entry.
 
 **The popover frame** (`picker/drop-add-popover.tsx`): `DropAddPopover` opens at the screen point
 given (flipping near a window edge, always inside it), a focused search the moment it opens, arrow
-keys through the list, Enter to choose, Escape or a click outside to cancel leaving nothing. Its
+keys through the list, Enter to choose (with something typed the best match is picked, the pinned
+entry only when it is that or nothing is found), Escape or a click outside to cancel leaving nothing. Its
 entries are `DropEntry`s the tool built: `key`, `title`, an `icon` (the tool's glyph), a `detail`
-line (BitsMixer names the landing port there), `pinned` (offered above the rest, wherever the
-search stands — BitsMixer pins Reroute first) and `disabled` (with the reason as its detail). Each
+line (the landing port: `ui.dropAdd.into`, `ui.dropAdd.from`), `pinned` (offered above the rest, wherever the
+search stands — both tools pin Reroute first) and `disabled` (with the reason as its detail). Each
 row lays those out in one line (task 160 fix 1): the title, the quiet detail right after it, and
 the `icon` at the row's right in a fixed glyph column all rows share, so the column lines down the
 list and the titles start at one edge. The `carrying` line under the search says what the drag
-carries, in the tool's words. An empty list shows a quiet "Nothing fits here". The frame knows no
+carries, in the tool's words (`ui.dropAdd.carrying`, `ui.dropAdd.wanted`). An empty list shows a quiet "Nothing fits here". The frame knows no
 tool, no types and no ordering of its own.
 
-**The shared search** (`picker/search.ts`, task 160): `PickerEntry` (title, aliases, `searchOnly`),
+**The search** is the popover's own, or the tool's where its entries have one (`search`: Words passes
+the sidebar's, which finds `<<` and `+`). The popover's (`picker/search.ts`, task 160): `PickerEntry` (title, aliases),
 `searchEntries`/`rank` (every word of the query must be present; a title that starts with the query
 leads, then the earliest find), and `hasAll`/`wordsOf` under a tool's own filtering. The popover
 searches with it. The operations sidebar's search (`picker/ops-sidebar-search.ts`) is richer: it reads
@@ -597,27 +617,18 @@ the descriptions too, and orders the groups.
 
 **What the tool supplies** — the whole interface between a canvas and its junctions:
 
-| The tool's | BitsMixer's |
-| --- | --- |
-| Entry look: wrap `JunctionDot` with its node ground | `features/nodes/reroute-node.tsx` |
-| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* |
-| Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire (the dot's input centre lands at the click) |
-| Delete dissolves (`dissolveNodeEdges`) | `deleteNode` on a reroute |
-| Its document shape, and what an older reader does | DOCUMENT.md, "The Reroute" |
-| Its engine meaning (or none) | never an engine node: `engineEndOf` walks wires back through reroutes (UI.md) |
-| Drop-to-add candidates, ordering, landing port, and what a choice does | `drop-add.tsx` + `applyDropAdd` (a failed wire restores the old one or removes the node) |
+| The tool's | BitsMixer's | Words' calculator's |
+| --- | --- | --- |
+| Entry look: wrap `JunctionDot` with its node ground | `features/nodes/reroute-node.tsx` | `nodes/reroute/reroute-node.tsx` |
+| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* | `turnReroute`, `setRerouteDirections`, *Delete reroute*; no shortcut, as it has no selection |
+| Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire | the `reroute` kind (`node-types/reroute/`); `splitEdge` |
+| Delete dissolves (`dissolveNodeEdges`) | `deleteNode` on a reroute | `removeNode` on a Reroute |
+| Its document shape, and what an older reader does | DOCUMENT.md, "The Reroute" | [Document v2](../formats/DOCUMENT_V2.md#unknown-node-kinds-d7) |
+| What passes through it | never an engine node: `engineEndOf` walks wires back through reroutes (UI.md) | `sourceEdges`, the wires without them ([Reroute](../sheets/calculator/nodes/REROUTE.md#through-reroutes-to-the-source)) |
+| Drop-to-add candidates, ordering, landing port, and what a choice does | `drop-add.tsx` + `applyDropAdd` (a failed wire restores the old one or removes the node) | `drop-add.tsx` + `addAt` in `use-drop-add.tsx` ([The popover](../sheets/calculator/NODE_KINDS.md#the-popover-on-empty-canvas)) |
+| A wire of nothing: quick add | `handleContextMenu`, `everyCandidate` | the same hook |
 
-**Words' calculator**, if it wanted the same, would supply only the right-hand column: one store
-action per gesture (`splitEdge` on `onEdgeMake`, socket angles, rotate, dissolve-on-delete), a junction
-kind in its state and document (or none — nothing forces a junction on a tool), and drop-to-add
-candidates from its own node list. Its calculator is the easy case for candidates: every port is
-the one type, so from an output every node with a free input can take the wire and from an input
-every node can feed it — there are no tiers, and each entry's landing port is simply the node's one
-input (or one output in the input direction). Whether its popover pins a junction, and what it
-calls it, are Words' choices; the canvas adds none. Not built (task 160 keeps Words as they are —
-the interface is what BitsMixer's wiring proves).
-
-Jest: `graph/junction.test.ts` (the dissolve, wires carried through, nothing entering),
+Jest: `graph/junction.test.ts` (the dissolve, the split, a wire's real start, the twin sockets kept),
 `geometry/ports.test.ts` (port normals, the curve's handles, the pre-task-160 curve unchanged),
 `nodes/junction-node.test.tsx` (task 160 fix 1: the dot's size, its ground press starting the
 move, the menu opening on the right-click only, selection reaching the shell),
@@ -625,7 +636,8 @@ move, the menu opening on the right-click only, selection reaching the shell),
 picked-up wires disconnect), `src-app/ui/menu/menu-item.test.tsx` (the SVG tick column and its
 reservation, the SVG submenu arrow), and BitsMixer's own `stores/reroute.test.ts`,
 `engine/graph-glue-reroute.test.ts`, `features/document/manifest-reroute.test.ts`,
-`features/sheets/bitsmixer-sheet/drop-add.test.tsx`.
+`features/sheets/bitsmixer-sheet/drop-add.test.tsx`, `apply-drop-add.test.ts`, and Words'
+`node-types/reroute/reroute.test.ts` and `sheets/calculator-sheet/drop-add.test.tsx`.
 
 ## Twin sockets (task 165)
 

@@ -19,6 +19,7 @@ import {
 import { Edge, nodeEdges, portKey } from '@features/node-canvas/graph/edges';
 import { getInvalidPorts, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
 import { isReferencedNumberNode } from '../node-types/number/model';
+import { sourceEdges } from '../node-types/reroute/wires';
 import type { NumberReferences } from '../node-types/types';
 import {
   ComputedValue,
@@ -39,6 +40,12 @@ export function sheetNodes(sheet: CalculatorSheetV2 | null): CalculatorNode[] {
 
 export function sheetEdges(sheet: CalculatorSheetV2 | null): Edge[] {
   return sheet?.edges ?? NO_EDGES;
+}
+
+/** The sheet's edges with each input's real source, through Reroutes (`sourceEdges`) */
+export function selectSheetSources(state: DocumentData, sheetId: SheetId): readonly Edge[] {
+  const sheet = selectCalculatorSheet(state, sheetId);
+  return sourceEdges(sheetNodes(sheet), sheetEdges(sheet));
 }
 
 export interface SheetValues {
@@ -228,9 +235,12 @@ export function useSheetValues(sheetId: SheetId): SheetValues {
   return useDocumentStore(state => selectSheetValues(state, sheetId));
 }
 
-/** The edges of a calculator sheet; re-renders only when they change */
-export function useSheetEdges(sheetId: SheetId): readonly Edge[] {
-  return useDocumentStore(state => sheetEdges(selectCalculatorSheet(state, sheetId)));
+/**
+ * The edges of a calculator sheet with each input's real source, through Reroutes (`sourceEdges`);
+ * re-renders only when they change
+ */
+export function useSheetSources(sheetId: SheetId): readonly Edge[] {
+  return useDocumentStore(state => selectSheetSources(state, sheetId));
 }
 
 /** The number sheet a Number Link reads; `null` when it is missing (or for a Number) */

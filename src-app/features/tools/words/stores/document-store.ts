@@ -8,6 +8,7 @@
  */
 import { create } from 'zustand';
 import type { EdgeSockets } from '@features/node-canvas/graph/edges';
+import type { JunctionDirections } from '@shared/format/common/junction';
 import { immer } from 'zustand/middleware/immer';
 import { castDraft } from 'immer';
 import { nanoid } from 'nanoid';
@@ -33,7 +34,7 @@ import { DocumentData } from './document/sheets';
 import * as numberModel from './document/number-sheet';
 import { SignMapRecord, WordOperation } from './document/number-sheet';
 import * as calculatorModel from './document/calculator-sheet';
-import { NumberValue } from './document/calculator-sheet';
+import { NewWire, NumberValue } from './document/calculator-sheet';
 import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
 import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
 
@@ -85,8 +86,19 @@ interface DocumentActions {
 
   // Calculator sheets
   addNode: (sheetId: SheetId, node: NodeV2) => void;
+  /** Add a node and its wire to a node of the sheet, in one change */
+  addWiredNode: (sheetId: SheetId, node: NodeV2, wire: NewWire) => void;
   moveNode: (sheetId: SheetId, nodeId: string, x: number, y: number) => void;
+  /** Remove a node and its edges; a Reroute's wires carry on without it */
   removeNode: (sheetId: SheetId, nodeId: string) => void;
+  /** Run the wire into `to` through a new Reroute */
+  splitEdge: (sheetId: SheetId, to: PortRef, reroute: NodeV2) => void;
+  setRerouteDirections: (
+    sheetId: SheetId,
+    nodeId: string,
+    directions: Partial<JunctionDirections>
+  ) => void;
+  turnReroute: (sheetId: SheetId, nodeId: string) => void;
   connect: (sheetId: SheetId, from: PortRef, to: PortRef, sockets?: EdgeSockets) => void;
   disconnectReceiver: (sheetId: SheetId, to: PortRef) => void;
   disconnectPort: (sheetId: SheetId, port: PortRef) => void;
@@ -244,10 +256,20 @@ export const useDocumentStore = create<DocumentStore>()(
 
       addNode: (sheetId, node) =>
         calculator(sheetId, sheet => calculatorModel.addNode(sheet, node)),
+      addWiredNode: (sheetId, node, wire) =>
+        calculator(sheetId, sheet => calculatorModel.addWiredNode(sheet, node, wire)),
       moveNode: (sheetId, nodeId, x, y) =>
         calculator(sheetId, sheet => calculatorModel.moveNode(sheet, nodeId, x, y)),
       removeNode: (sheetId, nodeId) =>
         calculator(sheetId, sheet => calculatorModel.removeNode(sheet, nodeId)),
+      splitEdge: (sheetId, to, reroute) =>
+        calculator(sheetId, sheet => calculatorModel.splitEdge(sheet, to, reroute)),
+      setRerouteDirections: (sheetId, nodeId, directions) =>
+        calculator(sheetId, sheet =>
+          calculatorModel.setRerouteDirections(sheet, nodeId, directions)
+        ),
+      turnReroute: (sheetId, nodeId) =>
+        calculator(sheetId, sheet => calculatorModel.turnReroute(sheet, nodeId)),
       connect: (sheetId, from, to, sockets) =>
         calculator(sheetId, sheet => calculatorModel.connect(sheet, from, to, sockets)),
       disconnectReceiver: (sheetId, to) =>

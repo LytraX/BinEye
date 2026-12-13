@@ -902,6 +902,54 @@ describe('document codec: v2', () => {
     });
   });
 
+  describe('the Reroute', () => {
+    const DOT = { id: 'r', type: 'reroute', x: 10, y: 20 };
+    const SWITCH = { id: 's', type: 'switch', x: 0, y: 0, on: true };
+    const LED = { id: 'l', type: 'monitor', x: 0, y: 0, monitorType: 'led' };
+    const firstNode = (fields: object) => {
+      const doc = read(v2Calculator([{ ...DOT, ...fields }]));
+      return (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    };
+
+    it('round-trips byte for byte, its wires included, and is a kind this build knows', () => {
+      const document = v2Calculator(
+        [SWITCH, { ...DOT, angleIn: 270, angleOut: 45 }, LED],
+        [
+          {
+            from: { node: 's', port: 'output' },
+            to: { node: 'r', port: 'in' },
+            fromTwin: true,
+          },
+          { from: { node: 'r', port: 'out' }, to: { node: 'l', port: 'input' }, toTwin: true },
+        ]
+      );
+      expect(serializeDocument(read(document))).toBe(JSON.stringify(document, null, 2));
+      expect(isOpaqueNode(firstNode({}))).toBe(false);
+    });
+
+    it.each([
+      [{}, 180, 0],
+      [{ angleIn: 90 }, 90, 0],
+      [{ angleIn: -90, angleOut: 450 }, 270, 90],
+      // Too near each other: the input keeps its direction
+      [{ angleIn: 10, angleOut: 30 }, 10, 55],
+      [{ angleIn: 10, angleOut: 350 }, 10, 325],
+      [{ angleIn: 0, angleOut: 0 }, 0, 45],
+      [{ angleIn: 0, angleOut: 315 }, 0, 315],
+    ])('directions %j read as %d and %d', (fields, angleIn, angleOut) => {
+      expect(firstNode(fields)).toEqual({ ...DOT, angleIn, angleOut });
+    });
+
+    it('refuses a direction that is not a number', () => {
+      for (const angleIn of ['180', null, {}]) {
+        expect(parseDocument(v2Calculator([{ ...DOT, angleIn }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+  });
+
   it('a known node type with an unknown subtype round-trips unchanged, edges included (D7)', () => {
     const input = readFixture('edge-cases/v2-unknown-node-subtype.words.bineye');
     const doc = read(input);

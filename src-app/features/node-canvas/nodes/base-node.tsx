@@ -189,7 +189,6 @@ export function BaseNode({
                 description={def.description}
                 showHoverHint={def.showHoverHint}
                 hover={hoverOf}
-                invalidDescription={def.invalidDescription}
                 {...(twins
                   ? { isLinked: linked?.id === def.id && linked.twin, onLinkChange: onSideLink }
                   : {})}
@@ -263,7 +262,6 @@ export function BaseNode({
                   nodeId={nodeId}
                   description={def.description}
                   hover={hoverOf}
-                  invalidDescription={def.invalidDescription}
                   onMouseDown={onConnectionMouseDown}
                 />
               </div>

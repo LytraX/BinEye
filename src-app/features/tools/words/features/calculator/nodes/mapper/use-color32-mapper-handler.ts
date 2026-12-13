@@ -15,6 +15,7 @@ export function useColor32MapperHandler({
   editableChannels,
 }: {
   node: CalculatorNode;
+  /** The sheet's edges, each from its input's real source (`sourceEdges`) */
   edges: readonly Edge[];
   /** The mapper's value (computeColor32MapperValue, through computeNodeValues) */
   value: MapperNodeValue;

@@ -9,7 +9,7 @@
  */
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
-import type { ConnectionPointDefinition, Point } from '../geometry/ports';
+import type { ConnectionPointDefinition, Point, PortDescription } from '../geometry/ports';
 import type { CanvasNode, NodeProps } from '../nodes/types';
 
 /** What one tool's kinds are made of; each tool fills it in once */
@@ -73,6 +73,8 @@ export interface NodeKindModel<
   detail?(node: N, ports: PortValues<T['value']> | undefined): T['value'];
   /** Ports the kind's own rules mark invalid; the generic rules (loops, invalid sources) follow */
   invalidPorts?(node: N, ctx: T['validityContext']): string[];
+  /** Why a port of `invalidPorts` is one, for its hover: a kind with the rule has the words */
+  invalidReason?(node: N, port: string, ctx: T['validityContext']): PortDescription | undefined;
 }
 
 /** Props of a kind's node component (the sheet passes them) */
