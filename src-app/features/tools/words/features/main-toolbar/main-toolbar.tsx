@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { isVSCode } from '@utils/system';
 import { FileToolbar, type FileToolbarButton } from '@ui/file-toolbar/file-toolbar';
+import { historyButton } from '@features/history/history-buttons';
+import { runHistory } from '@/words/features/history-controls';
+import { historyActionLabel, useHistoryStore } from '@/words/stores';
 import { useViewChangesStore } from '@/words/stores/view-changes-store';
 import { useMainToolbarHandler } from './use-main-toolbar-handler';
 
@@ -19,6 +22,9 @@ export function MainToolbar() {
   } = useMainToolbarHandler();
 
   const viewChanged = useViewChangesStore(s => s.viewChanged);
+  // The names, not the steps: the row is drawn again only when a button says something else
+  const undo = useHistoryStore(s => s.undo && historyActionLabel(s.undo.name));
+  const redo = useHistoryStore(s => s.redo && historyActionLabel(s.redo.name));
 
   if (isVSCode) {
     return null;
@@ -38,7 +44,9 @@ export function MainToolbar() {
         disabled: !isUnsaved && !viewChanged,
       },
       { key: 'saveAs', label: t('ui.saveAs'), onClick: handleSaveAsPress },
-      { key: 'close', label: t('ui.close'), onClick: handleClosePress }
+      { key: 'close', label: t('ui.close'), onClick: handleClosePress },
+      historyButton({ direction: 'undo', step: undo, run: runHistory }),
+      historyButton({ direction: 'redo', step: redo, run: runHistory })
     );
   }
 

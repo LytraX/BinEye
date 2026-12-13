@@ -31,6 +31,7 @@ import {
 } from '@/words/features/calculator/node-types/registry';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 import { useWordsSettingsStore } from '@/words/stores/words-settings';
+import { onHistoryRestore } from '@/words/stores/history';
 import { onBeforeSessionFlush } from '@/words/stores/persistence';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
@@ -189,6 +190,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       engine.onViewportCommit = null;
     };
   }, [engine]);
+
+  // An undone or redone step that shows nothing on the screen pans to its nodes, once they're drawn
+  useLayoutEffect(
+    () =>
+      onHistoryRestore(ids => {
+        if (ids.length) requestAnimationFrame(() => engine.revealNodes(ids));
+      }),
+    [engine]
+  );
 
   // --- Node handlers (stable) ---
 

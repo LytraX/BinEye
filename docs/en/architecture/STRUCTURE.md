@@ -73,6 +73,7 @@ src-app/
       words/          Words: features/, stores/, ui/, utils/, vscode/ (its side of the VS Code
                       protocol: channel.ts, requests.ts)
       bitsmixer/      BitsMixer: features/, stores/, engine/, oracle/, utils/
+    history/          undo and redo, for every tool with steps
     node-canvas/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide features
   services/           app-wide: the VS Code host (vscode/host.ts, the route for both tools), the
                       desktop's open-file (both tools), the service worker, shortcuts

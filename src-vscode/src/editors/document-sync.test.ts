@@ -1,7 +1,7 @@
 /**
  * DocumentSync (document-sync.ts), without VS Code: a fake text document whose writes fire the
  * change event before they resolve, as VS Code's `applyEdit` does. Covers the echo suppression by
- * content, split editors, the protocol check, and edits made elsewhere during the app's debounce.
+ * content, split editors, the protocol check, and edits made elsewhere during a gesture.
  */
 import {
   ExtensionToWebviewMessage,
@@ -183,13 +183,13 @@ describe('DocumentSync', () => {
     });
   });
 
-  describe('an edit elsewhere during the app debounce', () => {
+  describe('an edit elsewhere during a gesture in the app', () => {
     it('the text edit wins; the app write based on the older text is dropped', async () => {
       const t = setup('A');
       t.ready('left');
       const revision = t.lastLoad('left')?.revision;
 
-      // The app edits (its write waits 300 ms); meanwhile the text editor changes the document
+      // The app edits (its write waits for the gesture's end); meanwhile the text editor changes the document
       t.change('A+text');
       expect(t.lastLoad('left')?.text).toBe('A+text');
 
@@ -201,6 +201,14 @@ describe('DocumentSync', () => {
       // Its next edit, based on the text it was sent, is written
       await t.edit('left', 'A+text+app');
       expect(t.writes).toEqual(['A+text+app']);
+    });
+
+    it('steps made while a write is on its way are written in their order, each one', async () => {
+      const t = setup('A');
+      t.ready('left');
+      await Promise.all(['B', 'C', 'D'].map(text => t.edit('left', text)));
+      expect(t.writes).toEqual(['B', 'C', 'D']);
+      expect(t.loads('left')).toHaveLength(1);
     });
 
     it('a write the document refuses sends the editor the text that is there', async () => {

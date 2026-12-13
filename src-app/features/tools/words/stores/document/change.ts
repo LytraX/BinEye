@@ -1,0 +1,206 @@
+/**
+ * What differs between two states of a document, for the history: whether they are the same
+ * document, what a change did, and to which nodes. Read from the states, not told by the actions,
+ * so every change has a name, also one made by an action added later.
+ */
+import { isKnownNode, type CalculatorSheetV2, type NodeV2 } from '@shared/format/words';
+import type { SheetId } from '@shared/tools/words/domain/sheet';
+import type { Edge } from '@features/node-canvas/graph/edges';
+import { changedFields } from '@utils/same-data';
+import type { DocumentData } from './sheets';
+
+/** The names a step has, each with its text in `tools.words.history` */
+export type ChangeAction =
+  | 'edit'
+  | 'addSheet'
+  | 'closeSheet'
+  | 'renameSheet'
+  | 'reorderSheets'
+  | 'setResolution'
+  | 'setSigns'
+  | 'setRows'
+  | 'setFormats'
+  | 'addNode'
+  | 'removeNode'
+  | 'moveNode'
+  | 'connect'
+  | 'disconnect'
+  | 'turnReroute'
+  | 'setInputs'
+  | 'setFlags'
+  | 'setColor'
+  | 'toggleSwitch'
+  | 'linkNumber'
+  | 'unlinkNumber';
+
+export interface DocumentChange {
+  action: ChangeAction;
+  /** A sheet's name, or a node (with the document it's read in) whose title is the subject */
+  subject?: string | { node: NodeV2; document: DocumentData };
+  /** The nodes of the calculator `shown` it's about, also those that are gone */
+  nodes: string[];
+}
+
+/** A calculator's pan and zoom are where its reader looks, not what it holds */
+export const VIEW_FIELDS: ReadonlySet<string> = new Set(['zoom', 'pan']);
+
+function sheetChanges(before: DocumentData, after: DocumentData, id: SheetId): string[] {
+  const a = before.sheets[id];
+  const b = after.sheets[id];
+  if (a === b) return [];
+  const fields = changedFields(a ?? {}, b ?? {});
+  return b?.type === 'calculator' ? fields.filter(field => !VIEW_FIELDS.has(field)) : fields;
+}
+
+/** The same sheets in the same order, whatever their calculators' pan and zoom */
+export function sameDocument(a: DocumentData, b: DocumentData): boolean {
+  if (a.sheets === b.sheets && a.sheetOrder === b.sheetOrder) return true;
+  return (
+    a.sheetOrder.length === b.sheetOrder.length &&
+    a.sheetOrder.every((id, i) => id === b.sheetOrder[i]) &&
+    a.sheetOrder.every(id => sheetChanges(a, b, id).length === 0)
+  );
+}
+
+/** A number sheet's fields that have a name of their own; its value is its "Edit" */
+const NUMBER_FIELDS: [field: string, action: ChangeAction][] = [
+  // A resolution changes the value, the signs and the rows with it
+  ['intResolution', 'setResolution'],
+  ['int', 'edit'],
+  ['signMap', 'setSigns'],
+  ['numberDefinitions', 'setRows'],
+  ['converters', 'setFormats'],
+];
+
+/** The same for a node; the rest is its "Edit" */
+const NODE_FIELDS: [field: string, action: ChangeAction][] = [
+  ['int', 'edit'],
+  ['angleIn', 'turnReroute'],
+  ['angleOut', 'turnReroute'],
+  ['inputCount', 'setInputs'],
+  ['flags', 'setFlags'],
+  ['converters', 'setFormats'],
+  ['ledColor', 'setColor'],
+  ['on', 'toggleSwitch'],
+];
+
+function fieldAction(fields: string[], names: [string, ChangeAction][]): ChangeAction {
+  return names.find(([field]) => fields.includes(field))?.[1] ?? 'edit';
+}
+
+function nodeAction(before: NodeV2, after: NodeV2): ChangeAction {
+  const fields = changedFields(before, after);
+  if (fields.every(field => field === 'x' || field === 'y')) return 'moveNode';
+  if (fields.includes('refId'))
+    return 'refId' in after && after.refId !== null ? 'linkNumber' : 'unlinkNumber';
+  return fieldAction(fields, NODE_FIELDS);
+}
+
+function edgesOnlyIn(edges: readonly Edge[], others: readonly Edge[]): Edge[] {
+  const known = new Set(others);
+  return edges.filter(
+    edge => !known.has(edge) && !others.some(other => changedFields(edge, other).length === 0)
+  );
+}
+
+const EMPTY = { nodes: [] as NodeV2[], edges: [] as Edge[] };
+
+function calculatorChange(
+  before: Pick<CalculatorSheetV2, 'nodes' | 'edges'>,
+  after: Pick<CalculatorSheetV2, 'nodes' | 'edges'>
+) {
+  const previous = new Map(before.nodes.map(node => [node.id, node]));
+  const next = new Map(after.nodes.map(node => [node.id, node]));
+  return {
+    added: after.nodes.filter(node => !previous.has(node.id)),
+    removed: before.nodes.filter(node => !next.has(node.id)),
+    edited: after.nodes.flatMap(node => {
+      const was = previous.get(node.id);
+      return was && was !== node && changedFields(was, node).length ? [{ was, node }] : [];
+    }),
+    wired: edgesOnlyIn(after.edges, before.edges),
+    unwired: edgesOnlyIn(before.edges, after.edges),
+  };
+}
+
+/** The nodes of the calculator `shown` a change is about */
+function changedNodes(
+  before: DocumentData,
+  after: DocumentData,
+  changed: ReadonlySet<SheetId>,
+  shown: SheetId | null
+): string[] {
+  const first = shown === null ? undefined : before.sheets[shown];
+  const second = shown === null ? undefined : after.sheets[shown];
+  if (first?.type !== 'calculator' || second?.type !== 'calculator') return [];
+  const { added, removed, edited, wired, unwired } = calculatorChange(first, second);
+  const ids = [...added, ...removed, ...edited.map(({ node }) => node)].map(node => node.id);
+  for (const { from, to } of [...wired, ...unwired]) ids.push(from.node, to.node);
+  // A Number Link shows its sheet's value here, whichever way the sheet was changed
+  for (const node of second.nodes) {
+    if (isKnownNode(node) && node.type === 'number' && node.refId && changed.has(node.refId))
+      ids.push(node.id);
+  }
+  return [...new Set(ids)];
+}
+
+/** What `after` did to `before`; `shown` is the sheet on the screen */
+export function describeChange(
+  before: DocumentData,
+  after: DocumentData,
+  shown: SheetId | null
+): DocumentChange {
+  const closed = before.sheetOrder.filter(id => !after.sheets[id]);
+  if (closed.length)
+    return {
+      action: 'closeSheet',
+      subject: closed.length === 1 ? before.sheets[closed[0]].displayName : undefined,
+      nodes: [],
+    };
+  const opened = after.sheetOrder.filter(id => !before.sheets[id]);
+  if (opened.length)
+    return {
+      action: 'addSheet',
+      subject: opened.length === 1 ? after.sheets[opened[0]].displayName : undefined,
+      nodes: [],
+    };
+
+  const changes = new Map(
+    after.sheetOrder
+      .map(id => [id, sheetChanges(before, after, id)] as const)
+      .filter(([, fields]) => fields.length)
+  );
+  if (!changes.size) return { action: 'reorderSheets', nodes: [] };
+
+  const nodes = changedNodes(before, after, new Set(changes.keys()), shown);
+  // The sheet on the screen says best what was done
+  const id = shown !== null && changes.has(shown) ? shown : [...changes.keys()][0];
+  const fields = changes.get(id) ?? [];
+  const sheet = after.sheets[id];
+  if (fields.length === 1 && fields[0] === 'displayName')
+    return { action: 'renameSheet', subject: sheet.displayName, nodes };
+  if (sheet.type === 'number')
+    return { action: fieldAction(fields, NUMBER_FIELDS), subject: sheet.displayName, nodes };
+
+  const was = before.sheets[id];
+  const change = calculatorChange(was.type === 'calculator' ? was : EMPTY, sheet);
+  const { added, removed, edited, wired, unwired } = change;
+  const about = (document: DocumentData, of: readonly NodeV2[]) =>
+    of.length === 1 ? { node: of[0], document } : undefined;
+  if (added.length) return { action: 'addNode', subject: about(after, added), nodes };
+  if (removed.length) return { action: 'removeNode', subject: about(before, removed), nodes };
+  if (edited.length)
+    return {
+      action: edited
+        .map(({ was, node }) => nodeAction(was, node))
+        .reduce((first, action) => (first === action ? first : 'edit')),
+      subject: about(
+        after,
+        edited.map(({ node }) => node)
+      ),
+      nodes,
+    };
+  if (wired.length) return { action: 'connect', nodes };
+  if (unwired.length) return { action: 'disconnect', nodes };
+  return { action: 'edit', subject: sheet.displayName, nodes };
+}

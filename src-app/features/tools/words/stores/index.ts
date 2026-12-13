@@ -3,6 +3,7 @@ export * from './view-state-store';
 export * from './view-changes-store';
 export * from './sheet-hooks';
 export * from './sheet-actions';
+export * from './history';
 export * from './persistence';
 export * from './bits-store';
 export * from './number-sheet-hooks';

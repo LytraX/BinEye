@@ -62,7 +62,7 @@ it.each([
   fireEvent.click(tab());
   gestures[gesture](tab());
   expect(screen.getByRole('dialog', { name: 'Close the sheet' })).toHaveTextContent(
-    `Close ${name}? Its contents will be lost.`
+    `Close ${name}? Its contents go with it.`
   );
   expect(ids()).toEqual(before);
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

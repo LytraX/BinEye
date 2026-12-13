@@ -10,9 +10,10 @@
  *   text editor, a change on disk) are sent the text.
  * - **Writes based on an older text are dropped:** a `documentChanged` is written only when its
  *   `revision` is the last load sent to that editor and the document still has the text that
- *   editor was shown. Otherwise the text changed underneath (an edit elsewhere during the app's
- *   300 ms debounce): the newer text wins, the app's write is dropped, and the editor gets (or
- *   already has on its way) a `loadDocument` with the current text.
+ *   editor was shown. Otherwise the text changed underneath (an edit elsewhere during a gesture in
+ *   the app, which sends its document when the gesture ends): the newer text wins, the app's write
+ *   is dropped, and the editor gets (or already has on its way) a `loadDocument` with the current
+ *   text.
  * - Writes are applied one at a time, so a second editor's write is checked against the text the
  *   first one wrote.
  * Texts are compared with `\r\n` read as `\n` (VS Code writes the document's line endings).

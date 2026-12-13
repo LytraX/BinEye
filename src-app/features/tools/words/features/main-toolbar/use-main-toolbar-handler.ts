@@ -12,6 +12,7 @@ import { serializeDocument } from '@shared/format/words';
 import { showSnack } from '@shared/ui/snack';
 import {
   closeDocument,
+  historySnapshot,
   markSaved,
   newDocument,
   openDocument,
@@ -108,6 +109,7 @@ export function useMainToolbarHandler() {
   const doSaveFile = async (askForFile = false) => {
     try {
       const documentFile = useViewStateStore.getState().file;
+      const content = historySnapshot();
       const fileData = serializeDocument(useDocumentStore.getState().getDocument());
       const file = await fileSystem.saveFile(
         fileData,
@@ -130,7 +132,7 @@ export function useMainToolbarHandler() {
         return;
       }
 
-      markSaved(file.fileHandle ?? documentFile);
+      markSaved(file.fileHandle ?? documentFile, content);
     } catch (error) {
       if (FileSystemAdapter.isDialogAbortError(error)) {
         return;

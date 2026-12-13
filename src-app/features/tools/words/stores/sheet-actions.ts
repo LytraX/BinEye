@@ -10,10 +10,22 @@ import { defaultSheetView } from '@shared/format/session';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { useDocumentStore } from './document-store';
 import { createCalculatorSheet, createNumberSheet, nextSheetName } from './document/sheets';
-import { DocumentFile, selectSheetView, useViewStateStore } from './view-state-store';
+import { DocumentFile, useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
+import { closedSheetView, forgetClosedViews, keepClosedView } from './closed-views';
+import {
+  closeWhatIsGone,
+  dropLostFocus,
+  flushHistory,
+  historySnapshot,
+  markHistorySaved,
+  resetHistory,
+  seenAsNow,
+  showSheet,
+} from './history';
+import { flushPendingViews } from './pending-views';
 import { runAsLoad } from './persistence';
 
 const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
@@ -33,8 +45,13 @@ export function openDocument(
     unsaved = !file?.path,
   }: { keepViewState?: boolean; unsaved?: boolean } = {}
 ): void {
+  // A scroll that still waits is part of the view to keep
+  if (keepViewState) flushPendingViews();
   const previous = useViewStateStore.getState();
+  const { sheets: previousSheets } = useDocumentStore.getState();
   const ids = document.sheets.map(sheet => sheet.id);
+  if (keepViewState) document = keepSeenAsNow(document);
+  else forgetClosedViews();
   const activeSheetId =
     previous.activeSheetId !== null && ids.includes(previous.activeSheetId)
       ? previous.activeSheetId
@@ -53,7 +70,9 @@ export function openDocument(
             ? [
                 [
                   sheet.id,
-                  (keepViewState ? previous.sheets[sheet.id] : undefined) ?? defaultSheetView(),
+                  (keepViewState
+                    ? (previous.sheets[sheet.id] ?? closedSheetView(sheet.id))
+                    : undefined) ?? defaultSheetView(),
                 ],
               ]
             : []
@@ -62,12 +81,28 @@ export function openDocument(
     });
   });
 
-  // The active sheet is shown with its new view state; the stores follow the rest of the document
-  showActiveSheet({ reload: true });
+  // The active sheet is shown with its new view state; the stores follow the rest of the document.
+  // One that is on the screen already stays as it is there: its scroll, its nodes' order
+  if (keepViewState) dropLostFocus(previousSheets);
+  showActiveSheet({ reload: !keepViewState });
+  if (keepViewState) closeWhatIsGone();
+}
+
+/**
+ * The document with the pan and zoom its calculators have on the screen, or had when they were
+ * closed. The file's are for the first load: each text holds the pan and zoom of its time, so
+ * an undo in VS Code would move the view, and so would a pan in the other editor of a split.
+ */
+function keepSeenAsNow(document: DocumentV2): DocumentV2 {
+  const { sheets: live } = useDocumentStore.getState();
+  const ids = new Set(document.sheets.map(sheet => sheet.id));
+  for (const id of Object.keys(live)) if (!ids.has(id)) keepClosedView(id);
+  return { ...document, sheets: document.sheets.map(sheet => seenAsNow(sheet, live[sheet.id])) };
 }
 
 /** Close the document: no sheets, no file */
 export function closeDocument(): void {
+  forgetClosedViews();
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().reset();
@@ -100,6 +135,8 @@ export function addSheet(type: SheetType): SheetId {
   view.setActiveSheet(id);
   if (!view.file) {
     view.setFile(UNTITLED);
+    // This is the new document, not an edit of one
+    resetHistory({ unsaved: true });
   }
 
   return id;
@@ -107,6 +144,8 @@ export function addSheet(type: SheetType): SheetId {
 
 /** Remove a sheet; the last remaining sheet becomes active */
 export function removeSheet(id: SheetId): void {
+  flushPendingViews();
+  keepClosedView(id);
   useDocumentStore.getState().removeSheet(id);
   useViewStateStore.getState().removeSheetView(id);
   useViewStateStore
@@ -138,17 +177,12 @@ export function showActiveSheet({ reload = false }: { reload?: boolean } = {}): 
   }
 }
 
-/** Make a sheet active; its domain store gets it first, so both are in sync when views render */
+/** Make a sheet active, as the tab strip does */
 export function setActiveSheet(id: SheetId | null): void {
-  const sheet = id ? useDocumentStore.getState().sheets[id] : undefined;
-
-  if (sheet?.type === 'calculator') {
-    useCalculatorStore.getState().setSheet(sheet.id);
-  } else if (sheet?.type === 'number') {
-    useBitsStore.getState().setSheet(sheet.id);
-  }
-
-  useViewStateStore.getState().setActiveSheet(id);
+  // What was done so far happened on the sheet shown so far, and what comes next on this one
+  flushHistory();
+  showSheet(id);
+  flushHistory();
 }
 
 /**
@@ -156,18 +190,17 @@ export function setActiveSheet(id: SheetId | null): void {
  * the signs of removed words). A focused block that no longer exists loses the focus.
  */
 export function setNumberResolution(id: SheetId, resolution: Resolution): void {
+  const { sheets } = useDocumentStore.getState();
   useDocumentStore.getState().setNumberResolution(id, resolution);
-
-  const view = useViewStateStore.getState();
-  const focused = selectSheetView(view, id).focusedBlock;
-  if (focused && (focused.bits > resolution || (focused.index + 1) * focused.bits > resolution)) {
-    view.setFocusedBlock(id, null);
-  }
+  dropLostFocus(sheets);
 }
 
-/** The document was saved to `file` */
-export function markSaved(file: DocumentFile | null): void {
+/**
+ * The document was saved to `file`. `content` is what was written (`historySnapshot`, taken before
+ * the write): an edit made meanwhile is not in the file.
+ */
+export function markSaved(file: DocumentFile | null, content = historySnapshot()): void {
   useViewStateStore.getState().setFile(file);
-  useViewStateStore.getState().setUnsaved(false);
+  markHistorySaved(content);
   useViewChangesStore.getState().setViewChanged(false);
 }

@@ -1,5 +1,4 @@
 import i18n from 'i18next';
-import { create } from 'zustand';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { isBuiltInChainId, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { baseSizeOf, type PatchPiece } from '@/bitsmixer/features/input-editor/patched-bytes';
@@ -12,6 +11,12 @@ import {
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
 import type { PortRef } from '@features/node-canvas/graph/edges';
+import {
+  createHistory,
+  type HistoryDirection,
+  type HistoryOutcome,
+  type HistoryStep as Step,
+} from '@features/history/history';
 import { isElement } from '@ui/owner-window';
 import { withTemplateRule } from './template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
@@ -72,61 +77,70 @@ interface EditName {
   subject?: string;
 }
 
-export interface HistoryStep {
-  id: number;
-  name: EditName;
-  before: HistorySnapshot;
-  after: HistorySnapshot;
+interface Where {
   from: Place;
   to: Place;
   nodes: string[];
 }
 
-interface Pending {
-  before: Observed;
-  name?: EditName;
-}
+export type HistoryStep = Step<HistorySnapshot, EditName, Where>;
+export type { HistoryDirection, HistoryOutcome };
 
-export type HistoryDirection = 'undo' | 'redo';
-
-/** What a step request ended in: `skipped` is a step that changed nothing */
-export type HistoryOutcome = 'applied' | 'skipped' | 'missing' | 'mismatch';
-
-export const useHistoryStore = create<{
-  undo: HistoryStep | undefined;
-  redo: HistoryStep | undefined;
-  /** The oldest step kept is the top of the undo list, after older ones went for the bytes bound */
-  limited: boolean;
-}>()(() => ({ undo: undefined, redo: undefined, limited: false }));
-
-const past: HistoryStep[] = [];
-const future: HistoryStep[] = [];
-const listeners = new Set<(step: HistoryStep | undefined, restored: boolean) => void>();
-const restoreListeners = new Set<(ids: readonly string[]) => void>();
 const sourceRewrites = new WeakMap<SourceDoc, SourceRuntime>();
 
-/** Steps that opened and ended with no change: a host that was told of them can ask for them */
-const skipped = new Set<number>();
-
-let observed: Observed | undefined;
-let saved: HistorySnapshot | undefined;
-/** The last step number issued when `saved` was taken: the steps after it are unsaved */
-let savedSeq = 0;
-let lastSnapshot: { snapshot: HistorySnapshot; seq: number } | undefined;
-/** The step a field's typing has open: reported when typing starts, filled in when it commits */
-let open: HistoryStep | undefined;
-/** A field's typing waits to open its step until the document changes (a field that may only search) */
-let waitingForChange = false;
 let byteLimit = HISTORY_BYTES;
-let byteLimited = false;
 let keepOnLoad = false;
-let pending: Pending | undefined;
-let typing: EventTarget | undefined;
-let timer: ReturnType<typeof setTimeout> | undefined;
-let typingFlush: (() => void) | undefined;
-let queued = false;
-let applying = 0;
-let sequence = 0;
+
+const core = createHistory<Observed, HistorySnapshot, EditName, Where>({
+  capture,
+  same: sameHistoryContent,
+  limit: HISTORY_LIMIT,
+  settle: () => {
+    commitPendingTyping();
+    settle();
+  },
+  describe,
+  describeTyping,
+  typingHint: target =>
+    isElement(target) && target.closest('[data-bm-param]')
+      ? { action: 'setParam', subject: target.getAttribute('aria-label') ?? undefined }
+      : undefined,
+  restore: (step, direction) => {
+    const undoing = direction === 'undo';
+    const nodes = !undoing && !step.after.sheets[step.from.tab] ? [] : step.nodes;
+    return restore(undoing ? step.before : step.after, undoing ? step.from : step.to, nodes);
+  },
+  excess: stepsOverBytes,
+});
+
+/** The steps an undo and a redo would take, for what shows them */
+export const useHistoryStore = core.useStore;
+export const resetHistory = core.reset;
+/** The step number a step made now gets, minus one: what a save made now covers */
+export const historySequence = core.sequence;
+export const onHistoryChange = core.onChange;
+export const onHistoryRestore = core.onRestore;
+export const flushHistory = core.flush;
+/** Keep the current input event and its store writes together until the field commits. */
+export const historyTyping = core.startTyping;
+/** The step numbers of the undo list and the redo list, each oldest first, and the skipped ones */
+export const historyStepIds = core.stepIds;
+/** Whether a field's typing still fills in this step */
+export const isHistoryStepOpen = core.isOpen;
+/** The field whose typing is open */
+export const historyTypingTarget = core.typingTarget;
+/** Drop the draft's scheduled write while keeping the edit open for its replacement. */
+export const discardHistoryTypingDraft = core.discardTypingDraft;
+export const finishHistoryTyping = core.finishTyping;
+/** Where the history stands now: the step it stands on and the next one a redo would make */
+export const historyStanding = core.standing;
+export const historySnapshot = core.snapshot;
+/** The content the file holds (none: the file's is unknown, so the document is never clean) */
+export const markHistorySaved = core.markSaved;
+export const historyDirty = core.dirty;
+export const applyHistory = core.apply;
+/** Undoes or redoes the top step, which must be step `id` when given */
+export const applyHistoryStep = core.applyStep;
 
 function contentOf(sheet: Content): Content {
   const { nodes, edges, hideSpeedNotes } = sheet;
@@ -232,37 +246,6 @@ export function sameHistoryContent(a: HistorySnapshot, b: HistorySnapshot): bool
   );
 }
 
-function publish(): void {
-  useHistoryStore.setState({
-    undo: past.at(-1),
-    redo: future.at(-1),
-    limited: byteLimited && past.length === 1,
-  });
-}
-
-function clearPending(): void {
-  clearTimeout(timer);
-  timer = undefined;
-  typing = undefined;
-  typingFlush = undefined;
-  pending = undefined;
-  open = undefined;
-  waitingForChange = false;
-  queued = false;
-}
-
-export function resetHistory(): void {
-  clearPending();
-  past.length = 0;
-  future.length = 0;
-  skipped.clear();
-  byteLimited = false;
-  observed = capture();
-  saved = observed.content;
-  savedSeq = sequence;
-  publish();
-}
-
 /**
  * Runs `load`, which loads a document again from its file, while the steps up to the last save
  * stay: a host that keeps its own list of them (VS Code) can still ask for each. The steps after
@@ -275,23 +258,6 @@ export async function loadKeepingSavedSteps<T>(load: () => Promise<T>): Promise<
   } finally {
     keepOnLoad = false;
   }
-}
-
-function rewindHistory(): void {
-  clearPending();
-  // The saved state can lie below the steps undone since: those are in the redo list
-  const all = [...past, ...[...future].reverse()].filter(step => step.id <= savedSeq);
-  past.length = 0;
-  past.push(...all);
-  future.length = 0;
-  observed = capture();
-  saved = observed.content;
-  publish();
-}
-
-/** The step number a step made now gets, minus one: what a save made now covers */
-export function historySequence(): number {
-  return sequence;
 }
 
 /** For the bytes bound: a smaller limit than the default, and the sizes it counts */
@@ -336,7 +302,7 @@ function keptBytes(source: SourceRuntime): { entry?: string; bytes: number; piec
 function keptByStep(steps: readonly HistoryStep[]): { weights: number[]; total: number } {
   const live = new Set<string>();
   const livePieces = new Set<PatchPiece>();
-  for (const source of Object.values((observed ?? capture()).content.sources)) {
+  for (const source of Object.values(core.seen().content.sources)) {
     const kept = keptBytes(source);
     if (kept.entry) live.add(kept.entry);
     for (const piece of kept.pieces) livePieces.add(piece);
@@ -367,25 +333,22 @@ function keptByStep(steps: readonly HistoryStep[]): { weights: number[]; total: 
 
 /** The bytes the steps keep and the document's own sources don't */
 export function historyOnlyBytes(): number {
-  return keptByStep([...past, ...future]).total;
+  return keptByStep(core.steps()).total;
 }
 
-/** The oldest steps go until what the steps keep is within the limit; one pass over the steps */
-function boundBytes(): void {
-  if (past.length < 2) return;
-  const steps = [...past, ...future];
-  const { weights, total } = keptByStep(steps);
-  if (total <= byteLimit) return;
+/** The oldest steps that go until what the steps keep is within the limit; one pass over them */
+function stepsOverBytes(past: readonly HistoryStep[], future: readonly HistoryStep[]): number {
+  if (past.length < 2) return 0;
+  const { weights, total } = keptByStep([...past, ...future]);
   let held = total;
   let drop = 0;
   while (drop < past.length - 1 && held > byteLimit) held -= weights[drop++];
-  past.splice(0, drop);
-  byteLimited = true;
+  return drop;
 }
 
 export function historyEntries(): Set<string> {
   const entries = new Set<string>();
-  for (const { before, after } of [...past, ...future]) {
+  for (const { before, after } of core.steps()) {
     for (const snapshot of [before, after]) {
       for (const source of Object.values(snapshot.sources)) {
         const { ref } = sourceNow(source);
@@ -394,42 +357,6 @@ export function historyEntries(): Set<string> {
     }
   }
   return entries;
-}
-
-export function onHistoryChange(
-  fn: (step: HistoryStep | undefined, restored: boolean) => void
-): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
-export function onHistoryRestore(fn: (ids: readonly string[]) => void): () => void {
-  restoreListeners.add(fn);
-  return () => restoreListeners.delete(fn);
-}
-
-function publishChange(step?: HistoryStep, restored = false): void {
-  publish();
-  for (const fn of listeners) fn(step, restored);
-}
-
-function watch(): void {
-  if (applying || queued) return;
-  queued = true;
-  // Subscribers can enqueue a catalogue update during the original store mutation.
-  queueMicrotask(() =>
-    queueMicrotask(() => {
-      if (typing && waitingForChange && pending) {
-        // The document changed under a field's typing: the typing is an edit from here on
-        if (!sameHistoryContent(pending.before.content, capture().content)) {
-          waitingForChange = false;
-          openTypingStep(typing, pending);
-        } else queued = false;
-        return;
-      }
-      if (queued && !typing) flushHistory();
-    })
-  );
 }
 
 function nameWithSubject(name: EditName | undefined, nodes: BmUiNode[]): EditName {
@@ -454,25 +381,12 @@ export function historyActionLabel({ action, subject }: EditName): string {
   });
 }
 
-export function historyLabel(direction: HistoryDirection, step?: HistoryStep): string {
-  return step
-    ? i18n.t('tools.bitsmixer.history.' + direction + 'Step', {
-        step: historyActionLabel(step.name),
-      })
-    : i18n.t('tools.bitsmixer.history.' + direction);
-}
-
-setHistoryHint((action, subject) => {
-  if (applying) return;
-  pending ??= { before: observed ?? capture() };
-  if (
-    !pending.name ||
-    (['connect', 'disconnect'].includes(pending.name.action) && action === 'insertParse')
-  ) {
-    pending.name = { action, subject };
-  }
-  watch();
-});
+setHistoryHint((action, subject) =>
+  core.hint(
+    { action, subject },
+    named => ['connect', 'disconnect'].includes(named.action) && action === 'insertParse'
+  )
+);
 
 /** The engine's first classification completes the connection on a sheet. */
 export function finishTreeBytes(
@@ -538,72 +452,32 @@ function settleEverywhere(
   resolve: (content: { nodes: BmUiNode[]; edges: readonly BmEdge[] }) => BmUiNode[]
 ): void {
   flushHistory();
-  const before = capture();
   const sheet = useSheetStore.getState();
   const nodes = resolve(sheet);
   if (nodes === sheet.nodes) return;
-  applying++;
-  try {
-    useSheetStore.setState({ nodes });
-    settle();
-  } finally {
-    applying--;
-  }
-  const after = capture();
-  const update = (snapshot: HistorySnapshot): HistorySnapshot => {
-    if (sameHistoryContent(snapshot, before.content)) return after.content;
-    let sheets = snapshot.sheets;
-    for (const [id, content] of Object.entries(snapshot.sheets)) {
-      const nodes = resolve(content);
-      if (nodes !== content.nodes) sheets = { ...sheets, [id]: { ...content, nodes } };
+  core.rewrite(
+    () => {
+      useSheetStore.setState({ nodes });
+      settle();
+    },
+    (snapshot, before, after) => {
+      if (sameHistoryContent(snapshot, before)) return after;
+      let sheets = snapshot.sheets;
+      for (const [id, content] of Object.entries(snapshot.sheets)) {
+        const nodes = resolve(content);
+        if (nodes !== content.nodes) sheets = { ...sheets, [id]: { ...content, nodes } };
+      }
+      return sheets === snapshot.sheets ? snapshot : { ...snapshot, sheets };
     }
-    return sheets === snapshot.sheets ? snapshot : { ...snapshot, sheets };
-  };
-  for (const steps of [past, future]) {
-    for (const step of steps) {
-      step.before = update(step.before);
-      step.after = update(step.after);
-    }
-  }
-  observed = after;
-  publishChange();
+  );
 }
 
-export function flushHistory(): void {
-  if (applying) return;
-  if (!queued && !pending && !typing) return;
-  queued = false;
-  clearTimeout(timer);
-  timer = undefined;
-  typing = undefined;
-  const opened = open;
-  open = undefined;
-  const flush = typingFlush;
-  typingFlush = undefined;
-  applying++;
-  try {
-    flush?.();
-    commitPendingTyping();
-    settle();
-  } finally {
-    applying--;
-  }
-  const next = capture();
-  const previous = pending?.before ?? observed ?? next;
-  let hint = pending?.name;
-  pending = undefined;
-  observed = next;
-  if (sameHistoryContent(previous.content, next.content)) {
-    if (opened) {
-      const at = past.lastIndexOf(opened);
-      if (at >= 0) past.splice(at, 1);
-      skipped.add(opened.id);
-      if (skipped.size > 4 * HISTORY_LIMIT) skipped.delete(skipped.values().next().value as number);
-      publishChange();
-    }
-    return;
-  }
-
+/** What a step is called, where it happened and the nodes it's about */
+function describe(
+  previous: Observed,
+  next: Observed,
+  hint: EditName | undefined
+): { name: EditName } & Where {
   // If an operation opens a child definition, its edit belongs to the level above it.
   const before = previous.content;
   const after = next.content;
@@ -672,27 +546,7 @@ export function flushHistory(): void {
       }
     }
   }
-  if (opened && past.includes(opened)) {
-    // The step keeps the name it opened with: it is also the label VS Code holds
-    Object.assign(opened, { before, after, from, to, nodes: [...affected] });
-    boundBytes();
-    publishChange();
-    return;
-  }
-  const step = {
-    id: ++sequence,
-    name: nameWithSubject(hint, changed),
-    before,
-    after,
-    from,
-    to,
-    nodes: [...affected],
-  };
-  past.push(step);
-  if (past.length > HISTORY_LIMIT) past.shift();
-  future.length = 0;
-  boundBytes();
-  publishChange(step);
+  return { name: nameWithSubject(hint, changed), from, to, nodes: [...affected] };
 }
 
 function outsideBuiltIns(place: Place): Place {
@@ -700,35 +554,12 @@ function outsideBuiltIns(place: Place): Place {
   return depth < 0 ? place : { ...place, levels: place.levels.slice(0, depth) };
 }
 
-/** Keep the current input event and its store writes together until the field commits. */
-export function historyTyping(
+function describeTyping(
   target: EventTarget,
-  flush?: () => void,
-  opensOnChange = false
-): void {
-  if (applying) return;
-  if (typing !== target) {
-    if (typing || pending || queued) flushHistory();
-    typing = target;
-    waitingForChange = opensOnChange;
-    pending = { before: observed ?? capture() };
-    if (isElement(target) && target.closest('[data-bm-param]')) {
-      pending.name = {
-        action: 'setParam',
-        subject: target.getAttribute('aria-label') ?? undefined,
-      };
-    }
-    if (!opensOnChange) openTypingStep(target, pending);
-  }
-  typingFlush = flush ?? typingFlush;
-  clearTimeout(timer);
-  timer = setTimeout(flushHistory, 500);
-}
-
-/** The step of a field's typing exists from the first key, so a host's list has it at once */
-function openTypingStep(target: EventTarget, started: Pending): void {
-  const { content, place, shown } = started.before;
-  let name = started.name ? nameWithSubject(started.name, shown) : undefined;
+  { place, shown }: Observed,
+  hint: EditName | undefined
+): { name: EditName } & Where {
+  let name = hint ? nameWithSubject(hint, shown) : undefined;
   if (!name) {
     const id = isElement(target)
       ? target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node')
@@ -736,20 +567,7 @@ function openTypingStep(target: EventTarget, started: Pending): void {
     const node = shown.find(candidate => candidate.id === id);
     name = { action: 'edit', subject: node ? nodeTitle(node) : undefined };
   }
-  const step: HistoryStep = {
-    id: ++sequence,
-    name,
-    before: content,
-    after: content,
-    from: place,
-    to: place,
-    nodes: [],
-  };
-  open = step;
-  past.push(step);
-  if (past.length > HISTORY_LIMIT) past.shift();
-  future.length = 0;
-  publishChange(step);
+  return { name, from: place, to: place, nodes: [] };
 }
 
 /** The document's content as it is now, with no step closed or made (for checks) */
@@ -757,97 +575,17 @@ export function historyContentNow(): HistorySnapshot {
   return capture().content;
 }
 
-/** The step numbers of the undo list and the redo list, each oldest first, and the skipped ones */
-export function historyStepIds(): { undo: number[]; redo: number[]; skipped: ReadonlySet<number> } {
-  return {
-    undo: past.map(step => step.id),
-    redo: [...future].reverse().map(step => step.id),
-    skipped,
-  };
-}
-
-/** Whether a field's typing still fills in this step */
-export function isHistoryStepOpen(step: HistoryStep): boolean {
-  return step === open;
-}
-
-/** The field whose typing is open */
-export function historyTypingTarget(): EventTarget | undefined {
-  return typing;
-}
-
-/** Drop the draft's scheduled write while keeping the edit open for its replacement. */
-export function discardHistoryTypingDraft(target: EventTarget): void {
-  if (typing !== target) return;
-  clearTimeout(timer);
-  timer = undefined;
-  typingFlush = undefined;
-}
-
-export function finishHistoryTyping(target: EventTarget): void {
-  if (typing === target)
-    queueMicrotask(() => {
-      if (typing === target) flushHistory();
-    });
-}
-
-/**
- * The number of the step the page stands on: the top of the undo list, or, with every step
- * undone, the one before the first of the redo list
- */
-function standingStep(): number {
-  const top = past.at(-1);
-  if (top) return top.id;
-  const next = future.at(-1);
-  return next ? next.id - 1 : sequence;
-}
-
-/** Where the history stands now: the step it stands on and the next one a redo would make */
-export function historyStanding(): { standing: number; next: number | null; issued: number } {
-  return { standing: standingStep(), next: future.at(-1)?.id ?? null, issued: sequence };
-}
-
-export function historySnapshot(): HistorySnapshot {
-  flushHistory();
-  const snapshot = (observed ?? capture()).content;
-  lastSnapshot = { snapshot, seq: standingStep() };
-  return snapshot;
-}
-
-/** The content the file holds (none: the file's is unknown, so the document is never clean) */
-export function markHistorySaved(snapshot: HistorySnapshot | undefined): void {
-  saved = snapshot;
-  savedSeq = snapshot && lastSnapshot?.snapshot === snapshot ? lastSnapshot.seq : standingStep();
-}
-
 /**
  * A document restored over its file: the step that turns the file's content into the restored
  * content, so undoing it leaves the file's content. Returns the step.
  */
 export function recordRestoreStep(fileContent: HistorySnapshot): HistoryStep {
-  clearPending();
-  observed = capture();
-  const place = observed.place;
-  const step: HistoryStep = {
-    id: ++sequence,
+  return core.startWith(fileContent, ({ place }) => ({
     name: { action: 'restore' },
-    before: fileContent,
-    after: observed.content,
     from: place,
     to: place,
     nodes: [],
-  };
-  past.length = 0;
-  future.length = 0;
-  past.push(step);
-  saved = fileContent;
-  savedSeq = step.id - 1;
-  publishChange(step);
-  return step;
-}
-
-export function historyDirty(): boolean {
-  return !saved || !observed || !sameHistoryContent(saved, observed.content);
+  }));
 }
 
 function heldContent(
@@ -868,7 +606,8 @@ function heldContent(
   };
 }
 
-function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): void {
+/** Puts a step's content back; gives the step's nodes the sheet then shows */
+function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): string[] {
   flushShownSheet();
   const { activeId, held } = useSheetsStore.getState();
   const root = heldActive();
@@ -920,68 +659,25 @@ function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): void {
     hoveredPortKey: null,
     hoveredTwin: false,
   });
-  for (const fn of restoreListeners) fn(selected);
+  return selected;
 }
 
 /** A new node's measured port can finish its placement after the edit has been captured. */
 export function finishHistoryPlacement(id: string, place: () => void): void {
-  if (queued || pending || typing) {
-    place();
-    return;
-  }
-  const step = past.at(-1);
   const tab = useSheetsStore.getState().activeId;
-  if (
-    !step ||
-    future.length ||
-    step.to.tab !== tab ||
-    !step.nodes.includes(id) ||
-    step.before.sheets[tab]?.nodes.some(node => node.id === id)
-  ) {
-    place();
-    return;
-  }
-  applying++;
-  try {
-    place();
-    settle();
-    observed = capture();
-    step.after = observed.content;
-  } finally {
-    applying--;
-  }
-  publishChange();
+  const amended = core.amend(
+    step =>
+      step.to.tab === tab &&
+      step.nodes.includes(id) &&
+      !step.before.sheets[tab]?.nodes.some(node => node.id === id),
+    () => {
+      place();
+      settle();
+    }
+  );
+  if (!amended) place();
 }
 
-export function applyHistory(direction: HistoryDirection, id?: number): boolean {
-  const outcome = applyHistoryStep(direction, id);
-  return outcome === 'applied' || outcome === 'skipped';
-}
-
-/** Undoes or redoes the top step, which must be step `id` when given */
-export function applyHistoryStep(direction: HistoryDirection, id?: number): HistoryOutcome {
-  flushHistory();
-  if (id !== undefined && skipped.has(id)) return 'skipped';
-  const stack = direction === 'undo' ? past : future;
-  const step = stack.at(-1);
-  if (!step) return 'missing';
-  if (id !== undefined && step.id !== id) return 'mismatch';
-  const place = direction === 'undo' ? step.from : step.to;
-  applying++;
-  try {
-    const nodes = direction === 'redo' && !step.after.sheets[step.from.tab] ? [] : step.nodes;
-    restore(direction === 'undo' ? step.before : step.after, place, nodes);
-    observed = capture();
-    stack.pop();
-    (direction === 'undo' ? future : past).push(step);
-  } finally {
-    applying--;
-  }
-  publishChange(undefined, true);
-  return 'applied';
-}
-
-observed = capture();
 useSheetStore.subscribe((state, previous) => {
   if (
     state.nodes !== previous.nodes ||
@@ -989,17 +685,17 @@ useSheetStore.subscribe((state, previous) => {
     state.hideSpeedNotes !== previous.hideSpeedNotes ||
     state.loads !== previous.loads
   )
-    watch();
+    core.watch();
 });
-useSheetsStore.subscribe(watch);
+useSheetsStore.subscribe(core.watch);
 onDocumentLoaded(() => {
   if (keepOnLoad) {
     keepOnLoad = false;
-    rewindHistory();
+    core.rewind();
   } else resetHistory();
 });
-useChainsStore.subscribe(watch);
+useChainsStore.subscribe(core.watch);
 useSourceStore.subscribe((state, previous) => {
-  if (state.sources !== previous.sources) watch();
+  if (state.sources !== previous.sources) core.watch();
 });
-useOpenChain.subscribe(watch);
+useOpenChain.subscribe(core.watch);

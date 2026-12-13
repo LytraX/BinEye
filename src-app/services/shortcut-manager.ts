@@ -24,8 +24,12 @@ export class ShortcutManager {
     when: (event: KeyboardEvent) => boolean
   ): () => void {
     const key = shortcut.join('+');
-    this.exact.set(key, { callback, when });
-    return () => this.exact.delete(key);
+    const entry = { callback, when };
+    this.exact.set(key, entry);
+    // The key can be another tool's by now
+    return () => {
+      if (this.exact.get(key) === entry) this.exact.delete(key);
+    };
   }
 
   unregister(shortcut: string[], namespace = 'global'): void {

@@ -20,6 +20,10 @@ own; their changes are listed under the release they lead to. Versions follow
   toolbar opens the legend. Every port also has a second socket on the node's top or bottom edge, so
   a wire can run straight down: hover a node or drag a wire near it to see them. Earlier versions
   open such a document with the wires on the sides.
+- Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Close
+  that say what they would undo or redo. A whole drag is one step, every edit can be undone, and a sheet
+  closed by mistake comes back with its nodes and the links to it. Undoing goes to the sheet where it
+  happened, and undone back to what was saved, the document no longer counts as changed.
 - Words: the operations sidebar's rows show their inputs and outputs, with hovers.
 - Words: the calculator has BitsMixer's Reroute, a dot that bends a wire or splits it to several nodes.
   Double-click or Alt-click a wire to put one in it, or take it from the sidebar's new Wiring group. It

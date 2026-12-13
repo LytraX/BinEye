@@ -144,6 +144,12 @@
         "key": "ctrl+shift+z",
         "mac": "cmd+shift+z",
         "when": "activeCustomEditorId == 'bineye.bitsmixer.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
+      },
+      {
+        "command": "redo",
+        "key": "ctrl+shift+z",
+        "mac": "cmd+shift+z",
+        "when": "activeCustomEditorId == 'bineye.words.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
       }
     ],
     "menus": {

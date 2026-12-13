@@ -12,7 +12,7 @@ graph and values in [Graph and Values](sheets/calculator/GRAPH.md); what the bit
 exactly as the codec returns it. Views read it by sheet id; every edit goes through its actions.
 Nothing else holds a copy of a sheet, so two views can't disagree.
 
-Side effects (the session, VS Code, the unsaved flag) are subscribers. Actions never call storage
+Side effects (the session, the history, VS Code, the unsaved flag) are subscribers. Actions never call storage
 or `postMessage`.
 
 ## Stores
@@ -122,8 +122,9 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 | Subscriber | On | Does |
 | --- | --- | --- |
 | Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once (`flushSession`), and flush the host storage. On the desktop the storage file is written asynchronously; `flushSession` resolves when it is, and the host waits for it before closing the window ([Hosts](HOST.md#closing)). In VS Code it writes the view state only (`bineye.vscode.view`, [VS Code view state](formats/VSCODE_VIEW.md)) |
-| VS Code sync | a document change (not a view change), in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`) 300 ms after the last change; nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code)) |
-| Unsaved flag | a document change, outside VS Code | sets `isUnsaved` |
+| History (`history.ts`) | a document change (not a view change) | opens a step, closed when what made it is done ([Undo and redo](#undo-and-redo)) |
+| VS Code sync | a step that closed with a change, in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`); nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code)) |
+| Unsaved flag | a document change, outside VS Code | sets `isUnsaved`; a step that closes, an undo and a redo set it to whether the document differs from what was saved |
 
 **Looking around isn't an edit** (task 120 fix 1). A calculator sheet's pan and zoom live in the
 document, but a change of only those (`isViewOnlyChange`: every other field of every sheet the
@@ -160,16 +161,86 @@ desktop or the installed web app, without a file, reopens the tool the user last
 
 **VS Code.** The document is the text document. `src-app/services/vscode/host.ts` (started by
 `main.tsx`) applies every `loadDocument` with `openDocument(…, { keepViewState: true, unsaved:
-false })`, a load, so it is not sent back and it drops an edit still waiting for its 300 ms: the
+false })`, a load, so it is not sent back and it drops what a gesture has made so far: the
 text changed underneath it, and the newer text wins ([Hosts](HOST.md#keeping-editors-in-step-extension)).
 
 **Loads.** `runAsLoad(load)` marks a load (`openDocument`, `closeDocument`): its document changes
-are not edits, so they don't set the unsaved flag and aren't sent to VS Code, and a pending VS Code
-update is dropped. The first document change after a load is sent like any other: views never
+are not edits, so they don't set the unsaved flag, make no step and aren't sent to VS Code. The
+history starts empty, and a step still open is dropped. The first document change after a load is sent like any other: views never
 write the document on their own (a change of a node's size, for example, isn't a document edit, see
 [Node Canvas: Who writes what](node-canvas/README.md#who-writes-what)), so
 there is no settle time after a load. A view that wrote the document in reaction to a load would
 send it back to VS Code and mark it changed there.
+
+## Undo and redo
+
+Words and BitsMixer share one history, `src-app/features/history/`. It knows no store and no node:
+
+| File | Has |
+| --- | --- |
+| `history.ts` (`createHistory(tool)`) | the two lists and their limit, when a step opens and closes, a field's typing, the saved mark and whether the document differs from it, the step numbers |
+| `history-gestures.ts` (`followGestures`) | one gesture, one step, for a tool whose controls write as they move |
+| `history-controls.ts` (`createHistoryControls`) | the keys, the typing that makes steps, the guards; in the page and in a tool's other window |
+| `history-menu.ts` (`keepHistoryMenu`) | the macOS Edit menu (`__bmHistoryMenu`): the tool in front has it |
+| `history-buttons.tsx` (`historyButton`) | the toolbars' two buttons and their hovers |
+
+A tool gives `createHistory` how its document is taken (`capture`), compared (`same`), named
+(`describe`) and put back (`restore`). BitsMixer's adapter is `bitsmixer/stores/history.ts`, which
+keeps what is its own: the sources, the chains, the limit in bytes and VS Code's list of steps
+([BitsMixer's](bitsmixer/UI.md#undo-and-redo)). The rest of this section is Words' (`stores/history.ts`).
+
+**A step** is the document before and after: two references, as the states are immutable and share
+what didn't change. The last 200 are kept. It's made by watching the document store, so no action has
+to say anything, and a new one has its steps at once. `describeChange`
+(`stores/document/change.ts`) reads the name from the difference: what was added, closed, renamed,
+moved, connected, and on which sheet or node; a difference it doesn't know is *Edit*. A calculator's
+pan and zoom aren't content (`sameDocument`), and a change back to what it was is no step.
+
+**When a step closes.** A change closes its step two microtasks later, so the writes of one action are
+one step. Over a gesture the step is held open (`hold`):
+
+- a press, until it's let go and its click has run: a node, a Reroute's knob, a slider, a held button,
+  with the pauses in them. A field that writes as the press takes its focus has made a step of its
+  own before;
+- a held key, until it's let go, and a run of wheel ticks, until it rests for 500 ms;
+- the typing in a field, until it commits (Enter, leaving it, or half a second without a key);
+- a node added where a wire was let go, until it's measured and has its exact place. One measured
+  later amends its step (`finishHistoryPlacement`).
+
+A command (Ctrl, Cmd or Alt with a key) and another sheet chosen end what is open.
+
+**Undoing** (`restore`) puts the document back and shows the sheet that was shown when the step was
+made. It leaves the rest as it is:
+
+- the pan and zoom are the ones on the screen (`seenAsNow`). `CalculatorSheet` pans to the step's nodes
+  only when none of them is visible (`onHistoryRestore`, `revealNodes`);
+- a sheet that stays on the screen keeps its scroll, its nodes' stacking order and its focused word,
+  when the resolution still has it;
+- a closed sheet comes back in its place with its nodes and its links, and is seen as when it was closed
+  (`closed-views.ts`);
+- a menu, a wire in the hand and the list on the canvas close when their node is gone.
+
+Nothing is undone while a press is down or under a dialog.
+
+**The unsaved mark** follows the document: undone or edited back to what was saved, it's clean; redone,
+it isn't. `markSaved` gets the document as it was written (`historySnapshot`), so an edit made while
+the file was written stays unsaved. A document that was never saved, and one that a reload brought back
+unsaved, has no saved state to return to and is never clean. Saving keeps the steps; opening, closing
+and starting a document clear them, and they aren't stored.
+
+**Keys.** Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y; Cmd+Z and Cmd+Shift+Z on macOS; only in the tool the page
+shows. A field with a text being typed keeps its own undo. The number sheet's fields stay on the sheet
+and keep the focus after a value is entered, also while bits are pressed, so with nothing typed in
+them the keys are the document's (`documentUndo`).
+
+**VS Code** has the text document's undo, so Words keeps no list there (the limit is 0) and shows no
+buttons. The steps still open and close, as that is when the document is sent: one gesture is one entry
+of VS Code's undo.
+
+Tests: `stores/history.test.ts` (each action of the document store done, undone and redone; the list
+comes from the store), `stores/history-model.test.ts` (seeded runs against a plain model;
+`WORDS_HISTORY_SEEDS` runs more), `features/history-controls.test.tsx` (gestures, keys, buttons),
+`features/history/history-menu.test.ts` (the Edit menu with two tools).
 
 ## Adding state
 
