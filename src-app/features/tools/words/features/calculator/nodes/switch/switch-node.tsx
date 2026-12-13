@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import Switch, { switchClasses } from '@mui/joy/Switch';
@@ -7,23 +7,23 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { switchModel } from '../../node-types/switch/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import styles from './switch-node.module.scss';
 
 /**
- * Joy's switch scaled up to read at node size (its own CSS variables), the track in the node's
- * accent when on
+ * Joy's switch scaled up to read at node size (its own CSS variables). On, its track is the blue of
+ * a node's other controls that are on: the node's own light colour would hide the white thumb
  */
 const SWITCH_SX = {
   '--Switch-trackWidth': '52px',
   '--Switch-trackHeight': '28px',
   '--Switch-thumbSize': '22px',
   [`&.${switchClasses.checked}`]: {
-    '--Switch-trackBackground': 'var(--node-accent-color)',
-    '&:hover': { '--Switch-trackBackground': 'var(--node-accent-color)' },
+    '--Switch-trackBackground': 'var(--joy-palette-primary-solidBg)',
+    '&:hover': { '--Switch-trackBackground': 'var(--joy-palette-primary-solidBg)' },
   },
 } as const;
 
@@ -71,6 +71,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
     </span>
   );
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -79,6 +80,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
       style={{ ...colors.var.definitions, minWidth: 200 } as React.CSSProperties}
     >
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -90,7 +92,12 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
         {t(titleKey)}
       </NodeHeader>
 
-      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
+      <NodeBody
+        {...baseProps}
+        node={node}
+        titleRef={titleRef}
+        connectionDefinitions={connectionDefinitions}
+      >
         <div className={cc([nodesStyles.container, styles.container])}>
           <div className={styles.control} onMouseDown={handleMouseDown}>
             <Switch
@@ -103,7 +110,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
             />
           </div>
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

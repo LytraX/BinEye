@@ -68,7 +68,7 @@ The b prototype's remaining gaps are CSS features the walker didn't handle yet, 
 for all kinds:
 - `linear-gradient` backgrounds (the color sliders);
 - the alpha checkerboard;
-- the 45° rotation of mapper diamonds;
+- the 45° rotation of diamond ports;
 - borders per side and the node shadow;
 - the hidden value of range inputs and of the Joy `Select`, which leaked as text.
 
@@ -172,12 +172,12 @@ the node's world position from `engine.getNodeRect`:
 | `box-shadow` (outer; the node container's) | `shadow` before the element's `box`: its rect, radii, offset, blur and spread; one shared SVG filter per blur. An inset shadow gets a development warning |
 | `background-image: linear-gradient(...)` | `box` with a gradient `image`: the gradient line in world coordinates over the padding box (`linearGradientImage`: side, corner and angle directions; `%` and `px` stops; stops without a position spread as CSS does) |
 | the alpha checkerboard (`data-export="checkerboard"` on the element that draws it) | `box` with a checkerboard `image` (tile size and the two colours read from the computed `repeating-conic-gradient`), drawn with one shared pattern |
-| `transform: rotate(...)` (mapper diamonds) | `rotate` on the `box` (degrees about its centre); the rect is the element's unrotated layout box, scaled by the transform's uniform scale (borders and radii too). A translation alone is in the measured rect already |
+| `transform: rotate(...)` (the one-bit ports' diamonds) | `rotate` on the `box` (degrees about its centre); the rect is the element's unrotated layout box, scaled by the transform's uniform scale (borders and radii too). A translation alone is in the measured rect already |
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
-| inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved |
+| inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved; the root's own stroke width, caps and joins, which an icon library sets there, go on a `<g>` around its children |
 | `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
-| `data-export="skip"` | skipped with its subtree |
+| `data-export="skip"` | skipped with its subtree. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
 | `display: none`, `opacity: 0` | skipped with the subtree |
 | `visibility: hidden` | the element draws nothing itself; its children are walked (a child may be visible) |
 | `clip: rect(...)` with no area (the "visually hidden" pattern: the Joy `Select`'s value input) | skipped with the subtree |
@@ -304,8 +304,8 @@ red dots and lines, labels and the title come from the DOM.
 
 | Kind | Content | Empty state | Red ports and lines | Sign chip | Labels and title |
 | --- | --- | --- | --- | --- | --- |
-| `number` | value, chip, compact bits ([Node Kinds](NODE_KINDS.md)) | none (always a value) | none of its own | stored width and sign (`displayBits`, signMap): −16 exports `8 BIT \| SIGNED` | "Mapper" (case as on screen) with its diamond; title "Number" |
-| `number` (Number Link) | the linked sheet's value, chip, compact bits | a link to a missing sheet shows what the screen shows (B9) | — | the linked sheet's width/sign | title `"<sheet name>"`, lime accent |
+| `number` | value, chip, compact bits ([Node Kinds](NODE_KINDS.md)) | none (always a value) | none of its own | stored width and sign (`displayBits`, signMap): −16 exports `8 BIT \| SIGNED` | "Mapper" (case as on screen) with its square; title "Number" |
+| `number` (Number Link) | the linked sheet's value, chip, compact bits | a link to a missing sheet shows what the screen shows (B9) | — | the linked sheet's width/sign | title `"<sheet name>"`, with a link icon, the number sheets' teal accent |
 | `operation` | value, chip, compact bits, for every operation ([Operation Nodes](nodes/OPERATION.md)); DIV's `REMAINDER` row under the quotient | unconnected: `?` | invalid inputs red (DIV/MOD by zero, `MSB` of zero, `BIT` past the width) | the result's own sign, as on screen: `SUB` of 84 and 200 exports `-116`, `8 BIT \| SIGNED`. A float result ([Float Operation Nodes](nodes/FLOAT_OPERATION.md#6-the-node-body)) exports its text as on screen, with the muted `≈` when shown, and its format chip (`FLOAT 32`, `FLOAT 64`, `BF16`), with no sign chip and, as on screen, no compact bits; the hover isn't exported. The SVG holds that text as pieces (`0.3333333`, `4`, `≈`), because on screen the last digit and the `≈` share a span that keeps them on one line; they draw as one string. `FTOI`'s integer keeps its chip (`16 BIT \| UNSIGNED`) | title the mnemonic (`AND`, `ADD`, `ROL`, `POPCNT`, `EQ`, `SEXT`, `SIGNED`…), the shifts keep `<<`/`>>`/`>>>`; port labels as on screen, words where the spec has them (`VALUE`/`SHIFT`, `VALUE`/`ROTATE`, `VALUE`/`BIT`, `VALUE`/`MINUS`, `DIVIDEND`/`DIVISOR`), letters elsewhere (A, B, C…); flag dots (carry, borrow, overflow) export as ports at their rows' height, with their edges, beside their rows' `Carry (CY)` / `Borrow (BW)` / `Overflow (OV)` text; the option rows are settings that decide the value and export as read-only state (task 78): `Wrap at input width` and each flag with its check box checked or unchecked, `Amount 0 .. 7` with its outlined `−` / amount / `+` stepper, `To 16 bits` with its chevron, all as on screen; the float rows too: `Format Auto · binary32`, `Rounding Nearest, ties to even`, `To binary64` (and `FTOI`'s `To 16 bits`) with their chevrons, `Unsigned result` with its check box, and the flag rows `Invalid (NV)` … `Inexact (NX)` with their check boxes and, on a ticked flag, its dot; float titles are mnemonics (`FADD`, `FDIV`, `FTOI`, `FCVT`…) and their word port labels `VALUE`/`MINUS`, `DIVIDEND`/`DIVISOR` and `ADDEND`; the −/+ input spinner is an action control and skipped (Q1) |
 | `mapper.bits` | the bit grid, 16 per row, numbered, set bits highlighted ([Mapper](nodes/MAPPER.md)) | as on screen | — | — | "Bits Mapper" |
 | `mapper.color32` | colour circle, swatches without/with alpha, R/G/B/A values with channel bars, four sliders (gradient tracks; the range inputs' thumbs are not exported, see [Measure](#2-measure-the-walker)) | as on screen | — | — | port labels C32, R, G, B, A; "Color32 Mapper" |

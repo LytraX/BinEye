@@ -1,0 +1,9 @@
+// As wide as its text, up to the header's room, where a long one ends in an ellipsis
+.title {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}

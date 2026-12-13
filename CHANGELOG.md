@@ -14,6 +14,13 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- Words: the calculator's ports say what they carry by their shape: a circle is a number, a diamond
+  one bit (a Switch, a compare, a flag), a square a mapper's link. A wired port is bright and a free
+  one faded, and its hover says in words what it takes or gives and what it's wired to. A `?` in the
+  toolbar opens the legend. Every port also has a second socket on the node's top or bottom edge, so
+  a wire can run straight down: hover a node or drag a wire near it to see them. Earlier versions
+  open such a document with the wires on the sides.
+- Words: the operations sidebar's rows show their inputs and outputs, with hovers.
 - BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
   Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
   two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift
@@ -234,6 +241,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
+- Words: the calculator's nodes have BitsMixer's colours where they do the same thing, and the
+  monitors its dark headers, each with its own icon. A Number Link has a link's icon and the number
+  sheets' colour.
 - Words: the calculator's nodes are in a sidebar beside the sheet, in place of the toolbar's buttons
   and menus, with a search on top that finds an operation by its name, its mnemonic or its operator
   (`popcnt`, `<<`, `+`). Click an entry to add it, or drag it to where you want it. Groups fold, the
@@ -372,6 +382,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Words: a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port. It
+  was refused before, though the mapper's port lit up.
+- Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.
+- Words: the labels on a number sheet's scroll strips no longer break in two lines.
 - BitsMixer: an Image view on a list, such as Parse media's Pictures, shows one picture at a time
   with a ‹ 1 / 2 › stepper, as the Hex view does. It showed the file's main picture instead (with
   its size and its turn), whatever the list held. Copy and Save act on the picture shown.

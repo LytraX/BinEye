@@ -228,8 +228,16 @@ function BitsMapperComponent({
   }, [redraw]);
 
   const getBitIndexFromPoint = useCallback(
-    (x: number, y: number, canvasWidth: number): number | null => {
-      const layout = computeBitsMapperLayout(bits, canvasWidth);
+    (clientX: number, clientY: number): number | null => {
+      const canvas = canvasRef.current;
+      const layout = layoutRef.current;
+      if (!canvas || !layout) return null;
+
+      // The drawn canvas's own size: it's narrower than its container when the bits are few
+      const rect = canvas.getBoundingClientRect();
+      const scale = rect.width / getBitsMapperCanvasSize(layout).width;
+      const x = (clientX - rect.left) / scale;
+      const y = (clientY - rect.top) / scale;
       const { bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
       const rows = layout.rows;
 
@@ -249,18 +257,7 @@ function BitsMapperComponent({
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!canvas || !container) return;
-
-      const rect = canvas.getBoundingClientRect();
-      const canvasWidth = container.clientWidth;
-      const scale = rect.width / canvasWidth;
-
-      const x = (e.clientX - rect.left) / scale;
-      const y = (e.clientY - rect.top) / scale;
-
-      const bitIndex = getBitIndexFromPoint(x, y, canvasWidth);
+      const bitIndex = getBitIndexFromPoint(e.clientX, e.clientY);
       setHoveredBitIndex(bitIndex);
 
       if (onBitHover) {
@@ -284,18 +281,7 @@ function BitsMapperComponent({
 
       if (e.button !== 0) return;
 
-      const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!canvas || !container) return;
-
-      const rect = canvas.getBoundingClientRect();
-      const canvasWidth = container.clientWidth;
-      const scale = rect.width / canvasWidth;
-
-      const x = (e.clientX - rect.left) / scale;
-      const y = (e.clientY - rect.top) / scale;
-
-      const bitIndex = getBitIndexFromPoint(x, y, canvasWidth);
+      const bitIndex = getBitIndexFromPoint(e.clientX, e.clientY);
       if (bitIndex !== null) {
         if (onBitToggle) {
           onBitToggle(bitIndex);

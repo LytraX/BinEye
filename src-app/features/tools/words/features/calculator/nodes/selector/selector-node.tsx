@@ -13,10 +13,10 @@ import {
   sortedSelections,
   wordKey,
 } from '../../node-types/selector-integer-words/ports';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
 import { useSelectorNodeHandler } from './use-selector-node-handler';
 import type { KindNodeProps } from '../../node-types/types';
@@ -132,6 +132,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     return resolution >= 256 ? 380 : 280;
   }, [bitIntValue, isColorRGBA, ranges]);
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -141,6 +142,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     >
       {/* Header */}
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -151,9 +153,10 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
         {title}
       </NodeHeader>
 
-      <BaseNode
+      <NodeBody
         {...baseProps}
-        nodeId={node.id}
+        node={node}
+        titleRef={titleRef}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >
@@ -194,7 +197,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
             />
           )}
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

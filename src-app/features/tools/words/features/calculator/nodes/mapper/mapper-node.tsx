@@ -1,14 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { ColorRGBAByteIndexesBE } from '@shared/domain/colors';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { BitsMapper } from '@ui/controls/bits-mapper';
 import { Color32Mapper } from '@/words/ui/mappers/color32-mapper';
 import { isKind } from '../../node-types/models';
 import { getColor32MapperEditableChannels } from '../../node-types/mapper-color32/model';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useColor32MapperHandler } from './use-color32-mapper-handler';
 import { useMapperNodeHandler } from './use-mapper-node-handler';
 import { useBitsMapperHandler } from './use-bits-mapper-handler';
@@ -60,6 +60,7 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
     editableChannels,
   });
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -69,6 +70,7 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
     >
       {/* Header */}
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -79,7 +81,12 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
         {title}
       </NodeHeader>
 
-      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
+      <NodeBody
+        {...baseProps}
+        node={node}
+        titleRef={titleRef}
+        connectionDefinitions={connectionDefinitions}
+      >
         <div className={nodesStyles.container}>
           <div className={styles.valueContainer}>
             {/* Value Display based on mapper type */}
@@ -106,7 +113,7 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
             </div>
           </div>
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

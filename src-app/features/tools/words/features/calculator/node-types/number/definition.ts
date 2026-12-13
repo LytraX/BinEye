@@ -1,5 +1,7 @@
+import { LuLink } from 'react-icons/lu';
 import { NumberNode as NumberNodeComponent } from '../../nodes/number/number-node';
 import { NumberNodeMoreMenu } from '../../nodes/number/number-node-more-menu';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { NumberCreateOptions, numberModel, NumberNode } from './model';
 
@@ -8,9 +10,9 @@ export const numberDefinition: NodeKindDefinition<'number', NumberNode, NumberCr
   ...numberModel,
   view: {
     component: NumberNodeComponent,
-    titleKey: 'tools.words.nodes.number',
-    colorToken: 'numberAtomic',
-    nodeColorToken: node => (node.refId ? 'numberReference' : 'numberAtomic'),
+    titleKey: NODE_TITLE_KEYS.number,
+    colorToken: 'number',
+    nodeColorToken: node => (node.refId ? 'numberLink' : 'number'),
     moreMenu: NumberNodeMoreMenu,
     minSize: { width: 200, height: 149 },
   },
@@ -26,7 +28,8 @@ export const numberDefinition: NodeKindDefinition<'number', NumberNode, NumberCr
       group: 'number',
       order: 1,
       labelKey: 'tools.words.nodes.numberLink',
-      colorToken: 'numberReference',
+      colorToken: 'numberLink',
+      mark: LuLink,
       numberSheet: true,
       options: sheetId => ({ refId: sheetId }),
     },

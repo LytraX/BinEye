@@ -24,8 +24,10 @@ import {
   GroupTool,
   PinnedIcon,
   RowAction,
+  rowIconClass,
   type SidebarSlots,
 } from '@features/node-canvas/picker/ops-sidebar-parts';
+import { PortMarks } from '@features/node-canvas/picker/port-marks';
 import { togglePinned } from '@features/node-canvas/picker/ops-sidebar-search';
 import { newChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -40,7 +42,7 @@ import { useChainEntries } from './chain-entries';
 import { ChainEntryHint } from './chain-entry-hint';
 import { ChainEntryMenu } from './chain-entry-menu';
 import type { Entry } from './entry';
-import { Glyph } from './glyph';
+import { signatureMark } from './glyph';
 import { useEntries } from './use-entries';
 import { arrangeChains, usePickerGroups } from './use-picker-groups';
 import styles from './picker.module.scss';
@@ -82,20 +84,12 @@ export function Picker() {
     // A monitor shows its own icon in place of the colour bar
     mark: ({ node }) =>
       isMonitorKind(node.kind) ? (
-        <MonitorIcon kind={node.kind} className={styles.monitorIcon} />
+        <MonitorIcon kind={node.kind} className={rowIconClass()} />
       ) : undefined,
     title: ({ chain, title, note }) =>
       chain && <ChainRow card={{ ...chain.version.card, name: title }} bar={false} note={note} />,
     trail: ({ inputs, outputs }) => (
-      <span className={styles.ports}>
-        {inputs.map((port, i) => (
-          <Glyph key={`i${i}`} port={port} />
-        ))}
-        {(inputs.length > 0 || outputs.length > 0) && <span className={styles.arrow}>→</span>}
-        {outputs.map((port, i) => (
-          <Glyph key={`o${i}`} port={port} />
-        ))}
-      </span>
+      <PortMarks inputs={inputs.map(signatureMark)} outputs={outputs.map(signatureMark)} />
     ),
     end: (entry, isPinned) =>
       entry.chain && (

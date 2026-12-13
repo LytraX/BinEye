@@ -5,11 +5,12 @@
  * root's centre, the root at the anchor). A port that isn't a list (Words' every port) has no
  * outline.
  */
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { PortGlyph } from '../geometry/ports';
 import {
   ConnectionDot,
+  type ConnectionDotProps,
   FREE_STRENGTH,
   LIST_OUTLINE,
   listOutlineShadow,
@@ -27,7 +28,7 @@ const GLYPHS: (PortGlyph | undefined)[] = [
   'diamond',
 ];
 
-function dotOf(props: { glyph?: PortGlyph; wired?: boolean; ground?: string; stacked?: boolean }) {
+function dotOf(props: Partial<ConnectionDotProps>) {
   const { container } = render(
     <ConnectionDot
       id="p"
@@ -146,8 +147,31 @@ describe('a free port', () => {
     );
   });
 
-  it('is full strength when a tool doesn’t say (Words’ ports)', () => {
+  it('is full strength when a tool doesn’t say', () => {
     const { dot } = dotOf({ glyph: 'square' });
     expect(dot.dataset.portWired).toBe('');
+  });
+});
+
+describe('a port’s hover', () => {
+  const divisor = { key: 'tools.words.nodes.operationPort.divisor' } as const;
+  const zero = { key: 'tools.words.nodes.operationInvalid.divideByZero' } as const;
+
+  it('is the tool’s words when the pointer arrives; an invalid port says why first', () => {
+    const hover = () => 'A number in.';
+    const valid = dotOf({ hover, description: divisor, invalidDescription: zero }).root;
+    expect(valid.title).toBe('Divisor');
+    fireEvent.mouseEnter(valid);
+    expect(valid.title).toBe('A number in.');
+
+    const invalid = dotOf({
+      hover,
+      description: divisor,
+      invalidDescription: zero,
+      isInvalid: true,
+    }).root;
+    expect(invalid.title).toBe('Division by zero');
+    fireEvent.mouseEnter(invalid);
+    expect(invalid.title).toBe('Division by zero\nA number in.');
   });
 });

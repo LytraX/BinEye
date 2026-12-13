@@ -37,7 +37,7 @@ one-in, one-out nodes, and [Node Kinds](../NODE_KINDS.md) for kinds.
   the output is not red, it just carries no value, so its monitors show "No input value".
 - **More menu:** none (the header's delete button removes the node), like the selectors and
   operations. The composed value is read with a monitor.
-- **Color:** amber accent `#f5a30b` (color token `composer`).
+- **Color:** the `composer` token's, as BitsMixer's Format nodes ([Colours](../NODE_KINDS.md#colours)).
 - **Created from:** the operations sidebar's Composers group (after Selectors; Integer Words first,
   then Color RGBA), a click or the button dropped on the canvas.
 - **Component:** `ComposerNode` (`features/calculator/nodes/composer/`) for both kinds.

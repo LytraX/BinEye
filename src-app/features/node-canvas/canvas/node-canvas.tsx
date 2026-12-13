@@ -12,7 +12,7 @@ import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffe
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { HintLayer, layers } from '@ui/layers';
 import { useNodeCanvasEngine } from '../engine/engine-context';
-import { Edge, EdgeSockets, edgeTo, portKey, PortRef, SocketEdge } from '../graph/edges';
+import { Edge, EdgeSockets, edgeTo, portKey, PortRef } from '../graph/edges';
 import { getDistance, PortType, socketOfPortId, twinPortId } from '../geometry/ports';
 import { ConnectionEdge, EdgeLabel } from '../ui/connection-edge';
 import type { CanvasNode } from '../nodes/types';
@@ -89,7 +89,7 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   /** The shown sheet's nodes, in drawing order */
   nodes: readonly N[];
   /** The shown sheet's edges (with the twin sockets they use, when the tool has twins) */
-  edges: readonly SocketEdge[];
+  edges: readonly Edge[];
   /**
    * A node's component; `handlers` are stable, so a memoized node only re-renders when its own
    * props change
@@ -368,7 +368,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       const pressedRef = { node: nodeId, port: pressed.port };
       // A connected receiver picks up its source, from either socket. An empty receiver seeks a
       // transmitter.
-      const existingEdge: SocketEdge | undefined =
+      const existingEdge: Edge | undefined =
         type === 'receiver' ? edgeTo(propsRef.current.edges, pressedRef) : undefined;
       const existing = existingEdge?.from;
       const source = existing ?? pressedRef;

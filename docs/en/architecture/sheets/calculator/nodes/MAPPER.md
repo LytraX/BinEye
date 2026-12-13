@@ -51,9 +51,9 @@ When a mapper connection is established:
 
 ## Visual Specifications
 
-- **Mapper connection points** must be diamond-shaped (◆) instead of circular to distinguish them from regular connections
+- **Mapper connection points** are filled squares (■), where a number's are circles and a single bit's diamonds ([Port shapes](../NODE_KINDS.md#port-shapes))
 - **Connection color:** Use `nodeCanvas.connections.mapper` color
-- **Node color:** Mapper nodes use `tools.words.sheets.calculator.nodes.mapper` colors
+- **Node color:** the `mapper` token's ([Colours](../NODE_KINDS.md#colours))
 
 ## Technical Notes
 
@@ -61,3 +61,4 @@ When a mapper connection is established:
 - Each mapper type interprets the underlying data differently but operates on the same value
 - Changes from any connected mapper or the source node propagate to all connected nodes
 - Mapper connections are directional: editable node → mapper node
+- A wire drawn between a Number's round `output` and a mapper's input connects by the Number's Mapper port (`connection-drop.ts`); the document has the same edge as one drawn from that port. No other node's output connects to a mapper

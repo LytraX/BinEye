@@ -90,60 +90,6 @@
               "dark": "#000000C5",
               "light": "#fff"
             },
-            "numberAtomic": {
-              "accent": {
-                "dark": "#0bf5e8",
-                "light": "#fff"
-              }
-            },
-            "numberReference": {
-              "accent": {
-                "dark": "#88f50b",
-                "light": "#fff"
-              }
-            },
-            "operationBitwise": {
-              "accent": {
-                "dark": "#505ceb",
-                "light": "#fff"
-              }
-            },
-            "mapper": {
-              "accent": {
-                "dark": "#ff87f7",
-                "light": "#fff"
-              }
-            },
-            "selector": {
-              "accent": {
-                "dark": "#f5e30b",
-                "light": "#fff"
-              }
-            },
-            "composer": {
-              "accent": {
-                "dark": "#f5a30b",
-                "light": "#fff"
-              }
-            },
-            "converter": {
-              "accent": {
-                "dark": "#2EC486",
-                "light": "#fff"
-              }
-            },
-            "monitor": {
-              "accent": {
-                "dark": "#ffffff",
-                "light": "#fff"
-              }
-            },
-            "switch": {
-              "accent": {
-                "dark": "#2ec5ff",
-                "light": "#fff"
-              }
-            },
             "led": {
               "off": {
                 "dark": "#0b1220",

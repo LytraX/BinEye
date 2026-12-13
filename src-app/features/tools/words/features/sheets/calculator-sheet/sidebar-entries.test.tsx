@@ -5,10 +5,18 @@
 import { render } from '@testing-library/react';
 import { i18n, type TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
+import { themeColor } from '@shared/theme/theme';
 import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
 import { kindOf } from '@/words/features/calculator/node-types/models';
-import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
-import { calculatorEntries, calculatorGroups, entrySymbol } from './sidebar-entries';
+import { nodeAccentColor } from '@/words/features/calculator/node-types/node-colors';
+import { nodeColorToken } from '@/words/features/calculator/node-types/registry';
+import {
+  calculatorEntries,
+  calculatorGroups,
+  entryMark,
+  entrySymbol,
+  entryTrail,
+} from './sidebar-entries';
 
 jest.mock('./calculator-sheet.module.scss', () => ({
   __esModule: true,
@@ -162,6 +170,9 @@ describe('the search', () => {
     ['byte swap', ['converter.endianness']],
     ['endian', ['converter.endianness']],
     ['link', ['number.link']],
+    // A name shortened in its row is found by the node's own
+    ['color rgba', ['selector.color-rgba', 'composer.color-rgba']],
+    ['endianness converter', ['converter.endianness']],
     // A key's own words aren't a name
     ['operation', []],
     ['bitwise', []],
@@ -221,7 +232,7 @@ describe('the symbols', () => {
     expect(svg?.getAttribute('aria-hidden')).toBe('true');
     const wrapper = svg?.closest('span') as HTMLElement;
     expect(wrapper.style.color).toBe('var(--joy-palette-text-secondary)');
-    expect(wrapper.style.fill).toBe(nodeAccentColor('operationBitwise'));
+    expect(wrapper.style.fill).toBe(nodeAccentColor('bits'));
     expect(entryOf('operation.mux').title).toBe('Multiplexer');
   });
 
@@ -230,5 +241,75 @@ describe('the symbols', () => {
     expect(drawn.textContent).toBe('POPCNT');
     expect(drawn.querySelector('svg')).toBeNull();
     expect(entryOf('operation.popcount').title).toBe('Pop count');
+  });
+});
+
+describe('the ports', () => {
+  const marksOf = (key: string) =>
+    [
+      ...render(<div>{entryTrail(entryOf(key))}</div>).container.querySelectorAll<HTMLElement>(
+        '[data-picker-glyph]'
+      ),
+    ].map(mark => [
+      mark.dataset.pickerGlyph,
+      mark.querySelector<HTMLElement>('[data-port-glyph]')?.dataset.portGlyph,
+      mark.title,
+    ]);
+
+  it('are the new node’s, in their shapes, each with its hover', () => {
+    expect(marksOf('number')).toEqual([
+      ['out', 'circle', 'A number out.'],
+      ['out', 'square', 'A mapper link out.'],
+    ]);
+    expect(marksOf('switch')).toEqual([['out', 'diamond', 'One bit: yes or no, out.']]);
+    expect(marksOf('mapper.bits').map(m => m.slice(0, 2))).toEqual([['in', 'square']]);
+    expect(marksOf('converter.endianness').map(m => m.slice(0, 2))).toEqual([
+      ['in', 'circle'],
+      ['out', 'circle'],
+    ]);
+  });
+
+  it('a name shortened for its row is whole in the hover', () => {
+    const { title, description } = entryOf('composer.integer-words');
+    expect([title, description]).toEqual(['Words Composer', 'Integer Words Composer']);
+  });
+
+  it('a row with a symbol has the symbol alone', () => {
+    for (const entry of entries) {
+      const ports = marksOf(entry.key).length > 0;
+      expect([entry.key, ports]).toEqual([entry.key, !entry.mnemonic]);
+    }
+  });
+});
+
+describe('the colours', () => {
+  const category = (name: string) => themeColor(`tools.bitsmixer.categories.${name}`);
+
+  it.each<[string, string]>([
+    ['Numbers', category('input')],
+    ['Mappers', category('analyse')],
+    ['Selectors', category('parse')],
+    ['Composers', category('format')],
+    ['Converters', category('bytes')],
+    ['Monitors', category('monitor')],
+    ['Logic', category('bits')],
+    ['Bits', category('bits')],
+    ['Math', category('math')],
+    ['Compare', category('math')],
+    ['Width', category('math')],
+    ['Float', category('math')],
+  ])('%s have BitsMixer’s, in the row and on the node', (group, color) => {
+    for (const key of KEYS[group]) {
+      // A Number Link has its number sheet's
+      const own = key === 'number.link' ? themeColor('tools.words.sheets.number.accent') : color;
+      const { palette, color: row } = entryOf(key);
+      const node = palette.create({ x: 0, y: 0 }, palette.numberSheet ? 'sheet-1' : null);
+      expect([key, row, nodeAccentColor(nodeColorToken(node))]).toEqual([key, own, own]);
+    }
+  });
+
+  it('the monitors and a Number Link have an icon in place of the bar', () => {
+    const marked = entries.filter(e => entryMark(e)).map(e => e.key);
+    expect(marked).toEqual(['number.link', ...KEYS.Monitors]);
   });
 });

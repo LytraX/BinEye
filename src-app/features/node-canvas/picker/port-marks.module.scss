@@ -1,0 +1,29 @@
+// An entry's ports in its row, on the row's own ground (a hollow middle, a list's gap). A tool can
+// set `--port-marks-gap`
+.ports {
+  --node-background-color: var(--row-ground);
+
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--port-marks-gap, 3px);
+}
+
+.arrow {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.6875rem;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 8px;
+  height: 14px;
+}
+
+// A list's outline reaches 2 px past the shape: room for it beside the next one
+.stacked {
+  margin: 0 2px;
+}

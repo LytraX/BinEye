@@ -23,10 +23,10 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
 | `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance` |
-| `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), and `dissolveNodeEdges` ([below](#junctions-and-drop-to-add-task-160)) |
-| `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
-| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`) and an icon button (`ToolbarIcon`) |
-| `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
+| `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), which of a node's ports have a wire (`wired-ports.ts`), and `dissolveNodeEdges` ([below](#junctions-and-drop-to-add-task-160)) |
+| `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
+| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
+| `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `placement/` | `findFreePosition` ([below](#placing-new-nodes)) |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
@@ -158,22 +158,34 @@ places an invisible marker element where the dot goes and anchors to it
 ([Selector](../sheets/calculator/nodes/SELECTOR.md#1-integer-words-selector)). If an anchor element
 doesn't exist when the node is measured, the dot falls back to the relative `x`/`y`.
 
-A port's `subType: 'mapper'` draws its dot as a diamond. `glyph` gives the dot another shape,
-for a tool whose ports say their value's type by it (`'square'`, `'hollowSquare'`,
-`'framedSquare'`, `'diamond'`; a circle when absent: BitsMixer's `bytes` is a square, `text` a
-hollow one, `record` a framed one). Whether a port is wired is `BaseNode`'s `wiredPorts` (the ids
-of the node's ports with a wire; task 138): a free port is drawn faded, its colour mixed with
-`portGround` (the node's ground) to `FREE_STRENGTH`, opaque, never with opacity; absent, every port
-is at full strength (Words). `portHover` gives a port's tooltip in words when the pointer reaches
-it, in place of `description` (BitsMixer's, UI.md "Ports"). `PortShape` draws a port's shape
-anywhere (the picker's signatures, the legend); `ConnectionDot` places one on a node.
+`glyph` is the dot's shape, for a tool whose ports say their value's type by it (`'circle'`,
+`'square'`, `'hollowSquare'`, `'framedSquare'`, `'diamond'`; a circle when absent). Both tools set
+it: BitsMixer's `bytes` is a square, `text` a hollow one, `record` a framed one; Words' numbers are
+circles, its one-bit ports diamonds and its mapper links squares
+([Port shapes](../sheets/calculator/NODE_KINDS.md#port-shapes)). `subType: 'mapper'` only gives the
+dot the mapper's colour, not a shape.
+
+Whether a port is wired is `BaseNode`'s `wiredPorts` (the ids of the node's ports with a wire): a
+free port is drawn faded, its colour mixed with `portGround` (the node's ground) to
+`FREE_STRENGTH`, opaque, never with opacity; absent, every port is at full strength. Both tools
+give it, from `wiredPortsKey(edges, nodeId, socket)` (`graph/wired-ports.ts`): a string a node
+component selects from its store, so a wire's change re-renders only the two nodes it ends at, and
+`wiredPortsOf(key)` reads it back.
+
+`portHover` gives a port's tooltip in words when the pointer reaches it, in place of `description`.
+The sentences are shared (`nodes/port-hover.ts`, texts in `ui.ports`): `portSide` ("a number in"),
+`portSentence` ("B: a number in.") and `portWires` ("Wired from Add."); what a port carries, and a
+node's name, are the tool's. An invalid port's hover starts with why it's invalid.
+
+`PortShape` draws a port's shape anywhere (the sidebar's rows, the legend); `ConnectionDot` places
+one on a node.
 `stacked: true` marks a list (BitsMixer's
 `list<T>`): the glyph stays as it is, at the anchor's centre, and a thin outline of the same shape
 is drawn around it, centred on the same point, in the glyph's colour, with 1 px of the node's
 background between them (`LIST_OUTLINE`, `listOutlineShadow` in `connection-dot.tsx`). It's two
 `box-shadow` spreads with no offset, so it follows the glyph's shape (a circle's radius, a
 square's corners, a diamond's rotation), lands on whole pixels at 100 % and 200 %, and takes no
-room: the hit area and where wires attach don't change. Words sets none of these. `dataType` and
+room: the hit area and where wires attach don't change. Words has no lists. `dataType` and
 `bitResolution` are for the tool's validity; `label` and `description` (an i18n key and its
 values) are the dot's label and tooltip.
 
@@ -345,10 +357,15 @@ A node component renders the chrome around its body:
 - `nodes.module.scss` `.container` is the node's frame: background, border, radius and shadow from
   the variables the node sets: `--node-background-color`, `--node-accent-color` (the border, and
   Words' header) and `--node-text-color` (the header's text). Each tool sets its own values.
+- `HeaderMark` (`header-mark.tsx`) is the box of what stands before a title, centred on the title's
+  text whatever is in it, and `HeaderIcon` a small icon in one: both tools' monitors, Words' Number
+  Link, BitsMixer's chain marks. It keeps its size; a narrow node cuts the title after it.
 - **The library's colours** are the theme's `nodeCanvas` section (`src-shared/config/theme/colors.json`):
   `nodeCanvas.connections.*` (the dots: transmitter, receiver, mapper, invalid, active, hover,
   label), and `nodeCanvas.nodes.*` and `nodeCanvas.lines.normal` (the unknown node's frame). A tool
-  keeps its own colours in its section (Words: `tools.words.sheets.calculator.*`). The library's
+  keeps its own colours in its section. Words' nodes have BitsMixer's category colours where the
+  two mean the same, by the theme's path, so there's one value to change
+  ([Colours](../sheets/calculator/NODE_KINDS.md#colours)). The library's
   and the controls' texts are `controls.*` (`src-app/i18n/languages/en/controls.ts`); its console
   messages start "Node canvas export:".
 - `NodeProps<N>` is what a sheet passes a node component: the node, the canvas's handlers and
@@ -395,9 +412,9 @@ fills in `NodeKindTypes` once:
 | `value` | `ComputedValue`: a word (`value`, `bits`, `signed`, a float format tag), or `null` |
 | `computeContext` | the number sheets Number Links read |
 | `validityContext` | nodes, edges, port values, bit resolutions, referenced sheets |
-| `colorToken` | `NodeColorToken`, a theme token per kind family |
+| `colorToken` | `NodeColorToken` (`node-types/node-colors.ts`), what the node does, with its colour in the theme |
 | `paletteGroup` | `PaletteGroup`, the operations sidebar's groups |
-| `paletteItem` | `{ numberSheet?: boolean }`: a Number Link entry asks for a sheet first |
+| `paletteItem` | `numberSheet` (a Number Link entry asks for a sheet first) and `mark` (an icon in place of the row's colour bar) |
 
 and uses `NodeKindModel<T, K, N, O>` (create, ports, compute, value, detail, invalid ports),
 `NodeKindDefinition<T, K, N, O>` (the model plus `view`, `palette` and `copyText`),
@@ -445,6 +462,12 @@ takes data and callbacks and reads no tool's store.
 | `arrange` | Optional: the tool's say on the groups shown (BitsMixer splits its chains in two parts) |
 | `slots` | Optional: the tool's own parts of a row or a group: `mark`, `title`, `trail`, `end`, `rowProps`, `before`, `groupTools`, `groupEmpty` (`ops-sidebar-parts.tsx` says what each is) |
 
+**A row's ports** are `PortMarks` (`picker/port-marks.tsx`) in its `trail`: the inputs, an arrow, the
+outputs, each a `PortMarkSpec` (`side`, `glyph`, `stacked`, `hover`) drawn by the canvas's own
+`PortShape` at full strength. The gap between them is `--port-marks-gap`. Both tools use it. An icon in
+place of the colour bar (`mark`) takes the bar's room with `rowIconClass()`, so the titles stay
+aligned.
+
 `entries` and `groups` are kept between renders (`useMemo`). The tool mounts the sidebar beside the
 canvas, inside the engine's provider, through a component that takes no props of the sheet, so a
 node drag, a pan or a zoom renders no row.
@@ -455,6 +478,15 @@ row at any width, what doesn't fit in its "⋯" menu.
 
 Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `ops-sidebar-search.test.ts`,
 `ops-sidebar-settings.test.ts`.
+
+### The ports' legend
+
+`PortLegend` (`ui/port-legend.tsx`) is the small `?` at the end of a sheet's toolbar and the panel it
+opens: what the shapes mean, a free port against a wired one, the sides' colours, and an invalid
+port. The frame, the last three parts and their texts (`ui.ports.legend`) are shared; a tool gives
+the rows of its own shapes (`LegendRow`, `LegendShape`, `LegendStrip`, `LegendNote`,
+`LegendState`) and the two grounds they're drawn on, so only what a tool has is listed: BitsMixer's
+types, lists and converter chip, Words' number, one bit and mapper link.
 
 ### Placing new nodes
 
@@ -599,11 +631,14 @@ reservation, the SVG submenu arrow), and BitsMixer's own `stores/reroute.test.ts
 
 A tool can give every port a **twin socket**: a second dot for the same port, an input's on the
 node's top edge and an output's on its bottom edge, so a wire can leave or enter vertically while
-the node keeps its layout. BitsMixer turns them on ([UI.md](../bitsmixer/UI.md#twin-sockets-task-165));
-Words doesn't, and draws exactly as before.
+the node keeps its layout. Both tools turn them on: BitsMixer
+([UI.md](../bitsmixer/UI.md#twin-sockets-task-165)) and Words' calculator, on every kind it knows
+([Graph](../sheets/calculator/GRAPH.md#sockets)).
 
-- **Turning them on.** Pass `twinSockets: { wired, titleRef? }` to `BaseNode`. `wired` holds the
-  ids of ports whose twin has a wire. `titleRef` points to the header title's text box. A node
+- **Turning them on.** Pass `twinSockets: { wired, titleRef?, inset? }` to `BaseNode`. `wired` holds
+  the ids of ports whose twin has a wire. `titleRef` points to the header title's text box. `inset`
+  is the room of the header's buttons at each end: the sockets beside the title stay clear of it
+  where they fit, so a button isn't under one (Words gives it). A node
   without `twinSockets`, such as a junction, has only its side sockets.
 - **Layout.** The engine measures a twin as a port of its own under `twinPortId(port)`
   (`geometry/ports.ts`; `socketOfPortId` reads one back). Both edges follow the side dots'

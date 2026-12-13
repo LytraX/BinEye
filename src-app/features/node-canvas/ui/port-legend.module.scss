@@ -61,11 +61,11 @@
   }
 }
 
-.also,
-.hint {
+.note {
   color: var(--menu-text-secondary);
 }
 
-.hint {
+// On its own after a sample, it can take several lines
+.row > .note {
   line-height: 1.35;
 }

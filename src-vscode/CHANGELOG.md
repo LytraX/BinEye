@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **The calculator's ports say what they carry** by their shape: a circle is a number, a diamond one
+  bit (a Switch, a compare, a flag), a square a mapper's link. A wired port is bright and a free one
+  faded, and its hover says in words what it takes or gives and what it's wired to. The toolbar's
+  `?` opens the legend, and the sidebar's rows show their ports too.
+- **Wires can run up and down:** every port of the calculator has a second socket on its node's top
+  or bottom edge, shown when you hover the node or drag a wire near it. Earlier versions open such a
+  document with the wires on the sides.
+- **The calculator's nodes have BitsMixer's colours** where they do the same thing, and the monitors
+  its dark headers, each with its own icon. A Number Link has a link's icon and the number sheets'
+  colour.
 - **The calculator's nodes are in a sidebar** beside the sheet, in place of the toolbar's buttons and
   menus, with a search on top that finds an operation by its name, its mnemonic or its operator
   (`popcnt`, `<<`, `+`). Click an entry to add it, or drag it to where you want it. Groups fold, the
@@ -12,6 +22,9 @@
   shows at once in every open BinEye editor, and a toolbar toggle changed in an editor shows there
   and in the other editors. Values set in an earlier version are moved over the first time an
   editor opens.
+- **Fixes:** a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port;
+  the Bits Mapper picks the bit under the pointer on an 8-bit number too; the labels on a number
+  sheet's scroll strips no longer break in two lines.
 
 ## 4.2.0
 

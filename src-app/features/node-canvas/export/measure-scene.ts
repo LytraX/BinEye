@@ -414,24 +414,46 @@ function pushInputValue(input: HTMLInputElement, cs: CSSStyleDeclaration, ctx: W
   });
 }
 
-/** An inline icon: its children copied, `currentColor` resolved to the icon's colour */
+/** How an SVG element strokes when nothing is said */
+const STROKE_DEFAULTS = {
+  'stroke-width': '1px',
+  'stroke-linecap': 'butt',
+  'stroke-linejoin': 'miter',
+} as const;
+
+/** An icon's own stroke settings on its root (an outline icon's width and round ends) */
+function strokeAttributes(cs: CSSStyleDeclaration): string {
+  return Object.entries(STROKE_DEFAULTS)
+    .map(([name, initial]) => [name, cs.getPropertyValue(name) || initial, initial])
+    .filter(([, value, initial]) => value !== initial)
+    .map(([name, value]) => ` ${name}="${value}"`)
+    .join('');
+}
+
+/**
+ * An inline icon: its children copied, `currentColor` resolved to the icon's colour, in a group
+ * with the stroke settings its root gives them
+ */
 function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext) {
   const rect = ctx.toWorld(svg.getBoundingClientRect());
   if (isEmpty(rect)) return;
   const color = toPaint(cs.color)?.color ?? '#000000';
   const serializer = new XMLSerializer();
-  const content = Array.from(svg.children)
+  const stroke = toPaint(cs.stroke);
+  const strokes = stroke ? strokeAttributes(cs) : '';
+  const children = Array.from(svg.children)
     .map(child => serializer.serializeToString(child))
     .join('')
     .replace(SVG_NS_ATTR, '')
     .replace(/currentColor/gi, color);
+  const content = strokes ? `<g${strokes}>${children}</g>` : children;
   ctx.out.push({
     type: 'icon',
     rect,
     viewBox: svg.getAttribute('viewBox') ?? `0 0 ${rect.width} ${rect.height}`,
     content,
     fill: toPaint(cs.fill),
-    stroke: toPaint(cs.stroke),
+    stroke,
     ...opacityOf(ctx),
   });
 }

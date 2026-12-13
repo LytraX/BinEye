@@ -21,6 +21,15 @@
   display: inline-flex;
 }
 
+// A row's ports, a little closer together and to the name, so the longest rows fit the default width
+.ports {
+  --port-marks-gap: 2px;
+
+  flex: none;
+  display: inline-flex;
+  margin-left: -4px;
+}
+
 // The mnemonic's chip (GATES.md, "The chip"): the CompactNumberView chip
 // (`ui/compact-number/shared/compact-number-input.module.scss`, `.info`) with a border added
 .chip {

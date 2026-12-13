@@ -248,8 +248,8 @@ document with an unknown subtype still fails.
 
 ### Edges
 
-`edges: {from: {node, port}, to: {node, port}}[]`. `from` is the transmitter (output) port, `to`
-the receiver (input) port. The ports of each node kind are listed in
+`edges: {from: {node, port}, to: {node, port}, fromTwin?, toTwin?}[]`. `from` is the transmitter
+(output) port, `to` the receiver (input) port. The ports of each node kind are listed in
 [Document v1](DOCUMENT_V1.md#connections); they didn't change. A Bit Range selector, new in v2,
 has `input` and one output per range, named by the range's `id`.
 
@@ -263,6 +263,12 @@ a full adder adds `carry-in`; a multiplexer has `input-a` to `input-<f>` (its `i
 inputs), `select` and `output`.
 
 - A receiver port has at most one edge.
+- `fromTwin` and `toTwin` (new in 4.3) say that an end of the wire is on the port's second socket,
+  on the bottom edge of the node it leaves or the top edge of the one it enters. They are written
+  only when `true`, so a document without such a wire is written as before; any other value reads as
+  absent. They are the wire's look only: a port is the same on both sockets. The document's version
+  stays 2. An earlier build drops them (4.2.0 opens such a document with the wires on the side
+  sockets, the same values, and a save there writes everything else as it was).
 - The order of the edges is the order in which they are written; it has no other meaning.
 
 Reading normalizes: an edge whose `from` or `to` node doesn't exist is dropped, and when a receiver
@@ -294,7 +300,8 @@ Optional fields that only add behaviour (`amount`, `targetBits`, `flags`, `wrap`
 `converters`) are dropped by a build that does not know them, and the node keeps working without
 it. A 2.0 build reads a Number or a Number Link with `converters` as the same node without formats
 (its reader keeps only `int`, `intResolution` and `signMap` on a Number, and only `refId` on a
-Link), and a save there writes it without them. A build that does not know the `operation` value
+Link), and a save there writes it without them. An edge's `fromTwin` and `toTwin` are dropped the
+same way. A build that does not know the `operation` value
 treats the node as unknown and keeps it whole, so a new operation can never be read as an old one.
 
 ## Errors

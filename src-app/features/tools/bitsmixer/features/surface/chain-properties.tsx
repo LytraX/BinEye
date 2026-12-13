@@ -26,7 +26,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { CHAIN_NAME_MAX, isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
-import { SectionHeading } from './section-heading';
+import { SectionHeading } from '@ui/section-heading';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { categoryColor, chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';

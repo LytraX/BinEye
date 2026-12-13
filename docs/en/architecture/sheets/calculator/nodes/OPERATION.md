@@ -1260,7 +1260,7 @@ constant, since a Number cannot be 1 bit.
 | Stored | `{ id, type: "switch", x, y, on }`, where `on` is a JSON boolean and is required |
 | Ports | one transmitter, `output`, at `x: 1, y: 0.5` - the Number's output position (`node-types/number/model.ts:89-111`). No receiver: there is nothing to combine |
 | Value | `{ value: 1n, bits: 1 }` when on and `{ value: 0n, bits: 1 }` when off. Unsigned, one bit, no width field, no sign field. It is one more consumer of the 1-bit decision: `ComputedValue` (`node-types/hooks/use-node-values.ts:8`) and `BitIntResolution` (`src-shared/typescript/domain/blocks.ts:3`) gain `1` and nothing else does |
-| Colour | its own token, `switch`, accent `#2ec5ff` in the dark theme (decided, question 22, 2026-11-03), as the Number Link has its own (`numberReference`) beside the Number's `numberAtomic`. It touches what `NODE_KINDS.md:194-195` lists: `NodeColorToken` (`node-types/types.ts:20-28`) and `src-shared/config/theme/colors.json` (`nodes.switch.accent`, `dark: "#2ec5ff"`, `light` as the other node tokens have it) |
+| Colour | the Number's token, `number`: both are inputs ([Colours](../NODE_KINDS.md#colours)) |
 
 ### The body, and what a click does
 
@@ -1274,7 +1274,7 @@ constant, since a Number cannot be 1 bit.
   |                              |   |                              |
   +==============================+   +==============================+
   off: the knob at the left, `Off`    on: the knob at the right, the
-  emphasised, the track neutral       track in the accent colour, `On`
+  emphasised, the track neutral       track in the primary colour, `On`
                                       emphasised
 
   the row below the header is the control: a scaled-up Joy `Switch` with `Off` on its left and
@@ -1287,7 +1287,7 @@ operation. The control is Joy UI's `Switch` (`import Switch from '@mui/joy/Switc
 `--Switch-trackHeight`, `--Switch-thumbSize`) to read at node size, with `startDecorator` `Off` and
 `endDecorator` `On` (`switchOff` / `switchOn`). The label of the current state is emphasised and the
 other dimmed, so the state reads from the words as well as from the knob. The track's checked colour is
-the node's `switch` accent. Joy renders a real `<input type="checkbox" role="switch">`, so the keyboard
+the app's primary one, as the checkboxes': on the node's light accent the white knob wouldn't show. Joy renders a real `<input type="checkbox" role="switch">`, so the keyboard
 reaches it, and its accessible name is `tools.words.nodes.switchToggle` like every other one in the app
 (the Composer's two steppers are the precedent, `nodes/composer/integer-words-composer-controls.tsx:39,59`).
 A click on the switch or on either word flips the node; the rest of the body does nothing.
@@ -1371,7 +1371,7 @@ in `schema.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its ow
 | 2b. the body (`NODE_KINDS.md:168-173`) | `nodes/switch/switch-node.tsx` with its `.module.scss`, built on `NodeShell`, `NodeHeader` and `BaseNode`; `minSize: { width: 200, height: 92 }`, a guess until measured in the browser as every `minSize` is (the Number's is 200x149, `node-types/number/definition.ts:15`) |
 | 2c. export (`NODE_KINDS.md:175-180`) | no code: the export draws what is mounted. The track, the knob and the word are the node's content, so they are drawn; the only skips are the header's hover-only buttons, which `NodeHeader` already marks (`nodes/base/node-header.tsx:68,82`) |
 | 2d. the more menu | `view.moreMenu` names `MonitorNodeMoreMenu` (`nodes/monitor/monitor-node-more-menu.tsx:29`), which shows Copy All Values for **any** kind with `copyText` and formats only for a Number monitor - the reuse the Endianness Converter makes (`NODE_KINDS.md:258-266`). A Switch has no formats to hide, so it costs nothing |
-| 2e. the colour (`NODE_KINDS.md:194-195`) | `switch` in `NodeColorToken` (`node-types/types.ts:14-23`) and `nodes.switch.accent` in `src-shared/config/theme/colors.json`, dark `#2ec5ff`; `view.colorToken: 'switch'` and the palette button use it |
+| 2e. the colour | `view.colorToken: 'number'`, the Number's ([Colours](../NODE_KINDS.md#colours)) |
 | 3. the lists (`NODE_KINDS.md:181-182`) | `NODE_MODELS.switch` in `node-types/models.ts`, `NODE_DEFINITIONS.switch` in `node-types/registry.ts`, one line and one import each |
 | 4. text (`NODE_KINDS.md:183-186`) | `switch`, `switchOn`, `switchOff`, `switchToggle`, in [i18n](#8-i18n). That is the kind's whole vocabulary |
 | 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kinds table in [NODE_KINDS.md](../NODE_KINDS.md#kinds) gets a line and a link; the report carries the wording |

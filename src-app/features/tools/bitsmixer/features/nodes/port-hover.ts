@@ -20,17 +20,19 @@ import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
 import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME } from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  listed,
+  portSentence,
+  portSide,
+  portWires,
+  sentence,
+} from '@features/node-canvas/nodes/port-hover';
 import { nodeTitle } from './node-look';
 
 const K = 'tools.bitsmixer.ports';
 
 function tr(key: string, values?: Record<string, unknown>): string {
   return i18n.t(`${K}.${key}` as TranslationKey, values ?? {});
-}
-
-/** The first letter in capitals (a sentence that starts with a type's words) */
-function sentence(s: string): string {
-  return s.charAt(0).toLocaleUpperCase(i18n.language) + s.slice(1);
 }
 
 /**
@@ -51,22 +53,9 @@ export function hoverTypeSentence(type: string): string {
   return sentence(hoverType(type));
 }
 
-/** Words in a list: "a", "a or b", "a, b or c" (`or`), or with "and" */
-function listed(words: readonly string[], last: 'or' | 'and'): string {
-  if (words.length < 2) return words[0] ?? '';
-  return tr(last, { list: words.slice(0, -1).join(tr('comma')), last: words[words.length - 1] });
-}
-
 /** Several types, "bytes or text" */
 export function hoverTypes(types: readonly string[]): string {
   return listed([...new Set(types.map(hoverType))], 'or');
-}
-
-/** A list of names, "Hex view, Text view and 2 more" */
-function names(list: readonly string[]): string {
-  const shown =
-    list.length > 3 ? [...list.slice(0, 2), tr('more', { count: list.length - 2 })] : list;
-  return listed(shown, 'and');
 }
 
 export interface PortWords {
@@ -86,8 +75,7 @@ export function portTypeSentence(w: PortWords): string {
   if (w.param) return `${tr('param', { label: w.label, types })}.`;
   // "An item of the list out" says it follows already
   const follows = w.follows && !w.types.includes('item');
-  const core = follows ? tr('follows', { types }) : tr(w.side, { types });
-  return `${w.label ? tr('named', { label: w.label, sentence: core }) : sentence(core)}.`;
+  return portSentence(follows ? tr('follows', { types }) : portSide(w.side, types), w.label);
 }
 
 /** The hover's second sentence: wired or not, from or to what */
@@ -96,11 +84,11 @@ export function portStateSentence(
   wired: { from?: string; through?: string; to?: readonly string[] } | null
 ): string {
   if (w.param) return wired?.from ? tr('paramWired', { source: wired.from }) : tr('paramFree');
-  if (!wired) return tr('free');
-  if (w.side === 'out') return tr('wiredTo', { targets: names(wired.to ?? []) });
+  if (!wired) return portWires(null);
+  if (w.side === 'out') return portWires({ to: wired.to ?? [] });
   return wired.through
     ? tr('wiredThrough', { source: wired.from, converter: wired.through })
-    : tr('wiredFrom', { source: wired.from });
+    : portWires({ from: wired.from ?? '' });
 }
 
 /** A port's name on its node, for a side with several ports and for a parameter */

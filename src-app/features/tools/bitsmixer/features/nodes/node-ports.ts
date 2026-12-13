@@ -4,17 +4,12 @@ import type {
   PortDescription,
   PortGlyph,
 } from '@features/node-canvas/geometry/ports';
+import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
-import {
-  converterOf,
-  flowOf,
-  outputTypeOf,
-  wiredPortsKey,
-  wiredPortsOf,
-} from '@/bitsmixer/stores/ports';
+import { converterOf, flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 
 /**

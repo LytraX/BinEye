@@ -17,12 +17,7 @@ import { useEngineStore } from './engine-store';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { diffPickId } from '@shared/tools/bitsmixer/projection/diff';
-import {
-  BmSheet,
-  BmUiNode,
-  MONITOR_IN,
-  type BmEdge,
-} from '@shared/tools/bitsmixer/projection/sheet';
+import { BmSheet, BmUiNode, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   convertedType,
   converterId,
@@ -118,35 +113,6 @@ export function typesTaken(inp: Pick<BmPort, 'type' | 'accepts'>): string[] {
   return [
     ...new Set([inp.type, ...(inp.type === 'bytes' ? ['text'] : []), ...(inp.accepts ?? [])]),
   ];
-}
-
-type WireSocket = 'side' | 'twin' | 'either';
-
-/** A stable selector key for the inputs, their sources, and the outputs wired on a socket. */
-export function wiredPortsKey(
-  edges: readonly BmEdge[],
-  nodeId: string,
-  socket: WireSocket = 'side'
-): string {
-  const inputs: [string, string][] = [];
-  const outputs = new Set<string>();
-  const matches = (twin?: boolean) => socket === 'either' || (socket === 'twin') === !!twin;
-  for (const e of edges) {
-    if (e.to.node === nodeId && matches(e.toTwin)) inputs.push([e.to.port, e.from.node]);
-    if (e.from.node === nodeId && matches(e.fromTwin)) outputs.add(e.from.port);
-  }
-  if (!inputs.length && !outputs.size) return '';
-  return JSON.stringify([inputs.sort(([a], [b]) => a.localeCompare(b)), [...outputs].sort()]);
-}
-
-/** Recovers the directions and the combined set of ports from their selector key. */
-export function wiredPortsOf(key: string) {
-  const [ins, outs] = key
-    ? (JSON.parse(key) as [[string, string][], string[]])
-    : ([[], []] as const);
-  const inputs = new Map(ins);
-  const outputs = new Set(outs);
-  return { inputs, outputs, ports: new Set([...inputs.keys(), ...outputs]) };
 }
 
 // ---- the types the sheet's wires carry ------------------------------------------------

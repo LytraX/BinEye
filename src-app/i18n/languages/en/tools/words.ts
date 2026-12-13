@@ -60,6 +60,26 @@ export default {
     untitled: 'Node',
     unknownKind: 'Unknown node type',
     mapperPort: 'Mapper',
+    // Names that don't fit a sidebar row beside its ports, shortened there
+    rowNames: {
+      colorRgbaSelector: 'RGBA Selector',
+      integerWordsSelector: 'Words Selector',
+      colorRgbaComposer: 'RGBA Composer',
+      integerWordsComposer: 'Words Composer',
+      endiannessConverter: 'Endian Converter',
+    },
+    // What a port carries, in its hover ("One bit: yes or no, out."); the comma sets its side apart
+    portCarries: {
+      number: 'a number',
+      bit: 'one bit: yes or no,',
+      mapper: 'a mapper link',
+    },
+    // The same in the canvas's legend
+    portLegend: {
+      number: 'a number, of any width',
+      bit: 'one bit: yes or no',
+      mapper: 'a mapper link: a number to its mapper',
+    },
     integerWords: {
       noInput: 'No input connected',
       hi: 'Hi (bits {{range}})',
@@ -90,6 +110,8 @@ export default {
     linkNumber: 'Link Number',
     linkNumberNone: 'No number sheet to link',
     unlinkNumber: 'Unlink Number',
+    // A Number Link's icon, for a screen reader
+    linked: 'Linked number sheet',
     numberLinkMissing: 'Linked sheet not found',
     numberLinkMissingAction: 'Relink or unlink',
     mapperBits: 'Bits Mapper',

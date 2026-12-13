@@ -1,4 +1,5 @@
 import { SelectorNode } from '../../nodes/selector/selector-node';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { integerWordsSelectorModel, IntegerWordsSelectorNode } from './model';
 
@@ -10,7 +11,7 @@ export const integerWordsSelectorDefinition: NodeKindDefinition<
   ...integerWordsSelectorModel,
   view: {
     component: SelectorNode,
-    titleKey: 'tools.words.nodes.selectorIntegerWords',
+    titleKey: NODE_TITLE_KEYS['selector.integer-words'],
     colorToken: 'selector',
     minSize: { width: 280, height: 84 },
   },

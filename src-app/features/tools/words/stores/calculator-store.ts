@@ -19,6 +19,7 @@ import {
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
+import type { EdgeSockets } from '@features/node-canvas/graph/edges';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   isReferencedNumberNode,
@@ -59,12 +60,16 @@ interface CalculatorStore extends CalculatorState {
   addNode: (node: CalculatorNode) => void;
   updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
-  /** Connect a transmitter to a receiver, replacing the receiver's existing edge */
+  /**
+   * Connect a transmitter to a receiver, on the sockets given (the side ones by default),
+   * replacing the receiver's existing edge
+   */
   connectNodes: (
     fromNodeId: string,
     fromPointId: string,
     toNodeId: string,
-    toPointId: string
+    toPointId: string,
+    sockets?: EdgeSockets
   ) => void;
   /** Remove every edge of a port, on either end */
   disconnectPoint: (nodeId: string, pointId: string) => void;
@@ -199,11 +204,12 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       documentStore().removeNode(get().sheetId, nodeId);
     },
 
-    connectNodes(fromNodeId, fromPointId, toNodeId, toPointId) {
+    connectNodes(fromNodeId, fromPointId, toNodeId, toPointId, sockets) {
       documentStore().connect(
         get().sheetId,
         { node: fromNodeId, port: fromPointId },
-        { node: toNodeId, port: toPointId }
+        { node: toNodeId, port: toPointId },
+        sockets
       );
     },
 

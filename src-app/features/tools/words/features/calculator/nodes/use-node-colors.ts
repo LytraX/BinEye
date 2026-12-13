@@ -1,14 +1,18 @@
 import { useMemo } from 'react';
 import { themeColor } from '@shared/theme/theme';
-import type { NodeColorToken } from '../node-types/types';
+import {
+  nodeAccentColor,
+  nodeHeaderTextColor,
+  type NodeColorToken,
+} from '../node-types/node-colors';
 
 /** A node's colours (its kind's `colorToken`, see node-types/), and CSS variables for them */
 export function useNodeColors(colorToken: NodeColorToken) {
   return useMemo(() => {
     const colors = {
-      text: themeColor('tools.words.sheets.calculator.nodes.text'),
+      text: nodeHeaderTextColor(colorToken),
       background: themeColor('tools.words.sheets.calculator.nodes.background'),
-      accent: themeColor(`tools.words.sheets.calculator.nodes.${colorToken}.accent`),
+      accent: nodeAccentColor(colorToken),
     };
 
     return {

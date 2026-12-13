@@ -36,12 +36,13 @@ function BlockComponent({
   }
 
   const isColor32 = type === 'color32';
+  // Each limit is the width of the longest label it lets in, so a label never outgrows its block
   const showIndex = isHorizontal;
-  const showBits = isHorizontal && !isColor32 && pxSize > 46;
+  const showBits = isHorizontal && !isColor32 && pxSize > 52;
   const showType = !isHorizontal || (isColor32 && pxSize > 60);
   // A row of one block is the resolution's own word: it isn't half of a larger one
-  const showWord = isHorizontal && pxSize > 80 && blocksCount > 1;
-  const smallSize = !isHorizontal || pxSize < 96;
+  const showWord = isHorizontal && pxSize > 90 && blocksCount > 1;
+  const smallSize = !isHorizontal || pxSize < (isColor32 ? 135 : 108);
   let fontSize = 12;
 
   if (blocksCount > 8) {

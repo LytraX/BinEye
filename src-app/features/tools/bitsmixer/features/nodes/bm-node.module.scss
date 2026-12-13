@@ -830,14 +830,6 @@
   }
 }
 
-// The monitors' eye, before the title in the header
-.viewGlyph {
-  display: inline-flex;
-  margin-right: 6px;
-  font-size: 13px;
-  opacity: 0.8;
-}
-
 .monitorEmpty {
   display: flex;
   align-items: center;
@@ -951,24 +943,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
-}
-
-// The header's mark or icon before the title (a monitor's, the chain mark), for every kind: its
-// box centred on the title text's centre line, whatever the glyph inside
-.headerMark {
-  // Positioned: a chain mark's hover text is laid over the mark itself
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 1em;
-  vertical-align: -0.1em;
-  line-height: 0;
-
-  // The hover text's marker stays hidden
-  > :not([hidden]) {
-    display: inline-flex;
-    align-items: center;
-  }
 }
 
 // A bypassed node: its rows dimmed, still readable and editable (a parameter changed

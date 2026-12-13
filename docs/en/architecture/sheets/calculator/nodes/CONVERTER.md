@@ -21,7 +21,7 @@ The other converters once planned here are in [Not in 2.0](#not-in-20).
   Results are **unsigned**, like the operations' results. The value a converter shows (the node's
   `value`, which its body, copy text and export read) is its input; the body derives the output
   from it.
-- **Color:** green accent `#2EC486` (color token `converter`).
+- **Color:** the `converter` token's, as BitsMixer's Bytes nodes ([Colours](../NODE_KINDS.md#colours)).
 - **Created from:** the operations sidebar's Converters group (after Composers).
 - **Component:** `ConverterNode` (`features/calculator/nodes/converter/`).
 

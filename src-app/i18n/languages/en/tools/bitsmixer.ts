@@ -248,41 +248,19 @@ export default {
         record: 'records',
       },
     },
-    in: '{{types}} in',
-    out: '{{types}} out',
     // An output whose type follows its input's (Replace by regex: bytes or text)
     follows: '{{types}} out, as what goes in',
-    // A port among others on its side: "Passed: true or false out"
-    named: '{{label}}: {{sentence}}',
     param: '{{label}}: {{types}}',
-    free: 'Not wired.',
-    wiredFrom: 'Wired from {{source}}.',
     // A wire with a converter that runs on it
     wiredThrough: 'Wired from {{source}}, through {{converter}}.',
-    wiredTo: 'Wired to {{targets}}.',
     paramFree: 'Not wired: the value typed here is used.',
     paramWired: 'Wired from {{source}}: its value is used.',
     // A Check letter whose wire was removed, kept while a row uses it
     kept: 'Not wired: its checks wait until something is wired here again.',
-    // Past three targets: "Hex view, Text view and 2 more"
-    more: '{{count}} more',
-    // Words in a list: "bytes, text or a number", "Hex view and Text view"
-    comma: ', ',
-    or: '{{list}} or {{last}}',
-    and: '{{list}} and {{last}}',
-    // The canvas's legend (the ? beside its zoom controls)
+    // BitsMixer's own rows of the canvas's legend (`ui.ports.legend`)
     legend: {
-      button: 'What the ports mean',
-      title: 'Ports',
-      types: 'The shape is the type',
       // The list row: bytes', text's, a bool's and a number's shapes, each with the list's outline
       lists: 'A list: its item’s shape, outlined',
-      state: 'The strength is the wire',
-      free: 'Not wired',
-      wired: 'Wired',
-      sides: 'The colour is the side',
-      input: 'An input',
-      output: 'An output',
       converter: 'A wire’s converter',
       converterHint:
         'Decode text or Encode text, on a wire between bytes and text: click it for its settings',

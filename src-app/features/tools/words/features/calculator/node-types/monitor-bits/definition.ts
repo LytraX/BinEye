@@ -1,5 +1,7 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
+import { MONITOR_ICONS } from '../../nodes/monitor/monitor-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { bitsMonitorCopyText, bitsMonitorModel, BitsMonitorNode } from './model';
 
@@ -8,7 +10,7 @@ export const bitsMonitorDefinition: NodeKindDefinition<'monitor.bits', BitsMonit
   ...bitsMonitorModel,
   view: {
     component: MonitorNode,
-    titleKey: 'tools.words.nodes.monitorBits',
+    titleKey: NODE_TITLE_KEYS['monitor.bits'],
     colorToken: 'monitor',
     moreMenu: MonitorNodeMoreMenu,
     minSize: { width: 202, height: 108 },
@@ -18,6 +20,7 @@ export const bitsMonitorDefinition: NodeKindDefinition<'monitor.bits', BitsMonit
       group: 'monitor',
       order: 2,
       labelKey: 'tools.words.nodes.monitorBits',
+      mark: MONITOR_ICONS['monitor.bits'],
       options: () => undefined,
     },
   ],

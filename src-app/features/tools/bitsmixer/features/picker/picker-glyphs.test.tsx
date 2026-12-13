@@ -184,10 +184,10 @@ describe('the picker’s glyphs', () => {
 describe('the canvas’s legend', () => {
   it('opens from its button, draws every shape with the port component, closes on Escape', () => {
     const { container } = render(<PortLegend />);
-    const button = container.querySelector('[data-bm-port-legend-button]') as HTMLElement;
-    expect(document.querySelector('[data-bm-port-legend]')).toBeNull();
+    const button = container.querySelector('[data-port-legend-button]') as HTMLElement;
+    expect(document.querySelector('[data-port-legend]')).toBeNull();
     fireEvent.click(button);
-    const panel = document.querySelector('[data-bm-port-legend]') as HTMLElement;
+    const panel = document.querySelector('[data-port-legend]') as HTMLElement;
     expect(panel).not.toBeNull();
     const shapeOf = (sel: string) =>
       [...panel.querySelectorAll<HTMLElement>(`${sel} [data-port-glyph]`)].map(s => ({
@@ -203,24 +203,24 @@ describe('the canvas’s legend', () => {
       ['bool', 'diamond'],
       ['number', 'circle'],
     ]) {
-      expect(shapeOf(`[data-bm-legend-type="${type}"]`)).toEqual([
+      expect(shapeOf(`[data-legend-row="${type}"]`)).toEqual([
         { glyph, list: false, wired: true, side: 'receiver' },
       ]);
     }
-    expect(shapeOf('[data-bm-legend-type="list"]').every(s => s.list)).toBe(true);
-    expect(shapeOf('[data-bm-legend-state="free"]').map(s => s.wired)).toEqual([false, false]);
-    expect(shapeOf('[data-bm-legend-state="wired"]').map(s => s.wired)).toEqual([true, true]);
-    expect(shapeOf('[data-bm-legend-side="in"]')[0].side).toBe('receiver');
-    expect(shapeOf('[data-bm-legend-side="out"]')[0].side).toBe('transmitter');
-    expect(panel.querySelector('[data-bm-legend-converter]')?.textContent).toContain('UTF-8');
+    expect(shapeOf('[data-legend-row="list"]').every(s => s.list)).toBe(true);
+    expect(shapeOf('[data-legend-row="free"]').map(s => s.wired)).toEqual([false, false]);
+    expect(shapeOf('[data-legend-row="wired"]').map(s => s.wired)).toEqual([true, true]);
+    expect(shapeOf('[data-legend-row="in"]')[0].side).toBe('receiver');
+    expect(shapeOf('[data-legend-row="out"]')[0].side).toBe('transmitter');
+    expect(panel.querySelector('[data-legend-row="converter"]')?.textContent).toContain('UTF-8');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(document.querySelector('[data-bm-port-legend]')).toBeNull();
+    expect(document.querySelector('[data-port-legend]')).toBeNull();
   });
 
   it('its list row: four shapes outlined, each with its hover in the ports’ words (fix 1)', () => {
     const { container } = render(<PortLegend />);
-    fireEvent.click(container.querySelector('[data-bm-port-legend-button]') as HTMLElement);
-    const row = document.querySelector('[data-bm-legend-type="list"]') as HTMLElement;
+    fireEvent.click(container.querySelector('[data-port-legend-button]') as HTMLElement);
+    const row = document.querySelector('[data-legend-row="list"]') as HTMLElement;
     expect(row.textContent).toBe('A list: its item’s shape, outlined');
     const tiles = [...row.querySelectorAll<HTMLElement>('[data-bm-legend-list]')];
     expect(
@@ -245,7 +245,7 @@ describe('the canvas’s legend', () => {
       ['bytes', 'text', 'bool', 'number'].map(i => hoverType(`list<${i}>`))
     );
     // The other rows say each type as the hovers do: true or false, not bool
-    const types = document.querySelectorAll('[data-bm-legend-type]');
+    const types = document.querySelectorAll('[data-port-legend] ul:first-of-type li');
     expect([...types].map(r => r.textContent)).toEqual([
       'bytes',
       'text',
@@ -263,9 +263,9 @@ describe('the canvas’s legend', () => {
         <div data-outside />
       </>
     );
-    fireEvent.click(container.querySelector('[data-bm-port-legend-button]') as HTMLElement);
-    expect(document.querySelector('[data-bm-port-legend]')).not.toBeNull();
+    fireEvent.click(container.querySelector('[data-port-legend-button]') as HTMLElement);
+    expect(document.querySelector('[data-port-legend]')).not.toBeNull();
     fireEvent.pointerDown(container.querySelector('[data-outside]') as HTMLElement);
-    expect(document.querySelector('[data-bm-port-legend]')).toBeNull();
+    expect(document.querySelector('[data-port-legend]')).toBeNull();
   });
 });

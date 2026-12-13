@@ -1,5 +1,6 @@
 import { ConverterNode } from '../../nodes/converter/converter-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { endiannessConverterModel, EndiannessConverterNode, endiannessCopyText } from './model';
 
@@ -11,7 +12,7 @@ export const endiannessConverterDefinition: NodeKindDefinition<
   ...endiannessConverterModel,
   view: {
     component: ConverterNode,
-    titleKey: 'tools.words.nodes.converterEndianness',
+    titleKey: NODE_TITLE_KEYS['converter.endianness'],
     colorToken: 'converter',
     // Copy All Values and Remove: the monitors' menu (it adds formats only for Number monitors)
     moreMenu: MonitorNodeMoreMenu,

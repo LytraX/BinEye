@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
@@ -9,6 +9,7 @@ import { BitsMapper } from '@ui/controls/bits-mapper';
 import { LedMonitor } from '@/words/ui/monitors/led-monitor/led-monitor';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
+import { MONITOR_ICONS } from './monitor-icon';
 import { LedColorSelect } from './led-color-select';
 import { isKind, kindOf } from '../../node-types/models';
 import {
@@ -22,10 +23,11 @@ import { colorMonitorColor } from '../../node-types/monitor-color/model';
 import { isLedLit, ledChip, ledColorOf } from '../../node-types/monitor-led/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
+import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
+import { HeaderIcon, HeaderMark } from '@features/node-canvas/nodes/header-mark';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import styles from './monitor-node.module.scss';
 
 /** The text of each empty state */
@@ -58,7 +60,9 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
   const connectionDefinitions = useMemo(() => monitorPorts(), []);
   const { handleSignChange } = useNumberMonitorHandler(node);
   const updateLedMonitorColor = useCalculatorStore(state => state.updateLedMonitorColor);
-  const emptyState = monitorEmptyState(kindOf(node) as MonitorKind, value);
+  const kind = kindOf(node) as MonitorKind;
+  const Icon = MONITOR_ICONS[kind];
+  const emptyState = monitorEmptyState(kind, value);
 
   const bitIntValue = useMemo(() => {
     if (!value) return null;
@@ -68,6 +72,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
 
   const showsBits = isKind(node, 'monitor.bits') && value !== null;
 
+  const titleRef = useRef<HTMLSpanElement>(null);
   return (
     <NodeShell
       node={node}
@@ -81,6 +86,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
       }
     >
       <NodeHeader
+        titleRef={titleRef}
         nodeId={node.id}
         backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
@@ -89,10 +95,20 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
+        <HeaderMark>
+          <HeaderIcon>
+            <Icon aria-hidden />
+          </HeaderIcon>
+        </HeaderMark>
         {t(titleKey)}
       </NodeHeader>
 
-      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
+      <NodeBody
+        {...baseProps}
+        node={node}
+        titleRef={titleRef}
+        connectionDefinitions={connectionDefinitions}
+      >
         <div className={nodesStyles.container}>
           {showsBits && value ? (
             // The Bits mapper's grid, read-only, at the input's width
@@ -136,7 +152,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
             </div>
           )}
         </div>
-      </BaseNode>
+      </NodeBody>
     </NodeShell>
   );
 };

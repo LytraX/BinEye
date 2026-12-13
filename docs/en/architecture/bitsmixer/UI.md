@@ -1216,11 +1216,11 @@ at full strength in the hover colour, as it lights any port.
 - **The same on every node kind**: an op's inputs, outputs and parameters, the views' inputs, the
   Check's letters and outputs, the inputs' outputs, a Tree view's pins.
 - **Where it's decided:** once, in the frame (`bm-node-frame.tsx`), from the edges:
-  `wiredPortsKey(edges, node)` (`stores/ports.ts`) gives the node's ports with a wire in or out (a
+  `wiredPortsKey(edges, node)` (`node-canvas/graph/wired-ports.ts`) gives the node's ports with a wire in or out (a
   wire with a converter chip on it is a wire at both ends; a kept Check letter has none), and the
   frame passes it to the library's `BaseNode` as `wiredPorts`, with the node's ground as
-  `portGround`. No node kind has a rule of its own. Words passes neither: its ports are at full
-  strength, as before.
+  `portGround`. No node kind has a rule of its own. Words' calculator does the same in its
+  `NodeBody`.
 - **The library's component** (`connection-dot.tsx`): `PortShape` draws a port's shape anywhere
   (on a node, in the picker, in the legend); `ConnectionDot` places one on a node. Its `wired`
   replaced task 134 fix 1's `hollow`: nothing draws hollow for a state any more; hollow is only
@@ -1233,8 +1233,9 @@ Text view looked unwired, a wired Check letter (a filled square) looked like byt
 input looked wired by the parameters' rule. Now the fill is only the type and the state is the
 brightness, on every port.
 
-**Hovering a port says it in words** (`features/nodes/port-hover.ts`), then the port's own
-description on a second line. The words are worked out when the pointer reaches the port, from the
+**Hovering a port says it in words** (`features/nodes/port-hover.ts`; the sentences around the types
+are the library's, `node-canvas/nodes/port-hover.ts` and `ui.ports`, shared with Words), then the
+port's own description on a second line. The words are worked out when the pointer reaches the port, from the
 sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
 
 - an input: what it gets when wired, what it takes when free, then where from: "Bytes or text in.
@@ -1254,7 +1255,9 @@ sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
   are the type's own words (`types.items`, task 138 fix 1): "a list of true or false", not the
   chip's "a list of bools".
 
-**The legend** (`sheets/bitsmixer-sheet/port-legend.tsx`): a small `?` button at the end of the
+**The legend** (`sheets/bitsmixer-sheet/port-legend.tsx` gives the rows; the button, the panel and
+the parts every tool has are the library's, [The ports' legend](../node-canvas/README.md#the-ports-legend)):
+a small `?` button at the end of the
 canvas's view bar, after the zoom chip, opens it. One panel on the menu's surface: each type's
 shape, a list's outline, a free port against a wired one, an input's and an output's colour, and a
 wire's converter chip. **The list row** (task 138 fix 1) says the outline goes on any shape: "A
@@ -1267,7 +1270,8 @@ It takes the focus when it opens; Escape, a press outside it or its button close
 gives the focus back to the button. Its texts are `tools.bitsmixer.ports.legend`.
 
 **The picker's signatures** (bitsmixer-ports.md 5): each entry ends with its inputs' glyphs, `→`,
-its outputs' glyphs, drawn by `PortShape` at the picker's size (8 px, a 1 px edge), never CSS copies
+its outputs' glyphs, drawn by `PortShape` (`PortMarks`, `node-canvas/picker/port-marks.tsx`, shared
+with Words) at the picker's size (8 px, a 1 px edge), never CSS copies
 of the shapes (the copies had drifted: the List input showed `→ □`, a text, though it gives a
 list). Inputs pink and outputs blue, as on a node, always at full strength (an entry has no wires:
 it's a signature of types, not a state). A list gets its outline (the List input, Split's output,
@@ -5312,7 +5316,7 @@ bar's room so the titles stay aligned with the ops'; in the monitor's title bar 
 the eye, with the view-only words still on its hover. The inputs and the ops keep their bars.
 
 **A header's mark or icon sits on the title's centre line**, for every kind: the shared frame
-(`bm-node-frame.tsx`) wraps whatever comes before the title in one box (`.headerMark`), centred on
+(`bm-node-frame.tsx`) wraps whatever comes before the title in one box (the library's `HeaderMark`), centred on
 the title text's centre line by one rule, whatever glyph is inside (a monitor's icon, the chain mark
 of an instance, a Chain input or a Chain output). No node sets an offset of its own.
 

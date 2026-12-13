@@ -11,7 +11,7 @@ import { useBmSettings } from './bm-settings';
 import { useEngineStore } from './engine-store';
 import { useSheetStore } from './sheet-store';
 import { useSourceStore } from './source-store';
-import { wiredPortsKey, wiredPortsOf } from './ports';
+import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 
 const B64 = 'encode.base64.decode'; // bytes → bytes
 

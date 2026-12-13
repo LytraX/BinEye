@@ -4,7 +4,7 @@ import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { themeColor } from '@shared/theme/theme';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
+import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodePortHover } from './port-hover';
 

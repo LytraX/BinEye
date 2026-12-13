@@ -1,4 +1,5 @@
 import { ComposerNode } from '../../nodes/composer/composer-node';
+import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { colorRGBAComposerModel, ColorRGBAComposerNode } from './model';
 
@@ -10,7 +11,7 @@ export const colorRGBAComposerDefinition: NodeKindDefinition<
   ...colorRGBAComposerModel,
   view: {
     component: ComposerNode,
-    titleKey: 'tools.words.nodes.composerColorRGBA',
+    titleKey: NODE_TITLE_KEYS['composer.color-rgba'],
     colorToken: 'composer',
     minSize: { width: 210, height: 283 },
   },

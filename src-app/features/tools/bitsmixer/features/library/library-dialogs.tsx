@@ -4,7 +4,7 @@
  * sections that differ, from the pure comparison of chain-compare.ts), *Add to library*'s list of
  * the chains it writes with their cases, and the failing checks' question.
  */
-import { SectionHeading } from '@/bitsmixer/features/surface/section-heading';
+import { SectionHeading } from '@ui/section-heading';
 import { Fragment, useEffect, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
