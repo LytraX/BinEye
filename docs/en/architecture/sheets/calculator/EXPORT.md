@@ -297,7 +297,11 @@ mask (`destination-in`, a clip path) were already handled. For BitsMixer's views
 that draws character by character gives one `<text>` per line and colour, with whole spaces where
 whole characters are missing, so a line can be selected, searched and copied. A character off the
 font's own step (a wide one in a monospaced line) keeps an `x` of its own. Text waits until something
-is painted over it, so a highlight under the next characters doesn't split a run.
+is painted over it, so a highlight under the next characters doesn't split a run. Letters
+written right to left each have a `<text>` of their own: in one, a viewer reorders and joins them,
+where the canvas drew them one by one. Filled rects of one look, drawn one after the other and each
+starting where the last ended (the entropy chart's bars, marked cells in a row), are written as one
+shape, so no seams show between them when a viewer draws them off whole pixels.
 
 ### 4. Rasterise (PNG)
 
@@ -308,6 +312,11 @@ is painted over it, so a highlight under the next characters doesn't split a run
   says so: an info snack, `pngScaleReduced` (the toolbar shows no message for a normal export).
   Task 25: a 9522 px wide sheet at 4× is exported at 1.72× (16378 × 2886 px). Today's 4096 px clamp made
   "2×" of the 2415 px wide fixture 1.7×, without telling the user.
+- **WebKit** (seen in the macOS desktop app) reads and paints some of it differently. It gives a
+  part of a line that ends in a `…` a box up to the `…` only, so the walker cuts where those boxes
+  end. Its pictures of an SVG have heavier text than the page, a translucent header title darker
+  (WebKit makes the bold of a font that has none by drawing the letters several times) and its own
+  choice for `monospace`. The SVG itself has the right weight, colour and family.
 
 ### Metadata
 

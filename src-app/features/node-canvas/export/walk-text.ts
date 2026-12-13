@@ -350,6 +350,18 @@ function tabParts(text: string, start: number, end: number): [number, number][] 
   return parts;
 }
 
+/**
+ * Where the line that `rect` is on ends in `node`, as laid out. WebKit gives a part of a line with a
+ * `…` only the box that shows, up to the `…`; the whole text's box has all of it.
+ */
+function laidOutRight(node: Text, range: Range, rect: SceneRect, ctx: WalkContext): number {
+  const middle = rect.y + rect.height / 2;
+  range.selectNodeContents(node);
+  return Array.from(range.getClientRects(), box => ctx.toWorld(box))
+    .filter(line => middle >= line.y && middle <= line.y + line.height)
+    .reduce((right, line) => Math.max(right, line.x + line.width), rect.x + rect.width);
+}
+
 export function pushText(
   node: Text,
   cs: CSSStyleDeclaration,
@@ -371,17 +383,29 @@ export function pushText(
   for (const [from, to] of lineSpans(node, range, ctx)) {
     for (const [start, end] of preserve ? tabParts(node.data, from, to) : [[from, to]]) {
       const rect = rectOf(start, end);
-      if (isEmpty(rect) || cutAway(ctx, rect)) continue;
-      const cut = ellipsisCut(ctx, rect);
+      const whole =
+        ctx.ellipsis && end === to
+          ? { ...rect, width: laidOutRight(node, range, rect, ctx) - rect.x }
+          : rect;
+      if (isEmpty(whole) || cutAway(ctx, whole)) continue;
+      const cut = ellipsisCut(ctx, whole);
       if (cut === 'hidden') continue;
       let last = end;
       let shown = rect;
       if (cut === 'here') {
         const limit = (ctx.ellipsis?.limit ?? 0) + 0.01;
-        last = firstWhere(start, end, i => {
+        const endsAt = (i: number) => {
           const part = rectOf(start, Math.min(end, i + stepAt(node.data, i)));
-          return part.x + part.width > limit;
-        });
+          return part.x + part.width;
+        };
+        last = firstWhere(start, end, i => endsAt(i) > limit);
+        const boxes = rectOf(start, end - 1);
+        const boxesEnd = boxes.x + boxes.width;
+        if (last >= end - 2 && boxesEnd <= limit && rectOf(end - 1, end).width === 0) {
+          // WebKit's own cut, where the boxes end: up to the character that reaches it
+          const reaches = firstWhere(start, end, i => endsAt(i) >= boxesEnd - 0.01);
+          last = boxes.width > 0 ? Math.min(end, reaches + stepAt(node.data, reaches)) : start;
+        }
         shown = last > start ? rectOf(start, last) : { ...rect, width: 0 };
       }
       if (last > start) {

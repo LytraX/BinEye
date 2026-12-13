@@ -162,6 +162,21 @@ describe('an ellipsis', () => {
     expect(written(scene)).toEqual(['Καλημ', '…']);
   });
 
+  it('is where WebKit cuts the line, whose boxes end there', () => {
+    const inline = { display: 'inline' };
+    const name = el('div', { at: [0, 0, 100, 20], css: ELLIPSIS, cutAt: 88 }, 'a name too long');
+    const second = el(
+      'div',
+      { at: [0, 40, 60, 20], css: ELLIPSIS },
+      el('span', { at: [0, 40, 50, 20], css: inline, cutAt: 50 }, 'first'),
+      el('span', { at: [50, 40, 60, 20], css: inline, cutAt: 50 }, 'second')
+    );
+    const scene = walked([name, second]);
+    expect(written(scene)).toEqual(['a name to', '…', 'first', '…']);
+    expect(texts(scene)[1].x).toBe(88);
+    expect(texts(scene)[3].x).toBe(50);
+  });
+
   it('is in the colour of the block, not of the text it cuts', () => {
     const scene = walked([
       el(

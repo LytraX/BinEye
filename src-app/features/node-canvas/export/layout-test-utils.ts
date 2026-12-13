@@ -20,6 +20,8 @@ interface Laid {
   /** Where its text starts, when not at its corner, and the characters on a line */
   text?: [x: number, y: number];
   cols?: number;
+  /** Where its line is cut for a `…`, for WebKit's boxes: a part of its text ends there at most */
+  cutAt?: number;
   attributes?: Record<string, string>;
 }
 
@@ -178,10 +180,14 @@ function characterBoxes(node: Text): (Box | null)[] {
 function rangeBoxes(range: Range): Box[] {
   const boxes: Box[] = [];
   const add = (node: Text, start: number, end: number) => {
-    for (const box of characterBoxes(node).slice(start, end)) {
-      if (!box) continue;
+    const { cutAt = Infinity } = laid.get(node.parentElement as Element) ?? {};
+    const limit = start > 0 || end < node.data.length ? cutAt : Infinity;
+    for (const whole of characterBoxes(node).slice(start, end)) {
+      if (!whole) continue;
+      const left = Math.min(whole[0], limit);
+      const box: Box = [left, whole[1], Math.min(CHAR, limit - left), LINE];
       const last = boxes[boxes.length - 1];
-      if (last && last[1] === box[1] && last[0] + last[2] === box[0]) last[2] += CHAR;
+      if (last && last[1] === box[1] && last[0] + last[2] === box[0]) last[2] += box[2];
       else boxes.push([...box]);
     }
   };

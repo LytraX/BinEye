@@ -60,8 +60,41 @@ interface TextRun {
   end: number;
 }
 
+/**
+ * Letters written right to left. A canvas draws each piece where it's told; in one `<text>` they
+ * would be reordered and joined to their neighbours, so a piece with any has a `<text>` of its own.
+ */
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe]|[\ud802\ud803\ud83a\ud83b]/;
+
 /** How far a piece may be from where the text would put it, in px */
 const FLOW_TOLERANCE = 0.06;
+
+// --- Filled rects ---
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Rects of one look, each starting where the one before ends, and the element they're written as */
+interface RectRow {
+  markup: string;
+  look: string;
+  rects: Rect[];
+}
+
+function rectMarkup(rects: readonly Rect[], look: string): string {
+  if (rects.length === 1) {
+    const [{ x, y, w, h }] = rects;
+    return `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" ${look}/>`;
+  }
+  const d = rects.map(
+    ({ x, y, w, h }) => `M${fmt(x)} ${fmt(y)} H${fmt(x + w)} V${fmt(y + h)} H${fmt(x)} Z`
+  );
+  return `<path d="${d.join(' ')}" ${look}/>`;
+}
 
 // --- Font parsing ---
 
@@ -266,6 +299,8 @@ export class SvgContext2D implements DrawingContext {
 
   // Text not written yet (`textRuns`)
   private _runs: TextRun[] = [];
+  // The last filled rects, while nothing else is written after them
+  private _row: RectRow | null = null;
 
   /** Add an element, in a group of its clip with the ones before it */
   private _add(markup: string): void {
@@ -308,9 +343,10 @@ export class SvgContext2D implements DrawingContext {
    * (over whole spaces too), or, single characters, each at its own x. False when it starts a run.
    */
   private _joinText(piece: TextPiece, attrs: string): boolean {
+    if (RIGHT_TO_LEFT.test(piece.text)) return false;
     const single = piece.text.length === 1;
     for (const run of this._runs) {
-      if (run.attrs !== attrs) continue;
+      if (run.attrs !== attrs || RIGHT_TO_LEFT.test(run.text)) continue;
       const gap = piece.x - run.end;
       if (gap < -FLOW_TOLERANCE) continue;
       const space = this.measureText(' ').width;
@@ -473,9 +509,35 @@ export class SvgContext2D implements DrawingContext {
     const opacity = this._getOpacityAttr();
     const blend = this._getBlendAttr();
     this._flushText({ x, y, w, h });
-    this._add(
-      `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" ${this._fillAttrs()}${opacity}${blend}${transform}/>`
-    );
+    this._addRect({ x, y, w, h }, `${this._fillAttrs()}${opacity}${blend}${transform}`);
+  }
+
+  /**
+   * Write a filled rect. Rects of one look drawn one after the other, each starting where the last
+   * ended (a chart's bars, a run of marked cells), are one shape: apart, a viewer that draws them
+   * between whole pixels shows what is under them through the seams.
+   */
+  private _addRect({ x, y, w, h }: Rect, look: string): void {
+    const row = this._row;
+    const last = row?.rects[row.rects.length - 1];
+    const joins =
+      row &&
+      last &&
+      row.look === look &&
+      row.markup === this._elements[this._elements.length - 1] &&
+      this._clip === this._openClip &&
+      w > 0 &&
+      Math.abs(last.x + last.w - x) < 0.005;
+    if (!joins) {
+      const rects = [{ x, y, w, h }];
+      this._row = { markup: rectMarkup(rects, look), look, rects };
+      this._add(this._row.markup);
+      return;
+    }
+    if (last.y === y && last.h === h) last.w = x + w - last.x;
+    else row.rects.push({ x, y, w, h });
+    row.markup = rectMarkup(row.rects, look);
+    this._elements[this._elements.length - 1] = row.markup;
   }
 
   beginPath(): void {
@@ -747,6 +809,7 @@ export class SvgContext2D implements DrawingContext {
   reset(): void {
     this._elements = [];
     this._runs = [];
+    this._row = null;
     this._clip = null;
     this._openClip = null;
     this.imageSmoothingEnabled = true;

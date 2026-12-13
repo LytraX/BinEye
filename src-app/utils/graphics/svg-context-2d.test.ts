@@ -48,6 +48,51 @@ function drawn(draw: (ctx: SvgContext2D) => void, textRuns = true): string[] {
 
 const FONT = 'fill="#000000" font-size="12px" font-family="monospace"';
 
+describe('filled rects', () => {
+  const bars = (draw: (ctx: SvgContext2D) => void) => drawn(draw, false);
+  const FILL = 'fill="#000000"';
+
+  it('writes the bars of a chart as one shape, equal ones as one bar', () => {
+    const chart = bars(ctx => {
+      for (const [i, h] of [5, 5, 8, 2].entries()) ctx.fillRect(i, 10 - h, 1, h);
+    });
+    expect(chart).toEqual([
+      `<path d="M0 5 H2 V10 H0 Z M2 2 H3 V10 H2 Z M3 8 H4 V10 H3 Z" ${FILL}/>`,
+    ]);
+  });
+
+  it('keeps apart what does not touch, looks different, or has something drawn between', () => {
+    const rect = (x: number, fill = FILL) => `<rect x="${x}" y="0" width="1" height="5" ${fill}/>`;
+    const apart = bars(ctx => {
+      ctx.fillRect(0, 0, 1, 5);
+      ctx.fillRect(2, 0, 1, 5);
+      ctx.fillStyle = '#ff0000';
+      ctx.fillRect(3, 0, 1, 5);
+    });
+    expect(apart).toEqual([rect(0), rect(2), rect(3, 'fill="#ff0000"')]);
+    const between = bars(ctx => {
+      ctx.fillRect(0, 0, 1, 5);
+      ctx.fillText('a', 0, 20);
+      ctx.fillRect(1, 0, 1, 5);
+    });
+    expect(between).toEqual([rect(0), expect.stringContaining('<text'), rect(1)]);
+  });
+
+  it('does not join a rect to one in another clip', () => {
+    const lines = bars(ctx => {
+      ctx.fillRect(0, 0, 1, 5);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(1, 0, 5, 5);
+      ctx.clip();
+      ctx.fillRect(1, 0, 1, 5);
+      ctx.restore();
+      ctx.fillRect(2, 0, 1, 5);
+    });
+    expect(lines.filter(line => line.startsWith('<rect') && line.includes(FILL))).toHaveLength(3);
+  });
+});
+
 describe('text runs', () => {
   it('joins what is drawn character by character into one text', () => {
     expect(
@@ -55,6 +100,17 @@ describe('text runs', () => {
         for (const [i, c] of [...'κλειδί'].entries()) ctx.fillText(c, 5 + i * 10, 20);
       })
     ).toEqual([`<text x="5" y="20" ${FONT}>κλειδί</text>`]);
+  });
+
+  it('leaves each right-to-left letter in its own text, where it was drawn', () => {
+    expect(
+      drawn(ctx => {
+        for (const [i, c] of [...'a عb'].entries()) ctx.fillText(c, i * 10, 20);
+      })
+    ).toEqual([
+      `<text x="0" y="20" ${FONT} xml:space="preserve">a  b</text>`,
+      `<text x="20" y="20" ${FONT}>ع</text>`,
+    ]);
   });
 
   it('writes the gaps of whole characters as spaces', () => {
