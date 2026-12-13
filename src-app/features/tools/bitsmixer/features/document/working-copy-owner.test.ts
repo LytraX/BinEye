@@ -106,6 +106,7 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
     case 'page':
     case 'close':
     case 'approvalsCopy':
+    case 'savePrune':
       return { ok: true };
     case 'open': {
       const path = String(req.path);
@@ -731,6 +732,7 @@ describe('an Open refused because the file is held', () => {
       'This document is open in another BinEye window',
     ],
   ])('%s: the document file itself', async (_os, refusal, words) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     disk.files.set(A, withInput('A saved'));
     disk.files.set(B, withInput('B saved'));
     session(A, false);
@@ -744,12 +746,15 @@ describe('an Open refused because the file is held', () => {
     expect(text).toBe(words);
     // The open document stays
     expect(useDocStore.getState().path).toBe(A);
+    expect(warn.mock.calls).toEqual([['bitsmixer: the document', expect.any(Error)]]);
+    warn.mockRestore();
   });
 
   it.each([
     ['Windows', 'CreateFile failed (32)'],
     ['POSIX', 'open: Resource busy (another BinEye has it open)'],
   ])('%s: only its working copy held: BinEye’s words, the file shown', async (_os, refusal) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     aWithUnsavedWork();
     session(C, false);
     const d = await started();
@@ -760,5 +765,9 @@ describe('an Open refused because the file is held', () => {
     expect(useDocStore.getState().message?.text).toBe(
       'This document is open in another BinEye window'
     );
+    expect(warn.mock.calls).toEqual([
+      ['bitsmixer: the working copy of the file', expect.any(Error)],
+    ]);
+    warn.mockRestore();
   });
 });

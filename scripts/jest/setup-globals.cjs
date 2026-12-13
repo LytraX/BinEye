@@ -8,3 +8,9 @@ if (typeof globalThis.TextEncoder === 'undefined') {
 if (typeof globalThis.TextDecoder === 'undefined') {
   globalThis.TextDecoder = util.TextDecoder;
 }
+
+// jsdom has no canvas: its own getContext reports "not implemented" on the console and gives
+// nothing. The app draws nothing without a context; a test that looks at drawing sets its own.
+if (typeof globalThis.HTMLCanvasElement !== 'undefined') {
+  globalThis.HTMLCanvasElement.prototype.getContext = () => null;
+}

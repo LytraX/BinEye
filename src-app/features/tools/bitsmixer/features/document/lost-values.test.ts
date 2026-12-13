@@ -122,6 +122,7 @@ beforeEach(() => {
 
 describe('typed values lost: the reproduction', () => {
   it('a document whose sources were emptied under its sheets writes nothing, and says why', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const older = aDocument();
     // It writes its two typed values as it should
     older.changed();
@@ -143,6 +144,8 @@ describe('typed values lost: the reproduction', () => {
     expect(useDocStore.getState().message?.text).toBe(
       'Input on sheet “Sheet 1” and 1 more have lost their values: changes aren’t kept until they have one, and the last file stays as it was'
     );
+    expect(error).toHaveBeenCalledWith('bitsmixer: the document', expect.any(LostValueError));
+    error.mockRestore();
   });
 
   it('a document that another one in the page replaced never writes again', async () => {

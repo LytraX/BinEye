@@ -356,7 +356,7 @@ it('gives a deleted CR LF back as it was on the field’s own undo and redo', ()
   const a = area(view.container);
   const input = (inputType: string, value: string, from: number, to: number) => {
     a.setSelectionRange(from, to);
-    a.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType }));
+    fireEvent(a, new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType }));
     Reflect.set(HTMLTextAreaElement.prototype, 'value', value, a);
     // The caret where the edit left it: after a delete, where the selection started
     a.setSelectionRange(from, from);

@@ -38,14 +38,14 @@ describe('VscodeNavigation', () => {
     renderWebview();
     expect(screen.getByText('at the index')).toBeInTheDocument();
 
-    useVscodeHostStore.setState({ status: 'ready', tool: 'words' });
+    act(() => useVscodeHostStore.setState({ status: 'ready', tool: 'words' }));
 
     expect(await screen.findByText('at the Words tool')).toBeInTheDocument();
   });
 
   it('follows the host: BitsMixer in its editor', async () => {
     renderWebview();
-    useVscodeHostStore.setState({ status: 'ready', tool: 'bitsmixer' });
+    act(() => useVscodeHostStore.setState({ status: 'ready', tool: 'bitsmixer' }));
     expect(await screen.findByText('at BitsMixer')).toBeInTheDocument();
   });
 
@@ -60,17 +60,19 @@ describe('VscodeNavigation', () => {
       </MemoryRouter>
     );
 
-    useVscodeHostStore.setState({
-      status: 'error',
-      message: 'this version of BinEye needs a newer extension',
-    });
+    act(() =>
+      useVscodeHostStore.setState({
+        status: 'error',
+        message: 'this version of BinEye needs a newer extension',
+      })
+    );
 
     expect(await screen.findByText('at the index')).toBeInTheDocument();
   });
 
   it('lets a page the user opens stay open: only a change of the host state re-routes', async () => {
     renderWebview();
-    useVscodeHostStore.setState({ status: 'ready', tool: 'words' });
+    act(() => useVscodeHostStore.setState({ status: 'ready', tool: 'words' }));
     expect(await screen.findByText('at the Words tool')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'to the help' }));

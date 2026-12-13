@@ -93,7 +93,7 @@ describe('Generate QR’s output rows', () => {
   it('says each output’s name and what it gives on its row’s hover', () => {
     jest.useFakeTimers();
     const id = qrNode();
-    const { container } = render(
+    const { container, unmount } = render(
       <ResultStrip nodeId={id} opId="generate.qr.make" port="text" previewSummary="textArt" />
     );
     const row = container.querySelector('[data-node-canvas-port-row]') as HTMLElement;
@@ -103,13 +103,15 @@ describe('Generate QR’s output rows', () => {
       'Text\nThe QR code in block characters, two module rows per line, quiet zone included'
     );
     fireEvent.mouseLeave(row);
+    // Before its value comes: these look at the hints alone
+    unmount();
     jest.useRealTimers();
   });
 
   it('names the output from the row’s own area only, never with a part’s own hint or title', () => {
     jest.useFakeTimers();
     const id = qrNode();
-    const { container } = render(
+    const { container, unmount } = render(
       <ResultStrip
         nodeId={id}
         opId="generate.qr.make"
@@ -147,6 +149,8 @@ describe('Generate QR’s output rows', () => {
     act(() => jest.advanceTimersByTime(200));
     expect(tips()).toEqual(['Image\nThe QR code as a PNG (1-bit greyscale) or an SVG']);
     fireEvent.mouseLeave(row);
+    // Before its value comes: these look at the hints alone
+    unmount();
     jest.useRealTimers();
   });
 

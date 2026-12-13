@@ -156,7 +156,7 @@ it('asks each probe once per settled batch, though the batch publishes the sync 
   // The sync's order: the new generation, then the settle, each its own store update
   act(() => useEngineStore.getState().setSynced(useEngineStore.getState().synced + 1));
   act(() => useEngineStore.getState().settle({}));
-  await new Promise(r => setTimeout(r, 20));
+  await act(() => new Promise(r => setTimeout(r, 20)));
   expect(mockEnsureClient).toHaveBeenCalledTimes(1);
   expect(mockRequest).toHaveBeenCalledTimes(1);
 });

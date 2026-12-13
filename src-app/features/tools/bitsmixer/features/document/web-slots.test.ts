@@ -561,6 +561,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
   });
 
   it('two tabs on one file: the second is refused in words, and keeps its own sheet', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const A = userFile('A.bitsmixer.bineye', 'A saved');
     const C = userFile('C.bitsmixer.bineye', 'C saved');
     const t1 = await started(1);
@@ -578,6 +579,8 @@ describe('the web: a copy of a file never touches the original’s working copy'
     expect(refused).not.toBeNull();
     expect(docErrorText(refused)).toBe('This document is open in another BinEye tab');
     expect(await work(DOC_ID)).toBe('A unsaved web');
+    expect(warn.mock.calls).toEqual([['bitsmixer: the document', expect.any(Error)]]);
+    warn.mockRestore();
     void C;
   });
 });
