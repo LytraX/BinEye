@@ -11,36 +11,6 @@
   color: #94a3b8;
 }
 
-// The input and output glyphs: the canvas's port component (`PortShape`), its shapes
-// and outlines on the row's ground (a hollow middle, a list's gap), inputs pink and outputs blue
-.ports {
-  --node-background-color: var(--row-ground);
-
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.arrow {
-  color: var(--joy-palette-text-tertiary);
-  font-size: 0.6875rem;
-}
-
-.glyph {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 8px;
-  height: 14px;
-}
-
-// A list's outline reaches 2 px past the glyph: room for it beside the next one
-.glyphList {
-  margin: 0 2px;
-}
-
 // "In this document": the document's own chains under the library's, quietly
 .subgroup {
   padding: 6px 8px 2px;

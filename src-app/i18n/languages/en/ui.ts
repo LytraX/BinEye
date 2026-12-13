@@ -90,6 +90,19 @@ export default {
     comma: ', ',
     or: '{{list}} or {{last}}',
     and: '{{list}} and {{last}}',
+    // The canvas's legend (features/node-canvas/ui/port-legend.tsx): the ? beside its zoom controls
+    legend: {
+      button: 'What the ports mean',
+      title: 'Ports',
+      types: 'The shape is the type',
+      state: 'The strength is the wire',
+      free: 'Not wired',
+      wired: 'Wired',
+      sides: 'The colour is the side',
+      input: 'An input',
+      output: 'An output',
+      invalid: 'Invalid: its hover says why',
+    },
   },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {

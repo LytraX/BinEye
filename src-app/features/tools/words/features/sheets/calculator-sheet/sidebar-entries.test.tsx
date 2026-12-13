@@ -8,7 +8,7 @@ import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
 import { kindOf } from '@/words/features/calculator/node-types/models';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
-import { calculatorEntries, calculatorGroups, entrySymbol } from './sidebar-entries';
+import { calculatorEntries, calculatorGroups, entrySymbol, entryTrail } from './sidebar-entries';
 
 jest.mock('./calculator-sheet.module.scss', () => ({
   __esModule: true,
@@ -162,6 +162,9 @@ describe('the search', () => {
     ['byte swap', ['converter.endianness']],
     ['endian', ['converter.endianness']],
     ['link', ['number.link']],
+    // A name shortened in its row is found by the node's own
+    ['color rgba', ['selector.color-rgba', 'composer.color-rgba']],
+    ['endianness converter', ['converter.endianness']],
     // A key's own words aren't a name
     ['operation', []],
     ['bitwise', []],
@@ -230,5 +233,43 @@ describe('the symbols', () => {
     expect(drawn.textContent).toBe('POPCNT');
     expect(drawn.querySelector('svg')).toBeNull();
     expect(entryOf('operation.popcount').title).toBe('Pop count');
+  });
+});
+
+describe('the ports', () => {
+  const marksOf = (key: string) =>
+    [
+      ...render(<div>{entryTrail(entryOf(key))}</div>).container.querySelectorAll<HTMLElement>(
+        '[data-picker-glyph]'
+      ),
+    ].map(mark => [
+      mark.dataset.pickerGlyph,
+      mark.querySelector<HTMLElement>('[data-port-glyph]')?.dataset.portGlyph,
+      mark.title,
+    ]);
+
+  it('are the new node’s, in their shapes, each with its hover', () => {
+    expect(marksOf('number')).toEqual([
+      ['out', 'circle', 'A number out.'],
+      ['out', 'square', 'A mapper link out.'],
+    ]);
+    expect(marksOf('switch')).toEqual([['out', 'diamond', 'One bit: yes or no, out.']]);
+    expect(marksOf('mapper.bits').map(m => m.slice(0, 2))).toEqual([['in', 'square']]);
+    expect(marksOf('converter.endianness').map(m => m.slice(0, 2))).toEqual([
+      ['in', 'circle'],
+      ['out', 'circle'],
+    ]);
+  });
+
+  it('a name shortened for its row is whole in the hover', () => {
+    const { title, description } = entryOf('composer.integer-words');
+    expect([title, description]).toEqual(['Words Composer', 'Integer Words Composer']);
+  });
+
+  it('a row with a symbol has the symbol alone', () => {
+    for (const entry of entries) {
+      const ports = marksOf(entry.key).length > 0;
+      expect([entry.key, ports]).toEqual([entry.key, !entry.mnemonic]);
+    }
   });
 });

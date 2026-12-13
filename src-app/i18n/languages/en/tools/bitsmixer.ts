@@ -257,19 +257,10 @@ export default {
     paramWired: 'Wired from {{source}}: its value is used.',
     // A Check letter whose wire was removed, kept while a row uses it
     kept: 'Not wired: its checks wait until something is wired here again.',
-    // The canvas's legend (the ? beside its zoom controls)
+    // BitsMixer's own rows of the canvas's legend (`ui.ports.legend`)
     legend: {
-      button: 'What the ports mean',
-      title: 'Ports',
-      types: 'The shape is the type',
       // The list row: bytes', text's, a bool's and a number's shapes, each with the list's outline
       lists: 'A list: its item’s shape, outlined',
-      state: 'The strength is the wire',
-      free: 'Not wired',
-      wired: 'Wired',
-      sides: 'The colour is the side',
-      input: 'An input',
-      output: 'An output',
       converter: 'A wire’s converter',
       converterHint:
         'Decode text or Encode text, on a wire between bytes and text: click it for its settings',

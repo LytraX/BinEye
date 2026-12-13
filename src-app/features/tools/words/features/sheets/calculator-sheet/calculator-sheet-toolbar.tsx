@@ -26,6 +26,7 @@ import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
 import { reducedPngScale } from '@features/node-canvas/export/rasterize';
 import { showSnack } from '@shared/ui/snack';
+import { CalculatorPortLegend } from './calculator-port-legend';
 import { CalculatorSidebarToggles } from './calculator-sidebar';
 
 export function CalculatorSheetToolbar() {
@@ -113,6 +114,7 @@ export function CalculatorSheetToolbar() {
           <>
             {exportMenu}
             <ZoomChip zoom={zoom} />
+            <CalculatorPortLegend />
           </>
         }
       />

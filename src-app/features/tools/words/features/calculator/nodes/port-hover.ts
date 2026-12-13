@@ -34,8 +34,26 @@ export function carriesSentence(carries: PortCarries, side: 'in' | 'out', label?
 }
 
 /**
+ * What a port of `node` carries and its side, whether it's on a sheet or not (a sidebar entry's). A
+ * port among others on its side says its label first ("B: a number in.").
+ */
+export function portWords(
+  node: CalculatorNode,
+  ports: readonly ConnectionPointDefinition[],
+  port: ConnectionPointDefinition
+): string {
+  const operation = isKind(node, 'operation') ? node.operation : undefined;
+  const several = ports.filter(p => p.type === port.type).length > 1;
+  return carriesSentence(
+    portCarries(kindOf(node), operation, port),
+    port.type === 'receiver' ? 'in' : 'out',
+    several ? port.label : undefined
+  );
+}
+
+/**
  * The hover of a port of the shown sheet's node `nodeId`: what it carries and its wires, then its
- * own description. A port among others on its side says its label first ("B: a number in.").
+ * own description.
  */
 export function calculatorPortHover(
   nodeId: string,
@@ -60,8 +78,6 @@ export function calculatorPortHover(
 
   const side = port.type === 'receiver' ? 'in' : 'out';
   const ports = modelOf(node)?.ports(node) ?? [];
-  const label = ports.filter(p => p.type === port.type).length > 1 ? port.label : undefined;
-  const operation = isKind(node, 'operation') ? node.operation : undefined;
 
   const edges = nodeEdges(sheetEdges(sheet), nodeId);
   let wires: Parameters<typeof portWires>[0] = null;
@@ -73,7 +89,7 @@ export function calculatorPortHover(
     if (to.length > 0) wires = { to: to.map(e => titleOf(e.to.node)) };
   }
 
-  const words = `${carriesSentence(portCarries(kindOf(node), operation, port), side, label)} ${portWires(wires)}`;
+  const words = `${portWords(node, ports, port)} ${portWires(wires)}`;
   const own = port.description
     ? i18n.t(port.description.key, port.description.values ?? {})
     : undefined;

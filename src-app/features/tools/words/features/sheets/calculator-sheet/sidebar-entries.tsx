@@ -1,7 +1,7 @@
 /**
  * The calculator's entries in the operations sidebar (features/node-canvas/picker/ops-sidebar.tsx):
- * the kinds' palette (node-types/palette.ts) with its texts, and the symbol an operation has after
- * its name (GATES.md, "The sidebar").
+ * the kinds' palette (node-types/palette.ts) with its texts, and what a row has after its name: an
+ * operation its symbol (GATES.md, "The sidebar"), the other nodes their ports.
  */
 import type { ReactNode } from 'react';
 import type { TranslationKey } from '@i18n';
@@ -9,6 +9,10 @@ import type {
   SidebarEntry,
   SidebarGroupSpec,
 } from '@features/node-canvas/picker/ops-sidebar-parts';
+import { PortMarks, type PortMarkSpec } from '@features/node-canvas/picker/port-marks';
+import { isKind, kindOf, modelOf } from '@/words/features/calculator/node-types/models';
+import { PORT_GLYPHS, portCarries } from '@/words/features/calculator/node-types/port-shapes';
+import { portWords } from '@/words/features/calculator/nodes/port-hover';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import {
   PALETTE_GROUPS,
@@ -24,7 +28,44 @@ export interface CalculatorEntry extends SidebarEntry {
   palette: PaletteEntry;
   /** An operation's mnemonic (`ADD`, `<<`): none for the other nodes, which have no symbol */
   mnemonic?: string;
+  /** The ports a new node of the entry has */
+  inputs: PortMarkSpec[];
+  outputs: PortMarkSpec[];
 }
+
+/**
+ * Whether a row with a symbol (an operation's) has its ports after it as well. Without them the
+ * symbols stand in one column at the rows' end, and say more than two circles and one
+ */
+const PORTS_WITH_SYMBOL = false;
+
+/** The ports of a new node of the entry, as its row draws them */
+function entryPorts(palette: PaletteEntry): Pick<CalculatorEntry, 'inputs' | 'outputs'> {
+  const node = palette.create({ x: 0, y: 0 }, null);
+  const ports = modelOf(node)?.ports(node) ?? [];
+  const operation = isKind(node, 'operation') ? node.operation : undefined;
+  const marks = (side: 'in' | 'out'): PortMarkSpec[] =>
+    ports
+      .filter(port => port.type === (side === 'in' ? 'receiver' : 'transmitter'))
+      .map(port => ({
+        side,
+        glyph: PORT_GLYPHS[portCarries(kindOf(node), operation, port)],
+        hover: portWords(node, ports, port),
+      }));
+  return { inputs: marks('in'), outputs: marks('out') };
+}
+
+/**
+ * The rows whose name and ports don't fit the sidebar's default width together: a shorter name, the
+ * node's own in the hover and for the search. Each selector is named as its composer is
+ */
+const ROW_NAMES: Readonly<Record<string, TranslationKey>> = {
+  'selector.color-rgba': 'tools.words.nodes.rowNames.colorRgbaSelector',
+  'selector.integer-words': 'tools.words.nodes.rowNames.integerWordsSelector',
+  'composer.color-rgba': 'tools.words.nodes.rowNames.colorRgbaComposer',
+  'composer.integer-words': 'tools.words.nodes.rowNames.integerWordsComposer',
+  'converter.endianness': 'tools.words.nodes.rowNames.endiannessConverter',
+};
 
 export function calculatorGroups(t: Translate): SidebarGroupSpec[] {
   return PALETTE_GROUPS.map(({ group, nameKey }) => ({ key: group, name: t(nameKey) }));
@@ -35,21 +76,27 @@ export function calculatorEntries(t: Translate): CalculatorEntry[] {
     const { key, group, labelKey, nameKey, aliasesKey, colorToken, dividerBefore } = palette;
     const mnemonic = nameKey && t(labelKey);
     const others = aliasesKey ? t(aliasesKey).split(',') : [];
-    const title = t(nameKey ?? labelKey);
+    const name = t(nameKey ?? labelKey);
+    const rowName = ROW_NAMES[key];
     return {
       key,
       // The key is of the settings: a search finds the names the user sees, a mnemonic typed whole
       // before the names that only start with it (`MUL`, then Multiplexer)
       searchId: mnemonic ?? '',
-      title,
-      aliases: [...(mnemonic ? [mnemonic] : []), ...others.map(word => word.trim())],
+      title: rowName ? t(rowName) : name,
+      aliases: [
+        ...(mnemonic ? [mnemonic] : []),
+        ...(rowName ? [name] : []),
+        ...others.map(word => word.trim()),
+      ],
       // In the row's hover: the name whole, where a narrow panel cuts it
-      description: title,
+      description: name,
       group,
       color: nodeAccentColor(colorToken),
       dividerBefore,
       palette,
       mnemonic,
+      ...entryPorts(palette),
     };
   });
 }
@@ -71,5 +118,19 @@ export function entrySymbol(entry: CalculatorEntry): ReactNode {
     >
       <Icon />
     </span>
+  );
+}
+
+/** What a row has after its name, at its far right: the symbol, the ports, or both */
+export function entryTrail(entry: CalculatorEntry): ReactNode {
+  const symbol = entrySymbol(entry);
+  if (symbol && !PORTS_WITH_SYMBOL) return symbol;
+  return (
+    <>
+      {symbol}
+      <span className={styles.ports}>
+        <PortMarks inputs={entry.inputs} outputs={entry.outputs} />
+      </span>
+    </>
   );
 }

@@ -31,7 +31,7 @@ import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { SectionHeading } from '@/bitsmixer/features/surface/section-heading';
+import { SectionHeading } from '@ui/section-heading';
 import { CardFields } from '@/bitsmixer/features/surface/chain-properties';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';

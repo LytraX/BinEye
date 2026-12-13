@@ -60,11 +60,25 @@ export default {
     untitled: 'Node',
     unknownKind: 'Unknown node type',
     mapperPort: 'Mapper',
+    // Names that don't fit a sidebar row beside its ports, shortened there
+    rowNames: {
+      colorRgbaSelector: 'RGBA Selector',
+      integerWordsSelector: 'Words Selector',
+      colorRgbaComposer: 'RGBA Composer',
+      integerWordsComposer: 'Words Composer',
+      endiannessConverter: 'Endian Converter',
+    },
     // What a port carries, in its hover ("One bit: yes or no, out."); the comma sets its side apart
     portCarries: {
       number: 'a number',
       bit: 'one bit: yes or no,',
       mapper: 'a mapper link',
+    },
+    // The same in the canvas's legend
+    portLegend: {
+      number: 'a number, of any width',
+      bit: 'one bit: yes or no',
+      mapper: 'a mapper link: a number to its mapper',
     },
     integerWords: {
       noInput: 'No input connected',
