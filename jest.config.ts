@@ -167,7 +167,7 @@ const config: Config = {
   setupFiles: ['<rootDir>/scripts/jest/setup-globals.cjs'],
 
   // A list of paths to modules that run some code to configure or set up the testing framework before each test
-  setupFilesAfterEnv: ['@testing-library/jest-dom'],
+  setupFilesAfterEnv: ['@testing-library/jest-dom', '<rootDir>/scripts/jest/setup-console.cjs'],
 
   // The number of seconds after which a test is considered as slow and reported as such in the results.
   // slowTestThreshold: 5,

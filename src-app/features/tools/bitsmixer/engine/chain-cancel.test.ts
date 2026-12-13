@@ -8,6 +8,7 @@ jest.mock('./engine-client', () => ({
   engineClient: () =>
     Promise.resolve({
       on: jest.fn(),
+      checkpoint: jest.fn(),
       load: () => Promise.resolve(1),
       cancelNode: mockCancelNode,
     }),

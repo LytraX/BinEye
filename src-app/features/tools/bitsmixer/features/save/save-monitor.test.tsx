@@ -565,6 +565,7 @@ describe('a save asked in another window', () => {
   });
 
   it('offers the new click there, whose save fails there too', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const resume = jest.fn(() => Promise.reject(new SaveFailed(new Error('no'), 'removed')));
     mockSave.mockRejectedValueOnce(new SaveNeedsClick('a.png', resume));
     act(() => saveMonitorDataFromMenu('v'));
@@ -573,6 +574,8 @@ describe('a save asked in another window', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save…' }));
     await waitFor(() => expect(said()).toEqual([null, 'failed']));
     expect(resume).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls).toEqual([['bitsmixer: the document', new Error('no')]]);
+    warn.mockRestore();
   });
 
   it('leaves a notice of the page alone, and one of the page leaves the window', async () => {
@@ -594,11 +597,14 @@ describe('a save asked in another window', () => {
   });
 
   it('hands over a failure it was still saying', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     mockSave.mockRejectedValueOnce(new SaveFailed(new Error('no'), 'removed'));
     act(() => saveMonitorDataFromMenu('v'));
     await waitFor(() => expect(said()).toEqual([null, 'failed']));
     close();
     expect(said()).toEqual(['failed', null]);
+    expect(warn.mock.calls).toEqual([['bitsmixer: the document', new Error('no')]]);
+    warn.mockRestore();
   });
 
   it('hands its offer over too, still dropped when its value changes', async () => {

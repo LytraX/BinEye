@@ -40,6 +40,11 @@ async function settle(): Promise<void> {
   for (let k = 0; k < 20; k++) await Promise.resolve();
 }
 
+/** What the sync says on the console of an edit the engine refused */
+const REFUSED_EDIT = 'BitsMixer: the engine refused an edit';
+
+afterEach(() => jest.restoreAllMocks());
+
 describe('GraphSync', () => {
   it('loads once, then sends edits', async () => {
     const { client, sent } = fakeClient();
@@ -54,6 +59,7 @@ describe('GraphSync', () => {
   });
 
   it('says it settled after a batch, after a change that came to nothing, and after a refusal', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { client, sent } = fakeClient();
     const synced = jest.fn();
     const settled = jest.fn();
@@ -75,6 +81,7 @@ describe('GraphSync', () => {
     await settle();
     expect(settled).toHaveBeenCalledTimes(3);
     expect([...sync.refusedProbeNodes()]).toEqual(['~p']);
+    expect(warn.mock.calls).toEqual([[REFUSED_EDIT, expect.anything(), expect.any(BmError)]]);
   });
 
   it('never says it settled for a batch older than a change made while it was sent', async () => {
@@ -437,6 +444,7 @@ describe('GraphSync', () => {
   });
 
   it('names an input whose value the engine refused, until it takes one', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { client } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
     const input = (hex: string) =>
@@ -453,9 +461,11 @@ describe('GraphSync', () => {
     sync.update(input('03'));
     await settle();
     expect(sync.inputRefused('n1', hexIs('03'))).toBe(false);
+    expect(warn.mock.calls).toEqual([[REFUSED_EDIT, expect.anything(), expect.any(BmError)]]);
   });
 
   it('counts an input as refused only for the value refused', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { client } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
     const input = (hex: string) =>
@@ -473,9 +483,11 @@ describe('GraphSync', () => {
     await settle();
     expect(sync.inputRefused('n1', hexIs('02'))).toBe(true);
     expect(sync.inputRefused('n1', hexIs('03'))).toBe(false);
+    expect(warn.mock.calls).toEqual([[REFUSED_EDIT, expect.anything(), expect.any(BmError)]]);
   });
 
   it('drops the refusal of an edit of a sheet no longer shown', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { client } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
     const input = (hex: string) =>
@@ -492,5 +504,6 @@ describe('GraphSync', () => {
     (refuse as unknown as () => void)();
     await settle();
     expect(sync.inputRefused('n1', hexIs('02'))).toBe(false);
+    expect(warn.mock.calls).toEqual([[REFUSED_EDIT, expect.anything(), expect.any(BmError)]]);
   });
 });

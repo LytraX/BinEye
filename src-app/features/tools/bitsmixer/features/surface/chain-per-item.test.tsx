@@ -346,10 +346,11 @@ describe('the breadcrumb’s stepper', () => {
     resetStep();
   });
 
-  it('steps through the items of an instance run per item, and asks for them', () => {
+  it('steps through the items of an instance run per item, and asks for them', async () => {
     load([list, instance('n1', decode)], [{ from: 'ls.out', to: 'n1.i1' }]);
-    act(() => {
+    await act(() => {
       openInstance('n1');
+      return Promise.resolve();
     });
     expect(steppedInstance()).toMatchObject({ path: 'n1', items: true, passes: false });
     render(<BreadcrumbBar />);
@@ -377,10 +378,11 @@ describe('the breadcrumb’s stepper', () => {
     expect(next.disabled).toBe(true);
   });
 
-  it('steps through the passes of a repeating instance', () => {
+  it('steps through the passes of a repeating instance', async () => {
     load([instance('n1', decode, { repeat: { until: 'fails' } })]);
-    act(() => {
+    await act(() => {
       openInstance('n1');
+      return Promise.resolve();
     });
     expect(steppedInstance()).toMatchObject({ path: 'n1', items: false, passes: true });
     render(<BreadcrumbBar />);
@@ -402,10 +404,11 @@ describe('the breadcrumb’s stepper', () => {
     expect(document.querySelector('[data-bm-chain-stepper]')).toBeNull();
   });
 
-  it('shows no stepper on an instance inlined (single values, not repeating)', () => {
+  it('shows no stepper on an instance inlined (single values, not repeating)', async () => {
     load([instance('n1', decode)]);
-    act(() => {
+    await act(() => {
       openInstance('n1');
+      return Promise.resolve();
     });
     expect(steppedInstance()).toBeNull();
     render(<BreadcrumbBar />);

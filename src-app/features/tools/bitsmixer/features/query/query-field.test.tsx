@@ -5,6 +5,7 @@
  * hooks are stand-ins here: the record's trailer (set by each test), the engine's check (`$` is
  * refused on XML and HTML, as `checkXPath` and `checkCss` refuse it) and the count.
  */
+import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -132,7 +133,7 @@ describe.each(['html', 'xml', 'json'] as const)(
         input.select();
       });
       expect(input.value).toBe('');
-      expect(input.placeholder).toBe('tools.bitsmixer.nodes.query.rootPending');
+      expect(input.placeholder).toBe('The record’s root');
 
       // The trailer comes while the field has the focus
       mockTrailer = { format: FORMATS[kind] };
@@ -206,7 +207,7 @@ describe('a stored $ on an HTML or XML record (129 fix 1)', () => {
       // Not changed silently
       expect(paramOf(q)).toBe('$');
       const status = view.container.querySelector('[data-bm-query-status="json-root"]');
-      expect(status?.textContent).toContain('tools.bitsmixer.nodes.query.jsonRootFix');
+      expect(status?.textContent).toContain('Reset expression goes back to the root, /');
       fireEvent.click(must(view.container.querySelector('[data-bm-query-reset]')));
       expect(paramOf(q)).toBe('');
       view.unmount();
