@@ -21,8 +21,13 @@
     }
 
     [data-sheet-export-word],
-    [data-sheet-export] :global(.MuiMenuButton-endDecorator) {
+    [data-sheet-export='ready'] :global(.MuiMenuButton-endDecorator) {
       display: none;
+    }
+
+    // The chevron's place is the spinner's: alone in the button while the sheet exports
+    [data-sheet-export='busy'] :global(.MuiMenuButton-endDecorator) {
+      margin: 0;
     }
   }
 

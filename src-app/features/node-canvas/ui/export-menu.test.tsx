@@ -65,13 +65,21 @@ it('is busy, and takes no second export, until the file is saved', async () => {
       done = () => resolve({ status: 'saved', scale: null });
     });
   render(<Sheet onExport={onExport} />);
+  // A bar too narrow for the word has the icon alone in the button: the spinner takes its place
+  const icon = () => button().querySelector('[data-sheet-export-icon]');
+  expect(icon()).toBeInTheDocument();
+  expect(button()).toHaveAttribute('data-sheet-export', 'ready');
   await choose('ui.sheetExport.asSvg');
   expect(button()).toBeDisabled();
+  expect(icon()).toBeNull();
+  expect(button()).toHaveAttribute('data-sheet-export', 'busy');
+  expect(screen.getByRole('progressbar')).toBeInTheDocument();
   await act(async () => {
     done();
     await Promise.resolve();
   });
   await waitFor(() => expect(button()).toBeEnabled());
+  expect(icon()).toBeInTheDocument();
 });
 
 it('says a smaller scale, and nothing after a cancel', async () => {

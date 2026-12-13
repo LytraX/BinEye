@@ -63,10 +63,16 @@ export function ExportMenu({ disabled, pngScale, onPngScaleChange, onExport }: E
         loadingPosition="end"
         endDecorator={<MenuIcon />}
         aria-label={t('ui.sheetExport.export')}
-        data-sheet-export
+        data-sheet-export={exporting ? 'busy' : 'ready'}
       >
         <span data-sheet-export-word>{t('ui.sheetExport.export')}</span>
-        <ExportIcon data-sheet-export-icon style={{ display: 'var(--sheet-export-icon, none)' }} />
+        {/* Its room is the spinner's while the sheet exports */}
+        {!exporting && (
+          <ExportIcon
+            data-sheet-export-icon
+            style={{ display: 'var(--sheet-export-icon, none)' }}
+          />
+        )}
       </MenuButton>
       <Menu size="sm" placement="bottom-start">
         <MenuItem onClick={handleExport('svg')}>{t('ui.sheetExport.asSvg')}</MenuItem>
