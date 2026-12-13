@@ -53,6 +53,9 @@ export const MAX_COMMENTS = 65536;
 export const MAX_TABLE_BYTES = 1 << 20;
 /** Reads of a value's tables at most: one that failed is asked again, up to this many in all */
 const TABLE_TRIES = 3;
+/** Failed reads of a value after which the view asks again for what it misses, up to this many */
+const READ_RETRIES = 20;
+const RETRY_MS = 100;
 
 /** Where a record value is in the engine: a node's output port */
 export interface RecordEnd {
@@ -73,6 +76,8 @@ class Reads {
   notRecord = false;
   /** The comment table, in file order, once asked and read */
   comments: RecordComment[] | null = null;
+  /** Reads that failed and were worth asking again */
+  retries = 0;
   /** A Fields record's tables, once asked and read */
   fieldTables: FieldTable[] | null = null;
   /** Their read is on its way, or done */
@@ -302,8 +307,14 @@ export function useRecord(end: RecordEnd | null): RecordView {
             reads.trim();
             bump();
           },
-          () => {
+          (e: unknown) => {
             if (pending.current.get(key) === r) pending.current.delete(key);
+            // Drawn again, the view asks again for what it still misses
+            if (!isRetryable(e) || fresh.current !== reads || reads.retries >= READ_RETRIES) return;
+            reads.retries++;
+            setTimeout(() => {
+              if (fresh.current === reads) bump();
+            }, RETRY_MS);
           }
         );
       });

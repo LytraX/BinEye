@@ -9,11 +9,39 @@
 }
 
 // The view controls' row (node-canvas/ui/view-bar.tsx). The canvas's 240 px holds it at its
-// narrowest: the panels' toggles, the "⋯", the zoom and the legend, 8 px apart. With the sidebar's
-// window's button there too, the zoom gives way
-.viewBar:has([data-bm-sidebar-window-button]) [data-view-zoom] {
+// narrowest: the panels' toggles, the "⋯", Export and the legend. On the way there Export's word
+// gives way to its icon, then the zoom goes, then the gaps narrow
+.viewBar {
+  @container (max-width: 372px) {
+    [data-sheet-export] {
+      --sheet-export-icon: block;
+      flex: none;
+      min-width: 32px;
+      padding-inline: 0;
+    }
+
+    [data-sheet-export-word],
+    [data-sheet-export='ready'] :global(.MuiMenuButton-endDecorator) {
+      display: none;
+    }
+
+    // The chevron's place is the spinner's: alone in the button while the sheet exports
+    [data-sheet-export='busy'] :global(.MuiMenuButton-endDecorator) {
+      margin: 0;
+    }
+  }
+
+  @container (max-width: 316px) {
+    [data-view-zoom] {
+      display: none;
+    }
+  }
+
+  // The row's own gap can't follow its width, so its controls move closer themselves
   @container (max-width: 264px) {
-    display: none;
+    > * + * {
+      margin-inline-start: -5px;
+    }
   }
 }
 

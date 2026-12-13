@@ -277,19 +277,29 @@ DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't
 - Fields the app doesn't know, on any node, are kept in `extra` and written back.
 
 **The view controls** (task 114 fix 1): a slim row over the sheet, at the right of the picker, as
-Words' calculator toolbar has them under its file row: _Reset Zoom_, _Center & Fit_, _Drag Lock_
-and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
+Words' calculator toolbar has them under its file row: _Reset Zoom_, _Center & Fit_, _Drag Lock_,
+_Export_ and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
 (`features/node-canvas/ui/view-controls.tsx`), shared with Words. Drag Lock (dragging the sheet's
 empty ground pans it; off, only with Space held) is BitsMixer's setting, on by default
-(`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
-Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notices (top left) and
+(`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md).
+_Export_ is the canvas's menu too (_Exporting the sheet_, below). The sheet's notices (top left) and
 the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
 in both tools: the labels never wrap, and the controls that don't fit, from the last,
 go into a "⋯" button at the group's end that opens them in the shared menu (the toggles ticked).
-The room is the row's less the zoom chip and the legend; it is measured again on every resize and
+The room is the row's less Export, the zoom chip and the legend; it is measured again on every resize and
 when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden. The
 group's first and last _shown_ buttons have its rounded corners, whatever is hidden (the group is
-given only the buttons it shows).
+given only the buttons it shows). Where the canvas is narrow (both sidebars open in a small window, 240 px
+at the least) Export shows its icon alone, then the zoom goes, then the gaps narrow.
+
+**Exporting the sheet**: _Export_ saves the sheet shown as SVG or PNG: every node wherever the view is, each sized, folded and
+scrolled as it is, with the wires and their chips. With a chain open it's the chain's own canvas,
+under the chain's name. **Everything the sheet shows is in the file, keys and passwords included.**
+The PNG's scale (1× to 4×, `sheet.exportPngScale`) is in the menu and in the settings. An export isn't
+an edit (no undo step, no unsaved mark) and doesn't wait for the engine: a value still being computed
+is in the file as the sheet shows it. What goes in the file, what stays out and how a view takes part
+are in [Export](../sheets/calculator/EXPORT.md#bitsmixers-sheet).
+
 
 **The panels' toggles** (`surface/panel-toggles.tsx`) are the row's, at its ends, through the view
 controls' `start` and `end` slots (Words has the first two, at `start`; they're the node canvas's
@@ -2830,8 +2840,9 @@ Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mappe
   row (`tree-rows.ts`'s `shown`: an open node lists the children it shows; a path keeps the
   children's own positions, so pins and the selection don't move). The row menu's **Show the white
   space between elements** shows it (and Hide hides it again); worked out per open element once its
-  children's items are read, up to 65,536 children (a larger one shows its white space). Not saved:
-  it's the view's, as its folds are.
+  children's items are read (`arrange-rows.ts`), up to 65,536 children (a larger one shows its white
+  space). An element just opened shows the children read so far, the rest as they come: no row is
+  drawn that goes again. Not saved: it's the view's, as its folds are.
 - **A row's path is an XPath** (`features/tree/xml-path.ts`), one node a step from the root:
   `/catalog/book[2]/title`, `/catalog/book[2]/@id`, `/p/text()[2]`, a place `[n]` among the
   siblings the step finds unless it's the only one. An unprefixed name is in the root element's
@@ -3071,7 +3082,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   output named to pass on").
 - **Comment rows:** the row menu's **Show the N comments** (and **Hide**) shows the file's comments
   as quiet rows (italic, the comment as written, its first line) at their place in the file: in an
-  open container, each before the first child that ends after it (`use-open-tree.ts` `notesOf`,
+  open container, each before the first child that ends after it (`arrange-rows.ts` `notesOf`,
   `tree-rows.ts` notes: rows of their own, with no item and no path). A comment inside a closed
   container shows when it opens; one between a name and its value goes before that member. Off by
   default, not saved, never counted in the bar's items, never selected (the keys pass over them);
@@ -4453,7 +4464,8 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16).
 - **Decoded by the page, never the engine** (`use-image-data.ts`): the value is read in 1 MiB
   windows, in order, into a Blob, then `createImageBitmap` decodes a raster picture, and an SVG is
-  loaded by an `<img>` from a `blob:` URL, never put in the DOM. A decode failure says so in words,
+  loaded by an `<img>` from a `data:` URL, never put in the DOM (from a `blob:` URL an SVG with a
+  `foreignObject` taints the canvas, which then can't be copied or exported). A decode failure says so in words,
   with the browser's own words when it gives any ("The browser couldn't decode this PNG: The
   source image could not be decoded."). Any other failure ends in words too ("The value couldn't
   be read: …"), never a "Loading…" that stays. An SVG is shown only as an image, sized by its
@@ -4501,9 +4513,9 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   again. Widened, the buttons come back. Below that, the words truncate as before. The same in the
   sidebar tab, where a bar too narrow to show the words at all (`bar-fit.ts`) folds too.
 - **Saved** with the document (DOCUMENT.md, "The Image view"): its size and zoom.
-- **The hosts:** the web app and the desktop app set no Content Security Policy, so `blob:`
-  images load; the VS Code webview's policy allows `img-src blob:` for BitsMixer
-  (`src-vscode/src/app-html.ts`). The PWA's service worker doesn't see `blob:` URLs, so a picture
+- **The hosts:** the web app and the desktop app set no Content Security Policy, so `data:`
+  images load; the VS Code webview's policy allows `img-src data:`
+  (`src-vscode/src/app-html.ts`). The PWA's service worker doesn't see `data:` URLs, so a picture
   shows offline as online.
 - **Tests:** `image-monitor.test.tsx`: each format's signature, SVG's forms (an internal subset, a
   style sheet's instruction) and what only looks like one (text "BMW …", BMP and icon headers

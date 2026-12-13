@@ -15,9 +15,13 @@ export type DrawingContext = Pick<
   | 'quadraticCurveTo'
   | 'closePath'
   | 'roundRect'
+  | 'rect'
   | 'arc'
   | 'fill'
   | 'stroke'
+  | 'clip'
+  | 'strokeRect'
+  | 'drawImage'
   | 'fillText'
   | 'measureText'
   // State management
@@ -36,4 +40,6 @@ export type DrawingContext = Pick<
   | 'textBaseline'
   | 'globalAlpha'
   | 'globalCompositeOperation'
+  | 'imageSmoothingEnabled'
+  | 'imageSmoothingQuality'
 >;

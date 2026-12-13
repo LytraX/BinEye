@@ -4,8 +4,8 @@ import { nodeAt, openNode, rowAt, rowOf, toggle } from './tree-rows';
 // (first 100), and its item 500,000 an object of 2 members (first 5)
 function tree() {
   let root = openNode(99, 3, 10);
-  root = toggle(root, [1], true, { item: 11, count: 1_000_000, first: 100 });
-  root = toggle(root, [1, 500_000], true, { item: 100 + 500_000, count: 2, first: 5 });
+  root = toggle(root, [1], true, openNode(11, 1_000_000, 100));
+  root = toggle(root, [1, 500_000], true, openNode(100 + 500_000, 2, 5));
   return root;
 }
 

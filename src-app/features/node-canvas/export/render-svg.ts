@@ -3,18 +3,24 @@
  * decimals, attributes in a fixed order, primitives in scene (DOM) order, ids numbered per export
  * in order of first use. See docs/en/architecture/sheets/calculator/EXPORT.md#3-render.
  */
+import type { ExportSignature } from '@utils/export-signature';
+import { xmlText } from '@utils/graphics/xml-text';
+import { svgMetadata } from './metadata';
 import type {
   BoxImage,
   BoxPrimitive,
   CanvasPrimitive,
+  ClipPrimitive,
   ExportScene,
   IconPrimitive,
   ImagePrimitive,
   Paint,
   SceneLine,
+  SceneNode,
   ScenePrimitive,
   ShadowPrimitive,
   SideBorders,
+  StrokePrimitive,
   TextPrimitive,
 } from './scene';
 import { exportBounds, watermarkMarkup, watermarkPlacement } from './watermark';
@@ -27,6 +33,8 @@ export interface RenderSvgOptions {
    * in the app turns it off, `false` exists only for the golden SVG tests.
    */
   watermark?: boolean;
+  /** Who made the file, for its `<metadata>`: every export of the app gives it */
+  signature?: ExportSignature;
 }
 
 /** A number rounded to 2 decimals, without `-0` */
@@ -37,16 +45,11 @@ export function num(n: number): string {
 
 /** Escape text for an attribute value or element content */
 export function escapeXml(s: string): string {
-  return (
-    s
-      // Characters XML 1.0 doesn't allow
-      // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-  );
+  return xmlText(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /** Path data with every number rounded */
@@ -64,6 +67,11 @@ function paintAttrs(name: 'fill' | 'stroke', paint: Paint | null): string {
 /** An `opacity` attribute below 1 */
 function opacityAttr(opacity: number | undefined): string {
   return opacity !== undefined && opacity < 1 ? ` opacity="${num(opacity)}"` : '';
+}
+
+/** A `stroke-dasharray` attribute, if any */
+function dashAttr(dash: number[] | undefined): string {
+  return dash ? ` stroke-dasharray="${dash.map(num).join(' ')}"` : '';
 }
 
 /**
@@ -169,12 +177,27 @@ class Defs {
           '/>'
       )
       .join('');
+    if (image.type === 'radial-gradient') {
+      return this.add(
+        id =>
+          `<radialGradient id="${id}" gradientUnits="userSpaceOnUse"` +
+          ` cx="${num(image.cx)}" cy="${num(image.cy)}" r="${num(image.r)}">` +
+          `${stops}</radialGradient>`
+      );
+    }
     return this.add(
       id =>
         `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"` +
         ` x1="${num(image.x1)}" y1="${num(image.y1)}" x2="${num(image.x2)}" y2="${num(image.y2)}">` +
         `${stops}</linearGradient>`
     );
+  }
+
+  /** What a box shows of its content, shared by boxes of the same place (a node's nested ones) */
+  clip({ rect, radius }: ClipPrimitive): string {
+    const { x, y, width, height } = rect;
+    const content = shape(x, y, width, height, fitRadii(radius, width, height), '');
+    return this.addShared(`clip ${content}`, id => `<clipPath id="${id}">${content}</clipPath>`);
   }
 
   /** The blur of a shadow, shared by every shadow of the same blur */
@@ -299,7 +322,9 @@ function renderBox(box: BoxPrimitive, defs: Defs): string | null {
       const radii = outer.map(r => Math.max(0, r - inset));
       const paint =
         paintAttrs('fill', image ? null : fill) +
-        (border ? `${paintAttrs('stroke', border.paint)} stroke-width="${num(bw)}"` : '');
+        (border
+          ? `${paintAttrs('stroke', border.paint)} stroke-width="${num(bw)}"${dashAttr(border.dash)}`
+          : '');
       parts.push(shape(x + inset, y + inset, iw, ih, radii, paint));
     }
   }
@@ -328,7 +353,7 @@ function renderShadow(shadow: ShadowPrimitive, defs: Defs): string | null {
 }
 
 function renderText(primitive: TextPrimitive): string {
-  const { x, y, anchor, text, font, fill, letterSpacing } = primitive;
+  const { x, y, anchor, text, font, fill, letterSpacing, wordSpacing } = primitive;
   // Double quotes in the family stack would end the attribute
   const family = font.family.replace(/"/g, "'");
   return (
@@ -337,6 +362,8 @@ function renderText(primitive: TextPrimitive): string {
     ` font-family="${escapeXml(family)}" font-size="${num(font.size)}" font-weight="${font.weight}"` +
     (font.style !== 'normal' ? ` font-style="${font.style}"` : '') +
     (letterSpacing !== 0 ? ` letter-spacing="${num(letterSpacing)}"` : '') +
+    (wordSpacing ? ` word-spacing="${num(wordSpacing)}"` : '') +
+    (font.tabular ? ' style="font-variant-numeric:tabular-nums"' : '') +
     paintAttrs('fill', fill) +
     opacityAttr(primitive.opacity) +
     ` xml:space="preserve">${escapeXml(text)}</text>`
@@ -369,8 +396,22 @@ function renderImage(primitive: ImagePrimitive): string {
   const { rect, href } = primitive;
   return (
     `<image x="${num(rect.x)}" y="${num(rect.y)}" width="${num(rect.width)}" height="${num(rect.height)}"` +
-    ` preserveAspectRatio="none"${opacityAttr(primitive.opacity)} href="${escapeXml(href)}"/>`
+    ` preserveAspectRatio="none"${primitive.pixelated ? ' style="image-rendering:pixelated"' : ''}` +
+    `${opacityAttr(primitive.opacity)} href="${escapeXml(href)}"/>`
   );
+}
+
+function renderStroke({ d, paint, width, dash, opacity }: StrokePrimitive): string {
+  return (
+    `<path d="${escapeXml(roundPathData(d))}" fill="none"${paintAttrs('stroke', paint)}` +
+    ` stroke-width="${num(width)}"${dashAttr(dash)}${opacityAttr(opacity)}/>`
+  );
+}
+
+function renderClip(clip: ClipPrimitive, defs: Defs): string | null {
+  const parts = clip.primitives.flatMap(primitive => renderPrimitive(primitive, defs) ?? []);
+  if (parts.length === 0) return null;
+  return `<g clip-path="url(#${defs.clip(clip)})">\n${parts.join('\n')}\n</g>`;
 }
 
 function renderPrimitive(primitive: ScenePrimitive, defs: Defs): string | null {
@@ -387,6 +428,10 @@ function renderPrimitive(primitive: ScenePrimitive, defs: Defs): string | null {
       return renderCanvas(primitive);
     case 'image':
       return renderImage(primitive);
+    case 'stroke':
+      return renderStroke(primitive);
+    case 'clip':
+      return renderClip(primitive, defs);
   }
 }
 
@@ -401,7 +446,7 @@ function renderLine({ d, stroke, width }: SceneLine): string {
 /** The scene as an SVG document */
 export function renderSvg(
   scene: ExportScene,
-  { fonts, watermark = true }: RenderSvgOptions
+  { fonts, watermark = true, signature }: RenderSvgOptions
 ): string {
   const bounds = exportBounds(scene, watermark);
   const defs = new Defs();
@@ -414,14 +459,16 @@ export function renderSvg(
     body.push(renderLine(line));
   }
 
-  for (const node of scene.nodes) {
-    body.push(`<g data-node="${escapeXml(node.id)}">`);
-    for (const primitive of node.primitives) {
+  const pushGroup = (kind: 'edge' | 'node', { id, primitives }: SceneNode) => {
+    body.push(`<g data-${kind}="${escapeXml(id)}">`);
+    for (const primitive of primitives) {
       const svg = renderPrimitive(primitive, defs);
       if (svg) body.push(svg);
     }
     body.push('</g>');
-  }
+  };
+  for (const label of scene.labels ?? []) pushGroup('edge', label);
+  for (const node of scene.nodes) pushGroup('node', node);
 
   if (watermark) {
     body.push(watermarkMarkup(watermarkPlacement(scene)));
@@ -431,6 +478,7 @@ export function renderSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${num(bounds.width)}" height="${num(bounds.height)}"` +
       ` viewBox="${num(bounds.x)} ${num(bounds.y)} ${num(bounds.width)} ${num(bounds.height)}">`,
   ];
+  if (signature) out.push(svgMetadata(signature));
   if (fonts || defs.items.length > 0) {
     out.push(`<defs>${fonts ? `<style>${fonts}</style>` : ''}${defs.items.join('')}</defs>`);
   }

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { FORMAT, TRAILER_SCATTERED, TRAILER_SIZE } from '@shared/tools/bitsmixer/record/record';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { useRecord } from './use-record';
 
 // A Fields record's enum and flags tables: a read of them that failed is asked again when the view
@@ -33,6 +34,8 @@ const data = fieldsRecord();
 /** Tries at the tables (their directory's reads), and how many more of them fail */
 let tableReads = 0;
 let failing = 0;
+/** How many reads of the items fail, as while the engine starts a new run */
+let itemsFailing = 0;
 const fakeClient = {
   request(_node: string, _port: string | undefined, offset: number, n: number) {
     let result: Promise<unknown>;
@@ -43,6 +46,8 @@ const fakeClient = {
         failing-- > 0
           ? Promise.reject(new Error('the engine is busy'))
           : Promise.resolve({ bytes: data.slice(offset, offset + n), offset, size: data.length });
+    } else if (offset === ITEMS_AT && itemsFailing-- > 0) {
+      result = Promise.reject(new BmError('stale', 'a new run'));
     } else {
       result = Promise.resolve({
         bytes: data.slice(offset, offset + n),
@@ -70,6 +75,7 @@ const flush = () => act(() => new Promise(r => setTimeout(r, 0)));
 beforeEach(() => {
   tableReads = 0;
   failing = 0;
+  itemsFailing = 0;
   useEngineStore.getState().reset();
 });
 
@@ -123,4 +129,17 @@ describe("a Fields record's tables", () => {
     await waitFor(() => expect(result.current.stale).toBe(false), { timeout: 3000 });
     expect(result.current.fieldTables).toEqual([{ flags: false, entries: [] }]);
   });
+});
+
+it('has the view ask again for items whose read failed for a moment', async () => {
+  const { result } = await opened();
+  itemsFailing = 1;
+  const before = result.current.version;
+  act(() => result.current.want([0], []));
+  await flush();
+  expect(result.current.item(0)).toBeUndefined();
+  // Drawn again, as the view asks for what it misses then
+  await waitFor(() => expect(result.current.version).toBeGreaterThan(before));
+  act(() => result.current.want([0], []));
+  await waitFor(() => expect(result.current.item(0)).toBeDefined());
 });

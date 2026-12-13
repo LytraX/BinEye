@@ -21,3 +21,8 @@ describe('parseCssColor', () => {
     expect(parseCssColor(null)).toBeNull();
   });
 });
+
+it('reads the srgb colour a computed color-mix() is', () => {
+  expect(parseCssColor('color(srgb 1 0.5 0 / 0.25)')).toEqual({ color: '#ff8000', opacity: 0.25 });
+  expect(parseCssColor('color(srgb 0 0 1)')).toEqual({ color: '#0000ff', opacity: 1 });
+});

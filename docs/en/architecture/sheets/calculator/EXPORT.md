@@ -3,17 +3,24 @@ Status: Approved (2026-10-28). The open questions were answered as recommended. 
 menu, web saving), task 28 (e2e scripts, fixtures, golden SVGs) and task 29 (desktop binary write,
 file I/O fixes, pick-first saving). Task 30 (VS Code) was built as task 41 (E2).
 
-# Calculator Sheet: Export
+# Sheet Export
 
-How a calculator sheet becomes an SVG or PNG file: where node content comes from, what each kind
-exports, the export menu, file output per host, and how export is tested. It replaces the per-kind
-export (`exportContent`, removed in task 25). Read
+How a node sheet becomes an SVG or PNG file: Words' calculator sheet and BitsMixer's sheet, by one
+pipeline. Where node content comes from, what each kind exports, the Export menu, what signs the
+file, file output per host, and how export is tested. The document began as the calculator's spec,
+so its decisions and its examples are the calculator's; what is BitsMixer's own is in
+[BitsMixer's sheet](#bitsmixers-sheet). It replaces the per-kind export (`exportContent`, removed in
+task 25). Read
 [Rendering and Performance](RENDERING_AND_PERFORMANCE.md) and the
 [node canvas library](../../node-canvas/README.md) first: export relies on its coordinate spaces and
-measurement. Since task 110 the pipeline (steps 0 and 2 to 5) is the library's
-(`src-app/features/node-canvas/export/`, [Export](../../node-canvas/README.md#export)), for any tool
-on a node canvas; the calculator sheet's part is the prepare step, the Export menu and its file
-names (`export-sheet.ts`), and its kinds' bodies.
+measurement. The whole pipeline and the Export menu are the library's
+(`src-app/features/node-canvas/export/` and `ui/export-menu.tsx`,
+[Export](../../node-canvas/README.md#export)), for any tool on a node canvas. A tool gives the sheet
+shown (its engine, its nodes, its name, how to clear the pointer's marks: `ExportedSheet`), keeps the
+PNG scale in its settings, and draws its kinds' bodies.
+
+**A file shows everything on the sheet**: keys and passwords too, wherever the sheet shows them.
+Nothing is left out or covered for being secret.
 
 ## Summary of decisions
 
@@ -117,41 +124,49 @@ remainder is tiny: canvases (five shared components, each with a draw function t
 | A CSS feature the walker doesn't translate (new gradient, filter, pseudo-element) | The walker warns once per element in development when it meets an unsupported style (`background-image` other than the supported ones, `::before`/`::after` content, `filter`, a transform other than rotate). The e2e comparison (≤ 6 % per node) catches a gap on the fixture. |
 | Transient state leaks into the file: hover highlight, focus caret, a hovered Integer Words value, an open select list | Before capture: blur the active element, clear `hoveredPointId` and connection state, wait two frames. The walker walks only inside node roots (portals such as open lists are outside). Kinds mark hover-only elements `data-export="skip"`. |
 | Text shifts when the viewer lacks the font | Text is anchored as its block aligns it (`text-anchor="middle"` at the run's centre for centred text), so a fallback font grows or shrinks around the same point instead of drifting right. |
-| A canvas without a registered drawer | It is exported as an `<image>` of its bitmap (correct but not vector, blurry above 1×), with a development warning. |
+| A canvas without a registered drawer | It is exported as an `<image>` of its bitmap (correct but not vector, blurry above 1×), with a development warning. One the browser doesn't give back shows as an empty frame. |
 | Wrapped text | The walker splits a text node into line boxes (`Range.getClientRects`, one `<text>` per line). |
 | Export runs before the first measurement after a load | The export waits until the engine has a layout for every node (two frames, then a short timeout); after that it fails with "Nodes are not measured yet". |
 
 ## Architecture
 
 ```
-toolbar Export menu
-  └─ saveCalculatorSheetExport(engine, format, scale) → { status, scale }
+ExportMenu in the tool's view bar                                     ui/export-menu.tsx
+  └─ the tool's save function → saveSheetExport(sheet, format, scale) → { status, scale }
        0. pick        the host's save dialog first; a cancel stops here       save-export.ts
        1. prepare     blur, clear hover/connection state, await transitions and layouts
        2. measure     DOM ─► ExportScene (plain data, world coordinates)   measure-scene.ts
        3. render      ExportScene ─► SVG string (pure, deterministic)     render-svg.ts
        4. rasterise   SVG ─► PNG (data: URL ─► <img> ─► canvas)            rasterize.ts (PNG only)
+          sign        the metadata: with the SVG, or the PNG's text chunks  metadata.ts
        5. write       to the picked file, per host                          save-export.ts
 ```
 
-Files (all in the node canvas library's `src-app/features/node-canvas/export/`, except
-`export-sheet.ts`, which is Words' `src-app/features/tools/words/features/calculator/export/`):
+Files (all in the node canvas library's `src-app/features/node-canvas/export/`, except the two
+tools' own):
 
 | File | Role |
 | --- | --- |
 | `scene.ts` | `ExportScene` types: background, bounds, lines, and per node a list of primitives |
-| `measure-scene.ts` | The walker: reads the sheet's DOM (node roots and the edges layer) into a scene. Only export file that reads the sheet's DOM; it also blurs the sheet, waits for its transitions and finds the loaded `@font-face` rules (`findFontFaces`) |
+| `measure-scene.ts` | The walker: reads the sheet's DOM (node roots, the edges layer and what sits on the wires) into a scene: boxes, icons, canvases, what cuts. It also blurs the sheet, waits for its transitions and finds the loaded `@font-face` rules (`findFontFaces`) |
+| `walk-context.ts` | What the walker carries down the DOM: the boxes that cut, the decorations, the ellipsis; `emit` leaves out what is cut away whole |
+| `walk-text.ts` | Text nodes line by line, the part a scrolled box shows, ellipsis, decorations, inputs and text areas |
+| `walk-pseudo.ts`, `walk-image.ts`, `walk-checkbox.ts` | `::before`, `::after` and list markers; `object-fit` and a picture's data URL; the browser's own checkbox |
 | `render-svg.ts` | Scene → SVG string. Pure: no DOM, no globals; unit-tested with golden files |
-| `canvas-export.ts` | `registerCanvasExport(canvas, draw, box?)`: the vector drawer of a canvas element (a `WeakMap`), read by the walker with `canvasExportDrawer(canvas)`. A drawing split into tiles (several canvases side by side) registers the whole drawing on its first canvas with `box`, the element it covers (`canvasExportBox`); the other tiles are `data-export="skip"` |
+| `canvas-export.ts` | `registerCanvasExport(canvas, draw, { box?, textRuns? })`: the vector drawer of a canvas element (a `WeakMap`), read by the walker with `canvasExport(canvas)`. `box`: a drawing split into tiles (several canvases side by side) registers the whole drawing on its first canvas with the element it covers; the other tiles are `data-export="skip"`. `textRuns`: what is drawn character by character becomes one text per run |
 | `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
 | `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits (`fitPngScale`); `reducedPngScale` decides the reduced-scale message |
-| `save-export.ts` | `saveExportFile(build, fileName, filter)`: the save dialog per host, then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
-| `export-sheet.ts` (Words) | `exportCalculatorSheet` (prepare, measure, render, rasterise; a node not measured yet, the walker's `NotMeasuredError`, becomes "Nodes are not measured yet") and `saveCalculatorSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG); `export-node-frame.ts` and `export-content.ts` are deleted |
+| `metadata.ts` | What signs a file ([Metadata](#metadata)): `svgMetadata`, and `signPng` on the bytes of a PNG |
+| `png-scales.ts` | The PNG scales and the default, for both tools' settings |
+| `save-export.ts` | `saveExportFile(build, fileName, filter, files?)`: the save dialog per host (`files`: a tool's own way to files, BitsMixer's in VS Code), then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
+| `export-sheet.ts` | `exportSheet(sheet, format, scale)` (prepare, measure, render, rasterise, sign; a node not measured yet, the walker's `NotMeasuredError`, becomes "Nodes are not measured yet") and `saveSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG) |
+| `export-sheet.ts` (Words: `words/features/calculator/export/`) | `saveCalculatorSheetExport`: the active calculator sheet as an `ExportedSheet` |
+| `export-sheet.ts` (BitsMixer: `bitsmixer/features/sheets/bitsmixer-sheet/`) | `saveShownSheet`: the tab's sheet, or an open chain's own canvas, under its name; VS Code's files by its editor's protocol |
 
 ### 1. Prepare
 
-- Blur `document.activeElement` if it is inside the sheet; clear `hoveredPointId` and
-  `connectionState`.
+- Blur `document.activeElement` if it is inside the sheet; clear the pointer's marks
+  (`ExportedSheet.clearPointer`: the hovered port, a wire being drawn).
 - Wait two animation frames, then for the sheet's running finite animations
   (`container.getAnimations({ subtree: true })`, bounded: 500 ms). A hovered dot shrinks back with a
   CSS transition: two frames after clearing the hover it is still half-way (found in task 25).
@@ -176,20 +191,36 @@ the node's world position from `engine.getNodeRect`:
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
 | inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved; the root's own stroke width, caps and joins, which an icon library sets there, go on a `<g>` around its children |
-| `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
+| `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. When the browser doesn't give that either (a picture on it taints the canvas), a thin dashed frame in its place, so one picture never stops an export. Its own background is a `box` before it |
+| an element whose `overflow` isn't `visible` | `clip`: its padding box, with the corners its borders leave, around what it holds. Only when something in it really reaches past it (by more than 0.5 px, or into a round corner); what is wholly outside isn't written at all, so a scrolled list or a long text costs what it shows. Cuts nest. A positioned element whose containing block is outside the box isn't cut by it, as in CSS |
+| `text-overflow: ellipsis` | the line up to the last character that fits whole, then `…` as a text of its own in the block's font and colour; what follows on the line isn't there |
+| `text-decoration` | `stroke`s under, over or through the text, for the elements inside too, and without it when the text is transparent (an error's mark, on a copy of a field's text under the field); wavy, dotted, dashed and double as Chromium draws them |
+| `textarea` | its text as it wraps and is scrolled, cut at its edges. The DOM doesn't say where its lines break, so a hidden stand-in of the same width and type lays the text out for a moment, outside the sheet |
+| the placeholder of an empty input or text area | `text` in the placeholder's colour and opacity |
+| `<img>` | `image` where `object-fit` and `object-position` put it, cut at its content box, its own pixels (not the screen's) as a data URL: the file never links to anything. The pixels are written again, turned as they're shown, a JPEG as a JPEG (quality 0.95) and all else as PNG: a picture's own file can say where and with what it was taken. Of an SVG only the part its boxes show is written, at four times the size it's drawn at, up to 4096 px a side, always smooth (one that may have no size of its own from its natural 300 × 150, as a canvas would draw it as large as the canvas is); `image-rendering: pixelated` is kept for the others. One that can't be read shows as an empty frame |
+| `::before`, `::after`, `::marker` | a box and its text. The DOM gives no rects for them: a positioned one's come from its used offsets, another's from what is beside it. Bullets as Chromium draws them, numbers counted from the list's `start` |
+| `background-image: radial-gradient(...)`, several images, an unrepeated one of its own size | the circle in world coordinates; one `box` per image, the topmost last; a `box` over the part it covers |
+| a dashed or dotted border | `stroke`s with the pattern Chromium uses |
+| collapsed table borders | each cell draws its borders to the line it shares |
+| `input` of type `checkbox` | the browser's own look on a dark page (it has no styles to read): the box, and the mark when checked |
+| a wire's chip (`[data-node-canvas-edge-label]`) | walked as a node is, into `labels`: over the wires and under the nodes |
 | `data-export="skip"` | skipped with its subtree: a Reroute's knobs and the ring of directions. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
 | `display: none`, `opacity: 0` | skipped with the subtree |
 | `visibility: hidden` | the element draws nothing itself; its children are walked (a child may be visible) |
 | `clip: rect(...)` with no area (the "visually hidden" pattern: the Joy `Select`'s value input) | skipped with the subtree |
-| `input` of type `range`, `checkbox`, `radio`, `hidden`, buttons, `color`, `file` | only its box; the value is not text |
+| `input` of type `range`, `radio`, `hidden`, buttons, `color`, `file` | only its box; the value is not text |
 | element `opacity` < 1 | multiplied down the subtree and carried to every primitive as `opacity` (per primitive, not a group: overlapping children of a translucent element blend slightly differently than on screen) |
 
-**Development warnings** (development builds only, once per element, `console.warn` with the element):
-a `background-image` that is neither a readable `linear-gradient()` nor a marked checkerboard; a
-`::before`/`::after` that draws something (text content, a background, a border or a shadow; the
-Joy `Select`'s empty transparent `::before` doesn't); a `filter`; a `transform` other than
-translation, rotation and uniform scale; an inset `box-shadow` that isn't a ring. The count of canvases exported as
-bitmaps is one warning per export. The all-kinds fixture exports without warnings.
+**Development warnings** (development builds only, once per element, `console.warn` with the element)
+name what the walker meets and can't write: an unreadable `background-image` or colour; a generated
+box it can't place, or whose content is a picture or a counter; `filter`, `mix-blend-mode`,
+`mask-image`, `clip-path` (but one that hides everything), `text-shadow`, vertical writing; a
+`transform` other than translation, rotation and uniform scale; an inset `box-shadow` that isn't a
+ring; a right-to-left ellipsis; a `<select>`; an input of another type; a light page's checkbox; a
+picture of another origin. The count of canvases exported as bitmaps is one warning per export. Both
+tools' sheets of every kind export without one. **Native scrollbars aren't drawn** (the DOM says
+nothing of them): an Input's text area and a Report's panes show none; the views' own scrollbars are
+elements like any other.
 
 **Pixel snapping.** The screen paints backgrounds and borders on whole device pixels; at 100 % zoom
 that is whole world px. The walker snaps every unrotated `box` rect the same way (`snapRect`): edges
@@ -212,16 +243,18 @@ them. The baseline is the line box's top plus the font's ascent, with the font's
 (`measureText().fontBoundingBox*`) centred in the box. Inputs are centred vertically in their
 content box.
 
-Zoom: the scene is the same at 46 %, 100 % and 250 % (task 25: 395 primitives, 3149 numbers, largest
-difference about 3·10⁻⁶ px; task 26, with canvases as vectors and snapped boxes: 438 primitives,
-4358 numbers, no difference at 3 decimals).
+Zoom: the file is the same, byte for byte, at any zoom and pan. The browser lays out in 1/64 px, so
+every measured offset is put back on that grid (`layoutUnit`): without it the rounding the zoom
+leaves decides how a number like 61.375 is written, and whether a box that just fits is cut.
 
-Bounds: the union of node rects plus 60 px (today's margin); dots that stick out are inside it.
+Bounds: the union of node rects and wire chips (on whole px, so the picture stays on the nodes' own)
+plus 60 px; dots that stick out are inside it.
 
 ### 3. Render
 
-`renderSvg(scene, { fonts })` writes, in order: `<defs>` (fonts, then the shadow filters, gradients
-and checkerboard patterns in order of first use), background rect, lines, then each node as a
+`renderSvg(scene, { fonts, signature })` writes, in order: the metadata, `<defs>` (fonts, then the
+shadow filters, gradients, checkerboard patterns and clip paths in order of first use), background
+rect, lines, what sits on them, then each node as a
 `<g data-node="<id>">` with its primitives in DOM order (DOM order is paint order inside a node;
 nodes keep the sheet's z-order). Numbers are rounded to 2 decimals (path data included); ids are
 `g1`, `g2`, … per export in order of first use; attribute order is fixed. Colours are written as
@@ -246,6 +279,8 @@ Task 26's primitives:
 - **Rotation and opacity:** a box of one element gets `transform="rotate(a cx cy)"` and `opacity` on
   it; a box of several (fill, image, border) gets them on a `<g>` around them. Other primitives get
   `opacity` on their element.
+- **Clip:** a `<g clip-path>` around what the box holds, one `clipPath` each (a rect, with `rx` when
+  the corners are equal; else a path).
 - **Canvas:** a nested `<svg>` at the canvas's rect with `viewBox="0 0 <css width> <css height>"` and
   the drawer's markup.
 
@@ -257,17 +292,49 @@ of `dominant-baseline`, which Inkscape and fallback fonts handle differently; an
 clip-path ids; and its content in an `isolation: isolate` group when it used `lighter` (the colour
 circle's `mix-blend-mode: screen` blends its three discs with each other, not with the checkerboard
 under the canvas). The colour circle's alpha (`destination-out`, an opacity group) and circular
-mask (`destination-in`, a clip path) were already handled.
+mask (`destination-in`, a clip path) were already handled. For BitsMixer's views it has `clip()`,
+`strokeRect` and `drawImage` (a picture at its own pixels; of an SVG the part that shows, at four
+times the size it's drawn at and smooth), and **text runs** (`textRuns`): a view
+that draws character by character gives one `<text>` per line and colour, with whole spaces where
+whole characters are missing, so a line can be selected, searched and copied. A character off the
+font's own step (a wide one in a monospaced line) keeps an `x` of its own. Text waits until something
+is painted over it, so a highlight under the next characters doesn't split a run. Letters that change
+with their neighbours each have a `<text>` of their own: those written right to left, accents and
+vowel signs (Thai, Devanagari), joiners, emoji's selectors and skin tones. In one, a viewer reorders
+and joins them, where the canvas drew them one by one. Filled rects of one look, drawn one after the
+other, left to right in lines going down and not over each other (the entropy chart's bars, marked
+cells, a text's block characters), are written as one shape, so no seams show between them when a
+viewer draws them off whole pixels. A drawer helps by drawing all of one colour before the next.
 
 ### 4. Rasterise (PNG)
 
 - The SVG is loaded from a `data:` URL (safe even if a future scene contained `foreignObject`), drawn
-  on a canvas at `scale`, encoded with `canvas.toBlob('image/png')`.
+  on a canvas at `scale`, encoded with `canvas.toBlob('image/png')`. The canvas has the sheet's
+  colour first: whole px rarely have the SVG's exact proportions, which it keeps, so a strip under a
+  px wide at two sides would be see-through.
 - Size limits: at most 16384 px per side and 100 MP in total. When the chosen scale exceeds them,
   the largest scale that fits, rounded down to 2 decimals, is used (`fitPngScale`) and the message
   says so: an info snack, `pngScaleReduced` (the toolbar shows no message for a normal export).
   Task 25: a 9522 px wide sheet at 4× is exported at 1.72× (16378 × 2886 px). Today's 4096 px clamp made
   "2×" of the 2415 px wide fixture 1.7×, without telling the user.
+- **WebKit** (seen in the macOS desktop app) reads and paints some of it differently. It gives a
+  part of a line that ends in a `…` a box up to the `…` only, so the walker cuts where those boxes
+  end. Its pictures of an SVG have heavier text than the page, a translucent header title darker
+  (WebKit makes the bold of a font that has none by drawing the letters several times) and its own
+  choice for `monospace`. The SVG itself has the right weight, colour and family.
+
+### Metadata
+
+Both formats say what made them and nothing else: the app, its version, the tool and the app's
+address, from `exportSignature(tool)` (`utils/export-signature.ts`, the watermark's and BitsMixer's
+Report's too). No sheet, file or user name, no path, no time and no value of the sheet. Two exports
+of the same sheet by the same build are the same bytes.
+
+- **SVG:** a `<metadata>` first in the root, RDF with Dublin Core (`dc:creator`, `dc:source`,
+  `dc:format`), which Inkscape shows in its Document Properties. No `<title>`: a browser would show
+  it as a tooltip over the whole picture.
+- **PNG:** two `tEXt` chunks after `IHDR`, `Software` and `URL`. The image's own chunks stay as the
+  browser wrote them, so the pixels are untouched.
 
 ### Kinds' part
 
@@ -293,8 +360,32 @@ mask (`destination-in`, a clip path) were already handled.
     LED's colour row export whole, as on screen, controls included (task 78, revised by the user
     the same day): their texts, the stepper's `−` / `+`, the chevrons, the selected value, and each check box checked or unchecked as Joy draws
     it.
+  - `data-export="skip"` in BitsMixer: [below](#bitsmixers-sheet).
   - `data-export="checkerboard"`: `ColorCircle`'s container, the colour view's alpha swatch, the
     alpha slider's track, and the compact number's alpha channel bar.
+
+## BitsMixer's sheet
+
+The sheet shown: the active tab's, or, with a chain open, the chain's own canvas under the chain's
+name. Every node, as it is: sized, folded and scrolled where it is, with its errors, badges, sizes
+and wire chips. An export doesn't wait for the engine: a value still being computed is exported as
+the sheet shows it.
+
+- **Canvas views** register the drawing they make on the screen, without the pointer's marks: Hex
+  (and the Input's hex editor), Text, both Diff views, Entropy, Image. Text leaves its selection out:
+  that is the pointer's mark too. All but Entropy and Image join their characters into runs. Image's
+  picture is in the file at its own pixels, so a photo makes the file as large as the photo.
+- **What is cut:** an SVG can also hold the parts of a value that are cut on the sheet; a PNG has
+  only what you see.
+- **Not in the file** (`data-export="skip"`): the header's buttons and menu, the tools that show on
+  hover, the resize corners, the ring around a running node; a selection's outline goes with the
+  focus. The status icon, the badges and the line of a bypassed node are information and stay.
+- **The views' own bars are in the file as on the screen**, their buttons too: leaving those out
+  would leave holes in the rows they share with what the view says.
+- **Saving**: the web and the desktop as below. In VS Code the editor of BitsMixer has its own
+  protocol ([VS Code](../../bitsmixer/VSCODE.md)): `pickSave` with the format's `filter`, then
+  `writeFile` while the page serves the bytes (`vscodeFiles`).
+- **An export isn't an edit**: no undo step, and the document isn't marked unsaved.
 
 ## Per kind
 
@@ -374,19 +465,25 @@ red dots and lines, labels and the title come from the DOM.
     the text would no longer be editable or searchable).
   - Headers use weight 600, but only Inter 400 is loaded, so the screen shows synthetic bold;
     Chromium does the same in the PNG. Loading Inter 600 is a screen change (follow-up, Q8).
-- **PNG scale**: 1×, 2×, 3×, 4×; default 2×; the last choice is remembered (words settings,
-  `calculator.exportPngScale`, optional: absent or not one of the four, it reads as 2). Limits as
+- **PNG scale**: 1×, 2×, 3×, 4×; default 2×; the last choice is remembered by each tool (Words'
+  `sheets.calculator.exportPngScale`, BitsMixer's `sheet.exportPngScale`, optional: absent or not one
+  of the four, it reads as 2). Limits as
   in [Rasterise](#4-rasterise-png).
 - **Background and margins**: the sheet's background colour (the shown container's), 60 px margin
   around the nodes, in world px (× scale in the PNG). No transparent option (Q6).
 - **What is exported**: all nodes and lines of the shown sheet. The calculator has no node
   selection today; when it gets one, the menu gains "Selection only". The minimap, toolbar, the
   connection preview and open menus are never exported.
-- **File name**: the sheet's display name with `\ / : * ? " < > |` replaced by `_`, plus `.svg` or
-  `.png` (as today).
-- **Errors**: one snack, `exportFailed` with the message; a cancelled save dialog is silent.
+- **File name**: the sheet's display name (an open chain's) with each run of `\ / : * ? " < > |`
+  replaced by one `_`, plus `.svg` or `.png`.
+- **Errors**: one snack, `failed` with the message; a cancelled save dialog is silent.
 
 ## UI
+
+The menu is the library's (`ui/export-menu.tsx`) and looks the same in both tools. BitsMixer's bar can
+be as narrow as 240 px, with both sidebars open: there the button shows an icon in place of its word,
+then the zoom goes, then the gaps narrow (`bitsmixer-sheet.module.scss`), so Export is always in
+reach. Words' bar doesn't get that narrow.
 
 The toolbar is one row at any width now, since the nodes are added from the
 [operations sidebar](../../node-canvas/README.md#the-operations-sidebar): the view controls that
@@ -425,22 +522,20 @@ The two Export buttons become one menu button, so the toolbar fits one row again
     zoom chip stays where it is;
   - messages: a cancelled save shows nothing; `pngScaleReduced` only after a saved PNG.
 
-i18n keys (`tools.words.calculator.*`, English):
+i18n keys (`ui.sheetExport.*`, English):
 
 | Key | Text |
 | --- | --- |
 | `export` | Export |
-| `exportAsSvg` | Export as SVG… |
-| `exportAsPng` | Export as PNG… |
+| `asSvg` | Export as SVG… |
+| `asPng` | Export as PNG… |
 | `pngScale` | PNG scale |
 | `pngScaleOption` | {{scale}}× |
 | `pngScaleReduced` | Exported at {{scale}}× to stay within the image size limit |
-| `exportNotMeasured` | Nodes are not measured yet; try again |
+| `notMeasured` | Nodes are not measured yet; try again |
 | `pngFileType` | PNG Image |
-| `exportFailed` (kept) | Export failed: {{message}} |
-| `svgFileType` (kept) | SVG Image |
-
-Removed: `exportSvg`, `exportPng`.
+| `svgFileType` | SVG Image |
+| `failed` | Export failed: {{message}} |
 
 ## File output per host
 
@@ -455,7 +550,7 @@ dialog opens right after the click, so the browser's picker always has the click
 2. `build()`: prepare, measure, render, rasterise;
 3. the write (`FileSystemAdapter.writeSaveFile`).
 
-A failed build after a successful pick is thrown and shown with `exportFailed`. What is left on
+A failed build after a successful pick is thrown and shown with `failed`. What is left on
 disk: nothing on the desktop and in VS Code (their dialogs create no file); on the web see below. The toolbar's
 spinner runs from the click, through the dialog, to the write.
 
@@ -514,7 +609,7 @@ spinner runs from the click, through the dialog, to the write.
   cancelled dialog (`success: false`, `user-cancelled`) is silent and builds nothing. Before task 27 export
   ignored the result of `saveFile` on the desktop, so a failed write was never reported.
 - Built (task 27): the SVG branch (`showSaveDialog`, `writeFile`); its result is now checked: a
-  cancelled dialog is `'cancelled'`, any other failure is thrown and shown with `exportFailed`. A
+  cancelled dialog is `'cancelled'`, any other failure is thrown and shown with `failed`. A
   PNG is still `downloadBlob` (`saveOnDesktop` in `save-export.ts` marks the seam for task 29).
 - Noticed while reading (not part of export): `writeFile` opens the file in text mode, so on
   Windows `\n` is written as `\r\n`, and it passes the UTF-8 path to `std::ofstream` as a narrow
@@ -563,7 +658,7 @@ extension does, through two [requests](../../HOST.md#requests) of the typed prot
    bytes as a `Uint8Array` (webview messages carry typed arrays without base64), SVG and PNG
    alike. The extension writes them with `workspace.fs.writeFile` to the token's file and answers
    `success`, or `file-write-failed` / `invalid-arguments`, which `saveExportFile` throws and the
-   toolbar shows with `exportFailed`.
+   toolbar shows with `failed`.
 
 Rules:
 - **The extension writes only what the user picked.** A token is single use and belongs to the
@@ -578,7 +673,7 @@ Rules:
 Checked in VS Code Insiders 1.145 (Extension Development Host, task 41): SVG, PNG 1× and 4× saved
 byte-identical to the exported Blob (the largest, the all-kinds sheet at 4×: 9660 × 6712 px,
 4,059,833 bytes); cancel; a saved and an untitled document's default folder; a Greek folder and
-file name; overwriting; a failed write (a read-only file) shows `exportFailed`; the simple and the
+file name; overwriting; a failed write (a read-only file) shows `failed`; the simple and the
 native Windows dialog.
 
 ## Testing
@@ -622,6 +717,12 @@ against the screen.
   `parseBoxShadows`, `checkerboardImage` and `snapRect`; `utils/graphics/css-color.test.ts` tests
   the colour parsing that `toPaint` and `SvgContext2D` share. `SvgContext2D` is checked in the
   browser (jsdom has no `DOMMatrix`).
+
+- What the walker makes of each kind of element is in `measure-scene.test.ts`, on a page laid out by
+  hand (`layout-test-utils.ts`: jsdom has no layout, so each element says where it is and its text is
+  a grid of characters); `utils/graphics/svg-context-2d.test.ts` has the runs, the cuts and the
+  pictures, with a matrix of its own; `metadata.test.ts` reads both formats' metadata back; BitsMixer's
+  `surface/view-export.test.tsx` checks that each canvas view exports the calls it draws with.
 
 ### PNG against the screen (browser, CDP)
 

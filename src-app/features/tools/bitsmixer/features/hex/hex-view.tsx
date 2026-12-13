@@ -8,6 +8,7 @@
  * view, the wheel scrolls rows (never the canvas's zoom), and the keys move by rows and pages.
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { offsetDigits } from '@/bitsmixer/utils/format';
 import {
@@ -27,6 +28,7 @@ import {
   hexLayout,
   ROW_HEIGHT,
   type DrawnRow,
+  type HexRowsSpec,
 } from './hex-render';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
@@ -99,28 +101,25 @@ function HexViewComponent({
     ctx.textBaseline = 'middle';
     const cw = ctx.measureText('0').width;
     charWidth.current = cw;
-    const drawn = drawHexRows(
-      ctx,
-      {
-        width: canvasWidth,
-        height,
-        top: HEADER_HEIGHT,
-        header: true,
-        firstRow,
-        rows,
-        bytes,
-        digits,
-        layout: hexLayout(digits, rowBytes),
-        byteAt: offset => {
-          const w = windows.shownWindow(Math.floor(offset / WINDOW_BYTES));
-          const i = offset % WINDOW_BYTES;
-          return w && i < w.byteLength ? w[i] : undefined;
-        },
-        hover,
-        selection: highlight ? { start: highlight.start, end: highlight.end, column: 'hex' } : null,
+    const spec: HexRowsSpec = {
+      width: canvasWidth,
+      height,
+      top: HEADER_HEIGHT,
+      header: true,
+      firstRow,
+      rows,
+      bytes,
+      digits,
+      layout: hexLayout(digits, rowBytes),
+      byteAt: offset => {
+        const w = windows.shownWindow(Math.floor(offset / WINDOW_BYTES));
+        const i = offset % WINDOW_BYTES;
+        return w && i < w.byteLength ? w[i] : undefined;
       },
-      cw
-    );
+      selection: highlight ? { start: highlight.start, end: highlight.end, column: 'hex' } : null,
+    };
+    const drawn = drawHexRows(ctx, { ...spec, hover }, cw);
+    registerCanvasExport(canvas, svg => drawHexRows(svg, spec, cw), { textRuns: true });
     (canvas as HexCanvas).bmRows = drawn;
     (canvas as HexCanvas).bmHighlight = highlight ?? null;
   }, [

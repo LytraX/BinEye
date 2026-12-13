@@ -94,7 +94,9 @@ export function CornerHandle({
   title: string;
   onMouseDown: (e: React.MouseEvent) => void;
 }) {
-  return <span className={styles.resize} title={title} onMouseDown={onMouseDown} />;
+  return (
+    <span className={styles.resize} data-export="skip" title={title} onMouseDown={onMouseDown} />
+  );
 }
 
 const anchors = new Map<string, { value: string | undefined; anchor: unknown }>();

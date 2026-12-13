@@ -64,6 +64,12 @@ export interface BmInit {
   backup: { size: number; gen: string } | null;
 }
 
+/** A save dialog's file type: its name, and its extensions without the dot */
+export interface BmFileFilter {
+  name: string;
+  extensions: string[];
+}
+
 /** The requests the page sends (`op` and its fields) */
 export type BmRequest =
   | { op: 'ready'; protocol: number }
@@ -86,9 +92,10 @@ export type BmRequest =
   | { op: 'pick'; title: string; document?: string }
   /**
    * The save dialog, for *Save the data as a file…*; with `document`, a BitsMixer document (a
-   * chain export), the dialog's filter named `document`
+   * chain export), the dialog's filter named `document`; with `filter`, another file type (a sheet
+   * export's SVG or PNG)
    */
-  | { op: 'pickSave'; suggestedName: string; document?: string }
+  | { op: 'pickSave'; suggestedName: string; document?: string; filter?: BmFileFilter }
   /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
   | { op: 'writeFile'; token: string; src: string; size: number }
   | { op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget'; doc: string; node: string }
@@ -202,6 +209,21 @@ function isFilterName(v: unknown): boolean {
   return v === undefined || (typeof v === 'string' && v.length > 0 && v.length <= 100);
 }
 
+/** Extensions come without the dot, as VS Code's dialogs take them */
+function isFileFilter(v: unknown): boolean {
+  if (v === undefined) return true;
+  if (typeof v !== 'object' || v === null) return false;
+  const { name, extensions } = v as Record<string, unknown>;
+  return (
+    name !== undefined &&
+    isFilterName(name) &&
+    Array.isArray(extensions) &&
+    extensions.length > 0 &&
+    extensions.length <= 10 &&
+    extensions.every(ext => typeof ext === 'string' && /^[a-z0-9]{1,16}$/.test(ext))
+  );
+}
+
 function isLength(v: unknown): v is number {
   return isBmOffset(v) && v <= BM_PIECE;
 }
@@ -281,7 +303,8 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         return (
           typeof v.suggestedName === 'string' &&
           v.suggestedName.length <= 260 &&
-          isFilterName(v.document)
+          isFilterName(v.document) &&
+          isFileFilter(v.filter)
         );
       case 'writeFile':
         return isBmToken(v.token) && isBmToken(v.src) && isBmOffset(v.size);

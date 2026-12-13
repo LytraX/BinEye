@@ -1,14 +1,15 @@
 /**
  * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): the key `tool-bitsmixer-settings` of
  * the settings layer (`@utils/store/settings`, SETTINGS.md): the storage file on the desktop,
- * `localStorage` on the web; in VS Code, Drag Lock, Converters and *Embed added files up to* are
- * VS Code settings (`bineye.bitsmixer.*`) and the panels' state is kept in the extension's
+ * `localStorage` on the web; in VS Code, Drag Lock, Converters, the PNG export scale and
+ * *Embed added files up to* are VS Code settings (`bineye.bitsmixer.*`) and the panels' state is kept in the extension's
  * `globalState`. Read once when this module loads, over the defaults deeply, each number clamped
  * to its limits; written 100 ms after a change; a change made in another window shows at once.
  */
 import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
 import { bytesOfMib, mibOfBytes } from '@shared/settings/vscode-settings';
 import { EMBED_CONFIRM_BYTES } from '@/bitsmixer/features/document/embed-limits';
+import { DEFAULT_PNG_SCALE, pngScaleOf } from '@features/node-canvas/export/png-scales';
 import {
   defaultOpsSidebarSettings,
   readBounded,
@@ -47,6 +48,8 @@ export interface BmSettings {
      * refused, with the hint to put Decode text there): on by default
      */
     insertConverters: boolean;
+    /** The exported PNG's size in times the sheet's */
+    exportPngScale: number;
   };
   /**
    * The ops panel beside the sheet. A group's key is `inputs`, `monitors` or a category; an entry's
@@ -70,7 +73,7 @@ export interface BmSettings {
 export function defaultBmSettings(): BmSettings {
   return {
     embedAddedMaxBytes: EMBED_ADDED_BYTES.default,
-    sheet: { dragLock: true, insertConverters: true },
+    sheet: { dragLock: true, insertConverters: true, exportPngScale: DEFAULT_PNG_SCALE },
     picker: defaultOpsSidebarSettings(),
     sidebar: { width: SIDEBAR_WIDTH.default, open: false, windowPlace: [] },
   };
@@ -95,7 +98,7 @@ export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
   defaults: defaultBmSettings,
   fix: value => ({
     embedAddedMaxBytes: readBounded(value.embedAddedMaxBytes, EMBED_ADDED_BYTES),
-    sheet: value.sheet,
+    sheet: { ...value.sheet, exportPngScale: pngScaleOf(value.sheet.exportPngScale) },
     picker: readOpsSidebarSettings(value.picker),
     sidebar: {
       ...value.sidebar,
@@ -106,6 +109,7 @@ export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
   vscode: {
     'bitsmixer.sheet.dragLock': { path: ['sheet', 'dragLock'] },
     'bitsmixer.sheet.converters': { path: ['sheet', 'insertConverters'] },
+    'bitsmixer.sheet.exportPngScale': { path: ['sheet', 'exportPngScale'] },
     'bitsmixer.embedAddedFilesUpTo': {
       path: ['embedAddedMaxBytes'],
       toConfig: bytes => mibOfBytes(bytes as number),

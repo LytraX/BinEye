@@ -19,7 +19,8 @@ BinEye shows and edits integers bit by bit. This extension opens BinEye Words do
   graph; the results update as you edit.
   A Number shows its value in the formats you pick (hexadecimal, binary, float...), each in a row
   you can type in, and its sign is a toggle.
-- **Export.** Save a calculator sheet as an SVG or PNG file, through VS Code's save dialog.
+- **Export.** Save a calculator sheet or a BitsMixer sheet as an SVG or PNG file, through VS Code's
+  save dialog. The file shows everything on the sheet, keys and passwords included.
 - **Sheets.** A document holds several number and calculator sheets, each in its own tab.
 
 ![A calculator sheet in VS Code](images/calculator-sheet.png)
@@ -63,6 +64,7 @@ and a toggle changed in an editor's toolbar shows there too.
 | `bineye.words.calculator.exportPngScale` | 2 | PNG export scale of a calculator sheet, 1× to 4×. |
 | `bineye.bitsmixer.sheet.dragLock` | on | Drag Lock on BitsMixer sheets. |
 | `bineye.bitsmixer.sheet.converters` | on | A wire from bytes into a port that takes text gets a Decode text chip. Off, the wire is refused. |
+| `bineye.bitsmixer.sheet.exportPngScale` | 2 | PNG export scale of a BitsMixer sheet, 1× to 4×. |
 | `bineye.bitsmixer.embedAddedFilesUpTo` | 16 MiB | A file added to a BitsMixer sheet is embedded up to this size (Always link, 1, 4, 16, 64 or 256 MiB), and linked above it. |
 
 The settings are your own, the same in every window and workspace. Values you set in an earlier

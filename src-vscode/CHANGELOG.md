@@ -35,6 +35,10 @@
   shows at once in every open BinEye editor, and a toolbar toggle changed in an editor shows there
   and in the other editors. Values set in an earlier version are moved over the first time an
   editor opens.
+- **Export a BitsMixer sheet** as SVG or PNG, from the Export menu over the sheet: all of it, each view
+  scrolled as it is, with a PNG scale of its own (`bineye.bitsmixer.sheet.exportPngScale`). The file shows
+  everything on the sheet, keys and passwords included. Exported files, Words' too, say in their metadata
+  which BinEye made them, and nothing about you or the sheet.
 - **Fixes:** a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port;
   the Bits Mapper picks the bit under the pointer on an 8-bit number too; the labels on a number
   sheet's scroll strips no longer break in two lines.

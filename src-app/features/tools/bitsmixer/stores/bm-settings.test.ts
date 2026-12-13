@@ -28,7 +28,11 @@ afterEach(() => jest.useRealTimers());
 describe('BitsMixer settings', () => {
   it('has Drag Lock on when nothing is stored, and writes nothing until a change', async () => {
     const { useBmSettings } = await load();
-    expect(useBmSettings.getState().sheet).toEqual({ dragLock: true, insertConverters: true });
+    expect(useBmSettings.getState().sheet).toEqual({
+      dragLock: true,
+      insertConverters: true,
+      exportPngScale: 2,
+    });
     expect(localStorage.length).toBe(0);
   });
 
@@ -51,6 +55,7 @@ describe('BitsMixer settings', () => {
     expect((await load()).useBmSettings.getState().sheet).toEqual({
       dragLock: true,
       insertConverters: true,
+      exportPngScale: 2,
     });
     expect(unreadableKeys()).toHaveLength(1);
     expect(localStorage.getItem(unreadableKeys()[0])).toBe(raw);
@@ -77,7 +82,7 @@ describe('BitsMixer settings', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       version: 1,
       embedAddedMaxBytes: 16 * 1024 * 1024,
-      sheet: { dragLock: false, insertConverters: true },
+      sheet: { dragLock: false, insertConverters: true, exportPngScale: 2 },
       picker: { width: 232, open: true, folded: [], pinned: [] },
       sidebar: { width: 480, open: false, windowPlace: [] },
     });
@@ -88,7 +93,20 @@ describe('BitsMixer settings', () => {
     expect((await load()).useBmSettings.getState().sheet.insertConverters).toBe(true);
     localStorage.setItem(KEY, JSON.stringify({ sheet: { insertConverters: false } }));
     const { useBmSettings } = await load();
-    expect(useBmSettings.getState().sheet).toEqual({ dragLock: true, insertConverters: false });
+    expect(useBmSettings.getState().sheet).toEqual({
+      dragLock: true,
+      insertConverters: false,
+      exportPngScale: 2,
+    });
+  });
+
+  it('reads the PNG export scale: 2 when the stored one is not a scale', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ sheet: { exportPngScale: 4 } }));
+    expect((await load()).useBmSettings.getState().sheet.exportPngScale).toBe(4);
+    for (const scale of [0, 5, 1.5, '3', null]) {
+      localStorage.setItem(KEY, JSON.stringify({ sheet: { exportPngScale: scale } }));
+      expect((await load()).useBmSettings.getState().sheet.exportPngScale).toBe(2);
+    }
   });
 });
 
@@ -161,7 +179,7 @@ describe('the picker in the BitsMixer settings', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       version: 1,
       embedAddedMaxBytes: 16 * 1024 * 1024,
-      sheet: { dragLock: true, insertConverters: true },
+      sheet: { dragLock: true, insertConverters: true, exportPngScale: 2 },
       picker: { width: 360, open: true, folded: ['bits'], pinned: [] },
       sidebar: { width: 480, open: false, windowPlace: [] },
     });

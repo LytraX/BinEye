@@ -68,18 +68,6 @@ export default {
   },
   // Which rows (word sizes) a number sheet shows (stored as `numberDefinitions`)
   numberRows: 'Rows',
-  calculator: {
-    export: 'Export',
-    exportAsSvg: 'Export as SVG…',
-    exportAsPng: 'Export as PNG…',
-    pngScale: 'PNG scale',
-    pngScaleOption: '{{scale}}×',
-    pngScaleReduced: 'Exported at {{scale}}× to stay within the image size limit',
-    exportNotMeasured: 'Nodes are not measured yet; try again',
-    pngFileType: 'PNG Image',
-    exportFailed: 'Export failed: {{message}}',
-    svgFileType: 'SVG Image',
-  },
   nodes: {
     untitled: 'Node',
     unknownKind: 'Unknown node type',
@@ -495,7 +483,5 @@ export default {
     calculator: 'Calculator',
     dragLock: 'Drag Lock',
     dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
-    pngScale: 'PNG export scale',
-    pngScaleHint: 'The exported PNG is this many times the sheet’s size.',
   },
 };

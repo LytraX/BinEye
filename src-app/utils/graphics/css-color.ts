@@ -11,8 +11,9 @@ const hex2 = (n: number) =>
 
 /**
  * A CSS colour as `#rrggbb` plus an opacity: `rgb()`/`rgba()` (what `getComputedStyle` and canvas
- * styles hold) or `#rgb`/`#rrggbb`/`#rrggbbaa`; `transparent` is black at opacity 0. `null` for a
- * colour it can't read (named colours other than `transparent`, `none`).
+ * styles hold), `color(srgb …)` (what a computed `color-mix()` is) or
+ * `#rgb`/`#rrggbb`/`#rrggbbaa`; `transparent` is black at opacity 0. `null` for a colour it can't
+ * read (named colours other than `transparent`, `none`).
  */
 export function parseCssColor(css: string | null | undefined): SvgColor | null {
   if (!css) return null;
@@ -25,6 +26,7 @@ export function parseCssColor(css: string | null | undefined): SvgColor | null {
   let a = 1;
 
   const rgb = /^rgba?\(([^)]+)\)$/.exec(value);
+  const srgb = /^color\(srgb\s+([^)]+)\)$/.exec(value);
   if (rgb) {
     // rgb(1, 2, 3), rgba(1, 2, 3, 0.5), rgb(1 2 3 / 50%)
     const parts = rgb[1].split(/[\s,/]+/).filter(Boolean);
@@ -33,6 +35,12 @@ export function parseCssColor(css: string | null | undefined): SvgColor | null {
     if (parts[3] !== undefined) {
       a = parts[3].endsWith('%') ? parseFloat(parts[3]) / 100 : Number(parts[3]);
     }
+  } else if (srgb) {
+    // color(srgb 0.5 0.25 1 / 0.08): the channels from 0 to 1
+    const parts = srgb[1].split(/[\s/]+/).filter(Boolean);
+    if (parts.length < 3) return null;
+    [r, g, b] = parts.slice(0, 3).map(v => Number(v) * 255);
+    if (parts[3] !== undefined) a = Number(parts[3]);
   } else if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(value)) {
     const h =
       value.length === 4

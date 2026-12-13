@@ -3,8 +3,6 @@
  * scale, the same values as the calculator's toolbar and Export menu, applied at once
  */
 import { useTranslation } from 'react-i18next';
-import Button from '@mui/joy/Button';
-import ToggleButtonGroup from '@mui/joy/ToggleButtonGroup';
 import {
   OptionDivider,
   SectionTitle,
@@ -12,8 +10,8 @@ import {
   SettingRow,
   SettingSwitch,
 } from '@ui/settings-page';
+import { PngScaleSetting } from '@features/node-canvas/ui/png-scale-setting';
 import {
-  PNG_SCALES,
   setCalculatorSetting,
   useExportPngScale,
   useWordsSettingsStore,
@@ -40,37 +38,10 @@ export function WordsSettingsSection() {
           }
         />
         <OptionDivider />
-        <SettingRow
+        <PngScaleSetting
           id="words.calculator.exportPngScale"
-          label={t('tools.words.settings.pngScale')}
-          hint={t('tools.words.settings.pngScaleHint')}
-          control={
-            // Joy's toggle buttons at the rows' size: the chosen one filled on any surface
-            <ToggleButtonGroup
-              size="md"
-              variant="outlined"
-              color="neutral"
-              aria-label={t('tools.words.settings.pngScale')}
-              value={String(scale)}
-              onChange={(_, v) => v !== null && setCalculatorSetting('exportPngScale', Number(v))}
-              sx={{
-                flexShrink: 0,
-                '& button': { fontWeight: 'md', minWidth: 48 },
-                '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
-                  bgcolor: 'neutral.500',
-                  color: 'common.white',
-                  fontWeight: 'lg',
-                },
-              }}
-              data-png-scale=""
-            >
-              {PNG_SCALES.map(s => (
-                <Button key={s} value={String(s)}>
-                  {t('tools.words.calculator.pngScaleOption', { scale: s })}
-                </Button>
-              ))}
-            </ToggleButtonGroup>
-          }
+          scale={scale}
+          onChange={v => setCalculatorSetting('exportPngScale', v)}
         />
       </SettingGroup>
     </>

@@ -11,6 +11,8 @@
  */
 import React, { memo, useLayoutEffect, useRef, useState } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import type { DrawingContext } from '@utils/graphics/draw-context';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import type { EntropyMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { blockAt, columnsOf } from './entropy-model';
@@ -47,7 +49,7 @@ export interface EntropyChartProps {
 }
 
 export function drawEntropyChart(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawingContext,
   {
     width,
     height,
@@ -97,18 +99,18 @@ export function drawEntropyChart(
 
   if (mode === 'entropy') {
     const cols = columnsOf(values, count, total, plotW);
+    const yOf = (bits: number) => y0 + plotH - (bits / 8) * plotH;
+    // All of one colour, then all of the other: an export joins touching bars drawn in a row, and
+    // shows no seams between them
+    ctx.fillStyle = color('barRange');
     for (let x = 0; x < cols.min.length; x++) {
-      const lo = cols.min[x];
-      const hi = cols.max[x];
-      if (Number.isNaN(hi)) continue;
-      const yHi = y0 + plotH - (hi / 8) * plotH;
-      const yLo = y0 + plotH - (lo / 8) * plotH;
-      if (hi > lo) {
-        ctx.fillStyle = color('barRange');
-        ctx.fillRect(x0 + x, yHi, 1, yLo - yHi);
-      }
-      ctx.fillStyle = color('bar');
-      ctx.fillRect(x0 + x, yLo, 1, y0 + plotH - yLo);
+      const [top, bottom] = [yOf(cols.max[x]), yOf(cols.min[x])];
+      if (cols.max[x] > cols.min[x]) ctx.fillRect(x0 + x, top, 1, bottom - top);
+    }
+    ctx.fillStyle = color('bar');
+    for (let x = 0; x < cols.min.length; x++) {
+      const top = yOf(cols.min[x]);
+      if (!Number.isNaN(cols.max[x])) ctx.fillRect(x0 + x, top, 1, y0 + plotH - top);
     }
     if (selected !== null && total > 0) {
       const a = Math.floor((selected * plotW) / total);
@@ -171,11 +173,9 @@ function EntropyChartComponent({
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, width, height, scale);
     if (!ctx) return;
-    drawEntropyChart(
-      ctx,
-      { width, height, mode, values, count, total, counts, selected, axisEnd },
-      hoverX
-    );
+    const chart = { width, height, mode, values, count, total, counts, selected, axisEnd };
+    drawEntropyChart(ctx, chart, hoverX);
+    registerCanvasExport(canvas, svg => drawEntropyChart(svg, chart, null));
   }, [
     width,
     height,

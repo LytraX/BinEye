@@ -12,6 +12,8 @@
  * The wheel and the keys scroll rows; the scrollbar stands for the rows.
  */
 import React, { memo, useEffect, useLayoutEffect, useRef } from 'react';
+import type { DrawingContext } from '@utils/graphics/draw-context';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import {
@@ -110,6 +112,224 @@ export function diffRowsFor(height: number): number {
   return Math.max(1, Math.floor((height - PAD_TOP) / ROW_HEIGHT));
 }
 
+interface DiffDrawing
+  extends Pick<
+    DiffViewProps,
+    'height' | 'charWidth' | 'count' | 'left' | 'words' | 'lines' | 'bytes'
+  > {
+  canvasWidth: number;
+  /** How many rows fit, and the first one */
+  shown: number;
+  first: number;
+  textX: number;
+}
+
+/** Draws the rows shown; returns what it drew */
+export function drawDiffRows(
+  ctx: DrawingContext,
+  {
+    canvasWidth,
+    height,
+    charWidth: cw,
+    count,
+    shown,
+    first,
+    left,
+    textX,
+    words,
+    lines,
+    bytes,
+  }: DiffDrawing
+): DrawnDiffRow[] {
+  ctx.font = HEX_FONT;
+  ctx.textBaseline = 'middle';
+  const drawn: DrawnDiffRow[] = [];
+  const ground = (color: string, y: number) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, y, canvasWidth, ROW_HEIGHT);
+  };
+  const note = (text: string, y: number, mid: number, color = DIFF_COLORS.fold) => {
+    ground(DIFF_COLORS.foldGround, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, textX, mid);
+  };
+  for (let i = 0; i < shown && first + i < count; i++) {
+    const y = PAD_TOP + i * ROW_HEIGHT;
+    const mid = y + ROW_HEIGHT / 2;
+    if (lines) {
+      const row = lines.rowAt(first + i);
+      if (!row) continue;
+      if (row.kind === 'fold') {
+        const text = words.unchanged(row.lines);
+        note(text, y, mid);
+        drawn.push({ kind: 'fold', a: row.a, b: row.b, text, marked: '' });
+        continue;
+      }
+      if (row.kind === 'stop') {
+        const text = words.stopped(row.a + 1, row.b + 1);
+        note(text, y, mid, DIFF_COLORS.text);
+        drawn.push({ kind: 'stop', a: row.a, b: row.b, text, marked: '' });
+        continue;
+      }
+      const a = row.kind === 'add' ? null : row.a;
+      const b = row.kind === 'del' ? null : row.b;
+      if (row.kind !== 'same') {
+        ground(row.kind === 'del' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
+      }
+      // The gutter: A's number, B's, and the sign
+      ctx.fillStyle = DIFF_COLORS.number;
+      const d = lines.digits;
+      if (a !== null) {
+        const t = String(a + 1);
+        ctx.fillText(t, PAD_X + (d - t.length) * cw, mid);
+      }
+      if (b !== null) {
+        const t = String(b + 1);
+        ctx.fillText(t, PAD_X + (d * 2 + 1 - t.length) * cw, mid);
+      }
+      const sign = row.kind === 'del' ? '−' : row.kind === 'add' ? '+' : '';
+      if (sign) {
+        ctx.fillStyle = row.kind === 'del' ? DIFF_COLORS.removed : DIFF_COLORS.added;
+        ctx.fillText(sign, PAD_X * 2 + (d * 2 + 1) * cw, mid);
+      }
+      const side = row.kind === 'add' ? 'b' : 'a';
+      const n = row.kind === 'add' ? row.b : row.a;
+      const pair = row.kind === 'same' ? null : row.pair;
+      const line = lines.line(side, n, pair);
+      let text = '';
+      let marked = '';
+      if (!line) {
+        ctx.fillStyle = DIFF_COLORS.pending;
+        ctx.fillText('··', textX, mid);
+      } else if (typeof line === 'string') {
+        // The line couldn't be read: its failure in its place
+        text = line;
+        ctx.fillStyle = DIFF_COLORS.removed;
+        ctx.fillText(line, textX, mid);
+      } else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(textX, y, canvasWidth - textX, ROW_HEIGHT);
+        ctx.clip();
+        const markColor = row.kind === 'del' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
+        let m = 0;
+        line.cells.forEach((c, k) => {
+          const x = textX + (c.col - left) * cw;
+          while (m < line.marks.length && line.marks[m][1] <= k) m++;
+          const isMarked = m < line.marks.length && line.marks[m][0] <= k;
+          if (isMarked) marked += c.key;
+          text += c.text || '\t';
+          if (x + c.width * cw < textX || x > canvasWidth) return;
+          if (isMarked) {
+            ctx.fillStyle = markColor;
+            ctx.fillRect(x, y + 1, c.width * cw, ROW_HEIGHT - 2);
+          }
+          if (!c.text) return;
+          ctx.fillStyle = c.control || c.bad ? DIFF_COLORS.control : DIFF_COLORS.text;
+          if (c.bad) ctx.fillStyle = DIFF_COLORS.removed;
+          ctx.fillText(c.text, x, mid);
+        });
+        if (line.cut) {
+          const lastCell = line.cells[line.cells.length - 1];
+          const x = textX + ((lastCell ? lastCell.col + lastCell.width : 0) - left) * cw;
+          ctx.fillStyle = DIFF_COLORS.pending;
+          ctx.fillText('…', x, mid);
+        }
+        ctx.restore();
+      }
+      drawn.push({ kind: row.kind, a, b, text, marked });
+      continue;
+    }
+    if (bytes) {
+      const row = bytes.rowAt(first + i);
+      if (!row) continue;
+      if (row.kind === 'fold') {
+        const text = words.identical(row.rows);
+        note(text, y, mid);
+        drawn.push({ kind: 'fold', a: row.row, b: row.row, text, marked: '' });
+        continue;
+      }
+      if (row.kind === 'note') {
+        const text = row.note === 'longer' ? words.longer : words.cut;
+        note(text, y, mid, DIFF_COLORS.text);
+        drawn.push({ kind: 'note', a: null, b: null, text, marked: '' });
+        continue;
+      }
+      const l = bytes.layout;
+      const offset = row.row * l.rowBytes;
+      const side = row.kind === 'b' ? 'b' : 'a';
+      const read = bytes.row(side, row.row);
+      const otherRead = row.kind === 'same' ? read : bytes.row(side === 'a' ? 'b' : 'a', row.row);
+      const mine = typeof read === 'string' ? undefined : read;
+      // The other side's bytes, once read: no byte is marked before both sides are
+      const other = typeof otherRead === 'string' ? undefined : otherRead;
+      if (row.kind !== 'same') {
+        ground(row.kind === 'a' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
+        ctx.fillStyle = row.kind === 'a' ? DIFF_COLORS.removed : DIFF_COLORS.added;
+        ctx.fillText(row.kind === 'a' ? 'A' : 'B', PAD_X, mid);
+      }
+      ctx.fillStyle = DIFF_COLORS.number;
+      ctx.fillText(hexOffset(offset, l.hex - 2), PAD_X + cw * 2, mid);
+      if (typeof read === 'string') {
+        // The row couldn't be read: its failure in its place
+        ctx.fillStyle = DIFF_COLORS.removed;
+        ctx.fillText(read, xHexOf(l, cw, 0) + cw * 2, mid);
+        drawn.push({ kind: row.kind, a: row.row, b: row.row, text: read, marked: '' });
+        continue;
+      }
+      // As the Hex view writes them: lowercase pairs
+      const pairs = mine ? hexPairs(mine).split(' ') : [];
+      const markColor = row.kind === 'a' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
+      const differs = (k: number) =>
+        !!mine && row.kind !== 'same' && !!other && (k >= other.length || other[k] !== mine[k]);
+      // The marks of a column one after the other, so that an export can join those that touch
+      ctx.fillStyle = markColor;
+      for (let k = 0; mine && k < Math.min(mine.length, l.rowBytes); k++) {
+        const xh = xHexOf(l, cw, k) + cw * 2;
+        if (differs(k)) ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
+      }
+      for (let k = 0; mine && k < Math.min(mine.length, l.rowBytes); k++) {
+        if (differs(k)) ctx.fillRect(xAsciiOf(l, cw, k) + cw * 2, y + 1, cw, ROW_HEIGHT - 2);
+      }
+      let text = '';
+      let marked = '';
+      for (let k = 0; k < l.rowBytes; k++) {
+        const xh = xHexOf(l, cw, k) + cw * 2;
+        const xa = xAsciiOf(l, cw, k) + cw * 2;
+        if (!mine) {
+          ctx.fillStyle = DIFF_COLORS.pending;
+          ctx.fillText('··', xh, mid);
+          continue;
+        }
+        if (k >= mine.length) {
+          // Past this side's end, while the other side goes on: marked empty
+          if (other && mine && k < other.length && row.kind !== 'same') {
+            ctx.fillStyle = markColor;
+            ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
+          }
+          continue;
+        }
+        const v = mine[k];
+        const mark = differs(k);
+        if (mark) marked += pairs[k];
+        // A marked zero in the text's colour: the zero's dim one doesn't show on the mark
+        ctx.fillStyle = v === 0 && !mark ? HEX_COLORS.zero : DIFF_COLORS.text;
+        ctx.fillText(pairs[k], xh, mid);
+        ctx.fillStyle = HEX_COLORS.ascii;
+        ctx.fillText(asciiOf(v), xa, mid);
+        text += pairs[k];
+      }
+      drawn.push({ kind: row.kind, a: row.row, b: row.row, text, marked });
+    }
+  }
+  // Lines: the gutter's rule, between the numbers and the signs
+  if (lines) {
+    ctx.fillStyle = DIFF_COLORS.rule;
+    ctx.fillRect(textX - PAD_X / 2 - 2 * cw, 0, 1, height);
+  }
+  return drawn;
+}
+
 function DiffViewComponent({
   width,
   height,
@@ -146,186 +366,21 @@ function DiffViewComponent({
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, canvasWidth, height, scale);
     if (!ctx) return;
-    ctx.font = HEX_FONT;
-    ctx.textBaseline = 'middle';
-    const drawn: DrawnDiffRow[] = [];
-    const ground = (color: string, y: number) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, y, canvasWidth, ROW_HEIGHT);
+    const drawing = {
+      canvasWidth,
+      height,
+      charWidth: cw,
+      count,
+      shown,
+      first,
+      left,
+      textX,
+      words,
+      lines,
+      bytes,
     };
-    const note = (text: string, y: number, mid: number, color = DIFF_COLORS.fold) => {
-      ground(DIFF_COLORS.foldGround, y);
-      ctx.fillStyle = color;
-      ctx.fillText(text, textX, mid);
-    };
-    for (let i = 0; i < shown && first + i < count; i++) {
-      const y = PAD_TOP + i * ROW_HEIGHT;
-      const mid = y + ROW_HEIGHT / 2;
-      if (lines) {
-        const row = lines.rowAt(first + i);
-        if (!row) continue;
-        if (row.kind === 'fold') {
-          const text = words.unchanged(row.lines);
-          note(text, y, mid);
-          drawn.push({ kind: 'fold', a: row.a, b: row.b, text, marked: '' });
-          continue;
-        }
-        if (row.kind === 'stop') {
-          const text = words.stopped(row.a + 1, row.b + 1);
-          note(text, y, mid, DIFF_COLORS.text);
-          drawn.push({ kind: 'stop', a: row.a, b: row.b, text, marked: '' });
-          continue;
-        }
-        const a = row.kind === 'add' ? null : row.a;
-        const b = row.kind === 'del' ? null : row.b;
-        if (row.kind !== 'same') {
-          ground(row.kind === 'del' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
-        }
-        // The gutter: A's number, B's, and the sign
-        ctx.fillStyle = DIFF_COLORS.number;
-        const d = lines.digits;
-        if (a !== null) {
-          const t = String(a + 1);
-          ctx.fillText(t, PAD_X + (d - t.length) * cw, mid);
-        }
-        if (b !== null) {
-          const t = String(b + 1);
-          ctx.fillText(t, PAD_X + (d * 2 + 1 - t.length) * cw, mid);
-        }
-        const sign = row.kind === 'del' ? '−' : row.kind === 'add' ? '+' : '';
-        if (sign) {
-          ctx.fillStyle = row.kind === 'del' ? DIFF_COLORS.removed : DIFF_COLORS.added;
-          ctx.fillText(sign, PAD_X * 2 + (d * 2 + 1) * cw, mid);
-        }
-        const side = row.kind === 'add' ? 'b' : 'a';
-        const n = row.kind === 'add' ? row.b : row.a;
-        const pair = row.kind === 'same' ? null : row.pair;
-        const line = lines.line(side, n, pair);
-        let text = '';
-        let marked = '';
-        if (!line) {
-          ctx.fillStyle = DIFF_COLORS.pending;
-          ctx.fillText('··', textX, mid);
-        } else if (typeof line === 'string') {
-          // The line couldn't be read: its failure in its place
-          text = line;
-          ctx.fillStyle = DIFF_COLORS.removed;
-          ctx.fillText(line, textX, mid);
-        } else {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(textX, y, canvasWidth - textX, ROW_HEIGHT);
-          ctx.clip();
-          const markColor = row.kind === 'del' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
-          let m = 0;
-          line.cells.forEach((c, k) => {
-            const x = textX + (c.col - left) * cw;
-            while (m < line.marks.length && line.marks[m][1] <= k) m++;
-            const isMarked = m < line.marks.length && line.marks[m][0] <= k;
-            if (isMarked) marked += c.key;
-            text += c.text || '\t';
-            if (x + c.width * cw < textX || x > canvasWidth) return;
-            if (isMarked) {
-              ctx.fillStyle = markColor;
-              ctx.fillRect(x, y + 1, c.width * cw, ROW_HEIGHT - 2);
-            }
-            if (!c.text) return;
-            ctx.fillStyle = c.control || c.bad ? DIFF_COLORS.control : DIFF_COLORS.text;
-            if (c.bad) ctx.fillStyle = DIFF_COLORS.removed;
-            ctx.fillText(c.text, x, mid);
-          });
-          if (line.cut) {
-            const lastCell = line.cells[line.cells.length - 1];
-            const x = textX + ((lastCell ? lastCell.col + lastCell.width : 0) - left) * cw;
-            ctx.fillStyle = DIFF_COLORS.pending;
-            ctx.fillText('…', x, mid);
-          }
-          ctx.restore();
-        }
-        drawn.push({ kind: row.kind, a, b, text, marked });
-        continue;
-      }
-      if (bytes) {
-        const row = bytes.rowAt(first + i);
-        if (!row) continue;
-        if (row.kind === 'fold') {
-          const text = words.identical(row.rows);
-          note(text, y, mid);
-          drawn.push({ kind: 'fold', a: row.row, b: row.row, text, marked: '' });
-          continue;
-        }
-        if (row.kind === 'note') {
-          const text = row.note === 'longer' ? words.longer : words.cut;
-          note(text, y, mid, DIFF_COLORS.text);
-          drawn.push({ kind: 'note', a: null, b: null, text, marked: '' });
-          continue;
-        }
-        const l = bytes.layout;
-        const offset = row.row * l.rowBytes;
-        const side = row.kind === 'b' ? 'b' : 'a';
-        const read = bytes.row(side, row.row);
-        const otherRead = row.kind === 'same' ? read : bytes.row(side === 'a' ? 'b' : 'a', row.row);
-        const mine = typeof read === 'string' ? undefined : read;
-        // The other side's bytes, once read: no byte is marked before both sides are
-        const other = typeof otherRead === 'string' ? undefined : otherRead;
-        if (row.kind !== 'same') {
-          ground(row.kind === 'a' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
-          ctx.fillStyle = row.kind === 'a' ? DIFF_COLORS.removed : DIFF_COLORS.added;
-          ctx.fillText(row.kind === 'a' ? 'A' : 'B', PAD_X, mid);
-        }
-        ctx.fillStyle = DIFF_COLORS.number;
-        ctx.fillText(hexOffset(offset, l.hex - 2), PAD_X + cw * 2, mid);
-        if (typeof read === 'string') {
-          // The row couldn't be read: its failure in its place
-          ctx.fillStyle = DIFF_COLORS.removed;
-          ctx.fillText(read, xHexOf(l, cw, 0) + cw * 2, mid);
-          drawn.push({ kind: row.kind, a: row.row, b: row.row, text: read, marked: '' });
-          continue;
-        }
-        // As the Hex view writes them: lowercase pairs
-        const pairs = mine ? hexPairs(mine).split(' ') : [];
-        const markColor = row.kind === 'a' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
-        let text = '';
-        let marked = '';
-        for (let k = 0; k < l.rowBytes; k++) {
-          const xh = xHexOf(l, cw, k) + cw * 2;
-          const xa = xAsciiOf(l, cw, k) + cw * 2;
-          if (!mine) {
-            ctx.fillStyle = DIFF_COLORS.pending;
-            ctx.fillText('··', xh, mid);
-            continue;
-          }
-          if (k >= mine.length) {
-            // Past this side's end, while the other side goes on: marked empty
-            if (other && mine && k < other.length && row.kind !== 'same') {
-              ctx.fillStyle = markColor;
-              ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
-            }
-            continue;
-          }
-          const v = mine[k];
-          const differs = row.kind !== 'same' && !!other && (k >= other.length || other[k] !== v);
-          if (differs) {
-            ctx.fillStyle = markColor;
-            ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
-            ctx.fillRect(xa, y + 1, cw, ROW_HEIGHT - 2);
-            marked += pairs[k];
-          }
-          // A marked zero in the text's colour: the zero's dim one doesn't show on the mark
-          ctx.fillStyle = v === 0 && !differs ? HEX_COLORS.zero : DIFF_COLORS.text;
-          ctx.fillText(pairs[k], xh, mid);
-          ctx.fillStyle = HEX_COLORS.ascii;
-          ctx.fillText(asciiOf(v), xa, mid);
-          text += pairs[k];
-        }
-        drawn.push({ kind: row.kind, a: row.row, b: row.row, text, marked });
-      }
-    }
-    // Lines: the gutter's rule, between the numbers and the signs
-    if (lines) {
-      ctx.fillStyle = DIFF_COLORS.rule;
-      ctx.fillRect(textX - PAD_X / 2 - 2 * cw, 0, 1, height);
-    }
+    const drawn = drawDiffRows(ctx, drawing);
+    registerCanvasExport(canvas, svg => drawDiffRows(svg, drawing), { textRuns: true });
     canvas.bmRows = drawn;
     canvas.bmTop = first;
   }, [

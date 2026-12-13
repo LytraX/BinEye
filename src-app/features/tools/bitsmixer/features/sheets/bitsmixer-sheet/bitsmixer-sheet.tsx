@@ -26,9 +26,11 @@ import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction'
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
+import { ExportMenu } from '@features/node-canvas/ui/export-menu';
 import { ViewBar } from '@features/node-canvas/ui/view-bar';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { PortLegend } from './port-legend';
+import { saveShownSheet } from './export-sheet';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -431,6 +433,7 @@ export function BitsMixerSheet() {
     return !!level && isBuiltInChainId(level.chain.id);
   });
   const insertConverters = useBmSettings(s => s.sheet.insertConverters);
+  const pngScale = useBmSettings(s => s.sheet.exportPngScale);
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
   const handleConnectionDrop = useCallback(
@@ -802,9 +805,8 @@ export function BitsMixerSheet() {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      {/* The view controls, as Words' calculator toolbar has them (no Export: no sheet export yet),
-          between the panels' toggles: the operations panel's and its search first, the monitor
-          sidebar's last */}
+      {/* The view controls, as Words' calculator toolbar has them, between the panels' toggles: the
+          operations panel's and its search first, the monitor sidebar's last */}
       <ViewBar className={styles.viewBar} data-bm-view-bar>
         <ViewControls
           start={<PickerToggles />}
@@ -822,6 +824,14 @@ export function BitsMixerSheet() {
           ]}
           trail={
             <>
+              <ExportMenu
+                disabled={nodes.length === 0}
+                pngScale={pngScale}
+                onPngScaleChange={scale =>
+                  useBmSettings.getState().setSheetSetting('exportPngScale', scale)
+                }
+                onExport={(format, scale) => saveShownSheet(engine, format, scale)}
+              />
               <ZoomChip zoom={settledZoom} />
               {/* The ports' legend: the canvas's help */}
               <PortLegend />

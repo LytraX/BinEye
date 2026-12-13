@@ -339,7 +339,7 @@ function BitsComponent({
             focused,
             labels
           ),
-        tiles.length > 1 ? (tilesRef.current ?? undefined) : undefined
+        { box: tiles.length > 1 ? (tilesRef.current ?? undefined) : undefined }
       );
     }
   }, [

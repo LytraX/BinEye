@@ -54,6 +54,21 @@ export default {
     dragLock: 'Drag Lock',
     more: 'More view controls',
   },
+  // A node sheet's Export menu and its setting (features/node-canvas/ui/export-menu.tsx)
+  sheetExport: {
+    export: 'Export',
+    asSvg: 'Export as SVG…',
+    asPng: 'Export as PNG…',
+    pngScale: 'PNG scale',
+    pngScaleOption: '{{scale}}×',
+    pngScaleReduced: 'Exported at {{scale}}× to stay within the image size limit',
+    notMeasured: 'Nodes are not measured yet; try again',
+    failed: 'Export failed: {{message}}',
+    svgFileType: 'SVG Image',
+    pngFileType: 'PNG Image',
+    scaleSetting: 'PNG export scale',
+    scaleSettingHint: 'The exported PNG is this many times the sheet’s size.',
+  },
   // The operations sidebar of a node sheet (features/node-canvas/picker/ops-sidebar.tsx)
   opsSidebar: {
     search: 'Search operations',

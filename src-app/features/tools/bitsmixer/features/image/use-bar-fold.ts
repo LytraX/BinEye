@@ -8,17 +8,15 @@
  * (`data-bar-hidden`, bar-fit.ts): that's a bar too narrow, so it folds.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { cssPx } from '@utils/graphics/css-px';
 import { isHTMLElement, ownerWindowOf } from '@ui/owner-window';
 
 /** The information that keeps its room: the items whose full width counts */
 const INFO = '[data-bm-bar-info]';
 const FOLD = '[data-bm-bar-fold]';
 
-/** A length in px, 0 when the style has none (`normal`, unset) */
-const px = (v: string) => parseFloat(v) || 0;
-
 const styleOf = (e: Element) => ownerWindowOf(e).getComputedStyle(e);
-const gapOf = (e: Element) => px(styleOf(e).columnGap);
+const gapOf = (e: Element) => cssPx(styleOf(e).columnGap);
 
 /** Whether `bar` needs its optional tools folded; `folded` is the bar as it is now */
 export function needsFold(bar: HTMLElement, folded: boolean, foldedWidth: number): boolean {
@@ -27,7 +25,7 @@ export function needsFold(bar: HTMLElement, folded: boolean, foldedWidth: number
   );
   if (bar.querySelector(`${INFO}[data-bar-hidden]`)) return true;
   const style = styleOf(bar);
-  let need = px(style.paddingLeft) + px(style.paddingRight);
+  let need = cssPx(style.paddingLeft) + cssPx(style.paddingRight);
   need += gapOf(bar) * Math.max(0, items.length - 1);
   for (const e of items) need += e.matches(INFO) ? e.scrollWidth : e.offsetWidth;
   if (folded) need += foldedWidth;

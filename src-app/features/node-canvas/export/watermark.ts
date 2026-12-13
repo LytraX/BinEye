@@ -1,7 +1,7 @@
 /**
- * The BinEye watermark of calculator exports: the horizontal logo at the bottom-left, drawn
- * outside the graph in a band the export grows its canvas by, white on a dark background and ink
- * on a light one. It is always on: there is no setting and no way for a user to leave it out -
+ * The BinEye watermark of the sheets' exports, Words' and BitsMixer's: the horizontal logo at the
+ * bottom-left, drawn outside the graph in a band the export grows its canvas by, white on a dark
+ * background and ink on a light one. It is always on: there is no setting and no way for a user to leave it out -
  * the only way is the internal `watermark: false` of `renderSvg`, which exists for the golden
  * SVG tests alone. The paths are generated (`watermark-logo.ts`), so the export needs no font
  * and fetches nothing.

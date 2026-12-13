@@ -6,6 +6,7 @@
  *
  * Pure drawing on a 2D context the caller prepared (`prepareCanvas`); positions are CSS px.
  */
+import type { DrawingContext } from '@utils/graphics/draw-context';
 import { themeColor } from '@shared/theme/theme';
 import { asciiOf, hexOffset } from '@/bitsmixer/utils/format';
 
@@ -132,11 +133,9 @@ export interface HexRowsSpec {
 }
 
 /** Draws the rows (and the header and the rule between the columns); returns what it drew */
-export function drawHexRows(
-  ctx: CanvasRenderingContext2D,
-  spec: HexRowsSpec,
-  cw: number
-): DrawnRow[] {
+export function drawHexRows(ctx: DrawingContext, spec: HexRowsSpec, cw: number): DrawnRow[] {
+  ctx.font = HEX_FONT;
+  ctx.textBaseline = 'middle';
   const { layout: l, top, digits, bytes, rows, firstRow } = spec;
   const xHex = (i: number) => xHexOf(l, cw, i);
   const xAscii = (i: number) => xAsciiOf(l, cw, i);

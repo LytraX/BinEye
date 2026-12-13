@@ -8,6 +8,8 @@
  * elements (▀ ▄ █ and the like) fill their cells, so text art of them has no seams.
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import type { DrawingContext } from '@utils/graphics/draw-context';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { HEX_COLORS, HEX_FONT, ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
@@ -74,6 +76,95 @@ export function textCols(width: number, gutter: number, cw: number): number {
   return Math.max(8, Math.floor((width - SCROLLBAR_WIDTH - PAD_X * 3 - gutter * cw) / cw));
 }
 
+interface TextDrawing {
+  rows: readonly ShownRow[];
+  height: number;
+  charWidth: number;
+  gutter: number;
+  textX: number;
+  index: LineIndex;
+  selection: Selection | null;
+}
+
+/**
+ * Draws the rows shown and their gutter; returns what it drew. Block elements' edges snap to the
+ * device's pixels: `sx` and `sy` of them to a CSS pixel.
+ */
+export function drawTextRows(
+  ctx: DrawingContext,
+  { rows, height, charWidth, gutter, textX, index, selection }: TextDrawing,
+  sx: number,
+  sy: number
+): DrawnTextRow[] {
+  ctx.font = HEX_FONT;
+  ctx.textBaseline = 'middle';
+  const cw = charWidth;
+  const snapX = (v: number) => Math.round(v * sx) / sx;
+  const snapY = (v: number) => Math.round(v * sy) / sy;
+  // The gutter's rule
+  ctx.fillStyle = COLORS.rule;
+  ctx.fillRect(PAD_X + gutter * cw + PAD_X / 2, 0, 1, height);
+  const sel = selection
+    ? { from: Math.min(selection.from, selection.to), to: Math.max(selection.from, selection.to) }
+    : null;
+  const drawn: DrawnTextRow[] = [];
+  rows.forEach((s: ShownRow, i) => {
+    const y = PAD_TOP + i * ROW_HEIGHT;
+    const mid = y + ROW_HEIGHT / 2;
+    const row = s.row;
+    // The gutter: the line's number, or its byte offset while the count isn't known
+    let line: number | null = null;
+    if (row.lineStart) {
+      const before = index.before(s.block);
+      if (before !== null) {
+        line = before + row.newlinesBefore + 1;
+        ctx.fillStyle = COLORS.number;
+        const t = String(line);
+        ctx.fillText(t, PAD_X + (gutter - t.length) * cw, mid);
+      } else {
+        ctx.fillStyle = COLORS.offset;
+        const t = `0x${row.start.toString(16)}`;
+        ctx.fillText(t, PAD_X + Math.max(0, gutter - t.length) * cw, mid);
+      }
+    } else if (row.cells.length) {
+      // A row that goes on from the one above: a quiet mark
+      ctx.fillStyle = COLORS.wrap;
+      ctx.fillText('↪', PAD_X + (gutter - 1) * cw, mid);
+    }
+    let text = '';
+    for (const c of row.cells) {
+      const x = textX + c.col * cw;
+      const selected = !!sel && c.start >= sel.from && c.end <= sel.to;
+      if (selected) {
+        // On device pixels, so the cells' translucent bands meet without a seam or an overlap
+        const left = snapX(x);
+        const top = snapY(y);
+        ctx.fillStyle = COLORS.selection;
+        ctx.fillRect(left, top, snapX(x + c.width * cw) - left, snapY(y + ROW_HEIGHT) - top);
+      }
+      if (c.bad) {
+        ctx.fillStyle = COLORS.badGround;
+        ctx.fillRect(x, y + 1, c.width * cw, ROW_HEIGHT - 2);
+        ctx.fillStyle = COLORS.bad;
+      } else {
+        ctx.fillStyle = c.control ? COLORS.control : COLORS.text;
+      }
+      // A block element fills its cell (block-elements.ts), so text art's blocks meet; a
+      // selected one has the selection's highlight over its blocks too (the rest of its cell
+      // has it already), as it shows around other glyphs
+      if (c.text && fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy)) {
+        if (selected) {
+          ctx.fillStyle = COLORS.selection;
+          fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy);
+        }
+      } else if (c.text) ctx.fillText(c.text, x, mid);
+      text += c.text || (c.width ? '\t' : '');
+    }
+    drawn.push({ line, lineStart: row.lineStart, start: row.start, end: row.end, text });
+  });
+  return drawn;
+}
+
 interface TextViewProps {
   width: number;
   height: number;
@@ -138,75 +229,12 @@ function TextViewComponent({
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, canvasWidth, height, scale);
     if (!ctx) return;
-    ctx.font = HEX_FONT;
-    ctx.textBaseline = 'middle';
-    const cw = charWidth;
-    // Device pixels to a CSS pixel, across and down: block elements' edges snap to them
-    const sx = canvas.width / canvasWidth;
-    const sy = canvas.height / height;
-    const snapX = (v: number) => Math.round(v * sx) / sx;
-    const snapY = (v: number) => Math.round(v * sy) / sy;
-    // The gutter's rule
-    ctx.fillStyle = COLORS.rule;
-    ctx.fillRect(PAD_X + gutter * cw + PAD_X / 2, 0, 1, height);
-    const sel = selection
-      ? { from: Math.min(selection.from, selection.to), to: Math.max(selection.from, selection.to) }
-      : null;
-    const drawn: DrawnTextRow[] = [];
-    shown.rows.forEach((s: ShownRow, i) => {
-      const y = PAD_TOP + i * ROW_HEIGHT;
-      const mid = y + ROW_HEIGHT / 2;
-      const row = s.row;
-      // The gutter: the line's number, or its byte offset while the count isn't known
-      let line: number | null = null;
-      if (row.lineStart) {
-        const before = index.before(s.block);
-        if (before !== null) {
-          line = before + row.newlinesBefore + 1;
-          ctx.fillStyle = COLORS.number;
-          const t = String(line);
-          ctx.fillText(t, PAD_X + (gutter - t.length) * cw, mid);
-        } else {
-          ctx.fillStyle = COLORS.offset;
-          const t = `0x${row.start.toString(16)}`;
-          ctx.fillText(t, PAD_X + Math.max(0, gutter - t.length) * cw, mid);
-        }
-      } else if (row.cells.length) {
-        // A row that goes on from the one above: a quiet mark
-        ctx.fillStyle = COLORS.wrap;
-        ctx.fillText('↪', PAD_X + (gutter - 1) * cw, mid);
-      }
-      let text = '';
-      for (const c of row.cells) {
-        const x = textX + c.col * cw;
-        const selected = !!sel && c.start >= sel.from && c.end <= sel.to;
-        if (selected) {
-          // On device pixels, so the cells' translucent bands meet without a seam or an overlap
-          const left = snapX(x);
-          const top = snapY(y);
-          ctx.fillStyle = COLORS.selection;
-          ctx.fillRect(left, top, snapX(x + c.width * cw) - left, snapY(y + ROW_HEIGHT) - top);
-        }
-        if (c.bad) {
-          ctx.fillStyle = COLORS.badGround;
-          ctx.fillRect(x, y + 1, c.width * cw, ROW_HEIGHT - 2);
-          ctx.fillStyle = COLORS.bad;
-        } else {
-          ctx.fillStyle = c.control ? COLORS.control : COLORS.text;
-        }
-        // A block element fills its cell (block-elements.ts), so text art's blocks meet; a
-        // selected one has the selection's highlight over its blocks too (the rest of its cell
-        // has it already), as it shows around other glyphs
-        if (c.text && fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy)) {
-          if (selected) {
-            ctx.fillStyle = COLORS.selection;
-            fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy);
-          }
-        } else if (c.text) ctx.fillText(c.text, x, mid);
-        text += c.text || (c.width ? '\t' : '');
-      }
-      drawn.push({ line, lineStart: row.lineStart, start: row.start, end: row.end, text });
-    });
+    const drawing = { rows: shown.rows, height, charWidth, gutter, textX, index, selection };
+    // Device pixels to a CSS pixel, across and down
+    const drawn = drawTextRows(ctx, drawing, canvas.width / canvasWidth, canvas.height / height);
+    // The selection is the pointer's mark, not the sheet's
+    const exported = { ...drawing, selection: null };
+    registerCanvasExport(canvas, svg => drawTextRows(svg, exported, 1, 1), { textRuns: true });
     canvas.bmRows = drawn;
     canvas.bmAnchor = shown.anchor;
     canvas.bmTextX = textX;

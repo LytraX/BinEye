@@ -809,7 +809,8 @@ Messages that expect an answer carry a `requestId` (a string the app chooses, un
 the answer repeats. Today these are the two steps of saving an export, the same two steps as on the
 other hosts (`FileSystemAdapter.pickSaveFile`, then `writeSaveFile`;
 [Export, file output per host](sheets/calculator/EXPORT.md#file-output-per-host)): the dialog
-first, so a cancel builds nothing.
+first, so a cancel builds nothing. They are Words' editor's; BitsMixer's editor saves its sheet's
+export by its own protocol ([VS Code](bitsmixer/VSCODE.md#exporting-a-sheet)).
 
 - **App** (`src-app/features/tools/words/vscode/requests.ts`): posts the request and waits for the answer with
   the same `requestId` and the expected type; the host's listener (`host.ts`) hands it every

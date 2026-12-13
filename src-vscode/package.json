@@ -256,6 +256,27 @@
             "order": 2,
             "markdownDescription": "**Converters**: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand. The sheet's toolbar has the same toggle."
           },
+          "bineye.bitsmixer.sheet.exportPngScale": {
+            "type": "integer",
+            "default": 2,
+            "minimum": 1,
+            "maximum": 4,
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "enumItemLabels": [
+              "1×",
+              "2×",
+              "3×",
+              "4×"
+            ],
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "**PNG export scale** of a BitsMixer sheet: the PNG is this many times the sheet's size. The Export menu has the same choice."
+          },
           "bineye.bitsmixer.embedAddedFilesUpTo": {
             "type": "number",
             "default": 16,
@@ -286,7 +307,7 @@
               "Files up to 256 MiB are embedded in the sheet; larger ones are linked."
             ],
             "scope": "application",
-            "order": 3,
+            "order": 4,
             "markdownDescription": "**Embed added files up to** (MiB): a file added to a sheet as a File node is embedded in the sheet up to this size, and linked above it. An Input loads up to the larger of this and 16 MiB."
           }
         }

@@ -26,6 +26,11 @@ describe("the page's requests", () => {
       { op: 'pick', title: 'Import chains', document: 'BitsMixer sheets' },
       { op: 'pickSave', suggestedName: 'key.bin' },
       { op: 'pickSave', suggestedName: 'Mine.bitsmixer.bineye', document: 'BitsMixer sheets' },
+      {
+        op: 'pickSave',
+        suggestedName: 'Sheet 1.svg',
+        filter: { name: 'SVG Image', extensions: ['svg'] },
+      },
       { op: 'writeFile', token: 'a1b2', src: 'export-1', size: 32 },
       { op: 'resolve', doc: 'doc-1', ref: { name: 'a.bin', path: { absolute: 'C:\\a.bin' } } },
       { op: 'allow', doc: 'doc-1', path: 'C:\\a.bin', real: 'D:\\a.bin' },
@@ -49,6 +54,11 @@ describe("the page's requests", () => {
       { op: 'pick', title: 'Import chains', document: '' },
       { op: 'pick', title: 'Import chains', document: true },
       { op: 'pickSave', suggestedName: 'a.bineye', document: 'x'.repeat(101) },
+      // A file filter's extensions: plain ones, at least one, and a name
+      { op: 'pickSave', suggestedName: 'a.svg', filter: 'svg' },
+      { op: 'pickSave', suggestedName: 'a.svg', filter: { name: 'SVG', extensions: [] } },
+      { op: 'pickSave', suggestedName: 'a.svg', filter: { name: 'SVG', extensions: ['.svg'] } },
+      { op: 'pickSave', suggestedName: 'a.svg', filter: { extensions: ['svg'] } },
       { op: 'nope' },
     ];
     for (const r of bad) {

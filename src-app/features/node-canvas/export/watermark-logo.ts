@@ -1,5 +1,5 @@
 /**
- * The BinEye horizontal logo as vector paths, for the watermark of the calculator exports: the
+ * The BinEye horizontal logo as vector paths, for the watermark of the sheets' exports: the
  * mark of bineye-text-logo.svg and the Outlined Exo 2 Italic name and line (SIL OFL 1.1, Google
  * Fonts, ofl/exo2), in the logo's own unit space (the mark square is 303 units high).
  *

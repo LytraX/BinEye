@@ -428,6 +428,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
         />
         <span
           className={nodeStyles.resize}
+          data-export="skip"
           title={t(`${K}.resize`)}
           onMouseDown={corner.onResizeDown}
         />

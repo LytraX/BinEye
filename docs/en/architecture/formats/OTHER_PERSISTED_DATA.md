@@ -89,7 +89,7 @@ the extension's `globalState`:
 {
   "version": 1,
   "embedAddedMaxBytes": 16777216,
-  "sheet": { "dragLock": true, "insertConverters": true },
+  "sheet": { "dragLock": true, "insertConverters": true, "exportPngScale": 2 },
   "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
   "sidebar": { "width": 480, "open": false, "windowPlace": [] }
 }
@@ -106,6 +106,8 @@ the extension's `globalState`:
 - `sheet.insertConverters`: *Converters*, beside Drag Lock: a wire from bytes into a port that
   takes text gets a Decode text chip; off, it's refused with its hint. `true` by default. VS Code:
   `bineye.bitsmixer.sheet.converters`.
+- `sheet.exportPngScale`: the Export menu's PNG scale, 1–4, `2` by default; anything else, or none
+  (a value from before it), reads `2`. VS Code: `bineye.bitsmixer.sheet.exportPngScale`.
 - `picker`: the ops panel beside the sheet ([BitsMixer UI](../bitsmixer/UI.md#the-picker)), app
   state, never in the document:
   - `width`: its width in CSS pixels, 200 to 420, `232` by default (clamped, rounded);

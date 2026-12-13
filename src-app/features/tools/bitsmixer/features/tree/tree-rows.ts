@@ -30,6 +30,8 @@ export interface OpenNode {
   shown?: readonly number[];
   /** Comment rows, in order: each before the child at shown position `at` */
   notes?: readonly Note[];
+  /** Opened, and its children not all read yet: `shown` grows with them (`arrangeRows`) */
+  reading?: boolean;
   /** This node's rows: itself and, open, its children and theirs (worked out by `rowsOf`) */
   rows: number;
 }
@@ -43,6 +45,11 @@ export interface Note {
 
 export function openNode(item: number, count: number, first: number): OpenNode {
   return { item, count, first, open: new Map(), rows: 1 + count };
+}
+
+/** A container just opened: no child has a row until it's known which of them show */
+export function unreadNode(item: number, count: number, first: number): OpenNode {
+  return { ...openNode(item, count, first), shown: [], reading: true, rows: 1 };
 }
 
 /** The children a node shows */
@@ -202,14 +209,14 @@ export function rowOf(root: OpenNode, path: readonly number[]): number | null {
 }
 
 /**
- * Opens (or closes) the container at `path`; `count` and `first` are its item's. Returns a new
- * root (the old one is left as it was, for React)
+ * Opens (or closes) the container at `path`: `node` is what it opens as. Returns a new root (the
+ * old one is left as it was, for React)
  */
 export function toggle(
   root: OpenNode,
   path: readonly number[],
   open: boolean,
-  item?: { item: number; count: number; first: number }
+  node?: OpenNode
 ): OpenNode {
   if (path.length === 0) return root; // the root stays open
   const copy = (n: OpenNode): OpenNode => ({ ...n, open: new Map(n.open) });
@@ -224,8 +231,8 @@ export function toggle(
   }
   const k = path[path.length - 1];
   if (open) {
-    if (!item || n.open.has(k)) return root;
-    n.open.set(k, openNode(item.item, item.count, item.first));
+    if (!node || n.open.has(k)) return root;
+    n.open.set(k, node);
   } else {
     if (!n.open.has(k)) return root;
     n.open.delete(k);
@@ -235,13 +242,14 @@ export function toggle(
 }
 
 /**
- * Sets the positions an open node shows (`shown`; null: every child). Returns a new root, or the
- * same when nothing changed
+ * Sets the positions an open node shows (`shown`; null: every child), and whether more of them are
+ * to come (`reading`). Returns a new root, or the same when nothing changed
  */
 export function setShown(
   root: OpenNode,
   path: readonly number[],
-  shown: readonly number[] | null
+  shown: readonly number[] | null,
+  reading = false
 ): OpenNode {
   const at = nodeAt(root, path);
   if (!at) return root;
@@ -251,7 +259,7 @@ export function setShown(
       !!at.shown &&
       at.shown.length === shown.length &&
       at.shown.every((x, i) => x === shown[i]));
-  if (same) return root;
+  if (same && !!at.reading === reading) return root;
   const copy = (n: OpenNode): OpenNode => ({ ...n, open: new Map(n.open) });
   const next = copy(root);
   let n = next;
@@ -262,6 +270,8 @@ export function setShown(
     n.open.set(k, cc);
     n = cc;
   }
+  if (reading) n.reading = true;
+  else delete n.reading;
   if (shown === null) delete n.shown;
   else n.shown = shown;
   rowsOf(next);

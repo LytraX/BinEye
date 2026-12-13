@@ -1,5 +1,5 @@
 /**
- * The export scene: what a calculator sheet export draws, as plain data in world coordinates.
+ * The export scene: what a sheet's export draws, as plain data in world coordinates.
  * `measure-scene.ts` reads it from the shown sheet's DOM; `render-svg.ts` writes it as SVG. See
  * docs/en/architecture/sheets/calculator/EXPORT.md.
  */
@@ -29,6 +29,8 @@ export interface SceneFont {
   size: number;
   weight: number;
   style: 'normal' | 'italic';
+  /** Figures of one width (`font-variant-numeric: tabular-nums`) */
+  tabular?: boolean;
 }
 
 /** A colour stop of a gradient; `opacity` may be 0 */
@@ -49,6 +51,15 @@ export interface LinearGradientImage {
   stops: GradientStop[];
 }
 
+/** A `radial-gradient(circle …)` background: its circle in world coordinates */
+export interface RadialGradientImage {
+  type: 'radial-gradient';
+  cx: number;
+  cy: number;
+  r: number;
+  stops: GradientStop[];
+}
+
 /**
  * The alpha checkerboard (`data-export="checkerboard"`): tiles of `size` px from the box's
  * top-left corner, `colors[0]` in the top-left and bottom-right quarters of a tile, `colors[1]` in
@@ -61,7 +72,7 @@ export interface CheckerboardImage {
 }
 
 /** A background image over the background colour */
-export type BoxImage = LinearGradientImage | CheckerboardImage;
+export type BoxImage = LinearGradientImage | RadialGradientImage | CheckerboardImage;
 
 /** Borders that differ per side: width (0 for none) and paint, top, right, bottom, left */
 export interface SideBorders {
@@ -77,7 +88,7 @@ export interface BoxPrimitive {
   radius: [number, number, number, number];
   fill: Paint | null;
   /** A border of the same width and colour on every side */
-  border: { width: number; paint: Paint } | null;
+  border: { width: number; paint: Paint; dash?: number[] } | null;
   /** The background image, drawn over `fill` */
   image?: BoxImage;
   /** Borders that differ per side (then `border` is null) */
@@ -114,6 +125,8 @@ export interface TextPrimitive {
   fill: Paint;
   /** px; 0 for `normal` */
   letterSpacing: number;
+  /** px added to each space; absent for `normal` */
+  wordSpacing?: number;
   opacity?: number;
 }
 
@@ -141,13 +154,36 @@ export interface CanvasPrimitive {
   opacity?: number;
 }
 
-/** A bitmap (a canvas without a vector drawer) */
+/** A bitmap (a picture, a canvas without a vector drawer) */
 export interface ImagePrimitive {
   type: 'image';
   rect: SceneRect;
   /** `data:image/png;base64,...` */
   href: string;
+  /** Enlarged without smoothing (`image-rendering: pixelated`) */
+  pixelated?: boolean;
   opacity?: number;
+}
+
+/** A line as painted: a text's underline, a dashed edge */
+export interface StrokePrimitive {
+  type: 'stroke';
+  /** Path data in world coordinates */
+  d: string;
+  paint: Paint;
+  width: number;
+  dash?: number[];
+  opacity?: number;
+}
+
+/** What a box with `overflow` other than `visible` shows of its content: cut at `rect` */
+export interface ClipPrimitive {
+  type: 'clip';
+  /** The padding box */
+  rect: SceneRect;
+  /** The padding box's corner radii */
+  radius: [number, number, number, number];
+  primitives: ScenePrimitive[];
 }
 
 export type ScenePrimitive =
@@ -156,7 +192,9 @@ export type ScenePrimitive =
   | TextPrimitive
   | IconPrimitive
   | CanvasPrimitive
-  | ImagePrimitive;
+  | ImagePrimitive
+  | StrokePrimitive
+  | ClipPrimitive;
 
 export interface SceneNode {
   id: string;
@@ -178,6 +216,8 @@ export interface ExportScene {
   bounds: SceneRect;
   background: Paint;
   lines: SceneLine[];
+  /** What sits on the lines (a wire's chip): over them, under the nodes. `id` is the line's */
+  labels?: SceneNode[];
   /** In the sheet's z-order */
   nodes: SceneNode[];
 }
@@ -207,7 +247,7 @@ export function sceneBounds(rects: readonly SceneRect[]): SceneRect | null {
 }
 
 /** A layout length as the browser stores it: in 1/64 px (Chromium's `LayoutUnit`) */
-const layoutUnit = (v: number) => Math.round(v * 64) / 64;
+export const layoutUnit = (v: number) => Math.round(v * 64) / 64;
 
 /**
  * A box with its edges on whole px, as the browser paints backgrounds and borders at 100 % zoom.
@@ -255,7 +295,7 @@ export function toPaint(css: string | null | undefined): Paint | null {
 }
 
 /** Splits at commas outside parentheses */
-function splitTopLevel(s: string): string[] {
+export function splitTopLevel(s: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let start = 0;
@@ -273,7 +313,7 @@ function splitTopLevel(s: string): string[] {
 
 /** A leading colour (`rgb(...)`, `#hex`, a word) and the rest */
 function splitColor(s: string): [string, string] {
-  const m = /^(rgba?\([^)]*\)|#[0-9a-f]+|[a-z]+)\s*(.*)$/i.exec(s.trim());
+  const m = /^((?:rgba?|color)\([^)]*\)|#[0-9a-f]+|[a-z]+)\s*(.*)$/i.exec(s.trim());
   return m ? [m[1], m[2]] : ['', s];
 }
 
@@ -300,31 +340,8 @@ function gradientAngle(direction: string, width: number, height: number): number
   return (Math.atan2(x * height, -y * width) * 180) / Math.PI;
 }
 
-/**
- * A computed `linear-gradient(...)` over `rect`, as a gradient line in world coordinates
- * (css-images: the line through the centre at the angle, long enough that its ends' perpendiculars
- * touch the corners). Stops without a position are spread between their neighbours. `null` for a
- * value it can't read.
- */
-export function linearGradientImage(css: string, rect: SceneRect): LinearGradientImage | null {
-  const m = /^linear-gradient\((.*)\)$/i.exec(css.trim());
-  if (!m) return null;
-  const args = splitTopLevel(m[1]);
-
-  let angle = 180;
-  const first = gradientAngle(args[0].toLowerCase(), rect.width, rect.height);
-  if (first !== null) {
-    angle = first;
-    args.shift();
-  }
-  const rad = (angle * Math.PI) / 180;
-  // Exact for the side directions (cos 90° is 6e-17 otherwise)
-  const exact = (v: number) => (Math.abs(v) < 1e-12 ? 0 : v);
-  const dx = exact(Math.sin(rad));
-  const dy = exact(-Math.cos(rad));
-  const length = Math.abs(rect.width * dx) + Math.abs(rect.height * dy);
-  if (length <= 0) return null;
-
+/** The colour stops of a computed gradient whose line is `length` px long; `null` if unreadable */
+function gradientStops(args: string[], length: number): GradientStop[] | null {
   // One entry per position: `red 10% 20%` is two stops
   const raw: { css: string; offset: number | null }[] = [];
   for (const arg of args) {
@@ -363,6 +380,35 @@ export function linearGradientImage(css: string, rect: SceneRect): LinearGradien
     if (!color) return null;
     stops.push({ offset: stop.offset as number, ...color });
   }
+  return stops;
+}
+
+/**
+ * A computed `linear-gradient(...)` over `rect`, as a gradient line in world coordinates
+ * (css-images: the line through the centre at the angle, long enough that its ends' perpendiculars
+ * touch the corners). Stops without a position are spread between their neighbours. `null` for a
+ * value it can't read.
+ */
+export function linearGradientImage(css: string, rect: SceneRect): LinearGradientImage | null {
+  const m = /^linear-gradient\((.*)\)$/i.exec(css.trim());
+  if (!m) return null;
+  const args = splitTopLevel(m[1]);
+
+  let angle = 180;
+  const first = gradientAngle(args[0].toLowerCase(), rect.width, rect.height);
+  if (first !== null) {
+    angle = first;
+    args.shift();
+  }
+  const rad = (angle * Math.PI) / 180;
+  // Exact for the side directions (cos 90° is 6e-17 otherwise)
+  const exact = (v: number) => (Math.abs(v) < 1e-12 ? 0 : v);
+  const dx = exact(Math.sin(rad));
+  const dy = exact(-Math.cos(rad));
+  const length = Math.abs(rect.width * dx) + Math.abs(rect.height * dy);
+  if (length <= 0) return null;
+  const stops = gradientStops(args, length);
+  if (!stops) return null;
 
   const cx = rect.x + rect.width / 2;
   const cy = rect.y + rect.height / 2;
@@ -374,6 +420,32 @@ export function linearGradientImage(css: string, rect: SceneRect): LinearGradien
     y2: cy + (dy * length) / 2,
     stops,
   };
+}
+
+/**
+ * A computed `radial-gradient(circle <r> at <x> <y>, ...)` over `rect`: circles whose position and
+ * stops are in px or %. The default size reaches the farthest corner. `null` for the others.
+ */
+export function radialGradientImage(css: string, rect: SceneRect): RadialGradientImage | null {
+  const m = /^radial-gradient\((.*)\)$/i.exec(css.trim());
+  if (!m) return null;
+  const args = splitTopLevel(m[1]);
+  const shape = /^circle(?:\s+([\d.]+)px)?(?:\s+at\s+(\S+)(?:\s+(\S+))?)?$/i.exec(args[0]);
+  if (!shape) return null;
+  args.shift();
+  const place = (value: string | undefined, start: number, size: number) => {
+    const named: Record<string, string> = { left: '0%', top: '0%', right: '100%', bottom: '100%' };
+    const v = named[value ?? ''] ?? (value === undefined || value === 'center' ? '50%' : value);
+    return start + (v.endsWith('%') ? (parseFloat(v) / 100) * size : parseFloat(v));
+  };
+  const cx = place(shape[2], rect.x, rect.width);
+  const cy = place(shape[3], rect.y, rect.height);
+  const farX = Math.max(cx - rect.x, rect.x + rect.width - cx);
+  const farY = Math.max(cy - rect.y, rect.y + rect.height - cy);
+  const r = shape[1] ? parseFloat(shape[1]) : Math.hypot(farX, farY);
+  if (!(r > 0) || Number.isNaN(cx) || Number.isNaN(cy)) return null;
+  const stops = gradientStops(args, r);
+  return stops && { type: 'radial-gradient', cx, cy, r, stops };
 }
 
 /** One shadow of a computed `box-shadow` */
@@ -393,10 +465,10 @@ export function parseBoxShadows(css: string): BoxShadow[] {
     const inset = /\binset\b/.test(shadow);
     const rest = shadow.replace(/\binset\b/, '').trim();
     // The computed value puts the colour first; accept it last as well
-    const [color, lengths] = /^(rgba?\(|#|[a-z])/i.test(rest)
+    const [color, lengths] = /^((?:rgba?|color)\(|#|[a-z])/i.test(rest)
       ? splitColor(rest)
       : (() => {
-          const m = /^(.*?)\s+(rgba?\([^)]*\)|#[0-9a-f]+|[a-z]+)$/i.exec(rest);
+          const m = /^(.*?)\s+((?:rgba?|color)\([^)]*\)|#[0-9a-f]+|[a-z]+)$/i.exec(rest);
           return m ? [m[2], m[1]] : ['', rest];
         })();
     const [offsetX = 0, offsetY = 0, blur = 0, spread = 0] = lengths

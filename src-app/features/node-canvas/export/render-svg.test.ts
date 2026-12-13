@@ -431,3 +431,91 @@ describe('render helpers', () => {
     expect(fitRadii([4, 4, 0, 0], 100, 20)).toEqual([4, 4, 0, 0]);
   });
 });
+
+describe('renderSvg: cuts, lines, pictures and what sits on the wires', () => {
+  const dot: ScenePrimitive = {
+    type: 'box',
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+    radius: [0, 0, 0, 0],
+    fill: WHITE,
+    border: null,
+  };
+  const cut = (radius: [number, number, number, number], primitives: ScenePrimitive[]) =>
+    ({ type: 'clip', rect: { x: 1, y: 2, width: 30, height: 20 }, radius, primitives }) as const;
+  const whole = (primitives: ScenePrimitive[]) =>
+    renderSvg(
+      { ...SCENE, lines: [], nodes: [{ id: 'x', rect: SCENE.nodes[0].rect, primitives }] },
+      { fonts: '', watermark: false }
+    );
+
+  it('cuts a group at its box, one clipPath for each', () => {
+    const svg = whole([cut([0, 0, 0, 0], [dot, cut([4, 4, 4, 4], [dot])])]);
+    expect(svg.match(/<clipPath id="g\d+">\n?.*?\n?<\/clipPath>/gs)).toHaveLength(2);
+    expect(svg).toContain('<rect x="1" y="2" width="30" height="20"/>');
+    expect(svg).toContain('<rect x="1" y="2" width="30" height="20" rx="4"/>');
+    // Nested groups: each uses a clip of its own
+    const used = [...svg.matchAll(/<g clip-path="url\(#(g\d+)\)">/g)].map(m => m[1]);
+    expect(new Set(used).size).toBe(2);
+    for (const id of used) expect(svg).toContain(`<clipPath id="${id}">`);
+  });
+
+  it('cuts at corners of their own as a path', () => {
+    expect(whole([cut([0, 0, 6, 6], [dot])])).toContain(
+      '<path d="M1 2 H31 V16 A6 6 0 0 1 25 22 H7 A6 6 0 0 1 1 16 V2 Z"/>'
+    );
+  });
+
+  it('writes a line with its pattern', () => {
+    expect(
+      renderPrimitives([
+        { type: 'stroke', d: 'M0 1.234 H50', paint: ACCENT, width: 2, dash: [6, 4], opacity: 0.5 },
+      ])
+    ).toEqual([
+      '<path d="M0 1.23 H50" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6 4" opacity="0.5"/>',
+    ]);
+  });
+
+  it('writes a picture in its box, its pixels kept when it is enlarged without smoothing', () => {
+    const href = 'data:image/png;base64,AA==';
+    const image = { type: 'image', rect: { x: 1, y: 2, width: 3, height: 4 }, href } as const;
+    const [smooth, pixels] = renderPrimitives([image, { ...image, pixelated: true }]);
+    expect(smooth).toContain(`href="${href}"`);
+    expect(smooth).toContain('x="1" y="2" width="3" height="4"');
+    expect(smooth).not.toContain('pixelated');
+    expect(pixels).toContain('image-rendering:pixelated');
+  });
+
+  it('writes a radial gradient by its circle', () => {
+    const svg = whole([
+      {
+        ...dot,
+        image: {
+          type: 'radial-gradient',
+          cx: 5,
+          cy: 5,
+          r: 4,
+          stops: [
+            { offset: 0, color: '#ffffff', opacity: 1 },
+            { offset: 1, color: '#ffffff', opacity: 0 },
+          ],
+        },
+      },
+    ]);
+    expect(svg).toMatch(
+      /<radialGradient id="g1" gradientUnits="userSpaceOnUse" cx="5" cy="5" r="4"/
+    );
+  });
+
+  it('draws the wires, then what sits on them, then the nodes', () => {
+    const rect = { x: 0, y: 0, width: 10, height: 10 };
+    const svg = renderSvg(
+      { ...SCENE, labels: [{ id: 'wire', rect, primitives: [text('start')] }] },
+      { fonts: '', watermark: false }
+    );
+    const line = svg.indexOf('stroke="#f87171"');
+    const label = svg.indexOf('>t</text>');
+    expect(line).toBeGreaterThan(0);
+    expect(label).toBeGreaterThan(line);
+    expect(svg.indexOf('data-node="n1"')).toBeGreaterThan(label);
+  });
+});

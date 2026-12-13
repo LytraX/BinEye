@@ -132,7 +132,6 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
       aria-haspopup="dialog"
       aria-expanded={open && openedAt === 'badge'}
       data-bm-repeat-badge={nodeId}
-      data-export="skip"
       tabIndex={0}
       onKeyDown={byKeys('badge')}
       onMouseDown={stop}
@@ -156,7 +155,6 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
     <span
       className={cc([styles.badge, styles.eachBadge])}
       data-bm-each-badge={nodeId}
-      data-export="skip"
       onMouseDown={stop}
     >
       {lift && lift.items > 0
@@ -245,7 +243,6 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
           aria-haspopup="dialog"
           aria-expanded={open && openedAt === 'icon'}
           data-bm-status-kind={icon.kind}
-          data-export="skip"
           tabIndex={0}
           onKeyDown={byKeys('icon')}
           onMouseDown={stop}
