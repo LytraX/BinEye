@@ -101,6 +101,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
   let timer: ReturnType<typeof setTimeout> | undefined;
   let typingFlush: (() => void) | undefined;
   let queued = false;
+  let watched = 0;
   let applying = 0;
   let sequence = 0;
 
@@ -183,6 +184,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
 
   /** The tool's stores changed */
   function watch(): void {
+    watched++;
     if (applying || queued) return;
     queued = true;
     if (holds.size) return;
@@ -326,6 +328,11 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     return next ? next.id - 1 : sequence;
   }
 
+  /** Grows with every change of the stores, so two reads tell whether there was one */
+  function changes(): number {
+    return watched;
+  }
+
   function snapshot(): Content {
     flush();
     const { content } = seen();
@@ -455,6 +462,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     finishTyping,
     /** The field whose typing is open */
     typingTarget: () => typing,
+    changes,
     snapshot,
     markSaved,
     dirty,

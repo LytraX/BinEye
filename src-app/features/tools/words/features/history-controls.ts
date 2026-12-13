@@ -6,6 +6,7 @@ import {
   applyHistory,
   finishHistoryTyping,
   flushHistory,
+  historyChanges,
   historyTyping,
   historyTypingTarget,
   holdHistory,
@@ -37,5 +38,5 @@ export const { useControls: useHistoryControls } = createHistoryControls({
   },
   run: runHistory,
   documentKeys: 'data-document-undo',
-  hold: holdHistory,
+  gestures: { hold: holdHistory, changes: historyChanges },
 });

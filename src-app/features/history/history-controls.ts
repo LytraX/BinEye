@@ -14,7 +14,7 @@ import {
   isTextAreaElement,
 } from '@ui/owner-window';
 import type { HistoryDirection } from './history';
-import { followGestures } from './history-gestures';
+import { followGestures, type GestureHistory } from './history-gestures';
 import { keepHistoryMenu, type MenuHistory } from './history-menu';
 
 const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
@@ -65,10 +65,11 @@ export interface HistoryControlsOptions {
   /** A press that goes on with the field's typing instead of ending it */
   continuesTyping?: (pressed: EventTarget | null, field: EventTarget) => boolean;
   /**
-   * The history's `hold`, for a tool whose controls write as they move: every press, held key and
-   * run of wheel ticks in the page is then one step, and nothing is undone under a press
+   * The history's `hold` and `changes`, for a tool whose controls write as they move: every press,
+   * held key and run of wheel ticks in the page is then one step, and nothing is undone under a
+   * press
    */
-  hold?: () => () => void;
+  gestures?: Pick<GestureHistory, 'hold' | 'changes'>;
 }
 
 export function createHistoryControls({
@@ -76,7 +77,7 @@ export function createHistoryControls({
   run: runStep,
   documentKeys,
   continuesTyping,
-  hold,
+  gestures,
 }: HistoryControlsOptions) {
   /** Whether a press is down in the page; nothing is undone then */
   let pressing = () => false;
@@ -201,8 +202,8 @@ export function createHistoryControls({
   function useControls(): void {
     useEffect(() => {
       const off: (() => void)[] = [followTyping(document)];
-      if (hold) {
-        const followed = followGestures(document, { ...history, hold });
+      if (gestures) {
+        const followed = followGestures(document, { ...history, ...gestures });
         pressing = followed.pressing;
         off.push(followed.stop);
       }

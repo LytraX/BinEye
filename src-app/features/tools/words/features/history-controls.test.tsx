@@ -116,6 +116,17 @@ describe('one gesture, one step', () => {
     expect(undoAll()).toBe(1);
   });
 
+  it('a press that writes before the focus leaves a field that writes nothing', () => {
+    act(() => screen.getByTestId('elsewhere').focus());
+    pointer('pointerdown', document.body);
+    set(1);
+    act(() => screen.getByTestId('elsewhere').blur());
+    set(2);
+    pointer('pointerup', document.body);
+    act(() => jest.advanceTimersByTime(0));
+    expect(undoAll()).toBe(1);
+  });
+
   it('a held key, and two presses of it', async () => {
     const key = (type: 'keyDown' | 'keyUp', repeat = false) =>
       fireEvent[type](document.body, { key: 'ArrowUp', code: 'ArrowUp', repeat });

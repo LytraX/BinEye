@@ -3,10 +3,12 @@
  * held key, or a run of wheel ticks is kept in one step, whatever changes the document meanwhile and
  * however long it rests. For a tool whose controls write as they move; it needs no word from them.
  */
-interface GestureHistory {
+export interface GestureHistory {
   flush: () => void;
   hold: () => () => void;
   typingTarget: () => EventTarget | undefined;
+  /** Grows with every change of the document */
+  changes: () => number;
 }
 
 /** A pause in the wheel this long ends its run */
@@ -63,9 +65,16 @@ export function followGestures(
     // Let go where the page doesn't hear it, such as outside the window
     if (event.pointerId === pressed && event.buttons === 0) up();
   };
-  /** A press elsewhere takes the focus: a field writes then, which is an edit before the press's */
-  const focusOut = () => {
-    if (gesture?.kind === 'press') history.flush();
+  /**
+   * A press elsewhere takes the focus. A field that writes then has made an edit of its own, before
+   * the press's. One that writes nothing doesn't end what the press does: a slider has moved by now
+   */
+  let beforeBlur = 0;
+  const focusLeaves = () => {
+    beforeBlur = history.changes();
+  };
+  const focusLeft = () => {
+    if (gesture?.kind === 'press' && history.changes() !== beforeBlur) history.flush();
   };
 
   const keyDown = (event: KeyboardEvent) => {
@@ -99,8 +108,8 @@ export function followGestures(
   doc.addEventListener('pointerup', lift, capture);
   doc.addEventListener('pointercancel', lift, capture);
   doc.addEventListener('pointermove', move, capture);
-  doc.addEventListener('focusout', focusOut, capture);
-  doc.addEventListener('focusout', focusOut);
+  doc.addEventListener('focusout', focusLeaves, capture);
+  doc.addEventListener('focusout', focusLeft);
   doc.addEventListener('keydown', keyDown, capture);
   doc.addEventListener('keyup', keyUp, capture);
   doc.addEventListener('wheel', wheel, capture);
@@ -114,8 +123,8 @@ export function followGestures(
       doc.removeEventListener('pointerup', lift, capture);
       doc.removeEventListener('pointercancel', lift, capture);
       doc.removeEventListener('pointermove', move, capture);
-      doc.removeEventListener('focusout', focusOut, capture);
-      doc.removeEventListener('focusout', focusOut);
+      doc.removeEventListener('focusout', focusLeaves, capture);
+      doc.removeEventListener('focusout', focusLeft);
       doc.removeEventListener('keydown', keyDown, capture);
       doc.removeEventListener('keyup', keyUp, capture);
       doc.removeEventListener('wheel', wheel, capture);

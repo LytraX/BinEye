@@ -106,6 +106,7 @@ export const holdHistory = core.hold;
 export const historyTyping = core.startTyping;
 export const finishHistoryTyping = core.finishTyping;
 export const historyTypingTarget = core.typingTarget;
+export const historyChanges = core.changes;
 export const applyHistory = core.apply;
 /** The document as it is now, for `markHistorySaved` once it's written to the file */
 export const historySnapshot = core.snapshot;
