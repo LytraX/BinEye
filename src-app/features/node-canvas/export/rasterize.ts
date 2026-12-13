@@ -57,12 +57,17 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Rasterise an SVG of `width` × `height` px at `scale` (reduced to fit the limits) */
+/**
+ * Rasterise an SVG of `width` × `height` px at `scale` (reduced to fit the limits), over
+ * `background`: whole px rarely have the SVG's exact proportions, which it keeps, so a strip under
+ * a px wide at two of its sides would be see-through
+ */
 export async function rasterizeSvg(
   svg: string,
   width: number,
   height: number,
-  scale: number
+  scale: number,
+  background: string
 ): Promise<RasterizedPng> {
   const used = fitPngScale(width, height, scale);
   const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
@@ -72,6 +77,8 @@ export async function rasterizeSvg(
   canvas.height = Math.round(height * used);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Failed to create a canvas context');
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));

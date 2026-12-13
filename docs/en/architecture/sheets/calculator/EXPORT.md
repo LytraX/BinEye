@@ -244,7 +244,7 @@ them. The baseline is the line box's top plus the font's ascent, with the font's
 content box.
 
 Zoom: the file is the same, byte for byte, at any zoom and pan. The browser lays out in 1/64 px, so
-every measured offset is put back on that grid (`onLayoutGrid`): without it the rounding the zoom
+every measured offset is put back on that grid (`layoutUnit`): without it the rounding the zoom
 leaves decides how a number like 61.375 is written, and whether a box that just fits is cut.
 
 Bounds: the union of node rects and wire chips (on whole px, so the picture stays on the nodes' own)
@@ -306,7 +306,9 @@ shape, so no seams show between them when a viewer draws them off whole pixels.
 ### 4. Rasterise (PNG)
 
 - The SVG is loaded from a `data:` URL (safe even if a future scene contained `foreignObject`), drawn
-  on a canvas at `scale`, encoded with `canvas.toBlob('image/png')`.
+  on a canvas at `scale`, encoded with `canvas.toBlob('image/png')`. The canvas has the sheet's
+  colour first: whole px rarely have the SVG's exact proportions, which it keeps, so a strip under a
+  px wide at two sides would be see-through.
 - Size limits: at most 16384 px per side and 100 MP in total. When the chosen scale exceeds them,
   the largest scale that fits, rounded down to 2 decimals, is used (`fitPngScale`) and the message
   says so: an info snack, `pngScaleReduced` (the toolbar shows no message for a normal export).

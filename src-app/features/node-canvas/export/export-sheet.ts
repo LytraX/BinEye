@@ -85,7 +85,7 @@ async function build(
 
   // The PNG canvas is the SVG's own size: the scene's bounds plus the watermark's band
   const { width, height } = exportBounds(scene);
-  const png = await rasterizeSvg(svg, width, height, scale);
+  const png = await rasterizeSvg(svg, width, height, scale, scene.background.color);
   return { blob: await signPng(png.blob, signature), scale: png.scale };
 }
 
