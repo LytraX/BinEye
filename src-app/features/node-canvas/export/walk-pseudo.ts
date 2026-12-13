@@ -2,13 +2,12 @@
  * The export walker's generated boxes: `::before`, `::after` and list markers. The DOM gives no
  * rects for them, so their places come from their computed style and from what is beside them.
  */
+import { cssPx } from '@utils/graphics/css-px';
 import { toPaint, type SceneRect } from './scene';
 import { emit, opacityOf, warnUnsupported, type WalkContext } from './walk-context';
 import { applyTextTransform, emitLine, fontMetrics, textStyle, textWidth } from './walk-text';
 
 type Pseudo = '::before' | '::after';
-
-const px = (value: string) => parseFloat(value) || 0;
 
 /** The text of a computed `content`, `null` for what it can't read (an image, a counter) */
 function contentText(content: string, el: Element): string | null {
@@ -25,7 +24,7 @@ function contentText(content: string, el: Element): string | null {
 /** The element's border box less its borders, and the content box in it */
 export function innerBoxes(rect: SceneRect, cs: CSSStyleDeclaration) {
   const inset = (box: SceneRect, part: 'padding' | 'border', suffix: '' | '-width') => {
-    const side = (name: string) => px(cs.getPropertyValue(`${part}-${name}${suffix}`));
+    const side = (name: string) => cssPx(cs.getPropertyValue(`${part}-${name}${suffix}`));
     const [top, right, bottom, left] = ['top', 'right', 'bottom', 'left'].map(side);
     return {
       x: box.x + left,
@@ -48,17 +47,17 @@ function translation(transform: string): [number, number] | null {
 /** The border box's size; an inline one has its text's */
 function boxSize(cs: CSSStyleDeclaration, text: string): { width: number; height: number } {
   const own = (size: string, sides: [string, string]) => {
-    if (size.endsWith('px') && cs.boxSizing === 'border-box') return px(size);
+    if (size.endsWith('px') && cs.boxSizing === 'border-box') return cssPx(size);
     const around = sides.reduce(
       (sum, side) =>
         sum +
-        px(cs.getPropertyValue(`padding-${side}`)) +
-        px(cs.getPropertyValue(`border-${side}-width`)),
+        cssPx(cs.getPropertyValue(`padding-${side}`)) +
+        cssPx(cs.getPropertyValue(`border-${side}-width`)),
       0
     );
     const { ascent, descent } = fontMetrics(textStyle(cs).font);
     const content = size.endsWith('px')
-      ? px(size)
+      ? cssPx(size)
       : sides[0] === 'left'
         ? textWidth(text, textStyle(cs))
         : ascent + descent;
@@ -96,8 +95,8 @@ function pseudoRect(
     const blockStyle = block === el ? own : getComputedStyle(block);
     const { padding } = innerBoxes(ctx.toWorld(block.getBoundingClientRect()), blockStyle);
     return {
-      x: padding.x + px(cs.left) + px(cs.marginLeft) + moved[0],
-      y: padding.y + px(cs.top) + px(cs.marginTop) + moved[1],
+      x: padding.x + cssPx(cs.left) + cssPx(cs.marginLeft) + moved[0],
+      y: padding.y + cssPx(cs.top) + cssPx(cs.marginTop) + moved[1],
       ...size,
     };
   }
@@ -108,11 +107,13 @@ function pseudoRect(
   const flex = /flex/.test(own.display);
   let x: number;
   if (pseudo === '::before') {
-    const gap = flex ? px(own.columnGap) : 0;
-    x = beside ? beside.x - gap - px(cs.marginRight) - size.width : content.x + px(cs.marginLeft);
+    const gap = flex ? cssPx(own.columnGap) : 0;
+    x = beside
+      ? beside.x - gap - cssPx(cs.marginRight) - size.width
+      : content.x + cssPx(cs.marginLeft);
   } else {
-    x = beside ? beside.x + beside.width + px(cs.marginLeft) : content.x + px(cs.marginLeft);
-    if (beside && flex) x += px(own.columnGap);
+    x = beside ? beside.x + beside.width + cssPx(cs.marginLeft) : content.x + cssPx(cs.marginLeft);
+    if (beside && flex) x += cssPx(own.columnGap);
   }
   const line = flex || !beside ? content : beside;
   return { x: x + moved[0], y: line.y + (line.height - size.height) / 2 + moved[1], ...size };

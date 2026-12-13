@@ -3,6 +3,7 @@
  * around it show, an ellipsis, decorations, and the text of inputs and text areas, whose lines the
  * DOM doesn't give.
  */
+import { cssPx } from '@utils/graphics/css-px';
 import {
   anchorX,
   textAnchor,
@@ -482,7 +483,7 @@ const NON_TEXT_INPUTS = new Set([
   'image',
 ]);
 
-const px = (cs: CSSStyleDeclaration, name: string) => parseFloat(cs.getPropertyValue(name)) || 0;
+const px = (cs: CSSStyleDeclaration, name: string) => cssPx(cs.getPropertyValue(name));
 
 /** A control's text: its value as shown, or its placeholder in the placeholder's colour */
 function controlText(

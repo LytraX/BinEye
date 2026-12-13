@@ -247,7 +247,7 @@ export function sceneBounds(rects: readonly SceneRect[]): SceneRect | null {
 }
 
 /** A layout length as the browser stores it: in 1/64 px (Chromium's `LayoutUnit`) */
-const layoutUnit = (v: number) => Math.round(v * 64) / 64;
+export const layoutUnit = (v: number) => Math.round(v * 64) / 64;
 
 /**
  * A box with its edges on whole px, as the browser paints backgrounds and borders at 100 % zoom.
