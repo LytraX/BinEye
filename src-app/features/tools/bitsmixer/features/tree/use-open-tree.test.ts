@@ -87,6 +87,14 @@ function open(list: RecordItem[], showComments = false) {
     drawn: () => drawn.splice(0),
     rows: () => rowsOf(root()),
     tree: () => view.result.current,
+    /** A new value that isn't here yet: first nothing of it, then all but the root's item */
+    slow: () => {
+      version++;
+      epoch++;
+      here.clear();
+      view.rerender({ rec: { ...record(), trailer: null } });
+      view.rerender({ rec: record() });
+    },
     /** Reads arrived; a new value with `next` */
     read: (next?: RecordItem[]) => {
       version++;
@@ -153,6 +161,18 @@ it('opens the same folds on a new value, with that value’s rows', () => {
       .flat()
       .filter(i => next[i as number] === space)
   ).toEqual([]);
+});
+
+it('keeps the white space hidden while a new value is still on its way', () => {
+  const t = open(CATALOG);
+  t.toggle(2);
+  t.drawn();
+  t.slow();
+  expect(t.drawn().flat().filter(isSpaceRow)).toEqual([]);
+  CATALOG.forEach((_, i) => t.here.add(i));
+  t.read();
+  expect(t.rows()).toEqual([0, 2, 7, 9, 4]);
+  expect(t.drawn().flat().filter(isSpaceRow)).toEqual([]);
 });
 
 it('opens a container with its comments in their places', () => {

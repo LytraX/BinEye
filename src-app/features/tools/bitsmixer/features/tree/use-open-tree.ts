@@ -68,6 +68,9 @@ export function useOpenTree(
   /** Bumped when another view's folds are to be opened here */
   const [followTick, setFollowTick] = useState(0);
 
+  /** The rows are of the value whose items are read: a new value's root may still be on its way */
+  const isOfValue = (r: RecordView) => !!r.trailer && (r.stale || builtFor.current === r.epoch);
+
   // A new value (and its stale layer gone): the root again, then what was open
   useLayoutEffect(() => {
     const t = record.trailer;
@@ -158,7 +161,7 @@ export function useOpenTree(
   );
   useLayoutEffect(() => {
     const from = latest.current;
-    if (!from) return;
+    if (!from || !isOfValue(record)) return;
     if (commented && !record.comments) record.wantComments();
     const { root: next, want } = arrange(from);
     if (want.length) record.want(want, []);
@@ -193,7 +196,7 @@ export function useOpenTree(
   useLayoutEffect(() => {
     const path = revealing.current;
     const from = latest.current;
-    if (!path || !from) return;
+    if (!path || !from || !isOfValue(record)) return;
     let r = from;
     let blocked = false;
     const want: number[] = [];
