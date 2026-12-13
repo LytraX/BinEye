@@ -453,6 +453,17 @@ export default {
       formatTag: 'This value is {{tag}}; the node reads {{format}}',
       noFormat: 'No float format has {{bits}} bits',
     },
+    // Why any other port is invalid, first in its hover
+    invalid: {
+      wrongWidth: 'Takes {{needed}} bits, not {{bits}}',
+      tooWide: 'Takes up to {{needed}} bits, not {{bits}}',
+      color32Too: 'C32 is wired too, and it has all four channels',
+      rangePastInput: 'Ends past the {{bits}}-bit input',
+      wordPastInput: 'The {{bits}}-bit input has no such word',
+      sheetGone: 'The linked number sheet is gone',
+      loop: 'Its wire is part of a loop',
+      source: 'Comes from an invalid port',
+    },
   },
   // Words' section of the settings screen
   settings: {

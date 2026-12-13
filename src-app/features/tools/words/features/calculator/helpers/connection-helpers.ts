@@ -3,6 +3,7 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type {
   ConnectionPoint,
   ConnectionPointDefinition,
+  PortDescription,
 } from '@features/node-canvas/geometry/ports';
 import {
   Edge,
@@ -15,7 +16,7 @@ import {
 } from '@features/node-canvas/graph/edges';
 import type { PortValues } from '../hooks/use-node-values';
 import { isKind, modelOf } from '../node-types/models';
-import { JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
 import { carriesFrom, carriesInto, sourceEdges } from '../node-types/reroute/wires';
 
 /**
@@ -146,4 +147,36 @@ export function getInvalidPorts(
   for (const port of fromInvalid) invalid.add(portKey(port));
 
   return invalid;
+}
+
+/**
+ * Why a port of `getInvalidPorts` is in it; `undefined` for a port that isn't. A source that is
+ * invalid itself comes first, as it's the one to repair and what the port's own rule sees is made
+ * of it, then the rule, then the loop.
+ *
+ * @param invalidPorts - `getInvalidPorts` of the same nodes, edges and context
+ */
+export function invalidPortReason(
+  nodes: CalculatorNode[],
+  edges: readonly Edge[],
+  context: InvalidPortsContext,
+  invalidPorts: ReadonlySet<string>,
+  ref: PortRef
+): PortDescription | undefined {
+  const node = nodes.find(n => n.id === ref.node);
+  if (!node || !invalidPorts.has(portKey(ref))) return undefined;
+
+  const wires = sourceEdges(nodes, edges);
+  // A Reroute sends on what is on its input, so both its sockets have the input's source
+  const input = isKind(node, 'reroute') ? { node: node.id, port: JUNCTION_IN } : ref;
+  const source = edgeTo(wires, input)?.from;
+  if (source && invalidPorts.has(portKey(source))) {
+    return { key: 'tools.words.nodes.invalid.source' };
+  }
+
+  const model = modelOf(node);
+  const validity = { nodes, edges: wires, ...context };
+  return model?.invalidPorts?.(node, validity).includes(ref.port)
+    ? model.invalidReason?.(node, ref.port, validity)
+    : { key: 'tools.words.nodes.invalid.loop' };
 }

@@ -185,8 +185,6 @@ export interface ConnectionDotProps {
    */
   hover?: (portId: string) => string | undefined;
   showHoverHint?: boolean;
-  /** What's wrong with it, shown while the port is invalid: before `hover`'s words, or alone */
-  invalidDescription?: PortDescription;
   /**
    * The port's twin socket (on the node's top or bottom edge): a press starts from `twinPortId`
    * of the port; its tooltip and everything else are the port's
@@ -230,7 +228,6 @@ function ConnectionDotComponent({
   description,
   hover,
   showHoverHint,
-  invalidDescription,
   twin = false,
   isLinked = false,
   onLinkChange,
@@ -240,22 +237,14 @@ function ConnectionDotComponent({
   const radius = isHovered ? dotRadius * 1.5 : dotRadius;
   const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
   const relY = y < 0 ? 1 + y : y;
-  // What's wrong ("Division by zero") takes the place of the port's description
-  const invalidTip = isInvalid ? invalidDescription : undefined;
-  const described = description ? t(description.key, description.values ?? {}) : undefined;
-  const tooltip = invalidTip ? t(invalidTip.key, invalidTip.values ?? {}) : described;
-  // An invalid port says what's wrong first, then its words
-  const wordsNow = () => {
-    const words = hover?.(id);
-    return words && invalidTip ? `${tooltip}\n${words}` : words || tooltip;
-  };
+  const tooltip = description ? t(description.key, description.values ?? {}) : undefined;
   // The words when the pointer arrives, before the browser shows the title
   const onMouseEnter =
     (hover && !showHoverHint) || onLinkChange
       ? (e: React.MouseEvent<HTMLDivElement>) => {
           onLinkChange?.(id, true);
           if (!hover || showHoverHint) return;
-          const words = wordsNow();
+          const words = hover(id) || tooltip;
           if (words) e.currentTarget.title = words;
         }
       : undefined;
@@ -331,7 +320,10 @@ function ConnectionDotComponent({
         }}
       />
       {showHoverHint && (
-        <HoverHint hint={() => wordsNow() || null} disabled={spacePressed || isHovered} />
+        <HoverHint
+          hint={() => hover?.(id) || tooltip || null}
+          disabled={spacePressed || isHovered}
+        />
       )}
       {label && (
         <span className={styles.label} style={getLabelStyle()}>

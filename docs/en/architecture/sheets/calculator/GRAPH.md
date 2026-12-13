@@ -117,6 +117,14 @@ invalid transmitter. `isConnectionValid(from, to, nodes, edges)` decides whether
 allowed (transmitter to receiver, a number or a mapper's link at both ends, not a duplicate, no loop). A
 Reroute takes either, unless its wires already carry the other ([What it gives](nodes/REROUTE.md#what-it-gives)).
 
+A red port's hover starts with why, in a few words (`invalidPortReason`, asked when the pointer reaches
+the port). The first that fits is the answer:
+
+1. **Its source is red** ("Comes from an invalid port"), through any number of Reroutes: that port is the one
+   to repair, and it says what's wrong with it.
+2. **The kind's own rule**, in the words of its `invalidReason`: "Takes 32 bits, not 16", "Division by zero".
+3. **A loop:** "Its wire is part of a loop".
+
 While a wire is dragged, the port under the pointer is drawn refused (red, on its side and its twin
 socket) when the drop wouldn't connect it. `droppedWire` (`connection-drop.ts`) is the one answer, for
 the drop and for the look (`hoveredPortOf`): it asks `isConnectionValid` after choosing the port the

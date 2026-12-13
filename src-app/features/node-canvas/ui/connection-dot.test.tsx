@@ -155,23 +155,11 @@ describe('a free port', () => {
 
 describe('a port’s hover', () => {
   const divisor = { key: 'tools.words.nodes.operationPort.divisor' } as const;
-  const zero = { key: 'tools.words.nodes.operationInvalid.divideByZero' } as const;
 
-  it('is the tool’s words when the pointer arrives; an invalid port says why first', () => {
-    const hover = () => 'A number in.';
-    const valid = dotOf({ hover, description: divisor, invalidDescription: zero }).root;
-    expect(valid.title).toBe('Divisor');
-    fireEvent.mouseEnter(valid);
-    expect(valid.title).toBe('A number in.');
-
-    const invalid = dotOf({
-      hover,
-      description: divisor,
-      invalidDescription: zero,
-      isInvalid: true,
-    }).root;
-    expect(invalid.title).toBe('Division by zero');
-    fireEvent.mouseEnter(invalid);
-    expect(invalid.title).toBe('Division by zero\nA number in.');
+  it('is the tool’s words when the pointer arrives, the description until then', () => {
+    const { root } = dotOf({ hover: () => 'A number in.', description: divisor });
+    expect(root.title).toBe('Divisor');
+    fireEvent.mouseEnter(root);
+    expect(root.title).toBe('A number in.');
   });
 });

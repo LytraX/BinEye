@@ -93,6 +93,7 @@ definition missing a required field doesn't compile.
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
 | `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
+| `invalidReason?(node, port, ctx)` | the port's hover (`invalidPortReason`) | why the kind's own rule has the port invalid: an i18n key of `tools.words.nodes.invalid` and its values. Every kind with `invalidPorts` has it (tested) |
 
 Helpers that belong to one kind live in its model too: `isValueNumberNode`,
 `isReferencedNumberNode` and `isTopSigned` (Number), `shiftValue` (Operation),
@@ -259,7 +260,7 @@ own). Each step says where.
    ([State Management](../../STATE_MANAGEMENT.md)), plus the calculator store action the node
    component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
 2. **The kind's folder** `node-types/monitor-led/`:
-   - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
+   - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?` with its `invalidReason?`;
    - `definition.ts`: `...model`, `view`, `palette`;
    - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
      item);

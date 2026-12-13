@@ -1,12 +1,17 @@
 /**
  * A calculator port's hover: what it carries, its side and its wires in the sentences both
- * tools share, then the port's own description on a second line. Read from the stores when the
+ * tools share, then the port's own description on a line of its own; an invalid port says why
+ * before both. Read from the stores when the
  * pointer reaches the port, so no node re-renders for a hover's words.
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition, PortType } from '@features/node-canvas/geometry/ports';
+import type {
+  ConnectionPointDefinition,
+  PortDescription,
+  PortType,
+} from '@features/node-canvas/geometry/ports';
 import { nodeEdges, type PortRef } from '@features/node-canvas/graph/edges';
 import { portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -15,7 +20,8 @@ import {
   selectNumberSheet,
   useDocumentStore,
 } from '@/words/stores/document-store';
-import { sheetEdges, sheetNodes } from '../hooks/sheet-values';
+import { invalidPortReason } from '../helpers/connection-helpers';
+import { selectSheetValues, sheetEdges, sheetNodes } from '../hooks/sheet-values';
 import { isKind, kindOf, modelOf } from '../node-types/models';
 import { nodeTitle } from '../node-types/node-titles';
 import { isReferencedNumberNode } from '../node-types/number/model';
@@ -63,16 +69,21 @@ export function portWords(
   );
 }
 
+function describe(description: PortDescription | undefined): string | undefined {
+  return description && i18n.t(description.key, description.values ?? {});
+}
+
 /**
- * The hover of a port of the shown sheet's node `nodeId`: what it carries and its wires, then its
- * own description.
+ * The hover of a port of the shown sheet's node `nodeId`: why it's invalid, if it is, then what it
+ * carries and its wires, then its own description.
  */
 export function calculatorPortHover(
   nodeId: string,
   port: ConnectionPointDefinition
 ): string | undefined {
   const document = useDocumentStore.getState();
-  const sheet = selectCalculatorSheet(document, useCalculatorStore.getState().sheetId);
+  const { sheetId } = useCalculatorStore.getState();
+  const sheet = selectCalculatorSheet(document, sheetId);
   const nodes = sheetNodes(sheet);
   const node = nodes.find(n => n.id === nodeId);
   if (!node) return undefined;
@@ -103,10 +114,19 @@ export function calculatorPortHover(
 
   const carried = isKind(node, 'reroute') ? rerouteCarries(nodes, sheetEdges(sheet), nodeId) : null;
   const words = `${portWords(node, ports, port, carried)} ${portWires(wires)}`;
-  const own = port.description
-    ? i18n.t(port.description.key, port.description.values ?? {})
-    : undefined;
-  return own ? `${words}\n${own}` : words;
+  const values = selectSheetValues(document, sheetId);
+  const reason = invalidPortReason(
+    nodes,
+    sheetEdges(sheet),
+    {
+      portValues: values.ports,
+      nodeBitResolutions: values.bitResolutions,
+      references: values.references,
+    },
+    values.invalidPorts,
+    { node: nodeId, port: port.id }
+  );
+  return [describe(reason), words, describe(port.description)].filter(Boolean).join('\n');
 }
 
 /**

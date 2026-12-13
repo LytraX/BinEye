@@ -30,6 +30,10 @@ own; their changes are listed under the release they lead to. Versions follow
   it. A right-click on empty canvas opens the same list with every node.
 - Words: while you drag a wire in the calculator, a port that can't take it turns red when the pointer
   reaches it, where it used to light up as any other and the wire then vanished.
+- Words: every red port of the calculator says why when you point at it: a value of the wrong width, a
+  range past the input's end, a Number Link whose sheet is gone, a loop. Only the operations did. A port
+  that is red because of the one it's wired from says so, where a divisor from a broken link said
+  "Division by zero".
 - BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
   Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
   two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift

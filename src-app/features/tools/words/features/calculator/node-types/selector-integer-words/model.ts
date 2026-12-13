@@ -136,4 +136,11 @@ export const integerWordsSelectorModel: NodeKindModel<
       .map(integerWordsPortId)
       .filter(portId => !isIntegerWordsOutputValid(portId, inputBits));
   },
+
+  invalidReason(node, _port, { portValues }) {
+    const bits = portValues.get(node.id)?.get('input')?.bits;
+    return bits === undefined
+      ? undefined
+      : { key: 'tools.words.nodes.invalid.wordPastInput', values: { bits } };
+  },
 };

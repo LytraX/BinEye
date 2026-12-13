@@ -3,7 +3,10 @@
  * "Common to all composers"): equal-width parts, the first input the least significant.
  */
 import type { BitIntResolution } from '@shared/domain/blocks';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type {
+  ConnectionPointDefinition,
+  PortDescription,
+} from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
 import type { NodeInputs } from './types';
 
@@ -57,4 +60,16 @@ export function composerInvalidInputs(
     const bits = inputs?.get(port)?.bits;
     return bits !== undefined && bits > partBits;
   });
+}
+
+/** Why one of them is invalid: a value wider than its part */
+export function composerInvalidReason(
+  inputs: PortValues | undefined,
+  port: string,
+  partBits: number
+): PortDescription | undefined {
+  const bits = inputs?.get(port)?.bits;
+  return bits === undefined
+    ? undefined
+    : { key: 'tools.words.nodes.invalid.tooWide', values: { needed: partBits, bits } };
 }

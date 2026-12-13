@@ -204,4 +204,18 @@ export const color32MapperModel: NodeKindModel<'mapper.color32', Color32MapperNo
       .filter(def => isColor32InputInvalid(node, def.id, nodes, edges, nodeBitResolutions))
       .map(def => def.id);
   },
+
+  invalidReason(node, port, { edges, nodeBitResolutions }) {
+    const sourceOf = (id: string) => edgeTo(edges, { node: node.id, port: id })?.from;
+    if (port !== 'input-color32' && sourceOf('input-color32')) {
+      return { key: 'tools.words.nodes.invalid.color32Too' };
+    }
+    const bits = nodeBitResolutions.get(sourceOf(port)?.node ?? '');
+    return bits === undefined
+      ? undefined
+      : {
+          key: 'tools.words.nodes.invalid.wrongWidth',
+          values: { needed: port === 'input-color32' ? 32 : 8, bits },
+        };
+  },
 };

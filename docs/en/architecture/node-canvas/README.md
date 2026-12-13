@@ -175,7 +175,8 @@ component selects from its store, so a wire's change re-renders only the two nod
 `portHover` gives a port's tooltip in words when the pointer reaches it, in place of `description`.
 The sentences are shared (`nodes/port-hover.ts`, texts in `ui.ports`): `portSide` ("a number in"),
 `portSentence` ("B: a number in.") and `portWires` ("Wired from Add."); what a port carries, and a
-node's name, are the tool's. An invalid port's hover starts with why it's invalid.
+node's name, are the tool's. Why a port is invalid is the tool's too: Words' hovers start with it
+([Validity](../sheets/calculator/GRAPH.md#validity)).
 
 `PortShape` draws a port's shape anywhere (the sidebar's rows, the legend); `ConnectionDot` places
 one on a node.

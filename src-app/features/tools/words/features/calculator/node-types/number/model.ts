@@ -121,4 +121,8 @@ export const numberModel: NodeKindModel<'number', NumberNode, NumberCreateOption
     }
     return [];
   },
+
+  invalidReason() {
+    return { key: 'tools.words.nodes.invalid.sheetGone' };
+  },
 };

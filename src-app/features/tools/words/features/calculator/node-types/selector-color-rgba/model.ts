@@ -91,4 +91,11 @@ export const colorRGBASelectorModel: NodeKindModel<
     const inputBits = portValues.get(node.id)?.get('input')?.bits;
     return inputBits !== undefined && !isColorRGBAInputWidthValid(inputBits) ? ['input'] : [];
   },
+
+  invalidReason(node, port, { portValues }) {
+    const bits = portValues.get(node.id)?.get(port)?.bits;
+    return bits === undefined
+      ? undefined
+      : { key: 'tools.words.nodes.invalid.wrongWidth', values: { needed: 32, bits } };
+  },
 };

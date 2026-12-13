@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import { CalculatorNodeComposerTypes, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { NodeKindModel } from '../types';
-import { composeParts, composerInvalidInputs } from '../composer-parts';
+import { composeParts, composerInvalidInputs, composerInvalidReason } from '../composer-parts';
 import {
   composerWords,
   composerWordsInputs,
@@ -47,5 +47,9 @@ export const integerWordsComposerModel: NodeKindModel<
   invalidPorts(node, { portValues }) {
     const { wordBits, wordCount } = composerWords(node);
     return composerInvalidInputs(portValues.get(node.id), composerWordsInputs(wordCount), wordBits);
+  },
+
+  invalidReason(node, port, { portValues }) {
+    return composerInvalidReason(portValues.get(node.id), port, composerWords(node).wordBits);
   },
 };

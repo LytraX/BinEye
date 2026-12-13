@@ -256,25 +256,10 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const updateOperationFlags = useCalculatorStore(state => state.updateOperationFlags);
   const updateOperationWrap = useCalculatorStore(state => state.updateOperationWrap);
 
-  // A float node's red dots say why from the values that arrive ("A 16-bit value; binary32 is
-  // 32 bits"), so their tooltips join the model's ports here
   const float = isFloatOperation(node.operation);
-  const {
-    formatControl,
-    invalidDescriptions: floatInvalid,
-    setFormat,
-    setRounding,
-    setTargetFormat,
-    setUnsigned,
-  } = useFloatControls(node);
-  const connectionDefinitions = useMemo(() => {
-    const definitions = operationModel.ports(node);
-    if (floatInvalid.size === 0) return definitions;
-    return definitions.map(definition => {
-      const invalidDescription = floatInvalid.get(definition.id);
-      return invalidDescription ? { ...definition, invalidDescription } : definition;
-    });
-  }, [node, floatInvalid]);
+  const { formatControl, setFormat, setRounding, setTargetFormat, setUnsigned } =
+    useFloatControls(node);
+  const connectionDefinitions = useMemo(() => operationModel.ports(node), [node]);
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
   const iconKind = gateIconKind(node.operation);
