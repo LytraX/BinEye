@@ -20,6 +20,7 @@ export interface PaletteEntry extends PaletteEntryBase<WordsNodeKinds> {
 /** The sidebar's groups, in their order; one with no entries isn't shown */
 export const PALETTE_GROUPS: readonly { group: PaletteGroup; nameKey: TranslationKey }[] = [
   { group: 'number', nameKey: 'tools.words.nodes.groups.numbers' },
+  { group: 'wiring', nameKey: 'tools.words.nodes.groups.wiring' },
   { group: 'mapper', nameKey: 'tools.words.nodes.groups.mappers' },
   { group: 'selector', nameKey: 'tools.words.nodes.groups.selectors' },
   { group: 'composer', nameKey: 'tools.words.nodes.groups.composers' },

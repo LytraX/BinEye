@@ -14,6 +14,7 @@ const NODES = [
   node('add', { type: 'operation', operation: BitOperations.Add }),
   node('bits', { type: 'mapper', mapType: 'bits' }),
   node('color', { type: 'mapper', mapType: 'color32' }),
+  node('r', { type: 'reroute', angleIn: 180, angleOut: 0 }),
 ];
 const port = (id: string, name: string): PortRef => ({ node: id, port: name });
 const OUT = port('n', 'output');
@@ -22,6 +23,8 @@ const B = port('add', 'input-b');
 const MAPPER = port('n', 'mapper-a');
 const BITS = port('bits', 'input-mapper');
 const C32 = port('color', 'input-color32');
+const IN = port('r', 'in');
+const THROUGH = port('r', 'out');
 const wire = (from: PortRef, to: PortRef, sockets: EdgeSockets = {}): Edge => ({
   from,
   to,
@@ -90,6 +93,18 @@ describe('a wire dropped on the calculator', () => {
     expect(dropped([wire(OUT, A)], { from: OUT, to: BITS, pickedUp: A, sockets: {} })).toEqual([
       wire(MAPPER, BITS),
     ]);
+  });
+
+  it('on a Reroute it goes by the port for what the Reroute carries', () => {
+    const on = (edges: Edge[], from = OUT) =>
+      dropped(edges, { from, to: IN, pickedUp: null, sockets: {} });
+    expect(on([])).toEqual([wire(OUT, IN)]);
+    expect(on([wire(THROUGH, BITS)])).toEqual([wire(THROUGH, BITS), wire(MAPPER, IN)]);
+    expect(on([wire(THROUGH, A)])).toEqual([wire(THROUGH, A), wire(OUT, IN)]);
+    expect(on([wire(MAPPER, IN)])).toEqual([wire(MAPPER, IN)]);
+    // Only a Number has a Mapper port
+    const fromAdd = on([wire(THROUGH, BITS)], port('add', 'output'));
+    expect(fromAdd).toEqual([wire(THROUGH, BITS)]);
   });
 
   it('another node’s output is still refused by a mapper', () => {

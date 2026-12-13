@@ -47,7 +47,8 @@ function ConnectionEdgeComponent({
   return (
     <>
       {onEdgeGesture && (
-        /* The line is thin; this invisible wide one under it is what a gesture is caught on */
+        /* The line is thin; this invisible wide one under it is what a gesture is caught on. The
+           drawn one takes no pointer, or a press right on it would miss this one */
         <path
           ref={hitRef}
           data-export="skip"
@@ -73,7 +74,7 @@ function ConnectionEdgeComponent({
         strokeWidth="1"
         fill="none"
         strokeLinecap="round"
-        pointerEvents={onEdgeGesture ? 'stroke' : undefined}
+        pointerEvents="none"
       />
     </>
   );

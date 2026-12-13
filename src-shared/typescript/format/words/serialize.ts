@@ -111,6 +111,8 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
       };
     case 'switch':
       return { id, type: node.type, x, y, on: node.on };
+    case 'reroute':
+      return { id, type: node.type, x, y, angleIn: node.angleIn, angleOut: node.angleOut };
   }
 }
 

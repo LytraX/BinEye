@@ -15,6 +15,7 @@ import {
   ExportScene,
   linearGradientImage,
   Paint,
+  isInsetRing,
   parseBoxShadows,
   SceneLine,
   SceneNode,
@@ -244,7 +245,7 @@ function pushShadows(
 ) {
   for (const shadow of parseBoxShadows(cs.boxShadow)) {
     if (shadow.inset) {
-      warnUnsupported(el, 'an inset box-shadow');
+      if (!isInsetRing(shadow)) warnUnsupported(el, 'an inset box-shadow');
       continue;
     }
     if (!shadow.paint) continue;
@@ -307,14 +308,20 @@ function pushBox(el: Element, cs: CSSStyleDeclaration, ctx: WalkContext) {
     sides.widths.every(w => w === top) &&
     sides.paints.every(p => samePaint(p, sides.paints[0]));
   const anyBorder = sides.widths.some(w => w > 0);
-  if (!fill && !image && !anyBorder) return;
+  // A ring drawn as an inset shadow looks as a border on a box that has none
+  const ring = anyBorder ? undefined : parseBoxShadows(cs.boxShadow).find(isInsetRing);
+  if (!fill && !image && !anyBorder && !ring) return;
 
   ctx.out.push({
     type: 'box',
     rect,
     radius,
     fill,
-    border: uniform ? { width: top, paint: sides.paints[0] as Paint } : null,
+    border: uniform
+      ? { width: top, paint: sides.paints[0] as Paint }
+      : ring
+        ? { width: ring.spread * scale, paint: ring.paint as Paint }
+        : null,
     ...(image ? { image } : {}),
     ...(anyBorder && !uniform ? { sides } : {}),
     ...(rotated && rotated.degrees !== 0 ? { rotate: rotated.degrees } : {}),

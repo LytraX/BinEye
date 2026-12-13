@@ -62,3 +62,4 @@ When a mapper connection is established:
 - Changes from any connected mapper or the source node propagate to all connected nodes
 - Mapper connections are directional: editable node → mapper node
 - A wire drawn between a Number's round `output` and a mapper's input connects by the Number's Mapper port (`connection-drop.ts`); the document has the same edge as one drawn from that port. No other node's output connects to a mapper
+- Any number of [Reroutes](REROUTE.md) can be between the Number and the mapper: the mapper edits the Number at the other end, and its red inputs and locked channels are judged by that Number (`sourceEdges`)

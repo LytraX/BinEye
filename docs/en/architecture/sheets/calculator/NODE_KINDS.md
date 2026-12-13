@@ -21,6 +21,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `converter.endianness` | `type: "converter"`, `converterType` | `ConverterNode` ([Converter](nodes/CONVERTER.md)); its more menu is the monitors' (`MonitorNodeMoreMenu`) |
 | `monitor.number`, `monitor.color`, `monitor.bits`, `monitor.led` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the four ([Monitor](nodes/MONITOR.md)); LED: `ledColor` |
 | `switch` | `type: "switch"` | `SwitchNode` ([The Switch node](nodes/OPERATION.md#10-the-switch-node)); `on`; its more menu is the monitors' (`MonitorNodeMoreMenu`) |
+| `reroute` | `type: "reroute"`, `angleIn`, `angleOut` | a dot a wire passes through ([Reroute](nodes/REROUTE.md)); drawn by the library's `JunctionDot`, without `NodeBody` |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
 doesn't know: an unknown type (`future`), an unknown subtype (`monitor.graph`), a `composer` or
@@ -149,6 +150,7 @@ The groups and their order are in `palette.ts` (`PALETTE_GROUPS`); one without e
 | Group | What it lists |
 | --- | --- |
 | `number` | Numbers: Number, Number Link and Switch |
+| `wiring` | Wiring: the [Reroute](nodes/REROUTE.md) |
 | `mapper`, `selector`, `composer`, `converter`, `monitor` | Mappers, Selectors, Composers, Converters, Monitors: one entry per kind |
 | `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, with its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) at the row's right ([The sidebar](nodes/GATES.md#the-sidebar)) |
 
@@ -184,6 +186,8 @@ are BitsMixer's where both tools have the thing:
 so a wire never changes a port's look. **A shape tells, it doesn't forbid:** a diamond may be
 wired to a circle; which wires are allowed is `isConnectionValid`'s, as before.
 
+A Reroute's sockets are circles whatever it carries, as BitsMixer's; its hover says what that is.
+
 `NodeBody` (`nodes/base/node-body.tsx`) is every kind's body: it gives the library's `BaseNode` the
 shapes, which ports are wired, the hovers (`nodes/port-hover.ts`) and the twin sockets, so no
 component has a rule of its own. A hover says what the port carries, then its wires, then the port's
@@ -209,6 +213,7 @@ A node's colour says what it does, and it's BitsMixer's where the two tools mean
 | `selector` | Selectors | `tools.bitsmixer.categories.parse` |
 | `composer` | Composers | `tools.bitsmixer.categories.format` |
 | `converter` | Endianness Converter | `tools.bitsmixer.categories.bytes` |
+| `reroute` | the Reroute on the minimap (its sidebar row has the numbers' colour, the dot itself the canvas's) | `tools.bitsmixer.nodes.line` |
 | `monitor` | Monitors | `tools.bitsmixer.categories.monitor`, with `tools.bitsmixer.nodes.monitorText` for the title |
 
 The node's header and frame, its sidebar row, its minimap box and its icon's tint are all drawn in

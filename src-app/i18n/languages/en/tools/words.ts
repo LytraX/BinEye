@@ -73,6 +73,8 @@ export default {
       number: 'a number',
       bit: 'one bit: yes or no,',
       mapper: 'a mapper link',
+      // A Reroute with nothing wired to say which
+      any: 'a number or a mapper link',
     },
     // The same in the canvas's legend
     portLegend: {
@@ -137,6 +139,8 @@ export default {
     ledLit: 'Lit',
     ledUnlit: 'Unlit',
     switch: 'Switch',
+    reroute: 'Reroute',
+    rerouteDelete: 'Delete reroute',
     switchOn: 'On',
     switchOff: 'Off',
     switchToggle: 'Switch state',
@@ -301,10 +305,12 @@ export default {
       'float-mul': '*',
       'float-div': '/',
       endianness: 'byte swap',
+      reroute: 'junction, dot, bend, split wire, fan out, turn',
     },
     // The sidebar's groups
     groups: {
       numbers: 'Numbers',
+      wiring: 'Wiring',
       mappers: 'Mappers',
       selectors: 'Selectors',
       composers: 'Composers',

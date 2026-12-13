@@ -4,6 +4,7 @@ import type { FloatFormatName } from '@utils/float/formats';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '@features/node-canvas/graph/edges';
 import { isKind, modelOf } from '../node-types/models';
+import { sourceEdges } from '../node-types/reroute/wires';
 import type { NodeInputs, NumberReferences } from '../node-types/types';
 
 /**
@@ -49,6 +50,9 @@ function computeOutputs(
  * Port values of every node, in one pass over the graph in topological order. Pure (no React):
  * used by the sheet, export and validity.
  *
+ * An input's value is its wire's real source's, through Reroutes (`sourceEdges`): one fed by a
+ * Reroute with nothing in it is unconnected.
+ *
  * Nodes in a loop (only possible in documents made before loops were refused) carry no value on
  * any port.
  */
@@ -61,6 +65,7 @@ export function computeNodeValues(
   const ports = new Map<string, PortValues>();
   const bitResolutionMap = new Map<string, BitIntResolution>();
   const loops = getNodeLoops(edges);
+  const wires = sourceEdges(nodes, edges);
 
   for (const nodeId of topologicalOrder([...nodeMap.keys()], edges, loops)) {
     const node = nodeMap.get(nodeId) as CalculatorNode;
@@ -68,7 +73,7 @@ export function computeNodeValues(
     const own = new Map<string, ComputedValue>();
     const sources = new Map<string, string>();
 
-    for (const { from, to } of nodeEdges(edges, nodeId)) {
+    for (const { from, to } of nodeEdges(wires, nodeId)) {
       if (to.node !== nodeId) continue;
       sources.set(to.port, from.node);
       own.set(to.port, inLoop ? null : (ports.get(from.node)?.get(from.port) ?? null));

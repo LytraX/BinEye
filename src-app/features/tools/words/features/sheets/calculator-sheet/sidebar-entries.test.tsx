@@ -35,6 +35,7 @@ function entryOf(key: string) {
 /** Every entry, by its group's shown name. The keys are in users' settings: one never changes */
 const KEYS: Record<string, string[]> = {
   Numbers: ['number', 'number.link', 'switch'],
+  Wiring: ['reroute'],
   Mappers: ['mapper.bits', 'mapper.color32'],
   Selectors: ['selector.integer-words', 'selector.color-rgba', 'selector.bit-range'],
   Composers: ['composer.integer-words', 'composer.color-rgba'],

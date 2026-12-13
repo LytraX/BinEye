@@ -11,6 +11,7 @@
  *   absent on others);
  * - LED monitor `ledColor` (kept on LED monitors when it is a known colour, absent otherwise);
  * - Number `converters` (kept on a Number and on a Number Link when stored);
+ * - a Reroute's `angleIn`/`angleOut` (always present; the defaults when absent);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only;
  *   `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise.
  *
@@ -46,6 +47,7 @@ import {
 import { edgeSockets, type EdgeSockets } from '../common/edge-sockets';
 import { maskInt } from '../common/int-value';
 import { IntSchema } from '../common/int-schema';
+import { readJunctionDirections } from '../common/junction';
 
 export const DOCUMENT_V2_VERSION = 2;
 
@@ -533,6 +535,23 @@ const SwitchNodeV2Schema = object({
   on: boolean(),
 });
 
+/**
+ * A Reroute: a dot a wire passes through. Its sockets' directions are read as BitsMixer reads
+ * them (`readJunctionDirections`)
+ */
+const RerouteNodeV2Schema = pipe(
+  object({
+    ...NodeCommon,
+    type: literal('reroute'),
+    angleIn: optional(number()),
+    angleOut: optional(number()),
+  }),
+  transform(({ angleIn, angleOut, ...node }) => ({
+    ...node,
+    ...readJunctionDirections({ angleIn, angleOut }),
+  }))
+);
+
 export const KNOWN_NODE_TYPES: readonly string[] = [
   'number',
   'operation',
@@ -542,6 +561,7 @@ export const KNOWN_NODE_TYPES: readonly string[] = [
   'converter',
   'monitor',
   'switch',
+  'reroute',
 ];
 
 const KnownNodeV2Schema = discriminatedUnion('type', [
@@ -553,6 +573,7 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
   ConverterNodeV2Schema,
   MonitorNodeV2Schema,
   SwitchNodeV2Schema,
+  RerouteNodeV2Schema,
 ]);
 
 /**

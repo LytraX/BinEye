@@ -169,7 +169,7 @@ the node's world position from `engine.getNodeRect`:
 | DOM | Scene primitive |
 | --- | --- |
 | element with a background colour and/or border | `box`: rect snapped to whole px (see below), per-corner radius, fill, border. A uniform border is one stroke; borders that differ per side are `sides` (widths and paints; the node outline, chip dividers, slider tracks). An `rgba()` colour becomes colour + opacity (Inkscape draws `rgba()` fills black) |
-| `box-shadow` (outer; the node container's) | `shadow` before the element's `box`: its rect, radii, offset, blur and spread; one shared SVG filter per blur. An inset shadow gets a development warning |
+| `box-shadow` (outer; the node container's) | `shadow` before the element's `box`: its rect, radii, offset, blur and spread; one shared SVG filter per blur. An inset shadow that only spreads (no offset, no blur) on a box without a border is a ring, and is drawn as the box's border (a Reroute's); any other inset shadow gets a development warning |
 | `background-image: linear-gradient(...)` | `box` with a gradient `image`: the gradient line in world coordinates over the padding box (`linearGradientImage`: side, corner and angle directions; `%` and `px` stops; stops without a position spread as CSS does) |
 | the alpha checkerboard (`data-export="checkerboard"` on the element that draws it) | `box` with a checkerboard `image` (tile size and the two colours read from the computed `repeating-conic-gradient`), drawn with one shared pattern |
 | `transform: rotate(...)` (the one-bit ports' diamonds) | `rotate` on the `box` (degrees about its centre); the rect is the element's unrotated layout box, scaled by the transform's uniform scale (borders and radii too). A translation alone is in the measured rect already |
@@ -177,7 +177,7 @@ the node's world position from `engine.getNodeRect`:
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
 | inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved; the root's own stroke width, caps and joins, which an icon library sets there, go on a `<g>` around its children |
 | `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
-| `data-export="skip"` | skipped with its subtree. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
+| `data-export="skip"` | skipped with its subtree: a Reroute's knobs and the ring of directions. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
 | `display: none`, `opacity: 0` | skipped with the subtree |
 | `visibility: hidden` | the element draws nothing itself; its children are walked (a child may be visible) |
 | `clip: rect(...)` with no area (the "visually hidden" pattern: the Joy `Select`'s value input) | skipped with the subtree |
@@ -188,7 +188,7 @@ the node's world position from `engine.getNodeRect`:
 a `background-image` that is neither a readable `linear-gradient()` nor a marked checkerboard; a
 `::before`/`::after` that draws something (text content, a background, a border or a shadow; the
 Joy `Select`'s empty transparent `::before` doesn't); a `filter`; a `transform` other than
-translation, rotation and uniform scale; an inset `box-shadow`. The count of canvases exported as
+translation, rotation and uniform scale; an inset `box-shadow` that isn't a ring. The count of canvases exported as
 bitmaps is one warning per export. The all-kinds fixture exports without warnings.
 
 **Pixel snapping.** The screen paints backgrounds and borders on whole device pixels; at 100 % zoom
@@ -320,6 +320,7 @@ red dots and lines, labels and the title come from the DOM.
 | `monitor.bits` | the Bits Mapper's grid, read-only, wrapped at 16 per row | "No input value" | as on screen | — | — |
 | `monitor.led` | the lens, lit or unlit, its glow, and the chip (`1 BIT \| 1`) ([Monitor](nodes/MONITOR.md#led-monitor-monitorled)) | an unlit lens and `?` | input red when its source is | — | "LED Monitor"; the colour row is a setting and exports as read-only state (`Color ● Green` with its chevron, as on screen, task 78) |
 | `switch` | the track, the knob and `Off` / `On`, the current one in bold ([The Switch node](nodes/OPERATION.md#10-the-switch-node)) | none (always a value) | — | — | "Switch" |
+| `reroute` | the dot with its ring and its two sockets ([Reroute](nodes/REROUTE.md)) | the same | both sockets and their wires red when its source is | — | — |
 | unknown kind | the frame as on screen: header with the stored kind name (`monitor.graph`, `operation.mul-wide` for an operation no build defines, see [Document v2, D7](../../formats/DOCUMENT_V2.md#unknown-node-kinds-d7)), "Unknown node type" | — | its edges aren't drawn on screen, so not exported | — | — |
 
 ### Audit findings and Phase C notes

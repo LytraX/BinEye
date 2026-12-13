@@ -21,6 +21,10 @@ own; their changes are listed under the release they lead to. Versions follow
   a wire can run straight down: hover a node or drag a wire near it to see them. Earlier versions
   open such a document with the wires on the sides.
 - Words: the operations sidebar's rows show their inputs and outputs, with hovers.
+- Words: the calculator has BitsMixer's Reroute, a dot that bends a wire or splits it to several nodes.
+  Double-click or Alt-click a wire to put one in it, or take it from the sidebar's new Wiring group. It
+  passes on whatever it's given, a mapper's link too, and deleting it joins the wire again. Earlier
+  versions keep the dot and its wires, but show no value behind it.
 - BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
   Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
   two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift

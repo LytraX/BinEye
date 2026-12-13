@@ -45,7 +45,7 @@ word, a removed range. `getNodeLoops` finds the loops only older documents can h
 
 The invariants hold because the calculator's pure sheet functions
 (`stores/document/calculator-sheet.ts`: `connect`, `disconnectReceiver`, `disconnectPort`,
-`removeNode`, `setInputCount`, `toggleSelection`, `removeBitRange`), which the document store's actions wrap, only
+`removeNode`, `splitEdge`, `setInputCount`, `toggleSelection`, `removeBitRange`), which the document store's actions wrap, only
 call these functions; none does its own edge bookkeeping. The calculator store's actions
 (`connectNodes`, `disconnectPoint`, ...) forward to them for the shown sheet.
 `graph/edges.test.ts` (the library's) and `stores/document/calculator-sheet.test.ts` cover each
@@ -73,6 +73,14 @@ values, validity, loops and hovers never read the flags.
 (`hoveredPointId`), invalid ports and React keys. Keys are never parsed back: code that needs the
 node or the port keeps the `PortRef`.
 
+### Reroutes
+
+A [Reroute](nodes/REROUTE.md) is a node in the edge list like any other, so `edgeTo` and `nodeEdges`
+stop at it. **Code that wants what really feeds an input asks `sourceEdges(nodes, edges)`**
+(`node-types/reroute/wires.ts`), the edge list with the Reroutes taken out; the list of who does is in
+[Through Reroutes to the source](nodes/REROUTE.md#through-reroutes-to-the-source). Deleting a Reroute
+joins its wires, where deleting another node deletes them.
+
 ## Values
 
 `computeNodeValues(nodes, edges, references)` (`hooks/use-node-values.ts`; `references` are the
@@ -82,7 +90,7 @@ Value>>`. For each node it collects the values at its receivers and asks the nod
 values it sends (`compute`, see [Node Kinds](NODE_KINDS.md)). Unknown kinds send nothing.
 
 - A connected receiver holds the value that arrives (`null` when none does). An unconnected
-  receiver is absent.
+  receiver is absent, and so is one wired from a Reroute that has nothing on its input.
 - A transmitter holds the value it sends: a Number its value (`output`, `mapper-a`), an Operation
   its result, a Color RGBA selector one byte per channel, an Integer Words selector one word per
   selection.
@@ -101,9 +109,10 @@ it is equal, so only the nodes whose value changes re-render
 
 `getInvalidPorts(nodes, edges, { portValues, nodeBitResolutions, references })` returns the keys of
 the ports whose connection can't carry a meaningful value (red dots and lines; a line is red when
-its receiver is invalid): a node's own rules (its kind's `invalidPorts`: Color32 mapper
+its receiver is invalid): a node's own rules (its kind's `invalidPorts`, given `sourceEdges`: Color32 mapper
 sources; Integer Words selections that don't exist for the input width; Bit Range ranges that end past
 the input's width; a Color RGBA input that
 isn't 32-bit; a Number Link without its sheet), then every receiver of a loop edge or of an
 invalid transmitter. `isConnectionValid(from, to, nodes, edges)` decides whether a new connection is
-allowed (transmitter to receiver, matching data types, not a duplicate, no loop).
+allowed (transmitter to receiver, a number or a mapper's link at both ends, not a duplicate, no loop). A
+Reroute takes either, unless its wires already carry the other ([What it gives](nodes/REROUTE.md#what-it-gives)).

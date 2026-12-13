@@ -28,6 +28,8 @@ const KINDS: Record<Exclude<NodeKind, 'operation'>, Shapes> = {
   'monitor.bits': { circle: 'input' },
   'monitor.led': { circle: 'input' },
   switch: { diamond: 'output' },
+  // A circle whatever its wire carries: its hover says that
+  reroute: { circle: 'in out' },
 };
 
 /** With every flag on and the most inputs */

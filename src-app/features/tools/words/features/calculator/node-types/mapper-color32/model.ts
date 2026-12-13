@@ -65,7 +65,7 @@ export function computeColor32MapperValue(inputs: PortValues): ComputedValue {
  * @param node - The Color32 mapper
  * @param pointId - The receiver port to check
  * @param nodes - All calculator nodes
- * @param edges - The sheet's edges
+ * @param edges - The sheet's edges, each from its input's real source (`sourceEdges`)
  * @param nodeBitResolutions - Optional map of nodeId -> bit resolution (from computeNodeValues)
  */
 export function isColor32InputInvalid(
@@ -111,7 +111,7 @@ export function isColor32InputInvalid(
  * own input.
  *
  * @param node - The Color32 mapper node
- * @param edges - The sheet's edges
+ * @param edges - The sheet's edges, each from its input's real source (`sourceEdges`)
  * @param invalidPorts - Keys (`portKey`) of ports whose connection is invalid
  */
 export function getColor32MapperEditableChannels(

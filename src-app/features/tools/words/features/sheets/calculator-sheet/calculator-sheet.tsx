@@ -1,5 +1,6 @@
 import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffect } from 'react';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import type { Point } from '@shared/tools/words/domain/sheet';
 import { themeColor } from '@shared/theme/theme';
 import {
   DOT_RADIUS,
@@ -93,6 +94,11 @@ function handleNodeDragStart(nodeId: string) {
 
 function handleNodeMove(nodeId: string, x: number, y: number) {
   useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
+}
+
+/** A double-click or an Alt-click on a line makes a Reroute in it, where the pointer was */
+function handleEdgeMake(edge: Edge, world: Point) {
+  useCalculatorStore.getState().splitEdge(edge.to, world);
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {
@@ -264,6 +270,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onNodeDragStart={handleNodeDragStart}
           onNodeMove={handleNodeMove}
           onConnectionDrop={handleConnectionDrop}
+          onEdgeMake={handleEdgeMake}
         >
           <CalculatorMinimap containerRef={containerRef} />
         </NodeCanvas>

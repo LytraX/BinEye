@@ -9,11 +9,7 @@ import {
   type SheetDoc,
 } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
-import {
-  normalizeAngle,
-  DEFAULT_JUNCTION_DIRECTIONS,
-  JUNCTION_MIN_SEPARATION,
-} from '../../../format/common/junction';
+import { readJunctionDirections } from '../../../format/common/junction';
 import { converterRules, DECODE_TEXT, ENCODE_TEXT, FORMAT_JSON } from './converters';
 import { readRepeat } from './repeat-form';
 import { TEMPLATE_OP, templatePortRead } from './template';
@@ -291,26 +287,15 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       // Read saved angles or migrate named sides.
       const extra = extraOf(raw, KNOWN.reroute);
       const legacyAngles = { left: 180, right: 0, top: 270, bottom: 90 };
-      const angleIn = normalizeAngle(
-        n.angleIn ?? (n.sideIn ? legacyAngles[n.sideIn] : DEFAULT_JUNCTION_DIRECTIONS.angleIn)
-      );
-      const angleOut = normalizeAngle(
-        n.angleOut ?? (n.sideOut ? legacyAngles[n.sideOut] : DEFAULT_JUNCTION_DIRECTIONS.angleOut)
-      );
-      const gap = normalizeAngle(angleOut - angleIn);
       return {
         id: n.id,
         x: n.x,
         y: n.y,
         kind: 'reroute',
-        angleIn,
-        // Keep the input direction when two stored directions overlap.
-        angleOut:
-          gap < JUNCTION_MIN_SEPARATION
-            ? normalizeAngle(angleIn + JUNCTION_MIN_SEPARATION)
-            : gap > 360 - JUNCTION_MIN_SEPARATION
-              ? normalizeAngle(angleIn - JUNCTION_MIN_SEPARATION)
-              : angleOut,
+        ...readJunctionDirections({
+          angleIn: n.angleIn ?? (n.sideIn && legacyAngles[n.sideIn]),
+          angleOut: n.angleOut ?? (n.sideOut && legacyAngles[n.sideOut]),
+        }),
         ...(extra ? { extra } : {}),
       };
     }

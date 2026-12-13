@@ -85,6 +85,32 @@ describe('a calculator port’s hover', () => {
     expect(hover('bits', 'input-mapper')).toBe('A mapper link in. Wired from Number.');
   });
 
+  it('a Reroute’s: what its wire carries, or that either will do', () => {
+    const dot = (id: string) => node(id, { type: 'reroute', angleIn: 180, angleOut: 0 });
+    const hover = show(
+      [
+        number('n'),
+        node('switch', { type: 'switch', on: false }),
+        node('bits', { type: 'mapper', mapType: 'bits' }),
+        dot('a'),
+        dot('b'),
+        dot('c'),
+        dot('free'),
+      ],
+      [
+        edge('n', 'mapper-a', 'a', 'in'),
+        edge('a', 'out', 'b', 'in'),
+        edge('b', 'out', 'bits', 'input-mapper'),
+        edge('switch', 'output', 'c', 'in'),
+      ]
+    );
+    expect(hover('a', 'in')).toBe('A mapper link in. Wired from Number.');
+    expect(hover('b', 'out')).toBe('A mapper link out. Wired to Bits Mapper.');
+    expect(hover('b', 'in')).toBe('A mapper link in. Wired from Reroute.');
+    expect(hover('c', 'out')).toBe('One bit: yes or no, out. Not wired.');
+    expect(hover('free', 'in')).toBe('A number or a mapper link in. Not wired.');
+  });
+
   it('past three targets the rest are counted', () => {
     const monitors = [1, 2, 3, 4].map(i =>
       node(`m${i}`, { type: 'monitor', monitorType: 'number' })

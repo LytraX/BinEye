@@ -9,6 +9,10 @@
 - **Wires can run up and down:** every port of the calculator has a second socket on its node's top
   or bottom edge, shown when you hover the node or drag a wire near it. Earlier versions open such a
   document with the wires on the sides.
+- **Reroute:** double-click or Alt-click a wire of the calculator to put a dot in it, which bends the
+  wire or splits it to several nodes. It's in the sidebar's Wiring group too, passes on whatever it's
+  given (a mapper's link as well), and deleting it joins the wire again. Earlier versions keep the dot
+  and its wires, but show no value behind it.
 - **The calculator's nodes have BitsMixer's colours** where they do the same thing, and the monitors
   its dark headers, each with its own icon. A Number Link has a link's icon and the number sheets'
   colour.

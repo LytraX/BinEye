@@ -556,10 +556,13 @@ and delete label.
 seeks transmitters. A completed connection always reaches the tool with the transmitter as
 `from` and the receiver as `to`. A tool can apply its usual validation in both directions.
 
-**Dissolve** (`graph/junction.ts`): `dissolveNodeEdges(edges, id)` removes a junction's edges by
-carrying the wire that entered through to everything that left — deleting a dot never deletes a
-wire. A dot with nothing entering has nothing to carry on, and its outgoing wires leave with it.
-A tool whose nodes keep their own edges calls this when the deleted node is a junction.
+**In the edge list** (`graph/junction.ts`). `splitEdgeAt(edges, edge, id)` runs a wire through a
+junction and `junctionCornerAt(point)` is where that junction goes, its middle on the point.
+`dissolveNodeEdges(edges, id)` removes a junction's edges by carrying the wire that entered through to
+everything that left — deleting a dot never deletes a wire. A dot with nothing entering has nothing to
+carry on, and its outgoing wires leave with it. Both keep the [twin sockets](#twin-sockets-task-165) a
+wire has at its far ends. `sourceThroughJunctions` finds the port a wire really starts at, through any
+number of junctions, and `edgesThroughJunctions` is the whole list with the junctions taken out.
 
 **The gesture** (`canvas/node-canvas.tsx`): releasing a connection drag with no receiver hovered,
 after moving more than 10 px from its start and not over any node (a node's element, or its header

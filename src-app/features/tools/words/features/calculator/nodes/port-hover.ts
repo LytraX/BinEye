@@ -20,6 +20,7 @@ import { isKind, kindOf, modelOf } from '../node-types/models';
 import { nodeTitle } from '../node-types/node-titles';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import { portCarries, type PortCarries } from '../node-types/port-shapes';
+import { rerouteCarries } from '../node-types/reroute/wires';
 
 /** What a port carries, in a hover's words: "a number", "one bit: yes or no" */
 const CARRIES_KEYS: Record<PortCarries, TranslationKey> = {
@@ -28,24 +29,35 @@ const CARRIES_KEYS: Record<PortCarries, TranslationKey> = {
   mapper: 'tools.words.nodes.portCarries.mapper',
 };
 
+/** The words of what a wire carries; `null` is a wire nothing says it of yet */
+function carriesWords(carries: PortCarries | null): string {
+  return i18n.t(carries ? CARRIES_KEYS[carries] : 'tools.words.nodes.portCarries.any');
+}
+
 /** What a kind of port carries and its side, "A number in.", with the port's name if it has one */
-export function carriesSentence(carries: PortCarries, side: 'in' | 'out', label?: string): string {
-  return portSentence(portSide(side, i18n.t(CARRIES_KEYS[carries])), label);
+export function carriesSentence(
+  carries: PortCarries | null,
+  side: 'in' | 'out',
+  label?: string
+): string {
+  return portSentence(portSide(side, carriesWords(carries)), label);
 }
 
 /**
  * What a port of `node` carries and its side, whether it's on a sheet or not (a sidebar entry's). A
- * port among others on its side says its label first ("B: a number in.").
+ * port among others on its side says its label first ("B: a number in."). A Reroute's carries what
+ * its wire does, `carried`.
  */
 export function portWords(
   node: CalculatorNode,
   ports: readonly ConnectionPointDefinition[],
-  port: ConnectionPointDefinition
+  port: ConnectionPointDefinition,
+  carried: PortCarries | null = null
 ): string {
   const operation = isKind(node, 'operation') ? node.operation : undefined;
   const several = ports.filter(p => p.type === port.type).length > 1;
   return carriesSentence(
-    portCarries(kindOf(node), operation, port),
+    isKind(node, 'reroute') ? carried : portCarries(kindOf(node), operation, port),
     port.type === 'receiver' ? 'in' : 'out',
     several ? port.label : undefined
   );
@@ -89,7 +101,8 @@ export function calculatorPortHover(
     if (to.length > 0) wires = { to: to.map(e => titleOf(e.to.node)) };
   }
 
-  const words = `${portWords(node, ports, port)} ${portWires(wires)}`;
+  const carried = isKind(node, 'reroute') ? rerouteCarries(nodes, sheetEdges(sheet), nodeId) : null;
+  const words = `${portWords(node, ports, port, carried)} ${portWires(wires)}`;
   const own = port.description
     ? i18n.t(port.description.key, port.description.values ?? {})
     : undefined;

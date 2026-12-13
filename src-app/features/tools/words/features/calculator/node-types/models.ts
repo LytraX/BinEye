@@ -24,6 +24,7 @@ import { colorMonitorModel } from './monitor-color/model';
 import { bitsMonitorModel } from './monitor-bits/model';
 import { ledMonitorModel } from './monitor-led/model';
 import { switchModel } from './switch/model';
+import { rerouteModel } from './reroute/model';
 
 /** Every node kind this version knows, by kind id */
 export const NODE_MODELS = {
@@ -42,6 +43,7 @@ export const NODE_MODELS = {
   'monitor.bits': bitsMonitorModel,
   'monitor.led': ledMonitorModel,
   switch: switchModel,
+  reroute: rerouteModel,
 };
 
 export type NodeKind = keyof typeof NODE_MODELS;

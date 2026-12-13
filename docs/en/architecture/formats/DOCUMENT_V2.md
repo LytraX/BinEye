@@ -142,6 +142,7 @@ There is no `connections` field: connections are [`edges`](#edges).
 | `converter` | `converterType`: `endianness` | no fields of its own |
 | `monitor` | `monitorType`: `number` \| `color` \| `bits` \| `led`; `converters?: string[]`, `signed?: boolean`; `ledColor?: string` (`led` only) | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all). `ledColor` is an LED's light: `green`, `red`, `amber` or `blue`; absent means green, and the app writes it only for another colour. A colour the reader does not know (a later build's) is dropped and reads as green, since it is cosmetic; a `ledColor` that is not a string refuses the document. A reader drops it on other monitor types |
 | `switch` | `on: boolean` | A **Switch**: a Boolean input with no width of its own. `on` is required and never defaulted; a node without it is refused (`notToolDocument`), as a Number without `int` is. Its value is one bit, unsigned: 1 when `on`, 0 when not. No other field in this format holds a 1-bit width |
+| `reroute` | `angleIn?: number`, `angleOut?: number` | A **Reroute** ([Reroute](../sheets/calculator/nodes/REROUTE.md)): a dot a wire passes through, with the ports `in` and `out`. The angles are where its two sockets face, in degrees clockwise from the right. BitsMixer's documents have the same two fields, read by the same rules (`format/common/junction.ts`): an absent `angleIn` is 180 and an absent `angleOut` 0, an angle is brought into 0–359.99, and when the two are less than 45° apart the input keeps its direction and the output is put 45° beside it. Both are always written |
 
 **Integer Words selections.** `selections: {bits: number, index: number}[]` lists the selected words
 (`index` is 0-based from the least significant end, as in `signMap`), connected or not, in the order
@@ -208,6 +209,7 @@ Known types and their subtypes:
 | `converter` | `converterType` | `endianness` |
 | `monitor` | `monitorType` | `number`, `color`, `bits`, `led` |
 | `switch` | – | |
+| `reroute` | – | |
 
 `switch` is new in 4.1: a build that does not know the type keeps the node opaque (D7). So is the
 `led` monitor subtype.
@@ -223,6 +225,11 @@ know them keeps the node opaque (D7). A known float operation whose `format`, `t
 would change the number the node computes. Their flag ports `invalid`, `divide-by-zero`,
 `underflow` and `inexact`, and FMA's `input-c`, are ordinary port ids; edges naming them are kept
 by every build.
+
+`reroute` is new in 4.3.0. An older build keeps the dot as a node it doesn't know, with its place, its
+angles and its wires, and writes it back unchanged. It doesn't look through it: what the dot feeds
+shows no value there, and a mapper behind it nothing to edit. Both are back when a build that knows
+it opens the file.
 
 An unknown subtype is a **string** that isn't in the list. A missing subtype field, or one that
 isn't a string, is an invalid field and fails the document, except on `composer` and `converter`

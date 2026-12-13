@@ -26,6 +26,7 @@ export const NODE_TITLE_KEYS = {
   'monitor.bits': 'tools.words.nodes.monitorBits',
   'monitor.led': 'tools.words.nodes.monitorLed',
   switch: 'tools.words.nodes.switch',
+  reroute: 'tools.words.nodes.reroute',
 } as const satisfies Record<NodeKind, TranslationKey>;
 
 /**
