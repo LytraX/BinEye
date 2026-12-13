@@ -46,7 +46,7 @@ export function setNumberValue(sheet: NumberSheetV2, int: bigint): NumberSheetV2
 }
 
 /** Whether word `(bits, index)` exists at `resolution` */
-function hasWord(resolution: number, bits: number, index: number): boolean {
+export function hasWord(resolution: number, bits: number, index: number): boolean {
   return Number.isInteger(index) && index >= 0 && (index + 1) * bits <= resolution;
 }
 

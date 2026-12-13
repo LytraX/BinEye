@@ -6,11 +6,13 @@
  *   desktop the storage file's write is flushed too, and the host waits for it before closing the
  *   window (`window.bineye.beforeClose`). In VS Code it is the view state only
  *   (`bineye.vscode.view`, `vscode-view-storage.ts`): the document is the text document.
- * - **VS Code sync:** after a document change (not a view change), the document is sent to the
- *   extension (`documentChanged`), 300 ms after the last change. Not for a load. (Views write
- *   nothing on their own after a load: there is no settle time.)
- * - **Unsaved flag:** set by a document change after a load or save; never in VS Code (the text
- *   document tracks unsaved changes there).
+ * - **VS Code sync:** the document is sent to the extension (`documentChanged`) when a step of the
+ *   history closes (`history.ts`): once for a gesture, at its end, so it's one entry of VS Code's
+ *   undo. Not for a view change or a load. (Views write nothing on their own after a load: there
+ *   is no settle time.)
+ * - **Unsaved flag:** set by a document change after a load or save, and cleared again when the
+ *   document is back to what was saved (`history.ts`); never in VS Code (the text document tracks
+ *   unsaved changes there).
  * - **Looking around isn't an edit**: a calculator sheet's pan and zoom live in
  *   the document, but a change of only those (`isViewOnlyChange`) neither sets the unsaved flag
  *   nor sends the document to VS Code. It is kept in the document, so the next save, or the next
@@ -29,11 +31,12 @@ import { isCppBackend, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
+import { flushHistory, onStepClosed, resetHistory } from './history';
+import { flushPendingViews, onBeforeSessionFlush } from './pending-views';
 import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
 import { restoreVscodeView, writeVscodeView } from './vscode-view-storage';
 
 export const SESSION_WRITE_DELAY = 250;
-export const VSCODE_UPDATE_DELAY = 300;
 
 /** Set by `startEmptyAfterCrash`: the session is no longer written */
 let sessionStopped = false;
@@ -47,45 +50,33 @@ const sessionWrite = debounce(() => {
   }
 }, SESSION_WRITE_DELAY);
 
-const vscodeUpdate = debounce(() => {
-  sendDocumentChanged(useDocumentStore.getState().getDocument());
-}, VSCODE_UPDATE_DELAY);
-
 /** Set while a load replaces the document */
 let loading = false;
 
 /**
- * Run a load: the document changes it makes are not edits (no unsaved flag, nothing sent to VS
- * Code), and a pending VS Code update is dropped.
+ * Run a load: the document changes it makes are not edits (no unsaved flag, no step, nothing sent
+ * to VS Code). The history starts empty, and what was open in it is dropped.
  */
 export function runAsLoad(load: () => void): void {
-  vscodeUpdate.cancel();
   loading = true;
   try {
     load();
   } finally {
     loading = false;
+    resetHistory({ unsaved: useViewStateStore.getState().isUnsaved });
   }
 }
 
-/** Writes that are debounced elsewhere and must reach the stores before the session is written */
-const beforeFlush = new Set<() => void>();
-
-/**
- * Run `flush` before every session flush (page hidden or closed), so a pending debounced write, such
- * as a scroll position, is part of the written session. Returns the unregister function.
- */
-export function onBeforeSessionFlush(flush: () => void): () => void {
-  beforeFlush.add(flush);
-  return () => beforeFlush.delete(flush);
-}
+export { onBeforeSessionFlush };
 
 /**
  * Write a pending session now, after the pending writes registered with `onBeforeSessionFlush`,
  * and flush the host storage. Resolves when the desktop's storage file is written.
  */
 export function flushSession(): Promise<void> {
-  beforeFlush.forEach(flush => flush());
+  flushPendingViews();
+  // What a gesture has made so far goes to VS Code before the page does
+  if (isVSCode) flushHistory();
   sessionWrite.flush();
   return flushHostStorage();
 }
@@ -148,12 +139,17 @@ useDocumentStore.subscribe((state, previous) => {
     return;
   }
 
-  if (isVSCode) {
-    vscodeUpdate();
-  } else {
-    useViewStateStore.getState().setUnsaved(true);
-  }
+  if (!isVSCode) useViewStateStore.getState().setUnsaved(true);
 });
+
+// What was restored is where the history starts
+resetHistory({ unsaved: useViewStateStore.getState().isUnsaved });
+
+if (isVSCode) {
+  onStepClosed(changed => {
+    if (changed) sendDocumentChanged(useDocumentStore.getState().getDocument());
+  });
+}
 
 useViewStateStore.subscribe(() => sessionWrite());
 

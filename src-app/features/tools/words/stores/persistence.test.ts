@@ -192,20 +192,22 @@ describe('unsaved flag', () => {
 });
 
 describe('VS Code sync', () => {
-  it('sends the document 300 ms after the last document change, once', async () => {
+  it('sends the document when a change is done, and once for a gesture, at its end', async () => {
     const vscode = installVsCode();
     const stores = await freshVscodeStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
 
+    const release = stores.holdHistory();
     stores.renameSheet('sheetA0000000000000001', 'One');
-    jest.advanceTimersByTime(200);
+    // A pause in the gesture doesn't end it
+    jest.advanceTimersByTime(2000);
     stores.renameSheet('sheetA0000000000000001', 'Two');
-    jest.advanceTimersByTime(299);
+    jest.advanceTimersByTime(2000);
     expect(vscode.postMessage).not.toHaveBeenCalled();
 
-    jest.advanceTimersByTime(1);
+    release();
     expect(vscode.postMessage).toHaveBeenCalledTimes(1);
     expect(vscode.postMessage).toHaveBeenCalledWith({
       type: 'documentChanged',
@@ -298,6 +300,35 @@ describe('VS Code sync', () => {
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
     stores.renameSheet('sheetA0000000000000001', 'Edited');
     expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
+  });
+
+  it('two changes one after the other are two texts, and a change back is none', async () => {
+    const vscode = installVsCode();
+    const stores = await freshVscodeStores();
+    stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
+    stores.renameSheet('sheetA0000000000000001', 'One');
+    jest.advanceTimersByTime(0);
+    stores.renameSheet('sheetA0000000000000001', 'Two');
+    jest.advanceTimersByTime(0);
+    expect(vscode.postMessage).toHaveBeenCalledTimes(2);
+    // No list of its own: the undo is the text document's
+    expect(stores.useHistoryStore.getState().undo).toBeUndefined();
+
+    const release = stores.holdHistory();
+    stores.renameSheet('sheetA0000000000000001', 'Three');
+    stores.renameSheet('sheetA0000000000000001', 'Two');
+    release();
+    expect(vscode.postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('what a gesture has made so far is sent when the page is hidden', async () => {
+    const vscode = installVsCode();
+    const stores = await freshVscodeStores();
+    stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
+    stores.holdHistory();
+    stores.renameSheet('sheetA0000000000000001', 'Half');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(vscode.postMessage).toHaveBeenCalledTimes(1);
   });
 
   it('nothing is sent before the first load from VS Code', async () => {

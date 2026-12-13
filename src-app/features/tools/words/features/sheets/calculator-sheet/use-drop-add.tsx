@@ -23,11 +23,15 @@ import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-s
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import { wireWords } from '@/words/features/calculator/nodes/port-hover';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
+import { finishHistoryPlacement, holdHistory, onHistoryRestore } from '@/words/stores/history';
 import { useActiveSheetId } from '@/words/stores/sheet-hooks';
 import { currentEdges } from './connection-drop';
 import { dropCandidates, everyCandidate, wiresTo, type CalculatorDropEntry } from './drop-add';
 import { NumberSheetMenu, type NumberSheetAnchor } from './number-sheet-menu';
 import { calculatorEntries } from './sidebar-entries';
+
+/** How long a new node's step stays open for its place (ms): it's measured at its first frame */
+const PLACE_WAIT = 500;
 
 /** Where the popover was opened, and the wire let go there, if one was */
 interface Ask {
@@ -45,7 +49,8 @@ interface LinkAsk extends Ask {
 /**
  * Add the chosen node where it was asked: with a wire, wired by it, its socket on the point; without
  * one, as an entry of the sidebar dropped there. The node and its wire are one change of the
- * document; its exact place is known once it's measured, and follows as a second.
+ * document; its exact place is known once it's measured, and follows as a second. Both are one step
+ * of the history.
  */
 export function addAt(
   engine: NodeCanvasEngine,
@@ -65,13 +70,19 @@ export function addAt(
   if (!wire) return;
   const twin =
     landingSocket(drop.origin, world, dropDirection(drop), node.type !== 'reroute') === 'twin';
+  const release = holdHistory();
+  // A node that is never drawn is never placed
+  const unplaced = setTimeout(release, PLACE_WAIT);
   store.addWiredNode(node, { from: wire.from, to: wire.to, sockets: socketsOfDrop(drop, twin) });
 
   const shown = store.sheetId;
   placeLanding(engine, wire.landing, twin, world, ({ x, y }) => {
     const now = useCalculatorStore.getState();
     const added = now.sheetId === shown && getCalculatorNodes().find(n => n.id === node.id);
-    if (added && (added.x !== x || added.y !== y)) now.updateNodePosition(node.id, x, y);
+    if (added && (added.x !== x || added.y !== y))
+      finishHistoryPlacement(node.id, () => now.updateNodePosition(node.id, x, y));
+    clearTimeout(unplaced);
+    release();
   });
 }
 
@@ -87,6 +98,18 @@ export function useDropAdd() {
     setAsk(null);
     setLink(null);
   }, [activeSheetId]);
+
+  // The wire's node is gone with an undone step: there is nothing to wire
+  useEffect(
+    () =>
+      onHistoryRestore(() => {
+        const nodes = new Set(getCalculatorNodes().map(node => node.id));
+        const there = (current: Ask | null) => !current?.drop || nodes.has(current.drop.port.node);
+        setAsk(current => (there(current) ? current : null));
+        setLink(current => (there(current) ? current : null));
+      }),
+    []
+  );
 
   const onDropOnEmpty = useCallback(
     (drop: DropOnEmpty) => setAsk({ world: drop.world, client: drop.client, drop }),

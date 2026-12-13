@@ -11,6 +11,8 @@ import { FloatFormat } from '@utils/float/formats';
 import { decodeFloat } from '@utils/float/decode';
 import { exactText, floatTextOf } from '@utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
+import { isHistoryKey } from '@features/history/history-controls';
+import { documentUndo } from '@/words/features/history-controls';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { exactHoverText, floatClassTag } from '@ui/controls/compact-number/shared/float-text';
@@ -139,7 +141,7 @@ function NumberInputComponent({
 
     // Prevent all other keys when not editable
     if (!isEditable) {
-      e.preventDefault();
+      if (!isHistoryKey(e)) e.preventDefault();
       return;
     }
 
@@ -238,6 +240,8 @@ function NumberInputComponent({
 
   // While the text is edited, the marks of the stored value aren't shown
   const showApprox = float !== null && !float.exact && !isEditing;
+  // A change made elsewhere on the sheet replaces the text being typed
+  const stored = () => displayText(type, intValue, bits, base, signed, floatShown);
   const classTag = float !== null && !isEditing ? float.tag : '';
 
   // The exact value of a float shown rounded is the line's hover
@@ -273,6 +277,7 @@ function NumberInputComponent({
           type="text"
           value={value}
           readOnly={!isEditable}
+          {...documentUndo(isEditing && value !== stored())}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}

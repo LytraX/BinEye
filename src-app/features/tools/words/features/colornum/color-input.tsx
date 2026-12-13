@@ -4,6 +4,7 @@ import cc from 'classcat';
 import { validateCssColor } from '@utils/color/validate';
 import { convertToRgb } from '@utils/color/convert';
 import { SheetId } from '@shared/tools/words/domain/sheet';
+import { documentUndo } from '@/words/features/history-controls';
 import { useDocumentStore } from '@/words/stores/document-store';
 import styles from './color-input.module.scss';
 
@@ -87,6 +88,7 @@ function ColorInputComponent({ sheetId, index, value: inValue, hasAlpha }: Color
       ])}
       type="text"
       value={isEditing ? value : inValue}
+      {...documentUndo(isEditing)}
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}

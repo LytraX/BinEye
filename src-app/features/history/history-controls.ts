@@ -14,6 +14,7 @@ import {
   isTextAreaElement,
 } from '@ui/owner-window';
 import type { HistoryDirection } from './history';
+import { followGestures } from './history-gestures';
 import { keepHistoryMenu, type MenuHistory } from './history-menu';
 
 const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
@@ -23,6 +24,20 @@ const mac = isMacOS || (typeof navigator !== 'undefined' && /Mac/.test(navigator
 export function historyKeys(direction: HistoryDirection): string {
   const modifier = mac ? 'Cmd' : 'Ctrl';
   return direction === 'undo' ? modifier + '+Z' : modifier + '+Shift+Z';
+}
+
+/** Whether a key is undo's or redo's, on any system */
+export function isHistoryKey(event: {
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  code: string;
+}): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    (event.code === 'KeyZ' || event.code === 'KeyY')
+  );
 }
 
 /** Fields whose typing makes one history step */
@@ -49,14 +64,26 @@ export interface HistoryControlsOptions {
   documentKeys?: string;
   /** A press that goes on with the field's typing instead of ending it */
   continuesTyping?: (pressed: EventTarget | null, field: EventTarget) => boolean;
+  /**
+   * The history's `hold`, for a tool whose controls write as they move: every press, held key and
+   * run of wheel ticks in the page is then one step, and nothing is undone under a press
+   */
+  hold?: () => () => void;
 }
 
 export function createHistoryControls({
   history,
-  run,
+  run: runStep,
   documentKeys,
   continuesTyping,
+  hold,
 }: HistoryControlsOptions) {
+  /** Whether a press is down in the page; nothing is undone then */
+  let pressing = () => false;
+  const run = (direction: HistoryDirection) => {
+    if (!pressing()) runStep(direction);
+  };
+
   /** Fields with an undo of their own */
   function textField(target: EventTarget | null): target is HTMLElement {
     return typingField(target) && !(documentKeys && target.hasAttribute(documentKeys));
@@ -174,14 +201,17 @@ export function createHistoryControls({
   function useControls(): void {
     useEffect(() => {
       const off: (() => void)[] = [followTyping(document)];
+      if (hold) {
+        const followed = followGestures(document, { ...history, hold });
+        pressing = followed.pressing;
+        off.push(followed.stop);
+      }
       if (!isVSCode) off.push(registerKeys(shortcutManager));
 
       // VS Code forwards window keydowns to the workbench. Let the browser apply a
       // field's native undo by keeping these events inside the document.
       const fieldKey = (event: KeyboardEvent) => {
-        if (!isVSCode || !textField(event.target) || event.altKey) return;
-        if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyZ' || event.code === 'KeyY'))
-          event.stopPropagation();
+        if (isVSCode && textField(event.target) && isHistoryKey(event)) event.stopPropagation();
       };
       off.push(
         everyWindow(({ document: doc }) => {
