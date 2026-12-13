@@ -62,7 +62,7 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind                       | Shape                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
 | ask (extension → page)     | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction; answered with whether the page did it, what it did, and whether the document differs from its file), `pull` (a piece of a file the page serves), `release`                                                                                                                                                                                          |
 | event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library` (task 171)                                                                                                                                                                                                                                                                                                                                                                            |
 
@@ -270,6 +270,14 @@ extension never reads or writes pins for an untitled document, whatever the page
 `saveNodePins` answers none, `saveNodeSetPins` is refused (`unsupported`) and a prune's `pins`
 are ignored. After a Save As the old page stores no more pins (`pinsHandedOff`): its editor's
 owner is no longer the document's. No extension command changed.
+
+## Exporting a sheet
+
+A sheet's SVG or PNG ([Export](../sheets/calculator/EXPORT.md#bitsmixers-sheet)) goes as the editor's
+other saves do: `pickSave` with the suggested name and `filter: { name, extensions }` (extensions
+without the dot, letters and digits), before anything is built, so a cancel costs nothing; then the
+page serves the file it made and `writeFile` pulls it, piece by piece, into the token's file. The
+`filter` is an optional field, so the protocol's version is unchanged.
 
 ## The chain library (task 171)
 

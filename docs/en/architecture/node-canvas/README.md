@@ -25,12 +25,12 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance` |
 | `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), which of a node's ports have a wire (`wired-ports.ts`), and a junction's edits of it (`junction.ts`, [below](#junctions-and-drop-to-add-task-160)) |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
-| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
+| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `placement/` | `findFreePosition` ([below](#placing-new-nodes)) |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
-| `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas bitmaps, the watermark and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
+| `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
 
 The crafted controls a node body uses are in `src-app/ui/controls/` ([below](#controls)).
 `ui/canvas/canvas-scale.ts`, `ui/menu/` and `ui/edit-popper/` were shared before the library.
@@ -524,10 +524,23 @@ layout and container size changes.
 
 `export/` turns the shown sheet's DOM into an `ExportScene` (`measureScene(engine, nodeIds)`, the
 only part that reads the DOM), the scene into SVG (`renderSvg`, pure), and the SVG into PNG
-(`rasterizeSvg`); `saveExportFile` saves per host. A node not measured yet makes the walker throw
-`NotMeasuredError`, which the tool turns into its own message. The tool prepares its sheet (clears
-its hover and dragged connection), picks the node ids and names the file: Words'
-`calculator/export/export-sheet.ts`. The pipeline, the kinds' part and the tests are in
+(`rasterizeSvg`); both are signed in their metadata, and `saveExportFile` saves per host.
+`saveSheetExport(sheet, format, scale, files?)` does it all for an `ExportedSheet`: the tool, its
+engine, the ids of its nodes, the sheet's name, and `clearPointer`, which clears the hover and the
+dragged connection. `ExportMenu` (`ui/`) is the menu in the view bar: it shows the export at work and
+says in the snackbar what failed or came out smaller; the tool keeps the PNG scale.
+
+What a node's component does for it:
+
+- **Nothing**, for HTML and CSS the walker reads: boxes that scroll, ellipses, text areas, pictures.
+  A development warning names what it can't read.
+- **A canvas** registers the drawing it makes, without the pointer's marks, in the effect that draws
+  it: `registerCanvasExport(canvas, draw, { box?, textRuns? })`. One that draws character by
+  character sets `textRuns`, so its lines are texts one can select.
+- **A control that says nothing** (a menu button, a resize corner, what shows on hover) has
+  `data-export="skip"`.
+
+The pipeline, the kinds' part, what is each tool's own and the tests are in
 [Export](../sheets/calculator/EXPORT.md).
 
 ## Junctions and drop-to-add (task 160)

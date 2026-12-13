@@ -277,19 +277,29 @@ DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't
 - Fields the app doesn't know, on any node, are kept in `extra` and written back.
 
 **The view controls** (task 114 fix 1): a slim row over the sheet, at the right of the picker, as
-Words' calculator toolbar has them under its file row: _Reset Zoom_, _Center & Fit_, _Drag Lock_
-and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
+Words' calculator toolbar has them under its file row: _Reset Zoom_, _Center & Fit_, _Drag Lock_,
+_Export_ and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
 (`features/node-canvas/ui/view-controls.tsx`), shared with Words. Drag Lock (dragging the sheet's
 empty ground pans it; off, only with Space held) is BitsMixer's setting, on by default
-(`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
-Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notices (top left) and
+(`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md).
+_Export_ is the canvas's menu too (_Exporting the sheet_, below). The sheet's notices (top left) and
 the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
 in both tools: the labels never wrap, and the controls that don't fit, from the last,
 go into a "⋯" button at the group's end that opens them in the shared menu (the toggles ticked).
-The room is the row's less the zoom chip and the legend; it is measured again on every resize and
+The room is the row's less Export, the zoom chip and the legend; it is measured again on every resize and
 when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden. The
 group's first and last _shown_ buttons have its rounded corners, whatever is hidden (the group is
-given only the buttons it shows).
+given only the buttons it shows). Where the canvas is narrow (both sidebars open in a small window, 240 px
+at the least) Export shows its icon alone, then the zoom goes, then the gaps narrow.
+
+**Exporting the sheet**: _Export_ saves the sheet shown as SVG or PNG: every node wherever the view is, each sized, folded and
+scrolled as it is, with the wires and their chips. With a chain open it's the chain's own canvas,
+under the chain's name. **Everything the sheet shows is in the file, keys and passwords included.**
+The PNG's scale (1× to 4×, `sheet.exportPngScale`) is in the menu and in the settings. An export isn't
+an edit (no undo step, no unsaved mark) and doesn't wait for the engine: a value still being computed
+is in the file as the sheet shows it. What goes in the file, what stays out and how a view takes part
+are in [Export](../sheets/calculator/EXPORT.md#bitsmixers-sheet).
+
 
 **The panels' toggles** (`surface/panel-toggles.tsx`) are the row's, at its ends, through the view
 controls' `start` and `end` slots (Words has the first two, at `start`; they're the node canvas's

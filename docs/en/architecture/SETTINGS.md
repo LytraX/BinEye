@@ -74,9 +74,10 @@ category **Words** and **BitsMixer** under the extension):
 | Setting | Type | Default | The app's value |
 |---|---|---|---|
 | `bineye.words.calculator.dragLock` | boolean | `true` | Words' Drag Lock |
-| `bineye.words.calculator.exportPngScale` | integer 1–4 | `2` | the PNG export scale |
+| `bineye.words.calculator.exportPngScale` | integer 1–4 | `2` | Words' PNG export scale |
 | `bineye.bitsmixer.sheet.dragLock` | boolean | `true` | BitsMixer's Drag Lock |
 | `bineye.bitsmixer.sheet.converters` | boolean | `true` | Converters (`sheet.insertConverters`) |
+| `bineye.bitsmixer.sheet.exportPngScale` | integer 1–4 | `2` | BitsMixer's PNG export scale |
 | `bineye.bitsmixer.embedAddedFilesUpTo` | number 0–256, MiB | `16` | *Embed added files up to* (stored in bytes) |
 
 - **Scope `application`:** the settings are the user's, one value for every window and workspace.
