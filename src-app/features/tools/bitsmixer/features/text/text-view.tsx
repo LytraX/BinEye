@@ -232,7 +232,9 @@ function TextViewComponent({
     const drawing = { rows: shown.rows, height, charWidth, gutter, textX, index, selection };
     // Device pixels to a CSS pixel, across and down
     const drawn = drawTextRows(ctx, drawing, canvas.width / canvasWidth, canvas.height / height);
-    registerCanvasExport(canvas, svg => drawTextRows(svg, drawing, 1, 1), { textRuns: true });
+    // The selection is the pointer's mark, not the sheet's
+    const exported = { ...drawing, selection: null };
+    registerCanvasExport(canvas, svg => drawTextRows(svg, exported, 1, 1), { textRuns: true });
     canvas.bmRows = drawn;
     canvas.bmAnchor = shown.anchor;
     canvas.bmTextX = textX;

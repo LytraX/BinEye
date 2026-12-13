@@ -1,7 +1,7 @@
 /**
  * The Image view's picture (UI.md, "The Image view"): the value read from the engine in 1 MiB
  * windows, in order, into a Blob, then decoded by the page: `createImageBitmap` for the raster
- * formats (a GIF's first frame), an `<img>` on a `blob:` URL for an SVG, which is never put in the
+ * formats (a GIF's first frame), an `<img>` on a `data:` URL for an SVG, which is never put in the
  * DOM. The engine never decodes. The type comes from the first window's signature; bytes that
  * aren't an image, or past the view's limits (64 MiB, 100 megapixels), stop the reads there; an
  * SVG sized by its viewBox alone isn't held to the pixel limit, and is drawn no larger than it.
@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
+import { blobToBase64 } from '@utils/filesystem';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import {
   detectImageType,
@@ -87,22 +88,18 @@ export async function decodeImage(
       release: () => bitmap.close(),
     };
   }
-  const url = URL.createObjectURL(blob);
   const img = new Image();
   img.decoding = 'async';
-  img.src = url;
-  try {
-    await img.decode();
-  } catch (e) {
-    URL.revokeObjectURL(url);
-    throw e;
-  }
+  // Not a `blob:` URL: an SVG with a `foreignObject` from one taints the canvas it's drawn on, and
+  // the view then can't be copied or exported
+  img.src = `data:${IMAGE_MIME.svg};base64,${await blobToBase64(blob)}`;
+  await img.decode();
   const dims =
     size ??
     (img.naturalWidth > 0 && img.naturalHeight > 0
       ? { width: img.naturalWidth, height: img.naturalHeight }
       : SVG_DEFAULT);
-  return { dims, picture: img, release: () => URL.revokeObjectURL(url) };
+  return { dims, picture: img, release: () => undefined };
 }
 
 /** The browser's words for a failed decode, when it gives any */

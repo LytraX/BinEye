@@ -1,5 +1,5 @@
 /** The export walker's pictures: where `object-fit` puts one, and its pixels as a data URL */
-import { pictureUrl } from '@utils/graphics/picture-url';
+import { isSvgPicture, pictureUrl, svgPictureUrl } from '@utils/graphics/picture-url';
 import type { SceneRect } from './scene';
 
 interface Size {
@@ -31,14 +31,13 @@ export function fitImage(box: SceneRect, size: Size, fit: string, position: stri
   };
 }
 
-/** Formats every SVG viewer reads: such a picture's own file goes into the export */
-const PORTABLE = /^data:image\/(?:png|jpeg|gif)[;,]/i;
-
 /**
- * A picture as a data URL: its own file when it's embedded already, else its own pixels, not the
- * screen's. `null` when the browser doesn't give them (a picture of another origin).
+ * A picture drawn at `size` as a data URL: its own pixels, or an SVG's at that size. Always
+ * written again, turned as it's shown: its own file may say where and with what it was taken.
+ * `null` when the browser doesn't give them (a picture of another origin).
  */
-export function imageSource(img: HTMLImageElement): string | null {
-  if (PORTABLE.test(img.src)) return img.src;
-  return pictureUrl(img, { width: img.naturalWidth, height: img.naturalHeight });
+export function imageSource(img: HTMLImageElement, size: Size): string | null {
+  if (isSvgPicture(img)) return svgPictureUrl(img, size);
+  const type = /^data:image\/jpeg[;,]/i.test(img.src) ? 'image/jpeg' : 'image/png';
+  return pictureUrl(img, { width: img.naturalWidth, height: img.naturalHeight }, type);
 }

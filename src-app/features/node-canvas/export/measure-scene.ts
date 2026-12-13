@@ -5,6 +5,7 @@
  * docs/en/architecture/sheets/calculator/EXPORT.md#2-measure-the-walker.
  */
 import { parseCssColor } from '@utils/graphics/css-color';
+import { isSvgPicture } from '@utils/graphics/picture-url';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { canvasExport } from './canvas-export';
@@ -500,7 +501,8 @@ function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext)
 
 /**
  * A canvas: its registered drawer run on an `SvgContext2D` in the CSS px of the canvas (or of the
- * box a tiled drawing covers); without one (or when it fails), the bitmap
+ * box a tiled drawing covers); without one (or when it fails), the bitmap; without that (a picture
+ * in it the browser doesn't give back), its empty frame
  */
 function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
   const rect = ctx.toWorld(canvas.getBoundingClientRect());
@@ -512,6 +514,7 @@ function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
     const svg = new SvgContext2D({
       idPrefix: `c${ctx.vectors + 1}-`,
       textRuns: registered.textRuns,
+      size: { width: box.offsetWidth, height: box.offsetHeight },
     });
     try {
       registered.draw(svg);
@@ -534,20 +537,41 @@ function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
       if (DEV) console.warn('Node canvas export: a canvas drawer failed', error);
     }
   }
-  const href = canvas.toDataURL('image/png');
+  let href: string;
+  try {
+    href = canvas.toDataURL('image/png');
+  } catch (error) {
+    if (DEV) console.warn("Node canvas export: a canvas can't be read", error);
+    pushEmptyFrame(rect, ctx);
+    return;
+  }
   emit(ctx, { type: 'image', rect, href, ...opacityOf(ctx) }, rect);
   ctx.bitmaps++;
+}
+
+/** Seen on the dark sheet and on a light picture's ground */
+const FRAME_PAINT = { color: '#808890', opacity: 1 };
+
+/** What can't be read: a thin dashed frame in its place, so its room doesn't look like a fault */
+function pushEmptyFrame(rect: SceneRect, ctx: WalkContext) {
+  emit(
+    ctx,
+    {
+      type: 'box',
+      rect,
+      radius: [0, 0, 0, 0],
+      fill: null,
+      border: { width: 1, paint: FRAME_PAINT, dash: [4, 3] },
+      ...opacityOf(ctx),
+    },
+    rect
+  );
 }
 
 /** An `<img>` in its content box, as `object-fit` places it and cut where that overflows */
 function pushImage(img: HTMLImageElement, cs: CSSStyleDeclaration, ctx: WalkContext) {
   const rect = ctx.toWorld(img.getBoundingClientRect());
   if (isEmpty(rect) || cutAway(ctx, rect) || !img.complete || img.naturalWidth === 0) return;
-  const href = imageSource(img);
-  if (!href) {
-    warnUnsupported(img, 'a picture of another origin');
-    return;
-  }
   const { content } = innerBoxes(rect, cs);
   const place = fitImage(
     content,
@@ -555,6 +579,12 @@ function pushImage(img: HTMLImageElement, cs: CSSStyleDeclaration, ctx: WalkCont
     cs.objectFit,
     cs.objectPosition
   );
+  const href = imageSource(img, place);
+  if (!href) {
+    warnUnsupported(img, 'a picture of another origin');
+    pushEmptyFrame(rect, ctx);
+    return;
+  }
   const radius = cornerRadii(cs, rect);
   walkClipped(ctx, img, content, radius, () =>
     emit(
@@ -563,7 +593,7 @@ function pushImage(img: HTMLImageElement, cs: CSSStyleDeclaration, ctx: WalkCont
         type: 'image',
         rect: place,
         href,
-        ...(cs.imageRendering === 'pixelated' ? { pixelated: true } : {}),
+        ...(cs.imageRendering === 'pixelated' && !isSvgPicture(img) ? { pixelated: true } : {}),
         ...opacityOf(ctx),
       },
       place

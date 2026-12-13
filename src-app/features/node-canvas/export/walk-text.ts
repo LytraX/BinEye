@@ -126,22 +126,37 @@ function inkExtent(text: string, rect: SceneRect, y: number, font: SceneFont): S
   return { ...rect, y: top, height: Math.max(0.01, bottom - top) };
 }
 
-/** Emit one line of text that fills `rect`, with the decorations it's under */
+/** Emit one line of text that fills `rect`, with the decorations it's under; without a `fill`, them only */
 export function emitLine(
   ctx: WalkContext,
   text: string,
   rect: SceneRect,
   style: TextStyle,
-  fill: Paint,
+  fill: Paint | null,
   anchor: TextPrimitive['anchor']
 ): void {
-  const { font, letterSpacing, wordSpacing } = style;
+  const { font } = style;
   const y = baseline(rect.y, rect.height, font);
-  const extent = ctx.clip && !inside(rect, ctx.clip.bounds) ? inkExtent(text, rect, y, font) : rect;
   const lines = ctx.decorations.flatMap(d => d.lines.map(line => [line, d] as const));
   for (const [line, d] of lines) {
     if (line !== 'line-through') emitDecoration(ctx, line, d, rect, y, font);
   }
+  if (fill) emitLetters(ctx, text, rect, y, style, fill, anchor);
+  for (const [line, d] of lines) {
+    if (line === 'line-through') emitDecoration(ctx, line, d, rect, y, font);
+  }
+}
+
+function emitLetters(
+  ctx: WalkContext,
+  text: string,
+  rect: SceneRect,
+  y: number,
+  { font, letterSpacing, wordSpacing }: TextStyle,
+  fill: Paint,
+  anchor: TextPrimitive['anchor']
+): void {
+  const extent = ctx.clip && !inside(rect, ctx.clip.bounds) ? inkExtent(text, rect, y, font) : rect;
   emit(
     ctx,
     {
@@ -158,9 +173,6 @@ export function emitLine(
     },
     extent
   );
-  for (const [line, d] of lines) {
-    if (line === 'line-through') emitDecoration(ctx, line, d, rect, y, font);
-  }
 }
 
 /** A wave of Chromium's shape along the line at `y`, from x1 to x2 */
@@ -302,14 +314,18 @@ function shownColumns(
   return [low(left) ? left - 1 : left, low(right) ? right + 1 : right];
 }
 
-/** [start, end) of each line of a text node, whitespace at the ends excluded */
-function lineSpans(node: Text, range: Range, ctx: WalkContext): [number, number][] {
+/**
+ * [start, end) of each line of a text node, what is `blank` at the ends excluded: whitespace, or
+ * line breaks alone where a space shows too
+ */
+function lineSpans(node: Text, range: Range, ctx: WalkContext, blank: RegExp): [number, number][] {
   const text = node.data;
   range.selectNodeContents(node);
   if (range.getClientRects().length <= 1) {
-    const start = text.search(/\S/);
-    if (start < 0) return [];
-    return [shownColumns(node, range, start, text.trimEnd().length, ctx)];
+    let [start, end] = [0, text.length];
+    while (start < end && blank.test(text[start])) start++;
+    while (end > start && blank.test(text[end - 1])) end--;
+    return start < end ? [shownColumns(node, range, start, end, ctx)] : [];
   }
 
   // Wrapped: group the characters by the line their box is on
@@ -319,7 +335,7 @@ function lineSpans(node: Text, range: Range, ctx: WalkContext): [number, number]
   let lineHeight = 0;
   for (let i = first; i < last; ) {
     const step = stepAt(text, i);
-    if (!/\s/.test(text[i])) {
+    if (!blank.test(text[i])) {
       range.setStart(node, i);
       range.setEnd(node, i + step);
       const box = range.getBoundingClientRect();
@@ -368,7 +384,9 @@ export function pushText(
   ctx: WalkContext,
   fill = toPaint(cs.color)
 ): void {
-  if (!fill || !node.data.trim()) return;
+  // Hidden letters keep their marks (a field's error, drawn under its text), a marked space too
+  const blank = fill ? /\s/ : /[\n\r]/;
+  if (fill ? !node.data.trim() : ctx.decorations.length === 0) return;
 
   const preserve = /^(pre|pre-wrap|break-spaces)$/.test(cs.whiteSpace);
   const anchor = textAnchor(cs.textAlign);
@@ -380,7 +398,7 @@ export function pushText(
     return ctx.toWorld(range.getBoundingClientRect());
   };
 
-  for (const [from, to] of lineSpans(node, range, ctx)) {
+  for (const [from, to] of lineSpans(node, range, ctx, blank)) {
     for (const [start, end] of preserve ? tabParts(node.data, from, to) : [[from, to]]) {
       const rect = rectOf(start, end);
       const whole =
@@ -416,7 +434,7 @@ export function pushText(
         );
         emitLine(ctx, text, shown, style, fill, cut ? 'start' : anchor);
       }
-      if (cut === 'here') emitEllipsis(ctx, shown.x + shown.width, rect);
+      if (cut === 'here' && fill) emitEllipsis(ctx, shown.x + shown.width, rect);
     }
   }
 }

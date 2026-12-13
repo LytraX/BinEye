@@ -9,6 +9,8 @@ import { DiffView, type DiffWords } from '@/bitsmixer/features/diff/diff-view';
 import { EntropyChart } from '@/bitsmixer/features/entropy/entropy-chart';
 import { hexLayout } from '@/bitsmixer/features/hex/hex-render';
 import { HexView } from '@/bitsmixer/features/hex/hex-view';
+import { HexEditor } from '@/bitsmixer/features/input-editor/hex-editor';
+import type { InputBytes } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import type { HexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { ImageCanvas } from '@/bitsmixer/features/image/image-canvas';
 import { layoutBlock } from '@/bitsmixer/features/text/text-layout';
@@ -63,7 +65,7 @@ function exported(view: ReactElement) {
     canvasExport(canvas)?.draw(ctx);
     return calls;
   };
-  return { canvas, draw };
+  return { container, canvas, draw };
 }
 
 /** What the screen got after its canvas was cleared */
@@ -100,7 +102,38 @@ it('Hex: the rows and the highlight, not the byte under the pointer', () => {
   expect(draw()).toEqual(calls);
 });
 
-it('Text: the rows, their numbers and the selection', () => {
+it('Hex editor: the rows as they were edited, not the caret and the selection', () => {
+  const value = {
+    bytes: { length: BYTES.length, byteAt: (i: number) => BYTES[i] },
+    setView: nothing,
+  } as unknown as InputBytes;
+  const editor = (editing: boolean) => (
+    <HexEditor
+      value={value}
+      encoding="utf-8"
+      width={600}
+      maxHeight={120}
+      placeholder=""
+      editing={editing}
+      onEditing={nothing}
+      onLeave={nothing}
+      onHint={nothing}
+    />
+  );
+  const calls = exported(editor(false)).draw();
+  expect(texts(calls)).toEqual(expect.arrayContaining(['0000', '0010', 'ce', '9a']));
+  expect(drawnLast(calls)).toEqual(calls);
+
+  const { container, draw } = exported(editor(true));
+  const keys = container.querySelector('textarea') as HTMLTextAreaElement;
+  const caretOnly = screen.length;
+  expect(draw()).toEqual(calls);
+  fireEvent.keyDown(keys, { key: 'a', ctrlKey: true });
+  expect(screen.length).toBeGreaterThan(caretOnly);
+  expect(draw()).toEqual(calls);
+});
+
+it('Text: the rows and their numbers, not the selection', () => {
   const layout = layoutBlock({
     enc: encodingOrDefault('utf-8'),
     block: 0,
@@ -109,7 +142,7 @@ it('Text: the rows, their numbers and the selection', () => {
     nextHead: null,
     cols: 40,
   });
-  const { draw } = exported(
+  const view = (selection: { from: number; to: number } | null) => (
     <TextView
       width={400}
       height={120}
@@ -120,7 +153,7 @@ it('Text: the rows, their numbers and the selection', () => {
       lastBlock={0}
       extent={BYTES.length}
       index={{ before: () => 0, counted: 1, total: 2, counting: false }}
-      selection={{ from: 0, to: 6 }}
+      selection={selection}
       version={1}
       onAnchor={nothing}
       onScroll={nothing}
@@ -130,10 +163,14 @@ it('Text: the rows, their numbers and the selection', () => {
       onSelectAll={nothing}
     />
   );
-  const calls = draw();
+  const calls = exported(view(null)).draw();
   expect(texts(calls).join('')).toContain('Κλειδί:');
   expect(texts(calls)).toEqual(expect.arrayContaining(['钥', '匙']));
   expect(drawnLast(calls)).toEqual(calls);
+
+  const selected = exported(view({ from: 0, to: 6 })).draw();
+  expect(screen.length).toBeGreaterThan(selected.length + 1);
+  expect(selected).toEqual(calls);
 });
 
 const WORDS: DiffWords = {
@@ -201,6 +238,33 @@ it('Diff of bytes: both sides of a row', () => {
   const calls = draw();
   expect(texts(calls)).toEqual(expect.arrayContaining(['A', 'B', '41', '42', '43']));
   expect(drawnLast(calls)).toEqual(calls);
+});
+
+it('Entropy: the ranges one after the other, then the bars, so a file joins each to its neighbour', () => {
+  const { draw } = exported(
+    <EntropyChart
+      width={300}
+      height={120}
+      mode="entropy"
+      values={Array.from({ length: 4000 }, (_, i) => (i % 7) + 0.5)}
+      count={4000}
+      total={4000}
+      counts={null}
+      selected={null}
+      version={1}
+      onHover={nothing}
+      onPick={nothing}
+      axisEnd="1 MB"
+    />
+  );
+  const calls = draw();
+  const from = calls.findIndex(call => /^fillRect\([\d.]+, [\d.]+, 1, /.test(call)) - 1;
+  const bars = calls.slice(from);
+  const colours = bars.filter(call => call.startsWith('fillStyle='));
+  expect(colours).toHaveLength(2);
+  const second = bars.lastIndexOf(colours[1]);
+  expect(second - 1).toBe(bars.length - second - 1);
+  expect(second - 1).toBeGreaterThan(200);
 });
 
 it.each(['entropy', 'frequency'] as const)('Entropy (%s): the chart without the pointer', mode => {

@@ -2,10 +2,14 @@
  * The canvas drawings written as SVG: text joined into runs that stay selectable, cuts, pictures.
  * The font is 10 px wide a character.
  */
-import { pictureUrl } from './picture-url';
+import { pictureUrl, svgPictureUrl } from './picture-url';
 import { SvgContext2D } from './svg-context-2d';
 
-jest.mock('./picture-url', () => ({ pictureUrl: jest.fn(() => 'data:image/png;base64,AA==') }));
+jest.mock('./picture-url', () => ({
+  ...jest.requireActual<typeof import('./picture-url')>('./picture-url'),
+  pictureUrl: jest.fn(() => 'data:image/png;base64,AA=='),
+  svgPictureUrl: jest.fn(() => 'data:image/png;base64,AA=='),
+}));
 
 /** What the drawings here need of a matrix; jsdom has none */
 class Matrix {
@@ -61,15 +65,37 @@ describe('filled rects', () => {
     ]);
   });
 
-  it('keeps apart what does not touch, looks different, or has something drawn between', () => {
+  it('writes lines of cells as one shape, where they touch and where they do not', () => {
+    const block = bars(ctx => {
+      ctx.fillRect(0, 0, 10, 20);
+      ctx.fillRect(20, 10, 10, 10);
+      ctx.fillRect(0, 20, 10, 20);
+      ctx.fillRect(10, 20, 10, 20);
+    });
+    expect(block).toEqual([
+      `<path d="M0 0 H10 V20 H0 Z M20 10 H30 V20 H20 Z M0 20 H20 V40 H0 Z" ${FILL}/>`,
+    ]);
+  });
+
+  it('writes cells of one width under each other as one rect', () => {
+    const column = bars(ctx => {
+      for (const y of [0, 20, 40]) {
+        ctx.fillRect(0, y, 10, 20);
+        ctx.fillRect(10, y, 10, 20);
+      }
+    });
+    expect(column).toEqual([`<rect x="0" y="0" width="20" height="60" ${FILL}/>`]);
+  });
+
+  it('keeps apart what is drawn over another, looks different, or has something between', () => {
     const rect = (x: number, fill = FILL) => `<rect x="${x}" y="0" width="1" height="5" ${fill}/>`;
     const apart = bars(ctx => {
       ctx.fillRect(0, 0, 1, 5);
-      ctx.fillRect(2, 0, 1, 5);
+      ctx.fillRect(0, 0, 1, 5);
       ctx.fillStyle = '#ff0000';
       ctx.fillRect(3, 0, 1, 5);
     });
-    expect(apart).toEqual([rect(0), rect(2), rect(3, 'fill="#ff0000"')]);
+    expect(apart).toEqual([rect(0), rect(0), rect(3, 'fill="#ff0000"')]);
     const between = bars(ctx => {
       ctx.fillRect(0, 0, 1, 5);
       ctx.fillText('a', 0, 20);
@@ -113,6 +139,20 @@ describe('text runs', () => {
     ]);
   });
 
+  it.each([
+    ['an accent', 'e\u0301'],
+    ['a Thai vowel sign', '\u0e17\u0e35'],
+    ['a Devanagari sign', '\u0928\u094d'],
+    ['a joiner', 'a\u200d'],
+  ])('leaves %s in its own text, not joined to the letter before it', (_name, pair) => {
+    const lines = drawn(ctx => {
+      for (const [i, c] of [...pair].entries()) ctx.fillText(c, i * 10, 20);
+    });
+    expect(lines).toEqual(
+      [...pair].map((c, i) => `<text x="${i * 10}" y="20" ${FONT}>${c}</text>`)
+    );
+  });
+
   it('writes the gaps of whole characters as spaces', () => {
     expect(
       drawn(ctx => {
@@ -150,6 +190,18 @@ describe('text runs', () => {
       }).map(line => line.slice(1, 5));
     expect(kinds(5)).toEqual(['text', 'rect', 'text']);
     expect(kinds(100)).toEqual(['rect', 'text']);
+  });
+
+  it('do not part the blocks of a text’s drawing at its spaces', () => {
+    const lines = drawn(ctx => {
+      for (const y of [0, 20]) {
+        ctx.fillRect(0, y, 10, 20);
+        ctx.fillText(' ', 10, y + 15);
+        ctx.fillText(' ', 20, y + 15);
+        ctx.fillRect(30, y, 10, 20);
+      }
+    });
+    expect(lines).toEqual([`<path d="M0 0 H10 V40 H0 Z M30 0 H40 V40 H30 Z" fill="#000000"/>`]);
   });
 
   it('are not made unless asked for', () => {
@@ -229,6 +281,21 @@ describe('boxes and pictures', () => {
     expect(pixels).toContain('width="4" height="3"');
     expect(pixels).toContain('image-rendering:pixelated');
     expect(pictureUrl).toHaveBeenLastCalledWith(picture, { width: 4, height: 3 });
+  });
+
+  it('writes an SVG as large as it is drawn, smooth, and only the part that shows', () => {
+    const icon = Object.assign(new Image(), { src: 'data:image/svg+xml,<svg/>' });
+    const ctx = new SvgContext2D({ size: { width: 200, height: 100 } });
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(icon, -50, 20, 400, 300);
+    const image = ctx.toSvgContent();
+    expect(image).toContain('x="0" y="20" width="200" height="80"');
+    expect(image).not.toContain('pixelated');
+    expect(svgPictureUrl).toHaveBeenLastCalledWith(
+      icon,
+      { width: 400, height: 300 },
+      { x: 50, y: 0, width: 200, height: 80 }
+    );
   });
 
   it('fails when the browser does not give the picture', () => {

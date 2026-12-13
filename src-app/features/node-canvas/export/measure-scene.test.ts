@@ -3,8 +3,9 @@
  * (`layout-test-utils.ts`): what a box cuts, where a line ends in `…`, the lines of a text area,
  * pictures, generated boxes.
  */
+import { registerCanvasExport } from './canvas-export';
 import { CHAR, el, LINE, stubLayout, walked } from './layout-test-utils';
-import type { ClipPrimitive, ScenePrimitive, TextPrimitive } from './scene';
+import type { ClipPrimitive, ImagePrimitive, ScenePrimitive, TextPrimitive } from './scene';
 
 let mockDev = true;
 jest.mock('./dev', () => ({
@@ -224,6 +225,39 @@ describe('text', () => {
   });
 });
 
+describe('marks under hidden text', () => {
+  const pre = { color: 'rgba(0, 0, 0, 0)', 'white-space': 'pre' };
+  const wavy = {
+    'text-decoration-line': 'underline',
+    'text-decoration-style': 'wavy',
+    'text-decoration-color': RED,
+  };
+
+  it('are there without the text', () => {
+    const scene = walked([
+      el(
+        'div',
+        { at: [0, 0, 200, 20], css: pre },
+        'a(b',
+        el('span', { at: [30, 0, 10, 20], css: wavy }, '[')
+      ),
+    ]);
+    expect(texts(scene)).toEqual([]);
+    expect(flat(scene)).toMatchObject([{ type: 'stroke', paint: { color: '#ff0000' } }]);
+    expect(clips(scene)[0].rect).toMatchObject({ x: 30, width: 10 });
+  });
+
+  it('are there on a space, past the end of the text', () => {
+    const scene = walked([el('span', { at: [50, 0, 10, 20], css: { ...pre, ...wavy } }, ' ')]);
+    expect(flat(scene).map(p => p.type)).toEqual(['stroke']);
+    expect(clips(scene)[0].rect).toMatchObject({ x: 50, width: 10 });
+  });
+
+  it('are not made for hidden text without any', () => {
+    expect(walked([el('span', { at: [0, 0, 100, 20], css: pre }, 'a mirror')])).toEqual([]);
+  });
+});
+
 describe('inputs and text areas', () => {
   it('shows a text area as it is wrapped and scrolled, cut at its edges', () => {
     const css = { padding: '5px', 'white-space': 'pre-wrap' };
@@ -285,8 +319,26 @@ describe('inputs and text areas', () => {
 
 describe('pictures', () => {
   const PNG = 'data:image/png;base64,iVBORw0KGgo=';
-  const picture = (css: Record<string, string>) => {
-    const img = el('img', { at: [0, 0, 100, 100], css, attributes: { src: PNG } });
+  /** What the canvas gives for a picture: its type and size, so nothing of the picture's own file */
+  const written = (type: string, width: number, height: number) =>
+    `data:${type};base64,${width}x${height}`;
+  const FRAME = { type: 'box', fill: null, border: { width: 1, dash: [4, 3] } };
+  beforeEach(() => {
+    const { prototype } = HTMLCanvasElement;
+    jest.spyOn(prototype, 'getContext').mockReturnValue({ drawImage: jest.fn() } as never);
+    jest.spyOn(prototype, 'toDataURL').mockImplementation(function (
+      this: HTMLCanvasElement,
+      type = 'image/png'
+    ) {
+      return written(type, this.width, this.height);
+    });
+  });
+  const unreadable = () =>
+    jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => {
+      throw new DOMException('Tainted canvases may not be exported.', 'SecurityError');
+    });
+  const picture = (css: Record<string, string>, src = PNG) => {
+    const img = el('img', { at: [0, 0, 100, 100], css, attributes: { src } });
     const loaded = { complete: true, naturalWidth: 40, naturalHeight: 20 };
     for (const [name, value] of Object.entries(loaded)) Object.defineProperty(img, name, { value });
     return img;
@@ -300,13 +352,61 @@ describe('pictures', () => {
     ['scale-down', { x: 30, y: 40, width: 40, height: 20 }, 0],
   ])('places one by its object-fit: %s', (fit, rect, cuts) => {
     const scene = walked([picture({ 'object-fit': fit })]);
-    expect(flat(scene)).toEqual([{ type: 'image', rect, href: PNG }]);
+    expect(flat(scene)).toEqual([{ type: 'image', rect, href: written('image/png', 40, 20) }]);
     expect(clips(scene)).toHaveLength(cuts);
   });
 
   it('keeps the pixels of one enlarged without smoothing', () => {
     const [image] = flat(walked([picture({ 'image-rendering': 'pixelated' })]));
     expect(image).toMatchObject({ pixelated: true });
+  });
+
+  it('writes its pixels again, never its own file: that may say where it was taken', () => {
+    const href = (src: string) => (flat(walked([picture({}, src)]))[0] as ImagePrimitive).href;
+    expect(href('data:image/jpeg;base64,/9j/4Q==')).toBe(written('image/jpeg', 40, 20));
+    expect(href('data:image/gif;base64,R0lGODlh')).toBe(written('image/png', 40, 20));
+  });
+
+  it('gives an SVG the pixels of the size it is drawn at, smooth', () => {
+    const svg = picture(
+      { 'object-fit': 'contain', 'image-rendering': 'pixelated' },
+      'data:image/svg+xml,<svg/>'
+    );
+    const [image] = flat(walked([svg]));
+    expect(image).toMatchObject({ href: written('image/png', 400, 200) });
+    expect(image).not.toHaveProperty('pixelated');
+  });
+
+  it('draws the whole of an SVG wherever it is on the sheet', () => {
+    const drawImage = jest.fn();
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as never);
+    const svg = picture({ 'object-fit': 'none' }, 'data:image/svg+xml,<svg/>');
+    walked([svg]);
+    expect(drawImage).toHaveBeenCalledWith(svg, -0, -0, 160, 80);
+  });
+
+  it('shows one that cannot be read as an empty frame', () => {
+    unreadable();
+    const warn = jest.spyOn(console, 'warn').mockReturnValue(undefined);
+    const rect = { x: 0, y: 0, width: 100, height: 100 };
+    expect(walked([picture({})])).toMatchObject([{ ...FRAME, rect }]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a canvas that cannot be read as an empty frame, and the rest of the node', () => {
+    unreadable();
+    const warn = jest.spyOn(console, 'warn').mockReturnValue(undefined);
+    const own = globalThis.DOMMatrix;
+    globalThis.DOMMatrix = jest.fn() as unknown as typeof DOMMatrix;
+    const canvas = el('canvas', { at: [0, 0, 100, 60] });
+    registerCanvasExport(canvas, () => {
+      throw new Error("the picture can't be read");
+    });
+    const scene = walked([canvas, el('p', { at: [0, 80, 100, 20] }, 'after it')]);
+    globalThis.DOMMatrix = own;
+    expect(scene[0]).toMatchObject({ ...FRAME, rect: { x: 0, y: 0, width: 100, height: 60 } });
+    expect(texts(scene).map(p => p.text)).toEqual(['after it']);
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 });
 

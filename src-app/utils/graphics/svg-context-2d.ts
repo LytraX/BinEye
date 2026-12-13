@@ -1,6 +1,6 @@
 import { parseCssColor } from './css-color';
 import type { DrawingContext } from './draw-context';
-import { pictureUrl } from './picture-url';
+import { isSvgPicture, pictureUrl, svgPictureUrl } from './picture-url';
 import { xmlText } from './xml-text';
 
 // --- Path segment types ---
@@ -61,10 +61,13 @@ interface TextRun {
 }
 
 /**
- * Letters written right to left. A canvas draws each piece where it's told; in one `<text>` they
- * would be reordered and joined to their neighbours, so a piece with any has a `<text>` of its own.
+ * Letters that change with their neighbours: the ones written right to left, the marks and vowel
+ * signs that go on the letter before them, joiners, Hangul's parts, skin tones. A canvas draws each
+ * piece where it's told; in one `<text>` they would be reordered or joined to their neighbours, so
+ * a piece with any has a `<text>` of its own.
  */
-const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe]|[\ud802\ud803\ud83a\ud83b]/;
+const SHAPED =
+  /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]|[\p{M}\p{Emoji_Modifier}\u1160-\u11ff]|\u200c|\u200d/u;
 
 /** How far a piece may be from where the text would put it, in px */
 const FLOW_TOLERANCE = 0.06;
@@ -78,11 +81,31 @@ interface Rect {
   h: number;
 }
 
-/** Rects of one look, each starting where the one before ends, and the element they're written as */
-interface RectRow {
-  markup: string;
+/** Rects of one look drawn one after the other, not over each other, in lines going down */
+interface RectGroup {
   look: string;
   rects: Rect[];
+  /** Where the lines above the last one end */
+  above: number;
+  /** Where the last line ends */
+  bottom: number;
+}
+
+/** How near two edges are one, in px */
+const RECT_TOLERANCE = 0.005;
+
+/** Rects of one width that sit on each other, in lines going down, as one */
+function stacked(rects: readonly Rect[]): Rect[] {
+  const out: Rect[] = [];
+  const ending = new Map<string, Rect>();
+  const key = ({ x, w }: Rect, y: number) => [x, w, y].map(v => fmt(v)).join(' ');
+  for (const rect of rects) {
+    const above = ending.get(key(rect, rect.y));
+    if (above) above.h = rect.y + rect.h - above.y;
+    else out.push(rect);
+    ending.set(key(rect, rect.y + rect.h), above ?? rect);
+  }
+  return out;
 }
 
 function rectMarkup(rects: readonly Rect[], look: string): string {
@@ -248,6 +271,8 @@ export interface SvgContext2DOptions {
    * beside it, never after what is painted over it.
    */
   textRuns?: boolean;
+  /** The size of the drawing: an SVG's picture is written as far as it shows */
+  size?: { width: number; height: number };
 }
 
 /**
@@ -299,20 +324,26 @@ export class SvgContext2D implements DrawingContext {
 
   // Text not written yet (`textRuns`)
   private _runs: TextRun[] = [];
-  // The last filled rects, while nothing else is written after them
-  private _row: RectRow | null = null;
+  // The last filled rects, not written yet
+  private _group: RectGroup | null = null;
 
   /** Add an element, in a group of its clip with the ones before it */
   private _add(markup: string): void {
+    this._openGroup();
+    this._elements.push(markup);
+  }
+
+  private _openGroup(): void {
+    this._writeRects();
     if (this._clip !== this._openClip) {
       this._closeClip();
       if (this._clip) this._elements.push(`<g clip-path="url(#${this._clip})">`);
       this._openClip = this._clip;
     }
-    this._elements.push(markup);
   }
 
   private _closeClip(): void {
+    this._writeRects();
     if (this._openClip) this._elements.push('</g>');
     this._openClip = null;
   }
@@ -343,10 +374,10 @@ export class SvgContext2D implements DrawingContext {
    * (over whole spaces too), or, single characters, each at its own x. False when it starts a run.
    */
   private _joinText(piece: TextPiece, attrs: string): boolean {
-    if (RIGHT_TO_LEFT.test(piece.text)) return false;
+    if (SHAPED.test(piece.text)) return false;
     const single = piece.text.length === 1;
     for (const run of this._runs) {
-      if (run.attrs !== attrs || RIGHT_TO_LEFT.test(run.text)) continue;
+      if (run.attrs !== attrs || SHAPED.test(run.text)) continue;
       const gap = piece.x - run.end;
       if (gap < -FLOW_TOLERANCE) continue;
       const space = this.measureText(' ').width;
@@ -513,31 +544,38 @@ export class SvgContext2D implements DrawingContext {
   }
 
   /**
-   * Write a filled rect. Rects of one look drawn one after the other, each starting where the last
-   * ended (a chart's bars, a run of marked cells), are one shape: apart, a viewer that draws them
-   * between whole pixels shows what is under them through the seams.
+   * Add a filled rect. Rects of one look drawn one after the other, left to right in lines going
+   * down (a chart's bars, a run of marked cells, the block characters of a text), are one shape:
+   * apart, a viewer that draws them between whole pixels shows what is under them through the seams.
    */
-  private _addRect({ x, y, w, h }: Rect, look: string): void {
-    const row = this._row;
-    const last = row?.rects[row.rects.length - 1];
-    const joins =
-      row &&
-      last &&
-      row.look === look &&
-      row.markup === this._elements[this._elements.length - 1] &&
-      this._clip === this._openClip &&
-      w > 0 &&
-      Math.abs(last.x + last.w - x) < 0.005;
-    if (!joins) {
-      const rects = [{ x, y, w, h }];
-      this._row = { markup: rectMarkup(rects, look), look, rects };
-      this._add(this._row.markup);
-      return;
+  private _addRect(rect: Rect, look: string): void {
+    const { x, y, w, h } = rect;
+    const group = this._group;
+    const last = group?.rects[group.rects.length - 1];
+    if (group && last && group.look === look && this._clip === this._openClip && w > 0 && h > 0) {
+      const right = last.x + last.w;
+      if (x > right - RECT_TOLERANCE && y > group.above - RECT_TOLERANCE) {
+        if (x < right + RECT_TOLERANCE && last.y === y && last.h === h) last.w = x + w - last.x;
+        else group.rects.push({ ...rect });
+        group.bottom = Math.max(group.bottom, y + h);
+        return;
+      }
+      if (y > group.bottom - RECT_TOLERANCE) {
+        group.rects.push({ ...rect });
+        group.above = group.bottom;
+        group.bottom = y + h;
+        return;
+      }
     }
-    if (last.y === y && last.h === h) last.w = x + w - last.x;
-    else row.rects.push({ x, y, w, h });
-    row.markup = rectMarkup(row.rects, look);
-    this._elements[this._elements.length - 1] = row.markup;
+    this._openGroup();
+    this._group = { look, rects: [{ ...rect }], above: -Infinity, bottom: y + h };
+  }
+
+  private _writeRects(): void {
+    if (!this._group) return;
+    const { rects, look } = this._group;
+    this._group = null;
+    this._elements.push(rectMarkup(stacked(rects), look));
   }
 
   beginPath(): void {
@@ -584,20 +622,43 @@ export class SvgContext2D implements DrawingContext {
     this._path = path;
   }
 
-  /** A picture at its own pixels, whatever size it's drawn at */
+  /** A picture at its own pixels, whatever size it's drawn at; an SVG at that size, smooth */
   drawImage(image: CanvasImageSource, ...place: number[]): void {
     this._flushText();
     if (place.length === 8) throw new Error("SvgContext2D: drawImage can't cut its picture");
     const size = pictureSize(image);
     const [x, y, w = size.width, h = size.height] = place;
-    const href = pictureUrl(image, size);
+    const svg = isSvgPicture(image);
+    const part = svg ? this._shownPart({ x, y, w, h }) : { x, y, w, h };
+    if (part.w <= 0 || part.h <= 0) return;
+    const href = svg
+      ? svgPictureUrl(
+          image,
+          { width: w, height: h },
+          { x: part.x - x, y: part.y - y, width: part.w, height: part.h }
+        )
+      : pictureUrl(image, size);
     if (!href) throw new Error("SvgContext2D: the picture can't be read");
-    const style = this.imageSmoothingEnabled ? '' : ' style="image-rendering:pixelated"';
+    const smooth = svg || this.imageSmoothingEnabled;
+    const style = smooth ? '' : ' style="image-rendering:pixelated"';
     this._add(
-      `<image x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}"` +
+      `<image x="${fmt(part.x)}" y="${fmt(part.y)}" width="${fmt(part.w)}" height="${fmt(part.h)}"` +
         ` preserveAspectRatio="none"${style}${this._getOpacityAttr()}${this._getTransformAttr()}` +
         ` href="${href}"/>`
     );
+  }
+
+  /** The part of a rect inside the drawing, when its size is known */
+  private _shownPart(rect: Rect): Rect {
+    const { size } = this._options;
+    if (!size || !isIdentityMatrix(this._transform)) return rect;
+    const [x, y] = [Math.max(0, rect.x), Math.max(0, rect.y)];
+    return {
+      x,
+      y,
+      w: Math.min(size.width, rect.x + rect.w) - x,
+      h: Math.min(size.height, rect.y + rect.h) - y,
+    };
   }
 
   roundRect(x: number, y: number, w: number, h: number, radii?: number | number[]): void {
@@ -700,6 +761,8 @@ export class SvgContext2D implements DrawingContext {
       this._add(`<text x="${fmt(x)}" ${look}>${escapeXml(text)}</text>`);
       return;
     }
+    // Spaces show nothing: the next letters of the line write the gap
+    if (/^ *$/.test(text)) return;
     const { width } = this.measureText(text);
     if (this._joinText({ text, x, width }, look)) return;
     this._runs.push({
@@ -809,7 +872,7 @@ export class SvgContext2D implements DrawingContext {
   reset(): void {
     this._elements = [];
     this._runs = [];
-    this._row = null;
+    this._group = null;
     this._clip = null;
     this._openClip = null;
     this.imageSmoothingEnabled = true;
