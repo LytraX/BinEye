@@ -23,7 +23,7 @@ the immer middleware).
 | Store | Holds | Persisted |
 | --- | --- | --- |
 | `document-store.ts` (`useDocumentStore`) | `{ sheets: Record<SheetId, SheetV2>, sheetOrder: SheetId[] }`: document v2 data, plain (`bigint` integers, no classes), frozen by immer | in the session's `document`, and in document files |
-| `view-state-store.ts` (`useViewStateStore`) | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`) | the session's `view` |
+| `view-state-store.ts` (`useViewStateStore`) | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, `isNew` (no file yet), and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`) | the session's `view` |
 | `calculator-store.ts` (`useCalculatorStore`) | calculator UI: `sheetId` (the calculator sheet the view shows), connection drag, hovered port, Space, node z-order, menus | no |
 | `bits-store.ts` (`useBitsStore`) | number sheet view UI: `sheetId` (the number sheet the bits view shows), `shown` (bumped each time a sheet is shown), whether the rows and groups scroll (see [Number sheets](#number-sheets)) | no |
 | `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) and the calculator's operations sidebar (`sheets.calculator.picker`) | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
@@ -133,6 +133,21 @@ it neither sets `isUnsaved` (no `*`, no question before a discard) nor sends `do
 itself. Save is offered for it: `view-changes-store.ts`'s `viewChanged`, cleared by a save or a
 load, not part of the session. The session is written as before. The file format doesn't change.
 
+### A document nobody touched
+
+A document is **new** (`isNew`) until it has a file: New made it, Words started with it, or it came
+from an example. While it's new and has no changes it's **untouched** (`isUntouched`), and no work is
+lost with it: nothing asks before it's replaced, and a launch doesn't come back to it. A change makes
+it an ordinary unsaved document, and undoing the change makes it untouched again. A save or an open
+ends `isNew`. BitsMixer's documents follow the same rule, in their session record
+([The working copy](bitsmixer/DOCUMENT.md#the-working-copy)).
+
+**Words always has a document.** Each time the tool is shown, `ensureDocument` makes a new one with a
+number sheet when there is none. It never replaces one, and a document whose sheets were all closed
+is still one. So a reload, Back and Forward and the sidebar's buttons keep the document that was
+there. Close goes to the [start screen](START_SCREEN.md). VS Code's documents come from the editor,
+and none is made there.
+
 The session (in VS Code, the view state) is restored when `persistence.ts` loads, before the
 subscribers start, so restoring writes nothing (except the one-time legacy migrations,
 [Session v2](formats/SESSION_V2.md), [VS Code view state](formats/VSCODE_VIEW.md)).
@@ -149,11 +164,10 @@ desktop or the installed web app, without a file, reopens the tool the user last
 - **The decision:** the last tool when it has a document, else the other one when it has one,
   else the index. With no last tool kept yet (the first launch after the update), Words comes
   first.
-- **A document to reopen:** for Words, the restored session's sheets or file
-  (`restoredDocumentIsOpen`). For BitsMixer, its session record (`bineye.bitsmixer.session`,
+- **A document to reopen:** for Words, the restored session's sheets or file, unless nobody
+  touched them (`restoredDocumentIsOpen`). For BitsMixer, its session record (`bineye.bitsmixer.session`,
   `bitsmixer/features/document/session-record.ts`) naming a file (the desktop's `path`) or a
-  working copy (`work`). A new BitsMixer document that nothing was written for has neither, so
-  it isn't reopened. A record from before this rule has no `work` and counts as having one. Once
+  working copy (`work`), unless the document is new and has no changes (`isNew`, `dirty`). A record from before this rule has no `work` and counts as having one. Once
   its route opens, BitsMixer restores the working copy itself ([BitsMixer: The working
   copy](bitsmixer/DOCUMENT.md#the-working-copy)), with the reopen notice when the file is gone.
 - **Unchanged:** a launch that brings a file opens it in its own tool, VS Code opens one document

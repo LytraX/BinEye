@@ -40,7 +40,7 @@ export function useStartActions() {
   const startNew = async (kind: ExampleKind) => {
     const tool = toolOfKind(kind);
     if (!(await confirm(tool))) return;
-    if (kind === 'bitsmixer') requestBitsMixerOpen({ new: true });
+    if (kind === 'bitsmixer') await requestBitsMixerOpen({ new: true });
     else newDocument(kind);
     void navigate(TOOL_ROUTES[tool]);
   };
@@ -51,7 +51,7 @@ export function useStartActions() {
     try {
       const document = await example.load();
       if (tool === 'bitsmixer') {
-        requestBitsMixerOpen({ example: example.id, document });
+        await requestBitsMixerOpen({ example: example.id, document });
       } else {
         const loaded = tryLoadDocumentData({ data: document, showErrorSnack: false });
         if (!loaded.success) throw new Error(loaded.error);

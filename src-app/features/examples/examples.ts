@@ -48,14 +48,12 @@ export interface ExampleFiles {
   documents: Record<string, () => Promise<unknown>>;
 }
 
-const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'));
-
 export function listExamples({ infos, texts, pictures, documents }: ExampleFiles): Example[] {
   const rank = ({ featured, kind, order }: Omit<ExampleInfo, 'picture'>) =>
     (featured ? 0 : 1e6) + EXAMPLE_KINDS.indexOf(kind) * 1e3 + order;
   return Object.entries(infos)
     .map(([path, info]) => {
-      const folder = folderOf(path);
+      const folder = path.replace('/example.json', '');
       return {
         ...info,
         ...texts[`${folder}/texts.en.json`],

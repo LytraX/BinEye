@@ -3,7 +3,7 @@ import { isVSCode } from '@utils/system';
 import { FileToolbar, type FileToolbarButton } from '@ui/file-toolbar/file-toolbar';
 import { historyButton } from '@features/history/history-buttons';
 import { runHistory } from '@/words/features/history-controls';
-import { historyActionLabel, useHistoryStore } from '@/words/stores';
+import { historyActionLabel, useHistoryStore, useViewStateStore } from '@/words/stores';
 import { useViewChangesStore } from '@/words/stores/view-changes-store';
 import { useMainToolbarHandler } from './use-main-toolbar-handler';
 
@@ -22,6 +22,7 @@ export function MainToolbar() {
   } = useMainToolbarHandler();
 
   const viewChanged = useViewChangesStore(s => s.viewChanged);
+  const isNew = useViewStateStore(s => s.isNew);
   // The names, not the steps: the row is drawn again only when a button says something else
   const undo = useHistoryStore(s => s.undo && historyActionLabel(s.undo.name));
   const redo = useHistoryStore(s => s.redo && historyActionLabel(s.redo.name));
@@ -36,12 +37,13 @@ export function MainToolbar() {
   ];
   if (documentFile) {
     buttons.push(
-      // A view change (a pan, a zoom) offers Save without marking the document
+      // A view change (a pan, a zoom) offers Save without marking the document, and a document with
+      // no file yet can always be given one
       {
         key: 'save',
         label: t('ui.save'),
         onClick: handleSavePress,
-        disabled: !isUnsaved && !viewChanged,
+        disabled: !isUnsaved && !viewChanged && !isNew,
       },
       { key: 'saveAs', label: t('ui.saveAs'), onClick: handleSaveAsPress },
       { key: 'close', label: t('ui.close'), onClick: handleClosePress },

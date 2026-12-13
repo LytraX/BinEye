@@ -84,14 +84,14 @@ export async function openDocumentDialog(): Promise<void> {
   if (file) return openRequest({ file, handle: null, asked: true });
 }
 
-/** The tool takes the app's Open requests once its document has started */
-export function listenForOpenRequests(): () => void {
-  return takeOpenRequests(r => {
-    void openRequest(r).catch(error =>
+/** The tool takes the app's Open requests once its document has started; resolves as they do */
+export function listenForOpenRequests(): Promise<void> {
+  return takeOpenRequests(r =>
+    openRequest(r).catch(error =>
       useDocStore.getState().set({
         busy: null,
         message: { kind: 'error', text: docErrorText(error) },
       })
-    );
-  });
+    )
+  );
 }

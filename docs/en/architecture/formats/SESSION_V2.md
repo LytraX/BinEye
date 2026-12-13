@@ -34,6 +34,7 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
     "activeSheetId": "sheetA0000000000000001",               // or null
     "file": { "name": "Example.words.bineye", "path": "C:\\…" }, // path optional; or null
     "isUnsaved": true,
+    "isNew": true,                                           // only when true
     "sheets": {
       "sheetA0000000000000001": {
         "focusedBlock": { "type": "integer", "bits": 32, "index": 1 }, // or null
@@ -53,6 +54,7 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
 | `view.activeSheetId` | string or `null` | |
 | `view.file` | `{name: string, path?: string}` or `null` | the document file shown in the toolbar; `path` only where the host has file paths (desktop) |
 | `view.isUnsaved` | boolean | |
+| `view.isNew` | `true`, or absent | the document has no file yet: New made it, or it came from an example. With no unsaved changes it isn't a document to come back to ([State Management](../STATE_MANAGEMENT.md#a-document-nobody-touched)). Earlier versions ignore it |
 | `view.sheets` | `Record<sheetId, SheetView>` | number sheets only: calculator zoom and pan are part of the document |
 
 `SheetView`:

@@ -22,8 +22,8 @@ Worked with `2.0.0`; substitute the version.
   reads `snapcraft.yaml`, keep its `description` the same), the extension's README and images
   (the README loads them from `downloads/<version>/vscode/images/`), the blog post and the Reddit
   comment.
-- [ ] The app's own pages under `docs/en/app/` (the welcome screen's links and what it claims,
-  the About text, Support, the privacy policy): every link answers, and nothing names an old
+- [ ] The app's own pages under `docs/en/app/` (the start screen's links, the
+  privacy policy, and About and Support, which only the site has) and the start screen's own texts (`i18n/languages/en/start-screen.ts`): every link answers, and nothing names an old
   version, date or post. They ship inside every package (and the site serves the copy of the
   last deploy), so whatever the release carries stays until the next release. Point a link that
   goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 17).

@@ -480,7 +480,7 @@ Choosing a resolution:
 
 | State | Behaviour |
 | --- | --- |
-| No sheets | The welcome text with "Create Document" and "Open Document" |
+| No sheets | "No sheets. Add one:" with the two sheet types: the last sheet was closed, and the document is still open |
 | No converters (Clear) | Blocks show only the main input; the chip area shows "None" |
 | Unknown converter names, `A` bases outside 2–64 | Kept and saved; not shown |
 | `FLOAT` and words over 256 bits | No float line; no float labels on the grid; no step items |

@@ -24,25 +24,34 @@ export type OpenRequest =
   | { example: string; document: unknown };
 
 let pending: OpenRequest | null = null;
-let handler: ((r: OpenRequest) => void) | null = null;
+let handler: ((r: OpenRequest) => Promise<void>) | null = null;
 
-/** Hands a BitsMixer document to the tool (now, or when it starts) */
-export function requestBitsMixerOpen(r: OpenRequest): void {
-  if (handler) handler(r);
+/**
+ * Hands a BitsMixer document to the tool, now or when it starts. Resolves once a running tool has
+ * opened it: one shown before that still shows the document it had
+ */
+export async function requestBitsMixerOpen(r: OpenRequest): Promise<void> {
+  if (handler) await handler(r);
   else pending = r;
 }
 
-/** The tool takes requests from now on (and the one waiting, if any) */
-export function takeOpenRequests(fn: (r: OpenRequest) => void): () => void {
+/**
+ * A new document or an example waits for the tool to start: the document of the last session, which
+ * the tool opens first, isn't what was asked for. A file isn't counted: its progress shows
+ */
+export function newDocumentWaits(): boolean {
+  return pending !== null && ('new' in pending || 'example' in pending);
+}
+
+/**
+ * The tool takes requests from now on, hidden or not. Resolves once the one that waited, if any, is
+ * opened
+ */
+export async function takeOpenRequests(fn: (r: OpenRequest) => Promise<void>): Promise<void> {
   handler = fn;
-  if (pending) {
-    const r = pending;
-    pending = null;
-    fn(r);
-  }
-  return () => {
-    if (handler === fn) handler = null;
-  };
+  const r = pending;
+  pending = null;
+  if (r) await fn(r);
 }
 
 /**

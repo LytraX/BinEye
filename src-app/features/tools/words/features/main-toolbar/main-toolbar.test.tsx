@@ -29,6 +29,10 @@ beforeEach(() => {
 });
 afterEach(closeDocument);
 
+it('a document nobody touched can be saved: it has no file yet', () => {
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+});
+
 it('a document nobody touched closes with no question', async () => {
   await press('Close');
   expect(screen.getByRole('status')).toHaveTextContent(/^\/$/);

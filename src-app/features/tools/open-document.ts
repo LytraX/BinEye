@@ -42,7 +42,8 @@ export async function openPickedDocument(
       case 'bitsmixer': {
         if (confirm && !(await confirm('bitsmixer'))) return;
         const asked = confirm !== undefined;
-        requestBitsMixerOpen(
+        // Not waited for: the tool shows a large file's progress
+        void requestBitsMixerOpen(
           picked.path
             ? { path: picked.path, asked }
             : { file: picked.file as File, handle: picked.handle ?? null, asked }

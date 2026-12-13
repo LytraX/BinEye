@@ -21,16 +21,17 @@ jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 
 let requests: OpenRequest[];
-let stopTaking: () => void;
 
 beforeEach(() => {
   localStorage.clear();
   requests = [];
-  stopTaking = takeOpenRequests(request => requests.push(request));
+  void takeOpenRequests(request => {
+    requests.push(request);
+    return Promise.resolve();
+  });
 });
 
 afterEach(() => {
-  stopTaking();
   closeDocument();
   jest.restoreAllMocks();
 });
