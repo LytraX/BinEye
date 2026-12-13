@@ -36,7 +36,7 @@ import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { CalculatorSidebar } from './calculator-sidebar';
 import { CalculatorMinimap } from './calculator-minimap';
-import { handleConnectionDrop } from './connection-drop';
+import { handleConnectionDrop, hoveredPortOf, withHoveredPort } from './connection-drop';
 import { useDropAdd } from './use-drop-add';
 import styles from './calculator-sheet.module.scss';
 
@@ -130,6 +130,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const activePortKey =
     hoveredPointId !== null && edgesByReceiver(edges).has(hoveredPointId) ? hoveredPointId : null;
 
+  // The port a dragged wire is over is drawn refused when the drop would be
+  const hoveredPort = useMemo(
+    () => hoveredPortOf(nodes, edges, connectionState, hoveredPointId),
+    [nodes, edges, connectionState, hoveredPointId]
+  );
+  const hoveredNodePorts = useMemo(
+    () => hoveredPort && withHoveredPort(nodeInvalidPorts(values, hoveredPort.nodeId), hoveredPort),
+    [values, hoveredPort]
+  );
+
   const zIndexes = useMemo(
     () => new Map(nodeZIndexStack.map((id, index) => [id, index])),
     [nodeZIndexStack]
@@ -221,7 +231,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       onConnectionMouseDown: handlers.onConnectionMouseDown,
       onDelete: handleNodeDelete,
       onClick: handleNodeClick,
-      invalidPorts: nodeInvalidPorts(values, node.id),
+      invalidPorts:
+        hoveredNodePorts && hoveredPort?.nodeId === node.id
+          ? hoveredNodePorts
+          : nodeInvalidPorts(values, node.id),
     };
 
     const definition = definitionOf(node);

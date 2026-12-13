@@ -116,3 +116,9 @@ isn't 32-bit; a Number Link without its sheet), then every receiver of a loop ed
 invalid transmitter. `isConnectionValid(from, to, nodes, edges)` decides whether a new connection is
 allowed (transmitter to receiver, a number or a mapper's link at both ends, not a duplicate, no loop). A
 Reroute takes either, unless its wires already carry the other ([What it gives](nodes/REROUTE.md#what-it-gives)).
+
+While a wire is dragged, the port under the pointer is drawn refused (red, on its side and its twin
+socket) when the drop wouldn't connect it. `droppedWire` (`connection-drop.ts`) is the one answer, for
+the drop and for the look (`hoveredPortOf`): it asks `isConnectionValid` after choosing the port the
+wire leaves by, so a Number's round port over a mapper isn't refused. The port is drawn by that answer
+alone: one whose present wire is red isn't red for a wire that would replace it.

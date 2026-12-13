@@ -1,11 +1,18 @@
 import '@i18n';
 import { BitOperations } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { Edge, EdgeSockets, PortRef } from '@features/node-canvas/graph/edges';
+import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import {
+  portKey,
+  type Edge,
+  type EdgeSockets,
+  type PortRef,
+} from '@features/node-canvas/graph/edges';
+import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { createCalculatorSheet } from '@/words/stores/document/sheets';
-import { handleConnectionDrop } from './connection-drop';
+import { handleConnectionDrop, hoveredPortOf, withHoveredPort } from './connection-drop';
 
 const node = (id: string, fields: object) => ({ id, x: 0, y: 0, ...fields }) as CalculatorNode;
 const NODES = [
@@ -117,5 +124,82 @@ describe('a wire dropped on the calculator', () => {
     const before = [wire(OUT, A)];
     expect(dropped(before, { from: OUT, to: null, pickedUp: A, sockets: {} })).toEqual([]);
     expect(dropped(before, { from: OUT, to: null, pickedUp: null, sockets: {} })).toEqual(before);
+  });
+});
+
+describe('the port a dragged wire is over', () => {
+  const PORTS = NODES.flatMap(n =>
+    getNodeConnectionDefinitions(n).map(({ id, type }) => ({ ref: port(n.id, id), type }))
+  );
+  const marks: EdgeSockets = { fromTwin: true, toTwin: true };
+  const takes = (edges: Edge[], drag: ConnectionState, over: PortRef) =>
+    hoveredPortOf(NODES, edges, drag, portKey(over))?.takes ?? null;
+  const dragOf = ({ ref, type }: (typeof PORTS)[number]): ConnectionState => ({
+    nodeId: ref.node,
+    pointId: ref.port,
+    type,
+  });
+
+  it.each<[string, Edge[]]>([
+    ['nothing wired', []],
+    ['an Add fed by a Number', [wire(OUT, A)]],
+    ['a Reroute fed by a Number', [wire(OUT, IN), wire(THROUGH, A)]],
+    ['a Reroute fed by an Add', [wire(port('add', 'output'), IN)]],
+    ['a Reroute that carries a mapper', [wire(MAPPER, IN), wire(THROUGH, BITS)]],
+    ['a Reroute a mapper waits on', [wire(THROUGH, C32)]],
+  ])('is refused exactly when the drop is: %s', (_, edges) => {
+    const answers = { taken: 0, refused: 0 };
+    const check = (drag: ConnectionState, over: PortRef, from: PortRef, to: PortRef) => {
+      const { originalReceiverNodeId: id, originalReceiverPointId: name } = drag;
+      const pickedUp = id && name ? port(id, name) : null;
+      const after = dropped(edges, { from, to, pickedUp, sockets: marks });
+      const wired = after?.some(e => e.fromTwin && portKey(e.to) === portKey(to)) ?? false;
+      expect([portKey(from), portKey(to), takes(edges, drag, over)]).toEqual([
+        portKey(from),
+        portKey(to),
+        wired,
+      ]);
+      answers[wired ? 'taken' : 'refused']++;
+    };
+    for (const from of PORTS.filter(p => p.type === 'transmitter')) {
+      for (const to of PORTS.filter(p => p.type === 'receiver')) {
+        check(dragOf(from), to.ref, from.ref, to.ref);
+        // The same wire drawn backwards, from an input that is free
+        if (!edges.some(e => portKey(e.to) === portKey(to.ref))) {
+          check(dragOf(to), from.ref, from.ref, to.ref);
+        }
+      }
+    }
+    for (const { from, to } of edges) {
+      const drag: ConnectionState = {
+        ...dragOf({ ref: from, type: 'transmitter' }),
+        originalReceiverNodeId: to.node,
+        originalReceiverPointId: to.port,
+      };
+      for (const { ref, type } of PORTS) if (type === 'receiver') check(drag, ref, from, ref);
+    }
+    expect(Math.min(answers.taken, answers.refused)).toBeGreaterThan(0);
+  });
+
+  it('a Number’s round port over a mapper isn’t refused, another node’s output is', () => {
+    const from = (ref: PortRef) => dragOf({ ref, type: 'transmitter' });
+    expect(takes([], from(OUT), BITS)).toBe(true);
+    expect(takes([], from(port('add', 'output')), BITS)).toBe(false);
+    expect(takes([], from(MAPPER), A)).toBe(false);
+  });
+
+  it('says nothing without a wire, over no port, and over the dragged one’s own side', () => {
+    const drag = dragOf({ ref: OUT, type: 'transmitter' });
+    expect(hoveredPortOf(NODES, [], null, portKey(A))).toBeNull();
+    expect(hoveredPortOf(NODES, [], drag, null)).toBeNull();
+    expect(takes([], drag, port('add', 'output'))).toBeNull();
+  });
+
+  it('is drawn by the answer alone, whatever its wire is', () => {
+    const [a, b] = [portKey(A), portKey(B)];
+    const red = new Set([a, b]);
+    expect([...withHoveredPort(red, { nodeId: 'add', key: a, takes: true })]).toEqual([b]);
+    expect(withHoveredPort(red, { nodeId: 'add', key: a, takes: false })).toBe(red);
+    expect([...withHoveredPort(new Set(), { nodeId: 'add', key: a, takes: false })]).toEqual([a]);
   });
 });

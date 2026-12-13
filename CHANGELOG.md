@@ -28,6 +28,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - Words: let a wire go on empty canvas and pick the node it goes to, as in BitsMixer. The list has the
   nodes that take the wire, or, for a wire drawn backwards from a free input, the ones that can feed
   it. A right-click on empty canvas opens the same list with every node.
+- Words: while you drag a wire in the calculator, a port that can't take it turns red when the pointer
+  reaches it, where it used to light up as any other and the wire then vanished.
 - BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
   Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
   two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift

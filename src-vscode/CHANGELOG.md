@@ -15,6 +15,7 @@
   and its wires, but show no value behind it.
 - **Add nodes on the canvas:** let a wire of the calculator go on empty canvas and pick the node it
   goes to from the ones that take it, or right-click on empty canvas to pick from all of them.
+- **A port that can't take a wire says so** while you drag one over it in the calculator: it turns red.
 - **The calculator's nodes have BitsMixer's colours** where they do the same thing, and the monitors
   its dark headers, each with its own icon. A Number Link has a link's icon and the number sheets'
   colour.
