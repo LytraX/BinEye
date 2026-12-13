@@ -69,3 +69,33 @@ it('is the page’s tool’s in the page, and the other tool’s in its window',
   expect(windowed.run).toHaveBeenCalledTimes(1);
   expect(page.run).toHaveBeenCalledTimes(1);
 });
+
+it('is the field’s own while a text is typed in it, with the focus where it was', async () => {
+  const field = document.createElement('input');
+  document.body.append(field);
+  off.push(() => field.remove());
+  const typing = (on: boolean) => field.toggleAttribute('data-typing', on);
+  const page = {
+    ...tool({ undo: {} }),
+    textField: (target: EventTarget | null) => target === field && field.matches('[data-typing]'),
+  };
+  keep(page, 'page');
+  field.focus();
+  expect(menu()).toEqual([false, true, false]);
+
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  typing(true);
+  await Promise.resolve();
+  expect(menu()).toEqual([true, true, false]);
+
+  // More typing says nothing new
+  const told = host.__bmHistoryMenu?.mock.calls.length;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  await Promise.resolve();
+  expect(host.__bmHistoryMenu).toHaveBeenCalledTimes(told as number);
+
+  typing(false);
+  field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+  await Promise.resolve();
+  expect(menu()).toEqual([false, true, false]);
+});

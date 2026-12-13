@@ -37,17 +37,29 @@ function keeperOf(win: Window): Keeper | undefined {
 
 function followMenu(): () => void {
   const bindings = globalThis as Partial<DesktopBindings>;
+  let toldOwn: boolean | undefined;
+  /** Whose undo the menu has: the focused field's own, or the tool's */
+  const ownsUndo = (win: Window, keeper: Keeper) =>
+    keeper.history.textField(win.document.activeElement) ||
+    (win === window && keeper.place !== 'page');
   updateMenu = () => {
     const win = focusedWindow();
     const keeper = keeperOf(win);
     if (!bindings.__bmHistoryMenu || !keeper) return;
     const { undo, redo } = keeper.history.useStore.getState();
-    const own =
-      keeper.history.textField(win.document.activeElement) ||
-      (win === window && keeper.place !== 'page');
+    const own = ownsUndo(win, keeper);
+    toldOwn = own;
     void bindings.__bmHistoryMenu(own, Boolean(undo), Boolean(redo)).catch(console.error);
   };
   const changed = () => updateMenu?.();
+  // A field can start and stop having an undo of its own while it keeps the focus: with a text
+  // being typed in it, and after Enter or Escape. Its attribute is drawn after the event
+  const typed = () =>
+    queueMicrotask(() => {
+      const win = focusedWindow();
+      const keeper = keeperOf(win);
+      if (keeper && ownsUndo(win, keeper) !== toldOwn) changed();
+    });
   const menuCommand = (event: Event) => {
     keeperOf(focusedWindow())?.history.run((event as CustomEvent<HistoryDirection>).detail);
   };
@@ -56,6 +68,8 @@ function followMenu(): () => void {
     doc.addEventListener('blur', changed, true);
     doc.addEventListener('focusin', changed);
     doc.addEventListener('focusout', changed);
+    doc.addEventListener('input', typed);
+    doc.addEventListener('keyup', typed);
     // Another window to the front, with no field in it focused
     win.addEventListener('focus', changed);
     win.addEventListener('blur', changed);
@@ -63,6 +77,8 @@ function followMenu(): () => void {
       doc.removeEventListener('blur', changed, true);
       doc.removeEventListener('focusin', changed);
       doc.removeEventListener('focusout', changed);
+      doc.removeEventListener('input', typed);
+      doc.removeEventListener('keyup', typed);
       win.removeEventListener('focus', changed);
       win.removeEventListener('blur', changed);
     };
