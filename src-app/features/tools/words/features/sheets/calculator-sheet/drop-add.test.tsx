@@ -15,6 +15,8 @@ import { wireWords } from '@/words/features/calculator/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { createCalculatorSheet, createNumberSheet } from '@/words/stores/document/sheets';
+import { applyHistory, resetHistory, useHistoryStore } from '@/words/stores/history';
+import { useViewStateStore } from '@/words/stores/view-state-store';
 import { dropCandidates, everyCandidate, wiresTo } from './drop-add';
 import { calculatorEntries } from './sidebar-entries';
 import { addAt } from './use-drop-add';
@@ -249,6 +251,30 @@ describe('choosing one', () => {
       expect(engine.getNodePosition(id)).toEqual({ x, y });
     }
   );
+
+  it.each([
+    ['at its first frame', 16],
+    ['long after its step closed', 3000],
+  ])('is one step with the node’s final place, measured %s', (_, wait) => {
+    jest.useFakeTimers();
+    useViewStateStore.getState().setActiveSheet('calc');
+    resetHistory({ unsaved: false });
+    const before = sheet();
+    addTo(dropFrom('n', 'output'), paletteOf('operation.div'), null);
+    jest.advanceTimersByTime(wait);
+    measure(sheet().nodes[NODES.length].id, 'input-a', 'receiver', true);
+    jest.advanceTimersByTime(0);
+    const after = sheet();
+    expect(after.nodes[NODES.length]).not.toMatchObject({ x: 500, y: 400 });
+
+    applyHistory('undo');
+    expect(sheet()).toEqual(before);
+    expect(useHistoryStore.getState().undo).toBeUndefined();
+    applyHistory('redo');
+    expect(sheet()).toEqual(after);
+    expect(useHistoryStore.getState().redo).toBeUndefined();
+    jest.useRealTimers();
+  });
 
   it('backwards from an input, on the new node’s output', () => {
     const drop = dropFrom('m', 'input', { origin: { x: 510, y: 900 } });

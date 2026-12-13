@@ -131,17 +131,18 @@ describe('VS Code host', () => {
     expect(vscode.postMessage).not.toHaveBeenCalled();
   });
 
-  it('an edit is sent 300 ms later with the revision of the last load', async () => {
+  it('an edit is sent when its step closes, with the revision of the last load', async () => {
     const vscode = installVsCode();
     const { host, stores } = await freshModules();
     host.startVscodeHost();
     vscode.postMessage.mockClear();
 
     fromExtension(loadMessage(DOCUMENT_154(), 7));
+    const release = stores.holdHistory();
     stores.renameSheet('sheetA0000000000000001', 'Edited');
-    jest.advanceTimersByTime(299);
+    jest.advanceTimersByTime(1000);
     expect(vscode.postMessage).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(1);
+    release();
 
     expect(vscode.postMessage).toHaveBeenCalledTimes(1);
     expect(vscode.postMessage).toHaveBeenCalledWith({
@@ -152,22 +153,74 @@ describe('VS Code host', () => {
     expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
   });
 
-  it('a load during the debounce drops the pending edit (the text changed underneath)', async () => {
+  it('a load during a gesture drops what it made so far (the text changed underneath)', async () => {
     const vscode = installVsCode();
     const { host, stores } = await freshModules();
     host.startVscodeHost();
     vscode.postMessage.mockClear();
+    const name = () => stores.useDocumentStore.getState().sheets.sheetA0000000000000001.displayName;
 
     fromExtension(loadMessage(DOCUMENT_154(), 1));
+    const release = stores.holdHistory();
     stores.renameSheet('sheetA0000000000000001', 'Pending');
-    jest.advanceTimersByTime(100);
     fromExtension(loadMessage(DOCUMENT_154(), 2));
+    expect(name()).toBe('Number A');
+    release();
     jest.advanceTimersByTime(1000);
-
     expect(vscode.postMessage).not.toHaveBeenCalled();
-    expect(stores.useDocumentStore.getState().sheets.sheetA0000000000000001.displayName).toBe(
-      'Number A'
-    );
+    expect(name()).toBe('Number A');
+
+    // What the gesture goes on to do is an edit of the text that was loaded
+    const goesOn = stores.holdHistory();
+    fromExtension(loadMessage(DOCUMENT_154(), 3));
+    stores.renameSheet('sheetA0000000000000001', 'After');
+    goesOn();
+    expect(vscode.postMessage).toHaveBeenCalledTimes(1);
+    expect(vscode.postMessage).toHaveBeenCalledWith(expect.objectContaining({ revision: 3 }));
+  });
+
+  it('a calculator loaded again keeps the pan and zoom on the screen; the first load takes the file’s', async () => {
+    const vscode = installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    vscode.postMessage.mockClear();
+    const fixture = readFixture('export/calculator-all-kinds.words.bineye');
+    const calc = (JSON.parse(fixture) as { sheets: { id: string; type: string }[] }).sheets.find(
+      sheet => sheet.type === 'calculator'
+    ) as { id: string };
+    const text = (zoom: number, x: number, title: string) => {
+      const document = JSON.parse(fixture) as { sheets: Record<string, unknown>[] };
+      const sheet = document.sheets.find(({ id }) => id === calc.id) as Record<string, unknown>;
+      Object.assign(sheet, { zoom, pan: { x, y: 0 }, displayName: title });
+      return JSON.stringify(document);
+    };
+    const shown = () => {
+      const sheet = stores.useDocumentStore.getState().sheets[calc.id];
+      return sheet?.type === 'calculator' && [sheet.displayName, sheet.zoom, sheet.pan.x];
+    };
+
+    fromExtension(loadMessage(text(0.5, 10, 'First'), 1));
+    expect(shown()).toEqual(['First', 0.5, 10]);
+    stores.setActiveSheet(calc.id);
+    stores.useDocumentStore.getState().setViewport(calc.id, 2, { x: 77, y: 0 });
+    const order = () => stores.useCalculatorStore.getState().nodeZIndexStack;
+    stores.useCalculatorStore.getState().bringNodeToFront(order()[0]);
+    const raised = order();
+
+    // An undo in VS Code, or a step of the other editor of a split: each with a view of its own
+    fromExtension(loadMessage(text(1, -300, 'Second'), 2));
+    expect(shown()).toEqual(['Second', 2, 77]);
+    expect(stores.useViewStateStore.getState().activeSheetId).toBe(calc.id);
+    expect(order()).toEqual(raised);
+
+    // A text without the sheet, and one with it again
+    const without = JSON.parse(text(1, -300, 'Gone')) as { sheets: { id: string }[] };
+    without.sheets = without.sheets.filter(({ id }) => id !== calc.id);
+    fromExtension(loadMessage(JSON.stringify(without), 3));
+    expect(shown()).toBe(false);
+    fromExtension(loadMessage(text(1, -300, 'Back'), 4));
+    expect(shown()).toEqual(['Back', 2, 77]);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
   });
 
   it('an empty text is a new document', async () => {
