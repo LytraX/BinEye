@@ -382,6 +382,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.
+- Words: the labels on a number sheet's scroll strips no longer break in two lines.
 - BitsMixer: an Image view on a list, such as Parse media's Pictures, shows one picture at a time
   with a ‹ 1 / 2 › stepper, as the Hex view does. It showed the file's main picture instead (with
   its size and its turn), whatever the list held. Copy and Save act on the picture shown.

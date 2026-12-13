@@ -26,6 +26,8 @@
 
   > div {
     transform: var(--label-rotate, none);
+    // A label's parts stay on one line when the block is just wide enough for them
+    white-space: nowrap;
 
     > span {
       display: inline-flex;

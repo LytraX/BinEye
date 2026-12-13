@@ -22,6 +22,8 @@
   shows at once in every open BinEye editor, and a toolbar toggle changed in an editor shows there
   and in the other editors. Values set in an earlier version are moved over the first time an
   editor opens.
+- **Fixes:** the Bits Mapper picks the bit under the pointer on an 8-bit number too, and the labels on
+  a number sheet's scroll strips no longer break in two lines.
 
 ## 4.2.0
 
