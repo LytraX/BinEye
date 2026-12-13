@@ -382,6 +382,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Words: a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port. It
+  was refused before, though the mapper's port lit up.
 - Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.
 - Words: the labels on a number sheet's scroll strips no longer break in two lines.
 - BitsMixer: an Image view on a list, such as Parse media's Pictures, shows one picture at a time

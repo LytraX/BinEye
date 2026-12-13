@@ -12,11 +12,16 @@ const NODES = [
   node('n', { type: 'number', refId: null, int: 1n, intResolution: 8, signMap: {} }),
   node('s', { type: 'switch', on: false }),
   node('add', { type: 'operation', operation: BitOperations.Add }),
+  node('bits', { type: 'mapper', mapType: 'bits' }),
+  node('color', { type: 'mapper', mapType: 'color32' }),
 ];
 const port = (id: string, name: string): PortRef => ({ node: id, port: name });
 const OUT = port('n', 'output');
 const A = port('add', 'input-a');
 const B = port('add', 'input-b');
+const MAPPER = port('n', 'mapper-a');
+const BITS = port('bits', 'input-mapper');
+const C32 = port('color', 'input-color32');
 const wire = (from: PortRef, to: PortRef, sockets: EdgeSockets = {}): Edge => ({
   from,
   to,
@@ -69,6 +74,28 @@ describe('a wire dropped on the calculator', () => {
         sockets: {},
       })
     ).toEqual([wire(OUT, B)]);
+  });
+
+  it('a Number’s value dropped on a mapper connects by the Number’s Mapper port', () => {
+    for (const to of [BITS, C32]) {
+      expect(dropped([], { from: OUT, to, pickedUp: null, sockets: twins })).toEqual([
+        wire(MAPPER, to, twins),
+      ]);
+    }
+    // The wire it has already moves to the sockets of the new one
+    expect(
+      dropped([wire(MAPPER, BITS)], { from: OUT, to: BITS, pickedUp: null, sockets: twins })
+    ).toEqual([wire(MAPPER, BITS, twins)]);
+    // Picked up off an operation's input, it leaves that input
+    expect(dropped([wire(OUT, A)], { from: OUT, to: BITS, pickedUp: A, sockets: {} })).toEqual([
+      wire(MAPPER, BITS),
+    ]);
+  });
+
+  it('another node’s output is still refused by a mapper', () => {
+    for (const from of [port('add', 'output'), port('s', 'output')]) {
+      expect(dropped([], { from, to: BITS, pickedUp: null, sockets: {} })).toEqual([]);
+    }
   });
 
   it('picked up and dropped on nothing it is disconnected; a new one leaves the rest alone', () => {

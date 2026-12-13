@@ -61,3 +61,4 @@ When a mapper connection is established:
 - Each mapper type interprets the underlying data differently but operates on the same value
 - Changes from any connected mapper or the source node propagate to all connected nodes
 - Mapper connections are directional: editable node → mapper node
+- A wire drawn between a Number's round `output` and a mapper's input connects by the Number's Mapper port (`connection-drop.ts`); the document has the same edge as one drawn from that port. No other node's output connects to a mapper
