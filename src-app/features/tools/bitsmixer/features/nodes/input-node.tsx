@@ -267,6 +267,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
         <ResultStrip ref={outRef} nodeId={node.id} />
         <span
           className={styles.resize}
+          data-export="skip"
           title={t('tools.bitsmixer.nodes.input.resize')}
           onMouseDown={corner.onResizeDown}
         />

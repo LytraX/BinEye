@@ -352,6 +352,7 @@ function OpBody({
       {isTemplate && (
         <span
           className={styles.resize}
+          data-export="skip"
           title={t('tools.bitsmixer.nodes.input.resize')}
           onMouseDown={corner.onResizeDown}
           data-bm-template-resize

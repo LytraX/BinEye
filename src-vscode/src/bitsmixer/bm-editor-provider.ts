@@ -328,6 +328,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
             )
           ),
           ...(req.document ? { filters: documentFilters(req.document) } : {}),
+          ...(req.filter ? { filters: { [req.filter.name]: req.filter.extensions } } : {}),
         });
         if (!target) return { cancelled: true };
         if (target.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');

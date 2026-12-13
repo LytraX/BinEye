@@ -7,6 +7,8 @@
  */
 import React, { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import type { DrawingContext } from '@utils/graphics/draw-context';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import { placement, smoothed, type Dimensions } from './image-model';
 import { ownerWindowOf } from '@ui/owner-window';
@@ -27,7 +29,7 @@ export interface ImageCanvasProps {
 
 /** The checkerboard over a rectangle, its squares fixed to the rectangle's corner */
 export function drawChecker(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawingContext,
   x: number,
   y: number,
   w: number,
@@ -47,6 +49,39 @@ export function drawChecker(
   }
 }
 
+interface ImageDrawing {
+  width: number;
+  height: number;
+  picture: CanvasImageSource;
+  /** Where the whole picture is, in the view's CSS px */
+  place: { x: number; y: number; width: number; height: number };
+  scale: number;
+}
+
+/** Draws the part of the picture the view shows, over its checkerboard */
+export function drawImageView(
+  ctx: DrawingContext,
+  { width, height, picture, place, scale }: ImageDrawing
+) {
+  const color = (k: string) => themeColor(`tools.bitsmixer.image.${k}`);
+  // The visible part of the picture's rectangle
+  const vx = Math.max(0, place.x);
+  const vy = Math.max(0, place.y);
+  const vw = Math.min(width, place.x + place.width) - vx;
+  const vh = Math.min(height, place.y + place.height) - vy;
+  if (vw <= 0 || vh <= 0) return;
+  drawChecker(ctx, vx, vy, vw, vh, color('checkerLight'), color('checkerDark'));
+  ctx.imageSmoothingEnabled = smoothed(scale);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(picture, place.x, place.y, place.width, place.height);
+  // A hairline round a picture smaller than the view: where it ends on a dark ground
+  if (place.width <= width && place.height <= height) {
+    ctx.strokeStyle = color('edge');
+    ctx.lineWidth = 1;
+    ctx.strokeRect(place.x - 0.5, place.y - 0.5, place.width + 1, place.height + 1);
+  }
+}
+
 function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }: ImageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const deviceScale = useCanvasScale();
@@ -61,23 +96,9 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, width, height, deviceScale);
     if (!ctx) return;
-    const color = (k: string) => themeColor(`tools.bitsmixer.image.${k}`);
-    // The visible part of the picture's rectangle
-    const vx = Math.max(0, place.x);
-    const vy = Math.max(0, place.y);
-    const vw = Math.min(width, place.x + place.width) - vx;
-    const vh = Math.min(height, place.y + place.height) - vy;
-    if (vw <= 0 || vh <= 0) return;
-    drawChecker(ctx, vx, vy, vw, vh, color('checkerLight'), color('checkerDark'));
-    ctx.imageSmoothingEnabled = smoothed(scale);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(picture, place.x, place.y, place.width, place.height);
-    // A hairline round a picture smaller than the view: where it ends on a dark ground
-    if (!pannable) {
-      ctx.strokeStyle = color('edge');
-      ctx.lineWidth = 1;
-      ctx.strokeRect(place.x - 0.5, place.y - 0.5, place.width + 1, place.height + 1);
-    }
+    const drawing = { width, height, picture, place, scale };
+    drawImageView(ctx, drawing);
+    registerCanvasExport(canvas, svg => drawImageView(svg, drawing));
   });
 
   // A drag pans the picture (and never moves the node)

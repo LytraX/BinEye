@@ -130,7 +130,6 @@ function SourceStatusComponent({ sourceId, variant, children, flush }: SourceSta
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        data-export="skip"
         data-bm-source-state={s.state}
         onMouseDown={stop}
         onClick={e => {

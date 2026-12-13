@@ -121,6 +121,13 @@ const BM: KeySpec = {
       default: true,
       config: 'bitsmixer.sheet.converters',
     },
+    {
+      path: ['sheet', 'exportPngScale'],
+      kind: 'number',
+      default: 2,
+      oneOf: [1, 2, 3, 4],
+      config: 'bitsmixer.sheet.exportPngScale',
+    },
     ...sidebarLeaves(['picker']),
     { path: ['sidebar', 'width'], kind: 'number', default: 480, clamp: [280, 1200] },
     { path: ['sidebar', 'open'], kind: 'boolean', default: false },
@@ -215,6 +222,8 @@ const RAW_WORDS = [
 const RAW_BM = [
   '{"sheet":{"dragLock":false}}',
   '{"sheet":{"insertConverters":false}}',
+  '{"sheet":{"exportPngScale":4}}',
+  '{"sheet":{"exportPngScale":5}}',
   '{"picker":{"width":300,"open":false,"folded":["encode","hash"]}}',
   '{"picker":{"width":50,"folded":["a",3,"a"]}}',
   '{"sidebar":{"width":9000,"open":true}}',
@@ -1038,6 +1047,7 @@ describe('the settings kept in step: the desktop', () => {
     expect((world.stored(BM) as { sheet: object }).sheet).toEqual({
       dragLock: false,
       insertConverters: false,
+      exportPngScale: 2,
     });
   });
 

@@ -30,19 +30,23 @@ const MIB = 1024 * 1024;
 /** *Embed added files up to*: the presets, in MiB (0: always link) */
 export const EMBED_PRESETS_MIB = [0, 1, 4, 16, 64, 256] as const;
 
+/** A tool's PNG export scale, the same in each tool */
+const PNG_SCALE = {
+  type: 'number',
+  default: 2,
+  minimum: 1,
+  maximum: 4,
+  enum: [1, 2, 3, 4],
+  integer: true,
+} as const;
+
 /** The settings by their name under `bineye.` */
 export const VSCODE_SETTINGS = {
   'words.calculator.dragLock': { type: 'boolean', default: true },
-  'words.calculator.exportPngScale': {
-    type: 'number',
-    default: 2,
-    minimum: 1,
-    maximum: 4,
-    enum: [1, 2, 3, 4],
-    integer: true,
-  },
+  'words.calculator.exportPngScale': PNG_SCALE,
   'bitsmixer.sheet.dragLock': { type: 'boolean', default: true },
   'bitsmixer.sheet.converters': { type: 'boolean', default: true },
+  'bitsmixer.sheet.exportPngScale': PNG_SCALE,
   'bitsmixer.embedAddedFilesUpTo': {
     type: 'number',
     default: 16,

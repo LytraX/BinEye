@@ -11,6 +11,8 @@
  */
 import React, { memo, useLayoutEffect, useRef, useState } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import type { DrawingContext } from '@utils/graphics/draw-context';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import type { EntropyMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { blockAt, columnsOf } from './entropy-model';
@@ -47,7 +49,7 @@ export interface EntropyChartProps {
 }
 
 export function drawEntropyChart(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawingContext,
   {
     width,
     height,
@@ -171,11 +173,9 @@ function EntropyChartComponent({
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, width, height, scale);
     if (!ctx) return;
-    drawEntropyChart(
-      ctx,
-      { width, height, mode, values, count, total, counts, selected, axisEnd },
-      hoverX
-    );
+    const chart = { width, height, mode, values, count, total, counts, selected, axisEnd };
+    drawEntropyChart(ctx, chart, hoverX);
+    registerCanvasExport(canvas, svg => drawEntropyChart(svg, chart, null));
   }, [
     width,
     height,

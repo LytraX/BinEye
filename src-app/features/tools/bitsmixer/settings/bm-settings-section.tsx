@@ -1,6 +1,6 @@
 /**
- * BitsMixer's settings (the store `bm-settings.ts`): the sheet's Drag Lock and Converters (the
- * same values as the sheet's toolbar), and *Embed added files up to*, applied at once
+ * BitsMixer's settings (the store `bm-settings.ts`): the sheet's Drag Lock, Converters and PNG
+ * export scale (the same values as the sheet's view bar), and *Embed added files up to*, applied at once
  */
 import { useTranslation } from 'react-i18next';
 import { EMBED_PRESETS_MIB } from '@shared/settings/vscode-settings';
@@ -12,6 +12,7 @@ import {
   SettingRow,
   SettingSwitch,
 } from '@ui/settings-page';
+import { PngScaleSetting } from '@features/node-canvas/ui/png-scale-setting';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { formatSize } from '@/bitsmixer/utils/format';
 
@@ -21,6 +22,7 @@ export function BmSettingsSection() {
   const { t } = useTranslation();
   const dragLock = useBmSettings(s => s.sheet.dragLock);
   const converters = useBmSettings(s => s.sheet.insertConverters);
+  const pngScale = useBmSettings(s => s.sheet.exportPngScale);
   const embed = useBmSettings(s => s.embedAddedMaxBytes);
   const set = useBmSettings.getState;
   const embedOptions = EMBED_PRESETS_MIB.map(mib => ({
@@ -58,6 +60,12 @@ export function BmSettingsSection() {
               onChange={on => set().setSheetSetting('insertConverters', on)}
             />
           }
+        />
+        <OptionDivider />
+        <PngScaleSetting
+          id="bitsmixer.sheet.exportPngScale"
+          scale={pngScale}
+          onChange={v => set().setSheetSetting('exportPngScale', v)}
         />
       </SettingGroup>
       <SettingGroup title={t('tools.bitsmixer.settings.files')}>

@@ -7,6 +7,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import {
   drawHexRows,
@@ -19,6 +20,7 @@ import {
   SCROLLBAR_WIDTH,
   type DrawnRow,
   type HexLayout,
+  type HexRowsSpec,
 } from '@/bitsmixer/features/hex/hex-render';
 import { clampFirstRow, rowForThumb, thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import {
@@ -139,20 +141,23 @@ function HexEditorComponent({
     ctx.textBaseline = 'middle';
     const cw = ctx.measureText('0').width;
     const sel = editing ? selection(edit) : null;
+    const spec: HexRowsSpec = {
+      width: canvasWidth,
+      // The rule between the columns ends with the rows (the chips sit under them)
+      height: PAD_Y + rows * ROW_HEIGHT,
+      top: PAD_Y,
+      header: false,
+      firstRow: shownFirst,
+      rows,
+      bytes: length,
+      digits: editorDigits(length),
+      layout,
+      byteAt: o => bytes?.byteAt(o),
+    };
     const drawn = drawHexRows(
       ctx,
       {
-        width: canvasWidth,
-        // The rule between the columns ends with the rows (the chips sit under them)
-        height: PAD_Y + rows * ROW_HEIGHT,
-        top: PAD_Y,
-        header: false,
-        firstRow: shownFirst,
-        rows,
-        bytes: length,
-        digits: editorDigits(length),
-        layout,
-        byteAt: o => bytes?.byteAt(o),
+        ...spec,
         selection: sel ? { ...sel, column: edit.column } : null,
         caret:
           editing && canEdit
@@ -161,6 +166,7 @@ function HexEditorComponent({
       },
       cw
     );
+    registerCanvasExport(canvas, svg => drawHexRows(svg, spec, cw), { textRuns: true });
     (canvas as HexCanvas).bmRows = drawn;
     // The hidden textarea sits under the caret, so an IME's window opens there
     const input = inputRef.current;

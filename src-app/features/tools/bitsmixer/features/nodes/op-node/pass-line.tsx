@@ -51,7 +51,7 @@ export function PassLine({
     ? `M 0 ${geo.y1} C ${geo.w * 0.42} ${geo.y1}, ${geo.w * 0.58} ${geo.y2}, ${geo.w} ${geo.y2}`
     : '';
   return (
-    <svg ref={svg} className={styles.passLine} aria-hidden data-export="skip" data-bm-pass-line>
+    <svg ref={svg} className={styles.passLine} aria-hidden data-bm-pass-line>
       {geo && (
         <path
           d={d}
