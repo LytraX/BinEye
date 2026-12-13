@@ -102,13 +102,14 @@ describe('a wire dropped on the calculator', () => {
     ]);
   });
 
-  it('on a Reroute it goes by the port for what the Reroute carries', () => {
+  it('on a Reroute it goes by the port for what the Reroute feeds', () => {
     const on = (edges: Edge[], from = OUT) =>
       dropped(edges, { from, to: IN, pickedUp: null, sockets: {} });
     expect(on([])).toEqual([wire(OUT, IN)]);
     expect(on([wire(THROUGH, BITS)])).toEqual([wire(THROUGH, BITS), wire(MAPPER, IN)]);
     expect(on([wire(THROUGH, A)])).toEqual([wire(THROUGH, A), wire(OUT, IN)]);
-    expect(on([wire(MAPPER, IN)])).toEqual([wire(MAPPER, IN)]);
+    // The wire it has is replaced, so a Reroute that feeds nothing takes the value
+    expect(on([wire(MAPPER, IN)])).toEqual([wire(OUT, IN)]);
     // Only a Number has a Mapper port
     const fromAdd = on([wire(THROUGH, BITS)], port('add', 'output'));
     expect(fromAdd).toEqual([wire(THROUGH, BITS)]);

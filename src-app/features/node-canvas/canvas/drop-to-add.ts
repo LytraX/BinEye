@@ -10,6 +10,15 @@ export function dropToAddRelease(opts: {
   movedClear: boolean;
   /** A node (or its near reach) stood under the release */
   overNode: boolean;
+  /** The release is over the canvas, not over what is beside or on top of it */
+  overCanvas: boolean;
 }): boolean {
-  return opts.enabled && !opts.pickedUp && !opts.hovered && opts.movedClear && !opts.overNode;
+  return (
+    opts.enabled &&
+    !opts.pickedUp &&
+    !opts.hovered &&
+    opts.movedClear &&
+    !opts.overNode &&
+    opts.overCanvas
+  );
 }

@@ -567,8 +567,9 @@ wire has at its far ends. `sourceThroughJunctions` finds the port a wire really 
 number of junctions, and `edgesThroughJunctions` is the whole list with the junctions taken out.
 
 **The gesture** (`canvas/node-canvas.tsx`): releasing a connection drag with no receiver hovered,
-after moving more than 10 px from its start and not over any node (a node's element, or its header
-grown by the ports' 14 px reach), calls `onDropOnEmpty` instead of `onConnectionDrop` — the tool
+after moving more than 10 px from its start, over the canvas (`overCanvas`: not the sidebar, the
+toolbar or the minimap) and not over any node (a node's element, or its header grown by the ports'
+14 px reach), calls `onDropOnEmpty` instead of `onConnectionDrop` — the tool
 owns the release. Which release that is, one pure rule says (`canvas/drop-to-add.ts`'s
 `dropToAddRelease`, task 160 fix 1): only a **new** wire — an output's, or an empty input's drawn
 backwards — asks the tool; a release that had **picked up** a standing wire never opens a popover,
@@ -596,7 +597,8 @@ floats over the canvas), with every entry.
 
 **The popover frame** (`picker/drop-add-popover.tsx`): `DropAddPopover` opens at the screen point
 given (flipping near a window edge, always inside it), a focused search the moment it opens, arrow
-keys through the list, Enter to choose, Escape or a click outside to cancel leaving nothing. Its
+keys through the list, Enter to choose (with something typed the best match is picked, the pinned
+entry only when it is that or nothing is found), Escape or a click outside to cancel leaving nothing. Its
 entries are `DropEntry`s the tool built: `key`, `title`, an `icon` (the tool's glyph), a `detail`
 line (the landing port: `ui.dropAdd.into`, `ui.dropAdd.from`), `pinned` (offered above the rest, wherever the
 search stands — both tools pin Reroute first) and `disabled` (with the reason as its detail). Each

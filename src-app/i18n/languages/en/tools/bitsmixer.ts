@@ -2198,7 +2198,6 @@ export default {
     insertConverters: 'Converters',
     insertConvertersHint:
       'Insert converters on wires: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand',
-    // The drop-to-add popover: a wire let go on empty canvas, and what can go there
     // A wire's converter chip
     converter: {
       title: '{{op}} on this wire',

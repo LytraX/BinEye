@@ -74,8 +74,10 @@ export function DropAddPopover<E extends DropEntry>({
     inputRef.current?.focus();
   }, []);
 
-  // The list follows the query: the first choice is always the one Enter takes
-  useEffect(() => setActive(0), [query]);
+  // Enter takes the best match, so a pinned entry on top only when it is that or nothing is found
+  const best = query.trim() === '' ? undefined : search(entries, query.trim())[0];
+  const first = best ? Math.max(0, shown.indexOf(best)) : 0;
+  useEffect(() => setActive(first), [query, first]);
 
   // A chosen row scrolls into view when the arrows walk the list
   useEffect(() => {
@@ -138,7 +140,11 @@ export function DropAddPopover<E extends DropEntry>({
       className={`${menuStyles.contextMenu} ${styles.popover}`}
       style={{ left: at.x + shift.left, top: at.y + shift.top }}
       onKeyDown={onKeyDown}
-      onMouseDown={e => e.stopPropagation()}
+      onMouseDown={e => {
+        e.stopPropagation();
+        // A press beside the search leaves it the focus, and with it the keys
+        if (e.target !== inputRef.current) e.preventDefault();
+      }}
       data-drop-add-popover="true"
     >
       <input
@@ -164,7 +170,6 @@ export function DropAddPopover<E extends DropEntry>({
                 entry.disabled && styles.disabled,
               ])}
               onMouseEnter={() => setActive(i)}
-              onMouseDown={e => e.preventDefault()}
               onClick={() => pick(entry)}
             >
               <span className={styles.title}>{entry.title}</span>

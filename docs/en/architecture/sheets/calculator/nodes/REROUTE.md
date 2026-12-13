@@ -59,7 +59,7 @@ Two things look at the wires as they are drawn: the **hover**, which names the n
 other end ("Wired from Reroute."), and the **red** of a wire, which goes from socket to socket so
 every part of a broken wire is red.
 
-A Number's round port dropped on a Reroute that carries a mapper's link connects by its Mapper port,
+A Number's round port dropped on a Reroute that feeds a mapper connects by its Mapper port,
 as on a mapper (`connection-drop.ts`).
 
 Tests: `node-types/reroute/reroute.test.ts`, `stores/document/edge-sockets.test.ts`,

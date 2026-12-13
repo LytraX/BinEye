@@ -20,6 +20,7 @@ import type { ConnectionState } from './connection-state';
 import styles from './node-canvas.module.scss';
 import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 import { dropToAddRelease } from './drop-to-add';
+import { overCanvas } from './empty-canvas';
 import { useSpacePan } from './use-space-pan';
 
 /** A connection dot's radius, in CSS px */
@@ -500,6 +501,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
               hovered: !!hovered,
               movedClear,
               overNode: overNode(lastMouseUpRef.current),
+              overCanvas: overCanvas(lastMouseUpRef.current?.target ?? null),
             });
             const at = hovered;
             if (wantsDropToAdd && onDropOnEmpty) {

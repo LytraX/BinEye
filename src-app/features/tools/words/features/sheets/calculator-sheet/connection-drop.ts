@@ -16,7 +16,7 @@ import {
 } from '@/words/features/calculator/helpers/connection-helpers';
 import { sheetEdges } from '@/words/features/calculator/hooks/sheet-values';
 import { isKind } from '@/words/features/calculator/node-types/models';
-import { carriesInto, rerouteCarries } from '@/words/features/calculator/node-types/reroute/wires';
+import { carriesInto } from '@/words/features/calculator/node-types/reroute/wires';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 
@@ -38,7 +38,7 @@ function getConnectionPoint(
 
 /**
  * The transmitter a wire from `from` connects by: a Number's value dropped on a mapper's input, or
- * on a Reroute that carries a mapper's link, goes by the Number's Mapper port, the only one a mapper
+ * on a Reroute that feeds one, goes by the Number's Mapper port, the only one a mapper
  * takes.
  */
 function transmitterFor(
@@ -49,11 +49,7 @@ function transmitterFor(
 ): PortRef {
   const node = nodes.find(n => n.id === from.node);
   if (!isKind(node, 'number')) return from;
-  const target = nodes.find(n => n.id === to.node);
-  const carries = isKind(target, 'reroute')
-    ? rerouteCarries(nodes, edges, target.id)
-    : carriesInto(nodes, edges, to);
-  if (carries !== 'mapper') return from;
+  if (carriesInto(nodes, edges, to) !== 'mapper') return from;
   const mapper = getNodeConnectionDefinitions(node).find(def => def.dataType === 'mapper');
   return mapper ? { node: from.node, port: mapper.id } : from;
 }
