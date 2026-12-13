@@ -19,7 +19,7 @@ import {
 // <c> (item 13) is open, with 3 children (items 20..22): white space, <d>, white space
 function tree() {
   let root = openNode(99, 5, 10);
-  root = toggle(root, [3], true, { item: 13, count: 3, first: 20 });
+  root = toggle(root, [3], true, openNode(13, 3, 20));
   return root;
 }
 

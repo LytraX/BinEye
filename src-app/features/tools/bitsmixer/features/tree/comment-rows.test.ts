@@ -1,11 +1,11 @@
 import type { RecordItem } from '@shared/tools/bitsmixer/record/record';
 import { openNode, rowAt, rowOf, rowsOf, setNotes, toggle } from './tree-rows';
-import { notesOf } from './use-open-tree';
+import { notesOf } from './arrange-rows';
 
 // A root of 3 members (items 10, 11, 12), member 1 an object of 2 (items 20, 21)
 function tree() {
   let root = openNode(99, 3, 10);
-  root = toggle(root, [1], true, { item: 11, count: 2, first: 20 });
+  root = toggle(root, [1], true, openNode(11, 2, 20));
   return root;
 }
 

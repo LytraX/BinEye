@@ -2840,8 +2840,9 @@ Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mappe
   row (`tree-rows.ts`'s `shown`: an open node lists the children it shows; a path keeps the
   children's own positions, so pins and the selection don't move). The row menu's **Show the white
   space between elements** shows it (and Hide hides it again); worked out per open element once its
-  children's items are read, up to 65,536 children (a larger one shows its white space). Not saved:
-  it's the view's, as its folds are.
+  children's items are read (`arrange-rows.ts`), up to 65,536 children (a larger one shows its white
+  space). An element just opened shows the children read so far, the rest as they come: no row is
+  drawn that goes again. Not saved: it's the view's, as its folds are.
 - **A row's path is an XPath** (`features/tree/xml-path.ts`), one node a step from the root:
   `/catalog/book[2]/title`, `/catalog/book[2]/@id`, `/p/text()[2]`, a place `[n]` among the
   siblings the step finds unless it's the only one. An unprefixed name is in the root element's
@@ -3081,7 +3082,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   output named to pass on").
 - **Comment rows:** the row menu's **Show the N comments** (and **Hide**) shows the file's comments
   as quiet rows (italic, the comment as written, its first line) at their place in the file: in an
-  open container, each before the first child that ends after it (`use-open-tree.ts` `notesOf`,
+  open container, each before the first child that ends after it (`arrange-rows.ts` `notesOf`,
   `tree-rows.ts` notes: rows of their own, with no item and no path). A comment inside a closed
   container shows when it opens; one between a name and its value goes before that member. Off by
   default, not saved, never counted in the bar's items, never selected (the keys pass over them);

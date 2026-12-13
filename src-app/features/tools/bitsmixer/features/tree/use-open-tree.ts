@@ -4,31 +4,16 @@
  * the same shape opens the same rows again: on each new value the root is read again, then every
  * open path, its parents first, as their items arrive. A position the new value doesn't have stays
  * closed. Not saved: a monitor's scroll and folds are the view's (DOCUMENT.md, "Not saved").
+ *
+ * What is open is settled before the browser paints (layout effects): which children have a row is
+ * known only from their items, so a fold drawn first and settled after would flash.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  FLAG,
-  FORMAT,
-  isContainer,
-  XML_STYLE,
-  type RecordItem,
-} from '@shared/tools/bitsmixer/record/record';
-import {
-  nodeAt,
-  openNode,
-  rowOf,
-  setNotes,
-  setShown,
-  toggle,
-  type Note,
-  type OpenNode,
-  type TreeRow,
-} from './tree-rows';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FORMAT, isContainer, type RecordItem } from '@shared/tools/bitsmixer/record/record';
+import { arrangeRows, collect } from './arrange-rows';
+import { nodeAt, rowOf, toggle, unreadNode, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { publishFolds, sharedFolds, subscribeFolds } from './tree-folds';
-
-/** An open XML node with more children than this shows its white space (not read for it) */
-const SPACE_SCAN_MAX = 65536;
 
 export interface OpenTree {
   root: OpenNode | null;
@@ -41,55 +26,6 @@ export interface OpenTree {
   reveal: (path: number[]) => void;
 }
 
-/** Every open path under a node */
-function collect(n: OpenNode, at: number[], out: number[][]): void {
-  for (const [k, c] of n.open) {
-    out.push([...at, k]);
-    collect(c, [...at, k], out);
-  }
-}
-
-/**
- * An open node's comment rows: the comments inside its range (the root's: the whole
- * source), each before the first child that ends after it. One inside a child's range goes before
- * that child (between a name and its value, a block scalar's header), unless it's inside a
- * container's own bytes: then it's that container's, shown when it's open. Null while a child's
- * item isn't here
- */
-export function notesOf(
-  node: { item: number; count: number; first: number },
-  range: { offset: number; length: number } | null,
-  comments: readonly { offset: number }[],
-  item: (i: number) => RecordItem | undefined
-): Note[] | null {
-  const from = range ? range.offset : 0;
-  const to = range ? range.offset + range.length : Number.MAX_SAFE_INTEGER;
-  let lo = 0;
-  let hi = comments.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (comments[mid].offset < from) lo = mid + 1;
-    else hi = mid;
-  }
-  const notes: Note[] = [];
-  let k = 0;
-  for (let ci = lo; ci < comments.length && comments[ci].offset < to; ci++) {
-    const at = comments[ci].offset;
-    for (; k < node.count; k++) {
-      const it = item(node.first + k);
-      if (!it) return null;
-      if (it.offset + it.length > at) break;
-    }
-    if (k < node.count) {
-      const it = item(node.first + k);
-      if (!it) return null;
-      if (isContainer(it) && at >= it.offset) continue; // the child's own
-    }
-    notes.push({ at: k, comment: ci });
-  }
-  return notes;
-}
-
 /** The row a selection shows as: itself, or the nearest of its parents a closed fold hides it in */
 export function visibleSelection(root: OpenNode, selected: number[] | null): number[] | null {
   if (!selected) return selected;
@@ -100,9 +36,8 @@ export function visibleSelection(root: OpenNode, selected: number[] | null): num
 }
 
 /**
- * `hideSpace`: an XML element's white-space-only texts take no row. Worked out per open
- * node once its children's items are here (up to SPACE_SCAN_MAX children). `showComments`: the
- * record's comments as rows, in each open node that has up to SPACE_SCAN_MAX children.
+ * `hideSpace`: an XML element's white-space-only texts take no row. `showComments`: the record's
+ * comments as rows (both in arrange-rows.ts).
  * `shared`: the monitor's key when its folds are shared by its views (tree-folds.ts): what this
  * view's user opens or closes is published, and what another view's user did is opened and closed
  * here, a selection a fold hides moved to the row that hides it
@@ -114,6 +49,12 @@ export function useOpenTree(
   shared?: string
 ): OpenTree {
   const [root, setRoot] = useState<OpenNode | null>(null);
+  // The open tree as last set: effects of one commit each start from what the one before made
+  const latest = useRef<OpenNode | null>(null);
+  const put = useCallback((next: OpenNode | null) => {
+    latest.current = next;
+    setRoot(next);
+  }, []);
   const [top, setTop] = useState(0);
   const [selected, setSelected] = useState<number[] | null>(null);
   /** The open paths to open again in the value being read */
@@ -128,10 +69,10 @@ export function useOpenTree(
   const [followTick, setFollowTick] = useState(0);
 
   // A new value (and its stale layer gone): the root again, then what was open
-  useEffect(() => {
+  useLayoutEffect(() => {
     const t = record.trailer;
     if (record.stale || !t) {
-      if (!t && !record.stale && (record.error || record.notRecord)) setRoot(null);
+      if (!t && !record.stale && (record.error || record.notRecord)) put(null);
       return;
     }
     if (builtFor.current !== record.epoch) {
@@ -142,12 +83,13 @@ export function useOpenTree(
       }
       builtFor.current = record.epoch;
       reopen.current = openPaths.current.map(p => [...p]).sort((a, b) => a.length - b.length);
-      setRoot(openNode(t.root, isContainer(rootItem) ? rootItem.count : 0, rootItem.first));
+      put(unreadNode(t.root, isContainer(rootItem) ? rootItem.count : 0, rootItem.first));
       return;
     }
-    if (!root || reopen.current.length === 0) return;
+    const from = latest.current;
+    if (!from || reopen.current.length === 0) return;
     // Open again what can be: a path whose parent is open, with its item here
-    let next = root;
+    let next = from;
     const waiting: number[] = [];
     const left: number[][] = [];
     for (const path of reopen.current) {
@@ -168,13 +110,13 @@ export function useOpenTree(
         continue;
       }
       if (isContainer(it) && it.count > 0) {
-        next = toggle(next, path, true, { item: idx, count: it.count, first: it.first });
+        next = toggle(next, path, true, unreadNode(idx, it.count, it.first));
       }
     }
     reopen.current = left;
-    if (next !== root) setRoot(next);
+    if (next !== from) put(next);
     if (waiting.length) record.want(waiting, []);
-  }, [record, record.version, record.epoch, record.stale, root, followTick]);
+  }, [record, record.version, record.epoch, record.stale, root, followTick, put]);
 
   // Another view's user opened or closed folds: the same here, the selection kept visible
   useEffect(() => {
@@ -182,11 +124,10 @@ export function useOpenTree(
     return subscribeFolds(shared, (paths, by) => {
       if (by === me) return;
       const want = new Set(paths.map(p => p.join('/')));
-      setRoot(r => {
-        if (!r) {
-          openPaths.current = paths.map(p => [...p]);
-          return r;
-        }
+      const r = latest.current;
+      if (!r) {
+        openPaths.current = paths.map(p => [...p]);
+      } else {
         const own: number[][] = [];
         collect(r, [], own);
         let next = r;
@@ -201,85 +142,28 @@ export function useOpenTree(
           .filter(p => !have.has(p.join('/')))
           .map(p => [...p])
           .sort((a, b) => a.length - b.length);
-        setSelected(sel => {
-          const shown = visibleSelection(next, sel);
-          return shown === sel ? sel : shown;
-        });
-        return next;
-      });
+        setSelected(sel => visibleSelection(next, sel));
+        if (next !== r) put(next);
+      }
       setFollowTick(n => n + 1);
     });
-  }, [shared, me]);
+  }, [shared, me, put]);
 
-  // XML's white space between elements: hidden (or shown again) in each open node; HTML's too
+  // XML's white space between elements hidden (HTML's too), the comments as rows, or neither
   const xml = record.trailer?.format === FORMAT.xml || record.trailer?.format === FORMAT.html;
-  useEffect(() => {
-    if (!root || !xml) return;
-    const paths: number[][] = [[]];
-    collect(root, [], paths);
-    let next = root;
-    const want: number[] = [];
-    for (const p of paths) {
-      const n = nodeAt(next, p);
-      if (!n) continue;
-      if (!hideSpace || n.count > SPACE_SCAN_MAX) {
-        next = setShown(next, p, null);
-        continue;
-      }
-      const shown: number[] = [];
-      let missing = false;
-      for (let k = 0; k < n.count; k++) {
-        const it = record.item(n.first + k);
-        if (!it) {
-          missing = true;
-          want.push(n.first + k);
-          continue;
-        }
-        if (!(it.kind === 'text' && (it.style & XML_STYLE.space) !== 0)) shown.push(k);
-      }
-      if (missing) continue;
-      next = setShown(next, p, shown.length === n.count ? null : shown);
-    }
-    if (want.length) record.want(want, []);
-    if (next !== root) setRoot(next);
-  }, [root, record, record.version, hideSpace, xml]);
-
-  // The comments as rows, or none
   const commented = showComments && !xml && (record.trailer?.comments ?? 0) > 0;
-  useEffect(() => {
-    if (!root) return;
-    if (commented && !record.comments) {
-      record.wantComments();
-      return;
-    }
-    const paths: number[][] = [[]];
-    collect(root, [], paths);
-    let next = root;
-    const want: number[] = [];
-    for (const p of paths) {
-      const n = nodeAt(next, p);
-      if (!n) continue;
-      if (!commented || !record.comments || n.count > SPACE_SCAN_MAX) {
-        next = setNotes(next, p, null);
-        continue;
-      }
-      const self = p.length === 0 ? null : record.item(n.item);
-      if (p.length && !self) {
-        want.push(n.item);
-        continue;
-      }
-      // The root's range is the whole source: comments before it and after it show under it
-      const range = self && !(self.flags & FLAG.synthetic) ? self : null;
-      const notes = notesOf(n, range, record.comments, i => record.item(i));
-      if (!notes) {
-        for (let k = 0; k < n.count; k++) if (!record.item(n.first + k)) want.push(n.first + k);
-        continue;
-      }
-      next = setNotes(next, p, notes);
-    }
+  const arrange = useCallback(
+    (from: OpenNode) => arrangeRows(from, record, xml && hideSpace, commented),
+    [record, xml, hideSpace, commented]
+  );
+  useLayoutEffect(() => {
+    const from = latest.current;
+    if (!from) return;
+    if (commented && !record.comments) record.wantComments();
+    const { root: next, want } = arrange(from);
     if (want.length) record.want(want, []);
-    if (next !== root) setRoot(next);
-  }, [root, record, record.version, commented]);
+    if (next !== from) put(next);
+  }, [root, record, record.version, commented, arrange, put]);
 
   // The open paths, kept for the next value; the user's own changes published to the other views
   useEffect(() => {
@@ -293,28 +177,26 @@ export function useOpenTree(
     }
   }, [root, shared, me]);
 
-  const toggleRow = useCallback((row: TreeRow, item: RecordItem, open: boolean) => {
-    userChanged.current = true;
-    setRoot(r =>
-      r
-        ? toggle(
-            r,
-            row.path,
-            open,
-            open ? { item: row.item, count: item.count, first: item.first } : undefined
-          )
-        : r
-    );
-  }, []);
+  const toggleRow = useCallback(
+    (row: TreeRow, item: RecordItem, open: boolean) => {
+      if (!latest.current) return;
+      userChanged.current = true;
+      const node = open ? unreadNode(row.item, item.count, item.first) : undefined;
+      put(toggle(latest.current, row.path, open, node));
+    },
+    [put]
+  );
 
   // A path to reveal: the containers on the way are opened as their items arrive
   const revealing = useRef<number[] | null>(null);
   const [revealTick, setRevealTick] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const path = revealing.current;
-    if (!path || !root) return;
-    let r = root;
+    const from = latest.current;
+    if (!path || !from) return;
+    let r = from;
     let blocked = false;
+    const want: number[] = [];
     for (let i = 1; i < path.length; i++) {
       const sub = path.slice(0, i);
       if (nodeAt(r, sub)) continue;
@@ -326,26 +208,33 @@ export function useOpenTree(
       const idx = parent.first + path[i - 1];
       const it = record.item(idx);
       if (!it) {
-        record.want([idx], []);
-        if (r !== root) setRoot(r);
-        return; // again when it's here (record.version)
+        want.push(idx);
+        break;
       }
       if (!isContainer(it)) {
         blocked = true;
         break;
       }
-      r = toggle(r, sub, true, { item: idx, count: it.count, first: it.first });
+      r = toggle(r, sub, true, unreadNode(idx, it.count, it.first));
+    }
+    // Its row is known once the nodes on the way know which of their children show
+    const arranged = arrange(r);
+    r = arranged.root;
+    const reading = path.some((_, i) => nodeAt(r, path.slice(0, i))?.reading);
+    if (r !== from) {
+      userChanged.current = true;
+      put(r);
+    }
+    if (!blocked && (want.length || reading)) {
+      record.want([...want, ...arranged.want], []);
+      return; // again when they're here (record.version)
     }
     revealing.current = null;
-    if (r !== root) {
-      userChanged.current = true;
-      setRoot(r);
-    }
     if (blocked) return;
     setSelected(path);
     const row = rowOf(r, path);
     if (row !== null) setTop(Math.max(0, row - 4));
-  }, [root, record, record.version, revealTick]);
+  }, [root, record, record.version, revealTick, arrange, put]);
 
   const reveal = useCallback((path: number[]) => {
     revealing.current = path;
