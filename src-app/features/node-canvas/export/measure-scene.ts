@@ -4,19 +4,45 @@
  * on-screen scale, as the engine's `measureNode` does, so the zoom cancels out. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#2-measure-the-walker.
  */
+import { parseCssColor } from '@utils/graphics/css-color';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
-import { canvasExportBox, canvasExportDrawer } from './canvas-export';
+import { canvasExport } from './canvas-export';
 import type { FontFaceSource } from './fonts';
+import { DEV } from './dev';
+import { imageSource, fitImage } from './walk-image';
 import {
-  anchorX,
+  cutAway,
+  emit,
+  emitStroke,
+  escapeClips,
+  isEmpty,
+  opacityOf,
+  walkClipped,
+  walkContext,
+  warnUnsupported,
+  type WalkContext,
+} from './walk-context';
+import { pushCheckbox } from './walk-checkbox';
+import { innerBoxes, pushListMarker, pushPseudo } from './walk-pseudo';
+import {
+  decorationOf,
+  ellipsisHides,
+  ellipsisOf,
+  pushInputValue,
+  pushText,
+  pushTextArea,
+} from './walk-text';
+import {
   BoxImage,
+  BoxPrimitive,
   checkerboardImage,
   ExportScene,
   linearGradientImage,
   Paint,
   isInsetRing,
   parseBoxShadows,
+  radialGradientImage,
   SceneLine,
   SceneNode,
   ScenePrimitive,
@@ -24,8 +50,7 @@ import {
   sceneBounds,
   SideBorders,
   snapRect,
-  textAnchor,
-  TextPrimitive,
+  splitTopLevel,
   toPaint,
 } from './scene';
 
@@ -70,101 +95,9 @@ export async function sheetAnimationsSettled(
   ]);
 }
 
-/** Input types whose value isn't shown as text */
-const NON_TEXT_INPUTS = new Set([
-  'hidden',
-  'range',
-  'checkbox',
-  'radio',
-  'button',
-  'submit',
-  'reset',
-  'color',
-  'file',
-  'image',
-]);
-
 const SVG_NS_ATTR = / xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g;
 
-// --- Fonts ---
-
-let metricsContext: CanvasRenderingContext2D | null = null;
-const metricsCache = new Map<string, { ascent: number; descent: number }>();
-
-/** The font's ascent and descent in CSS px (the first available family of the stack) */
-function fontMetrics(cs: CSSStyleDeclaration): { ascent: number; descent: number } {
-  const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  let metrics = metricsCache.get(font);
-  if (!metrics) {
-    metricsContext ??= document.createElement('canvas').getContext('2d');
-    const size = parseFloat(cs.fontSize) || 16;
-    metrics = { ascent: size * 0.8, descent: size * 0.2 };
-    if (metricsContext) {
-      metricsContext.font = font;
-      const m = metricsContext.measureText('Hg');
-      metrics = { ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent };
-    }
-    metricsCache.set(font, metrics);
-  }
-  return metrics;
-}
-
-function sceneFont(cs: CSSStyleDeclaration): TextPrimitive['font'] {
-  return {
-    family: cs.fontFamily,
-    size: parseFloat(cs.fontSize) || 16,
-    weight: parseInt(cs.fontWeight, 10) || 400,
-    style: cs.fontStyle === 'normal' ? 'normal' : 'italic',
-  };
-}
-
-function applyTextTransform(text: string, transform: string): string {
-  switch (transform) {
-    case 'uppercase':
-      return text.toUpperCase();
-    case 'lowercase':
-      return text.toLowerCase();
-    case 'capitalize':
-      return text.replace(/(^|\s)(\S)/g, (_m, space: string, c: string) => space + c.toUpperCase());
-    default:
-      return text;
-  }
-}
-
-/** The baseline of a line box of `height` at `top`: the font's content area centred in it */
-function baseline(top: number, height: number, cs: CSSStyleDeclaration): number {
-  const { ascent, descent } = fontMetrics(cs);
-  return top + (height - (ascent + descent)) / 2 + ascent;
-}
-
 // --- The walker ---
-
-interface WalkContext {
-  /** Screen rect → world rect */
-  toWorld(rect: DOMRect): SceneRect;
-  out: ScenePrimitive[];
-  /** The opacity of the element being walked and its ancestors */
-  opacity: number;
-  /** Canvases exported as bitmaps */
-  bitmaps: number;
-  /** Canvases drawn by their drawers (numbers their ids) */
-  vectors: number;
-}
-
-const isEmpty = (rect: SceneRect) => rect.width <= 0 || rect.height <= 0;
-
-/** The walk's opacity as a primitive field (absent at 1) */
-const opacityOf = (ctx: WalkContext) => (ctx.opacity < 1 ? { opacity: ctx.opacity } : {});
-
-/** Elements already warned about (one warning per element) */
-const warned = new WeakSet<Element>();
-
-/** A development warning about a style the walker doesn't translate, once per element */
-function warnUnsupported(el: Element, what: string) {
-  if (!import.meta.env.DEV || warned.has(el)) return;
-  warned.add(el);
-  console.warn(`Node canvas export: ${what} is not exported`, el);
-}
 
 /** Corner radius of a computed `border-*-radius` (first value; `%` of the smaller side) */
 function cornerRadius(value: string, rect: SceneRect): number {
@@ -173,14 +106,37 @@ function cornerRadius(value: string, rect: SceneRect): number {
   return first.endsWith('%') ? (n / 100) * Math.min(rect.width, rect.height) : n;
 }
 
+/** A computed colour as a paint; one the export can't read is warned about */
+function paintOf(el: Element, css: string): Paint | null {
+  if (css && css !== 'none' && !parseCssColor(css)) warnUnsupported(el, `colour ${css}`);
+  return toPaint(css);
+}
+
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+/** A dashed or dotted border's pattern, as Chromium draws it; `undefined` for a solid one */
+function borderDash(style: string, width: number): number[] | undefined {
+  if (style === 'dotted') return [width, width];
+  if (style !== 'dashed') return undefined;
+  return width < 3 ? [3 * width, 2 * width] : [2 * width, width];
+}
+
+/** A grey `inset` border (the browser's own `<hr>`) as Chromium shades it, the dark sides first */
+const INSET_GREY = { of: 'rgb(128, 128, 128)', dark: '#9a9a9a', light: '#eeeeee' };
+
+/** A side's computed border colour; the shades of a 3D style are the browser's own */
+function borderColor(cs: CSSStyleDeclaration, side: (typeof SIDES)[number], style: string): string {
+  const color = cs.getPropertyValue(`border-${side}-color`);
+  if (style !== 'inset' || color !== INSET_GREY.of) return color;
+  return side === 'top' || side === 'left' ? INSET_GREY.dark : INSET_GREY.light;
+}
 
 /** Each side's border width (0 when not drawn) and paint */
 function borderSides(cs: CSSStyleDeclaration): SideBorders {
   const sides = SIDES.map(side => {
     const width = parseFloat(cs.getPropertyValue(`border-${side}-width`)) || 0;
     const style = cs.getPropertyValue(`border-${side}-style`);
-    const paint = toPaint(cs.getPropertyValue(`border-${side}-color`));
+    const paint = toPaint(borderColor(cs, side, style));
     const shown = width > 0 && style !== 'none' && style !== 'hidden' && paint !== null;
     return { width: shown ? width : 0, paint: shown ? paint : null };
   });
@@ -212,30 +168,65 @@ function rotation(el: Element, transform: string): { degrees: number; scale: num
   return { degrees: (Math.atan2(b, a) * 180) / Math.PI, scale };
 }
 
-/** The background image: a `linear-gradient()`, or the marked checkerboard */
-function backgroundImage(
+/** Where an unrepeated background image of a given size sits in the padding box; `null`: all of it */
+function imageBox(size: string, position: string, repeat: string, box: SceneRect) {
+  if (!/^no-repeat( no-repeat)?$/.test(repeat)) return null;
+  const length = (value: string | undefined, whole: number) =>
+    value?.endsWith('%') ? (parseFloat(value) / 100) * whole : parseFloat(value ?? '');
+  const [w, h = w] = size.split(' ');
+  // Whole px, as the browser sizes an image's tile
+  const width = Math.round(length(w, box.width));
+  const height = Math.round(length(h, box.height));
+  if (!(width > 0) || !(height > 0)) return null;
+  const [x, y] = position.split(' ');
+  return {
+    x: box.x + (length(x, box.width - width) || 0),
+    y: box.y + (length(y, box.height - height) || 0),
+    width,
+    height,
+  };
+}
+
+interface BackgroundImage {
+  image: BoxImage;
+  /** The part of the box it covers, when not all of it */
+  box?: SceneRect;
+}
+
+/** The background images, the topmost first: gradients, or the marked checkerboard */
+function backgroundImages(
   el: Element,
   cs: CSSStyleDeclaration,
   rect: SceneRect,
   borders: SideBorders
-): BoxImage | undefined {
+): BackgroundImage[] {
   if ((el as HTMLElement).dataset?.export === 'checkerboard') {
-    return checkerboardImage(cs.backgroundImage, cs.backgroundSize);
+    return [{ image: checkerboardImage(cs.backgroundImage, cs.backgroundSize) }];
   }
-  if (cs.backgroundImage === 'none') return undefined;
-  // The gradient covers the padding box
+  if (cs.backgroundImage === 'none') return [];
+  // The gradients cover the padding box
   const [top, right, bottom, left] = borders.widths;
-  const gradient = linearGradientImage(cs.backgroundImage, {
+  const padding = {
     x: rect.x + left,
     y: rect.y + top,
     width: rect.width - left - right,
     height: rect.height - top - bottom,
+  };
+  const sizes = splitTopLevel(cs.backgroundSize);
+  const positions = splitTopLevel(cs.backgroundPosition);
+  const repeats = splitTopLevel(cs.backgroundRepeat);
+  return splitTopLevel(cs.backgroundImage).flatMap((css, i) => {
+    if (css === 'none') return [];
+    const of = (values: string[]) => values[i % values.length] ?? '';
+    const box = imageBox(of(sizes), of(positions), of(repeats), padding);
+    const image =
+      linearGradientImage(css, box ?? padding) ?? radialGradientImage(css, box ?? padding);
+    if (!image) warnUnsupported(el, `background-image ${css.slice(0, 60)}`);
+    return image ? [{ image, ...(box ? { box } : {}) }] : [];
   });
-  if (!gradient) warnUnsupported(el, `background-image ${cs.backgroundImage.slice(0, 60)}`);
-  return gradient ?? undefined;
 }
 
-/** The element's outer `box-shadow`s, painted under its background (as CSS does) */
+/** The element's outer `box-shadow`s, under its background, the first one on top (as CSS does) */
 function pushShadows(
   el: Element,
   cs: CSSStyleDeclaration,
@@ -243,43 +234,52 @@ function pushShadows(
   radius: [number, number, number, number],
   ctx: WalkContext
 ) {
-  for (const shadow of parseBoxShadows(cs.boxShadow)) {
+  for (const shadow of parseBoxShadows(cs.boxShadow).reverse()) {
     if (shadow.inset) {
       if (!isInsetRing(shadow)) warnUnsupported(el, 'an inset box-shadow');
       continue;
     }
     if (!shadow.paint) continue;
-    ctx.out.push({
-      type: 'shadow',
-      rect,
-      radius,
-      offsetX: shadow.offsetX,
-      offsetY: shadow.offsetY,
-      blur: shadow.blur,
-      spread: shadow.spread,
-      paint: shadow.paint,
-      ...opacityOf(ctx),
-    });
+    const { offsetX, offsetY, blur, spread, paint } = shadow;
+    const reach = spread + blur;
+    emit(
+      ctx,
+      {
+        type: 'shadow',
+        rect,
+        radius,
+        offsetX,
+        offsetY,
+        blur,
+        spread,
+        paint,
+        ...opacityOf(ctx),
+      },
+      {
+        x: rect.x + offsetX - reach,
+        y: rect.y + offsetY - reach,
+        width: rect.width + 2 * reach,
+        height: rect.height + 2 * reach,
+      }
+    );
   }
 }
 
-function pushBox(el: Element, cs: CSSStyleDeclaration, ctx: WalkContext) {
-  const fill = toPaint(cs.backgroundColor);
-  const hasImage = cs.backgroundImage !== 'none';
-  const hasShadow = cs.boxShadow !== 'none';
-  const sides = borderSides(cs);
-  if (!fill && !hasImage && !hasShadow && sides.widths.every(w => w === 0)) return;
-
+/** An element's box where it's measured, `null` without one */
+function elementRect(
+  el: Element,
+  cs: CSSStyleDeclaration,
+  ctx: WalkContext
+): { rect: SceneRect; rotated: ReturnType<typeof rotation> } | null {
   // A rotated element: its unrotated layout box around the measured box's centre. Others are
   // snapped to whole px, as the screen paints them
   const rotated = rotation(el, cs.transform);
   let rect = ctx.toWorld(el.getBoundingClientRect());
-  const scale = rotated?.scale ?? 1;
   if (!rotated) {
     rect = snapRect(rect);
   } else if (el instanceof HTMLElement) {
-    const width = el.offsetWidth * scale;
-    const height = el.offsetHeight * scale;
+    const width = el.offsetWidth * rotated.scale;
+    const height = el.offsetHeight * rotated.scale;
     rect = {
       x: rect.x + rect.width / 2 - width / 2,
       y: rect.y + rect.height / 2 - height / 2,
@@ -287,138 +287,166 @@ function pushBox(el: Element, cs: CSSStyleDeclaration, ctx: WalkContext) {
       height,
     };
   }
-  if (isEmpty(rect)) return;
+  // Cells that share their borders: each draws them all, and the two on one line meet
+  if (cs.borderCollapse === 'collapse' && cs.display === 'table-cell') {
+    rect = {
+      ...rect,
+      width: rect.width + (parseFloat(cs.borderRightWidth) || 0),
+      height: rect.height + (parseFloat(cs.borderBottomWidth) || 0),
+    };
+  }
+  return isEmpty(rect) ? null : { rect, rotated };
+}
 
-  // Borders and radii are in the element's own px: scaled with it
-  sides.widths = sides.widths.map(w => w * scale) as SideBorders['widths'];
-  const unscaled = { ...rect, width: rect.width / scale, height: rect.height / scale };
-  const radius = [
+/** Whether the style paints a box at all */
+function paintsBox(cs: CSSStyleDeclaration): boolean {
+  return (
+    cs.backgroundImage !== 'none' ||
+    cs.boxShadow !== 'none' ||
+    !/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(cs.backgroundColor) ||
+    SIDES.some(side => parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0)
+  );
+}
+
+function cornerRadii(cs: CSSStyleDeclaration, rect: SceneRect): [number, number, number, number] {
+  return [
     cs.borderTopLeftRadius,
     cs.borderTopRightRadius,
     cs.borderBottomRightRadius,
     cs.borderBottomLeftRadius,
-  ].map(value => cornerRadius(value, unscaled) * scale) as [number, number, number, number];
+  ].map(value => cornerRadius(value, rect)) as [number, number, number, number];
+}
 
-  if (hasShadow) pushShadows(el, cs, rect, radius, ctx);
+/** A box's dashed and dotted sides as lines of their own, taken out of `sides` */
+function pushDashedSides(
+  cs: CSSStyleDeclaration,
+  { x, y, width, height }: SceneRect,
+  sides: SideBorders,
+  ctx: WalkContext
+) {
+  SIDES.forEach((side, i) => {
+    const w = sides.widths[i];
+    const paint = sides.paints[i];
+    const dash = borderDash(cs.getPropertyValue(`border-${side}-style`), w);
+    if (!dash || !paint || w <= 0) return;
+    const along = i % 2 === 0;
+    const extent = {
+      x: side === 'right' ? x + width - w : x,
+      y: side === 'bottom' ? y + height - w : y,
+      width: along ? width : w,
+      height: along ? w : height,
+    };
+    const d = along
+      ? `M${x} ${extent.y + w / 2} H${x + width}`
+      : `M${extent.x + w / 2} ${y} V${y + height}`;
+    emitStroke(ctx, { d, paint, width: w, dash }, extent);
+    sides.widths[i] = 0;
+    sides.paints[i] = null;
+  });
+}
 
-  const image = backgroundImage(el, cs, rect, sides);
+function pushBox(el: Element, cs: CSSStyleDeclaration, ctx: WalkContext) {
+  if (!paintsBox(cs)) return;
+  const measured = elementRect(el, cs, ctx);
+  if (measured) pushBoxAt(el, cs, measured.rect, ctx, measured.rotated);
+}
+
+/** A box's shadows, background and border at `rect` */
+function pushBoxAt(
+  el: Element,
+  cs: CSSStyleDeclaration,
+  rect: SceneRect,
+  ctx: WalkContext,
+  rotated: ReturnType<typeof rotation> = null
+) {
+  const fill = paintOf(el, cs.backgroundColor);
+  const sides = borderSides(cs);
+  const scale = rotated?.scale ?? 1;
+
+  // Borders and radii are in the element's own px: scaled with it
+  sides.widths = sides.widths.map(w => w * scale) as SideBorders['widths'];
+  const unscaled = { ...rect, width: rect.width / scale, height: rect.height / scale };
+  const radius = cornerRadii(cs, unscaled).map(r => r * scale) as [number, number, number, number];
+
+  if (cs.boxShadow !== 'none') pushShadows(el, cs, rect, radius, ctx);
+
+  const images = backgroundImages(el, cs, rect, sides);
   const [top] = sides.widths;
   const uniform =
     top > 0 &&
     sides.widths.every(w => w === top) &&
-    sides.paints.every(p => samePaint(p, sides.paints[0]));
+    sides.paints.every(p => samePaint(p, sides.paints[0])) &&
+    SIDES.every(side => cs.getPropertyValue(`border-${side}-style`) === cs.borderTopStyle);
+  const edges: ScenePrimitive[] = [];
+  if (!uniform) pushDashedSides(cs, rect, sides, { ...ctx, out: edges, clip: null });
   const anyBorder = sides.widths.some(w => w > 0);
   // A ring drawn as an inset shadow looks as a border on a box that has none
-  const ring = anyBorder ? undefined : parseBoxShadows(cs.boxShadow).find(isInsetRing);
-  if (!fill && !image && !anyBorder && !ring) return;
+  const rings = parseBoxShadows(cs.boxShadow).filter(isInsetRing);
+  const ring = anyBorder ? undefined : rings[0];
+  const turn = rotated && rotated.degrees !== 0 ? { rotate: rotated.degrees } : {};
+  const extent = turn.rotate ? ctx.toWorld(el.getBoundingClientRect()) : rect;
+  const dash = uniform ? borderDash(cs.borderTopStyle, top) : undefined;
 
-  ctx.out.push({
-    type: 'box',
-    rect,
-    radius,
-    fill,
-    border: uniform
-      ? { width: top, paint: sides.paints[0] as Paint }
-      : ring
-        ? { width: ring.spread * scale, paint: ring.paint as Paint }
-        : null,
-    ...(image ? { image } : {}),
-    ...(anyBorder && !uniform ? { sides } : {}),
-    ...(rotated && rotated.degrees !== 0 ? { rotate: rotated.degrees } : {}),
-    ...opacityOf(ctx),
-  });
-}
-
-/** [start, end) of each line of a text node, whitespace at the ends excluded */
-function lineSpans(node: Text, range: Range): [number, number][] {
-  const text = node.data;
-  range.selectNodeContents(node);
-  if (range.getClientRects().length <= 1) {
-    const start = text.search(/\S/);
-    if (start < 0) return [];
-    return [[start, text.trimEnd().length]];
+  // The images under the topmost one are boxes of their own, under the border; one that covers a
+  // part of the box is a square-cornered box there, so the box's ground goes under it on its own
+  const [first, ...rest] = images;
+  const image = first && !first.box ? first.image : undefined;
+  const under = image || !first ? rest : images;
+  const layer = (over: Partial<BoxPrimitive>) => {
+    const box = { type: 'box', rect, radius, fill: null, border: null } as const;
+    emit(ctx, { ...box, ...over, ...turn, ...opacityOf(ctx) }, extent);
+  };
+  if (under.length > 0 && fill) layer({ fill });
+  for (const { image, box } of under.reverse()) {
+    layer(box ? { rect: box, radius: [0, 0, 0, 0], image } : { image });
   }
-
-  // Wrapped: group the characters by the line their box is on
-  const spans: [number, number][] = [];
-  let lineTop: number | null = null;
-  let lineHeight = 0;
-  for (let i = 0; i < text.length; ) {
-    const step = (text.codePointAt(i) ?? 0) > 0xffff ? 2 : 1;
-    if (!/\s/.test(text[i])) {
-      range.setStart(node, i);
-      range.setEnd(node, i + step);
-      const box = range.getBoundingClientRect();
-      if (box.width > 0 || box.height > 0) {
-        if (lineTop === null || Math.abs(box.top - lineTop) > lineHeight / 2) {
-          spans.push([i, i + step]);
-          lineTop = box.top;
-          lineHeight = box.height;
-        } else {
-          spans[spans.length - 1][1] = i + step;
-        }
-      }
+  const ground = under.length > 0 ? null : fill;
+  if (ground || image || anyBorder || ring) {
+    emit(
+      ctx,
+      {
+        type: 'box',
+        rect,
+        radius,
+        fill: ground,
+        border: uniform
+          ? { width: top, paint: sides.paints[0] as Paint, ...(dash ? { dash } : {}) }
+          : ring
+            ? { width: ring.spread * scale, paint: ring.paint as Paint }
+            : null,
+        ...(image ? { image } : {}),
+        ...(anyBorder && !uniform ? { sides } : {}),
+        ...turn,
+        ...opacityOf(ctx),
+      },
+      extent
+    );
+  }
+  // A ring inside a box that has a border of its own
+  if (anyBorder && rings.length > 0) {
+    const [t, r, b, l] = sides.widths;
+    const inner = {
+      x: rect.x + l,
+      y: rect.y + t,
+      width: rect.width - l - r,
+      height: rect.height - t - b,
+    };
+    for (const { paint, spread } of rings) {
+      emit(
+        ctx,
+        {
+          type: 'box',
+          rect: inner,
+          radius: radius.map(v => Math.max(0, v - Math.max(t, l))) as typeof radius,
+          fill: null,
+          border: { width: spread * scale, paint: paint as Paint },
+          ...opacityOf(ctx),
+        },
+        inner
+      );
     }
-    i += step;
   }
-  return spans;
-}
-
-function pushText(node: Text, cs: CSSStyleDeclaration, ctx: WalkContext) {
-  if (!node.data.trim()) return;
-  const fill = toPaint(cs.color);
-  if (!fill) return;
-
-  const preserve = /^(pre|pre-wrap|break-spaces)$/.test(cs.whiteSpace);
-  const anchor = textAnchor(cs.textAlign);
-  const font = sceneFont(cs);
-  const letterSpacing = cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing) || 0;
-  const range = document.createRange();
-
-  for (const [start, end] of lineSpans(node, range)) {
-    range.setStart(node, start);
-    range.setEnd(node, end);
-    const rect = ctx.toWorld(range.getBoundingClientRect());
-    if (isEmpty(rect)) continue;
-    const raw = node.data.slice(start, end);
-    const text = applyTextTransform(preserve ? raw : raw.replace(/\s+/g, ' '), cs.textTransform);
-    ctx.out.push({
-      type: 'text',
-      x: anchorX(rect, anchor),
-      y: baseline(rect.y, rect.height, cs),
-      anchor,
-      text,
-      font,
-      fill,
-      letterSpacing,
-      ...opacityOf(ctx),
-    });
-  }
-}
-
-/** An input's value, placed in its content box by its `text-align`, centred vertically */
-function pushInputValue(input: HTMLInputElement, cs: CSSStyleDeclaration, ctx: WalkContext) {
-  if (NON_TEXT_INPUTS.has(input.type) || !input.value) return;
-  const fill = toPaint(cs.color);
-  if (!fill) return;
-  const rect = ctx.toWorld(input.getBoundingClientRect());
-  if (isEmpty(rect)) return;
-
-  const px = (name: string) => parseFloat(cs.getPropertyValue(name)) || 0;
-  const left = rect.x + px('border-left-width') + px('padding-left');
-  const right = rect.x + rect.width - px('border-right-width') - px('padding-right');
-  const anchor = textAnchor(cs.textAlign);
-  ctx.out.push({
-    type: 'text',
-    x: anchorX({ x: left, y: rect.y, width: right - left, height: rect.height }, anchor),
-    y: baseline(rect.y, rect.height, cs),
-    anchor,
-    text: applyTextTransform(input.value, cs.textTransform),
-    font: sceneFont(cs),
-    fill,
-    letterSpacing: cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing) || 0,
-    ...opacityOf(ctx),
-  });
+  for (const edge of edges) emit(ctx, edge, rect);
 }
 
 /** How an SVG element strokes when nothing is said */
@@ -443,7 +471,7 @@ function strokeAttributes(cs: CSSStyleDeclaration): string {
  */
 function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext) {
   const rect = ctx.toWorld(svg.getBoundingClientRect());
-  if (isEmpty(rect)) return;
+  if (isEmpty(rect) || cutAway(ctx, rect)) return;
   const color = toPaint(cs.color)?.color ?? '#000000';
   const serializer = new XMLSerializer();
   const stroke = toPaint(cs.stroke);
@@ -454,15 +482,19 @@ function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext)
     .replace(SVG_NS_ATTR, '')
     .replace(/currentColor/gi, color);
   const content = strokes ? `<g${strokes}>${children}</g>` : children;
-  ctx.out.push({
-    type: 'icon',
-    rect,
-    viewBox: svg.getAttribute('viewBox') ?? `0 0 ${rect.width} ${rect.height}`,
-    content,
-    fill: toPaint(cs.fill),
-    stroke,
-    ...opacityOf(ctx),
-  });
+  emit(
+    ctx,
+    {
+      type: 'icon',
+      rect,
+      viewBox: svg.getAttribute('viewBox') ?? `0 0 ${rect.width} ${rect.height}`,
+      content,
+      fill: toPaint(cs.fill),
+      stroke,
+      ...opacityOf(ctx),
+    },
+    rect
+  );
 }
 
 /**
@@ -471,58 +503,83 @@ function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext)
  */
 function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
   const rect = ctx.toWorld(canvas.getBoundingClientRect());
-  if (isEmpty(rect) || canvas.width === 0 || canvas.height === 0) return;
+  if (isEmpty(rect) || canvas.width === 0 || canvas.height === 0 || cutAway(ctx, rect)) return;
 
-  const draw = canvasExportDrawer(canvas);
-  const box = canvasExportBox(canvas);
-  if (draw && box.offsetWidth > 0 && box.offsetHeight > 0) {
-    const svg = new SvgContext2D({ idPrefix: `c${ctx.vectors + 1}-` });
+  const registered = canvasExport(canvas);
+  const box = registered?.box ?? canvas;
+  if (registered && box.offsetWidth > 0 && box.offsetHeight > 0) {
+    const svg = new SvgContext2D({
+      idPrefix: `c${ctx.vectors + 1}-`,
+      textRuns: registered.textRuns,
+    });
     try {
-      draw(svg);
+      registered.draw(svg);
       ctx.vectors++;
-      ctx.out.push({
-        type: 'canvas',
-        rect: box === canvas ? rect : ctx.toWorld(box.getBoundingClientRect()),
-        width: box.offsetWidth,
-        height: box.offsetHeight,
-        content: svg.toSvgContent(),
-        ...opacityOf(ctx),
-      });
+      const place = box === canvas ? rect : ctx.toWorld(box.getBoundingClientRect());
+      emit(
+        ctx,
+        {
+          type: 'canvas',
+          rect: place,
+          width: box.offsetWidth,
+          height: box.offsetHeight,
+          content: svg.toSvgContent(),
+          ...opacityOf(ctx),
+        },
+        place
+      );
       return;
     } catch (error) {
-      if (import.meta.env.DEV) console.warn('Node canvas export: a canvas drawer failed', error);
+      if (DEV) console.warn('Node canvas export: a canvas drawer failed', error);
     }
   }
-  ctx.out.push({ type: 'image', rect, href: canvas.toDataURL('image/png'), ...opacityOf(ctx) });
+  const href = canvas.toDataURL('image/png');
+  emit(ctx, { type: 'image', rect, href, ...opacityOf(ctx) }, rect);
   ctx.bitmaps++;
 }
 
-/** Whether a `::before`/`::after` draws something (content text, a background, a border) */
-function pseudoDraws(cs: CSSStyleDeclaration): boolean {
-  if (cs.content === 'none' || cs.content === 'normal' || cs.display === 'none') return false;
-  const borderShown = SIDES.some(
-    side =>
-      parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0 &&
-      cs.getPropertyValue(`border-${side}-style`) !== 'none' &&
-      toPaint(cs.getPropertyValue(`border-${side}-color`)) !== null
+/** An `<img>` in its content box, as `object-fit` places it and cut where that overflows */
+function pushImage(img: HTMLImageElement, cs: CSSStyleDeclaration, ctx: WalkContext) {
+  const rect = ctx.toWorld(img.getBoundingClientRect());
+  if (isEmpty(rect) || cutAway(ctx, rect) || !img.complete || img.naturalWidth === 0) return;
+  const href = imageSource(img);
+  if (!href) {
+    warnUnsupported(img, 'a picture of another origin');
+    return;
+  }
+  const { content } = innerBoxes(rect, cs);
+  const place = fitImage(
+    content,
+    { width: img.naturalWidth, height: img.naturalHeight },
+    cs.objectFit,
+    cs.objectPosition
   );
-  return (
-    (cs.content !== '""' && cs.content !== "''") ||
-    toPaint(cs.backgroundColor) !== null ||
-    cs.backgroundImage !== 'none' ||
-    cs.boxShadow !== 'none' ||
-    borderShown
+  const radius = cornerRadii(cs, rect);
+  walkClipped(ctx, img, content, radius, () =>
+    emit(
+      ctx,
+      {
+        type: 'image',
+        rect: place,
+        href,
+        ...(cs.imageRendering === 'pixelated' ? { pixelated: true } : {}),
+        ...opacityOf(ctx),
+      },
+      place
+    )
   );
 }
 
 /** Development warnings for what an element shows that the walker doesn't translate */
 function checkUnsupported(el: Element, cs: CSSStyleDeclaration) {
-  if (!import.meta.env.DEV) return;
+  if (!DEV) return;
   if (cs.filter !== 'none') warnUnsupported(el, `filter ${cs.filter}`);
+  if (cs.mixBlendMode !== 'normal') warnUnsupported(el, `mix-blend-mode ${cs.mixBlendMode}`);
+  if (cs.maskImage && cs.maskImage !== 'none') warnUnsupported(el, 'mask-image');
+  if (cs.clipPath !== 'none') warnUnsupported(el, `clip-path ${cs.clipPath}`);
+  if (cs.textShadow !== 'none') warnUnsupported(el, 'text-shadow');
+  if (cs.writingMode !== 'horizontal-tb') warnUnsupported(el, `writing-mode ${cs.writingMode}`);
   rotation(el, cs.transform);
-  for (const pseudo of ['::before', '::after']) {
-    if (pseudoDraws(getComputedStyle(el, pseudo))) warnUnsupported(el, `${pseudo} content`);
-  }
 }
 
 /** `clip: rect(...)` with no area: the "visually hidden" pattern (Joy Select's value input) */
@@ -535,11 +592,110 @@ function clippedAway(clip: string): boolean {
   );
 }
 
+/** `clip-path: inset(50%)` leaves nothing: another way of hiding text from the eye */
+const hiddenByPath = (path: string) => /^inset\((50|100)%\)$/.test(path);
+
+/** An element's children in DOM order, between its generated boxes */
+function walkContent(el: HTMLElement, cs: CSSStyleDeclaration, visible: boolean, ctx: WalkContext) {
+  const box = (pseudo: CSSStyleDeclaration, rect: SceneRect) => {
+    if (paintsBox(pseudo)) pushBoxAt(el, pseudo, snapRect(rect), ctx);
+  };
+  pushPseudo(el, '::before', ctx, box);
+  if (visible) pushListMarker(el, cs, ctx);
+  for (const child of Array.from(el.childNodes)) {
+    if (child instanceof Text) {
+      if (visible) pushText(child, cs, ctx);
+    } else if (child instanceof Element) {
+      walk(child, ctx);
+    }
+  }
+  pushPseudo(el, '::after', ctx, box);
+}
+
+/** Where an element with `overflow` cuts its content, `null` when it doesn't */
+function clipBox(
+  el: HTMLElement,
+  cs: CSSStyleDeclaration,
+  ctx: WalkContext
+): { rect: SceneRect; radius: [number, number, number, number] } | null {
+  const { overflowX, overflowY } = cs;
+  if (
+    (overflowX === 'visible' && overflowY === 'visible') ||
+    /^(inline|contents)$/.test(cs.display)
+  )
+    return null;
+  const border = snapRect(ctx.toWorld(el.getBoundingClientRect()));
+  const { padding: rect } = innerBoxes(border, cs);
+  const width = (side: string) => parseFloat(cs.getPropertyValue(`border-${side}-width`)) || 0;
+  const [top, right, bottom, left] = SIDES.map(width);
+  const [tl, tr, br, bl] = cornerRadii(cs, border);
+  const radius: [number, number, number, number] = [
+    Math.max(0, tl - Math.max(top, left)),
+    Math.max(0, tr - Math.max(top, right)),
+    Math.max(0, br - Math.max(bottom, right)),
+    Math.max(0, bl - Math.max(bottom, left)),
+  ];
+  // `overflow: clip` may cut along one axis only
+  const open = 1e5;
+  if (overflowX === 'visible') {
+    return {
+      rect: { ...rect, x: rect.x - open, width: rect.width + 2 * open },
+      radius: [0, 0, 0, 0],
+    };
+  }
+  if (overflowY === 'visible') {
+    return {
+      rect: { ...rect, y: rect.y - open, height: rect.height + 2 * open },
+      radius: [0, 0, 0, 0],
+    };
+  }
+  return { rect, radius };
+}
+
+/** An inline element takes part in its block's line; another box starts lines of its own */
+const isInline = (display: string) => display === 'inline' || display === 'contents';
+
+/**
+ * Walk an element's content inside what its style sets for it: the box that cuts it, the text
+ * decoration, the ellipsis
+ */
+function walkHtml(el: HTMLElement, cs: CSSStyleDeclaration, visible: boolean, ctx: WalkContext) {
+  const { decorations, ellipsis } = ctx;
+  const inline = isInline(cs.display);
+  const own = decorationOf(cs);
+  const inherits =
+    !/^inline-/.test(cs.display) && cs.position !== 'absolute' && cs.float === 'none';
+  if (own || !inherits) ctx.decorations = [...(inherits ? decorations : []), ...(own ? [own] : [])];
+  if (!inline) ctx.ellipsis = null;
+
+  const content = () => walkContent(el, cs, visible, ctx);
+  const clip = clipBox(el, cs, ctx);
+  if (clip) {
+    ctx.ellipsis = ellipsisOf(
+      el,
+      cs,
+      innerBoxes(ctx.toWorld(el.getBoundingClientRect()), cs).content,
+      ctx
+    );
+    walkClipped(ctx, el, clip.rect, clip.radius, content);
+  } else {
+    content();
+  }
+  ctx.decorations = decorations;
+  ctx.ellipsis = ellipsis;
+}
+
 function walk(el: Element, ctx: WalkContext) {
   if ((el as HTMLElement | SVGElement).dataset?.export === 'skip') return;
   const cs = getComputedStyle(el);
   const elementOpacity = parseFloat(cs.opacity);
-  if (cs.display === 'none' || elementOpacity === 0 || clippedAway(cs.clip)) return;
+  if (cs.display === 'none' || elementOpacity === 0) return;
+  if (clippedAway(cs.clip) || hiddenByPath(cs.clipPath)) return;
+  if (el instanceof HTMLElement && escapeClips(ctx, el, cs.position, () => walk(el, ctx))) return;
+  // In a line that ends in `…`, what comes after it isn't shown
+  if (ctx.ellipsis && !isInline(cs.display) && /^(static|relative)$/.test(cs.position)) {
+    if (ellipsisHides(ctx, ctx.toWorld(el.getBoundingClientRect()))) return;
+  }
   // A hidden element draws nothing itself; a child may still be visible
   const visible = cs.visibility === 'visible';
 
@@ -555,15 +711,16 @@ function walk(el: Element, ctx: WalkContext) {
   } else if (el instanceof HTMLCanvasElement) {
     if (visible) pushCanvas(el, ctx);
   } else if (el instanceof HTMLInputElement) {
-    if (visible) pushInputValue(el, cs, ctx);
-  } else if (!(el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) {
-    for (const child of Array.from(el.childNodes)) {
-      if (child instanceof Text) {
-        if (visible) pushText(child, cs, ctx);
-      } else if (child instanceof Element) {
-        walk(child, ctx);
-      }
-    }
+    if (visible && el.type === 'checkbox') pushCheckbox(el, cs, ctx);
+    else if (visible) pushInputValue(el, cs, ctx);
+  } else if (el instanceof HTMLTextAreaElement) {
+    if (visible) pushTextArea(el, cs, ctx);
+  } else if (el instanceof HTMLImageElement) {
+    if (visible) pushImage(el, cs, ctx);
+  } else if (el instanceof HTMLSelectElement) {
+    if (visible) warnUnsupported(el, 'a <select>');
+  } else if (el instanceof HTMLElement) {
+    walkHtml(el, cs, visible, ctx);
   }
   ctx.opacity = parentOpacity;
 }
@@ -601,6 +758,51 @@ function measureLines(container: HTMLElement): SceneLine[] {
 }
 
 /**
+ * What sits on the lines (a wire's chip), over them and under the nodes: each is a point in world
+ * coordinates that its content is centred on
+ */
+function measureLabels(engine: NodeCanvasEngine, container: HTMLElement, ctx: WalkContext) {
+  const labels: SceneNode[] = [];
+  const world = container.querySelector('[data-node-canvas-world]');
+  if (!world) return labels;
+  const origin = world.getBoundingClientRect();
+  const { zoom } = engine.getViewport();
+  ctx.toWorld = rect => ({
+    x: (rect.left - origin.left) / zoom,
+    y: (rect.top - origin.top) / zoom,
+    width: rect.width / zoom,
+    height: rect.height / zoom,
+  });
+  for (const el of Array.from(
+    world.querySelectorAll<HTMLElement>('[data-node-canvas-edge-label]')
+  )) {
+    const content = el.firstElementChild;
+    if (!content) continue;
+    const rect = ctx.toWorld(content.getBoundingClientRect());
+    if (isEmpty(rect)) continue;
+    ctx.out = [];
+    ctx.opacity = 1;
+    walk(el, ctx);
+    if (ctx.out.length > 0) {
+      labels.push({ id: el.dataset.nodeCanvasEdgeLabel ?? '', rect, primitives: ctx.out });
+    }
+  }
+  return labels;
+}
+
+/** The whole px around a rect, whatever the zoom's rounding adds to it */
+function outerRect({ x, y, width, height }: SceneRect): SceneRect {
+  const left = Math.floor(x + 0.05);
+  const top = Math.floor(y + 0.05);
+  return {
+    x: left,
+    y: top,
+    width: Math.ceil(x + width - 0.05) - left,
+    height: Math.ceil(y + height - 0.05) - top,
+  };
+}
+
+/**
  * The shown sheet as a scene. `nodeIds` are the sheet's nodes; each must be mounted and measured
  * (else the "not measured" error).
  */
@@ -623,21 +825,23 @@ export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[
     measured.push({ id, root, world, z: parseInt(getComputedStyle(root).zIndex, 10) || 0 });
   }
 
-  const bounds = sceneBounds(measured.map(m => m.world));
-  if (!bounds) throw new Error('No nodes to export');
-
   // The sheet's z-order: z-index, then DOM order
   const domOrder = Array.from(roots.values());
   measured.sort((a, b) => a.z - b.z || domOrder.indexOf(a.root) - domOrder.indexOf(b.root));
 
-  const ctx: WalkContext = { toWorld: () => bounds, out: [], opacity: 1, bitmaps: 0, vectors: 0 };
+  const ctx = walkContext();
+  const labels = measureLabels(engine, container, ctx);
   const nodes = measured.map(({ id, root, world }) => measureNode(id, root, world, ctx));
 
-  if (import.meta.env.DEV && ctx.bitmaps > 0) {
+  if (DEV && ctx.bitmaps > 0) {
     console.warn(
       `Node canvas export: ${ctx.bitmaps} canvas(es) without a vector drawer exported as bitmaps`
     );
   }
+
+  // A label sits at a fraction of a px: whole edges keep the picture on the nodes' own px
+  const bounds = sceneBounds([...nodes.map(n => n.rect), ...labels.map(l => outerRect(l.rect))]);
+  if (!bounds) throw new Error('No nodes to export');
 
   return {
     bounds,
@@ -646,6 +850,7 @@ export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[
       opacity: 1,
     },
     lines: measureLines(container),
+    ...(labels.length > 0 ? { labels } : {}),
     nodes,
   };
 }
@@ -655,14 +860,16 @@ const unquote = (s: string) => s.trim().replace(/^["']|["']$/g, '');
 /** Font families named in the scene's text */
 function sceneFamilies(scene: ExportScene): Set<string> {
   const families = new Set<string>();
-  for (const node of scene.nodes) {
-    for (const p of node.primitives) {
+  const add = (primitives: readonly ScenePrimitive[]) => {
+    for (const p of primitives) {
+      if (p.type === 'clip') add(p.primitives);
       if (p.type !== 'text') continue;
       for (const family of p.font.family.split(',')) {
         families.add(unquote(family).toLowerCase());
       }
     }
-  }
+  };
+  for (const { primitives } of [...(scene.labels ?? []), ...scene.nodes]) add(primitives);
   return families;
 }
 

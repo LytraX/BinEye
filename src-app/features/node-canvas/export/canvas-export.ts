@@ -8,32 +8,33 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 
 export type CanvasExportDrawer = (ctx: DrawingContext) => void;
 
-interface CanvasExport {
-  draw: CanvasExportDrawer;
+export interface CanvasExportOptions {
+  /**
+   * The element the drawing covers, in whose CSS px it draws: a drawing split into several canvases
+   * side by side (tiles) registers the whole of it on its first canvas; the other canvases are
+   * marked `data-export="skip"`
+   */
   box?: HTMLElement;
+  /** Join what is drawn character by character into one text per run of a colour */
+  textRuns?: boolean;
+}
+
+interface CanvasExport extends CanvasExportOptions {
+  draw: CanvasExportDrawer;
 }
 
 const drawers = new WeakMap<HTMLCanvasElement, CanvasExport>();
 
-/**
- * Register (or replace) the vector drawer of `canvas`. A drawing split into several canvases side
- * by side (tiles) registers the whole drawing on its first canvas, with `box`, the element the
- * drawing covers, in whose CSS px it draws; the other canvases are marked `data-export="skip"`.
- */
+/** Register (or replace) the vector drawer of `canvas` */
 export function registerCanvasExport(
   canvas: HTMLCanvasElement,
   draw: CanvasExportDrawer,
-  box?: HTMLElement
+  options: CanvasExportOptions = {}
 ): void {
-  drawers.set(canvas, { draw, box });
+  drawers.set(canvas, { draw, ...options });
 }
 
 /** The registered drawer of `canvas`, if any */
-export function canvasExportDrawer(canvas: HTMLCanvasElement): CanvasExportDrawer | undefined {
-  return drawers.get(canvas)?.draw;
-}
-
-/** The element the registered drawing of `canvas` covers: its `box`, or the canvas itself */
-export function canvasExportBox(canvas: HTMLCanvasElement): HTMLElement {
-  return drawers.get(canvas)?.box ?? canvas;
+export function canvasExport(canvas: HTMLCanvasElement): CanvasExport | undefined {
+  return drawers.get(canvas);
 }

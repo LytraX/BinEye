@@ -666,7 +666,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         </svg>
 
         {edgeLabel && (
-          <div className={styles.edgeLabels} data-export="skip">
+          <div className={styles.edgeLabels}>
             {edges.map(edge => {
               const { to } = edge;
               if (

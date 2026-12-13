@@ -2,8 +2,14 @@
  * Saving an export file, by host. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#file-output-per-host.
  */
-import { fileSystem, FileFilter } from '@utils/filesystem';
+import { fileSystem, type FileFilter, type FileSystemAdapter } from '@utils/filesystem';
 import { isCppBackend } from '@utils/system';
+
+/** What an export asks of its host: the app's file system, or a tool's own way to its host */
+export type ExportFiles = Pick<
+  FileSystemAdapter,
+  'pickSaveFile' | 'writeSaveFile' | 'discardPickedFile'
+>;
 
 /** A cancelled save dialog is not an error: the caller shows nothing */
 export type SaveExportStatus = 'saved' | 'cancelled';
@@ -23,23 +29,24 @@ export type SaveExportStatus = 'saved' | 'cancelled';
 export async function saveExportFile(
   build: () => Promise<Blob>,
   fileName: string,
-  filter: FileFilter
+  filter: FileFilter,
+  files: ExportFiles = fileSystem
 ): Promise<SaveExportStatus> {
   const pickedAt = Date.now();
-  const target = await fileSystem.pickSaveFile(fileName, filter);
+  const target = await files.pickSaveFile(fileName, filter);
   if (target === 'cancelled') return 'cancelled';
 
   let data: Blob;
   try {
     data = await build();
   } catch (error) {
-    await fileSystem.discardPickedFile(target, pickedAt);
+    await files.discardPickedFile(target, pickedAt);
     throw error;
   }
 
   // The desktop writes an SVG as text (`writeFile`) and a PNG as base64 (`writeBinaryFile`)
   const content = isCppBackend && data.type === 'image/svg+xml' ? await data.text() : data;
-  const result = await fileSystem.writeSaveFile(target, content);
+  const result = await files.writeSaveFile(target, content);
   if (!result.success) {
     throw new Error(result.error ?? 'file-write-failed');
   }

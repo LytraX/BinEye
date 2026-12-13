@@ -4,6 +4,7 @@
  * The host is read when `@utils/system` loads, so each test sets up its host's globals and loads
  * fresh modules.
  */
+import '@utils/blob-test-utils';
 import type { FileFilter } from '@utils/filesystem';
 
 type SaveExportModule = typeof import('./save-export');
@@ -20,29 +21,6 @@ const SVG_FILTER: FileFilter = {
   mimeType: 'image/svg+xml',
   defaultExt: '.svg',
 };
-
-// jsdom's Blob has no text() or arrayBuffer()
-if (!Blob.prototype.text) {
-  Blob.prototype.text = function (this: Blob) {
-    return new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(new Error('Failed to read the Blob'));
-      reader.readAsText(this);
-    });
-  };
-}
-
-if (!Blob.prototype.arrayBuffer) {
-  Blob.prototype.arrayBuffer = function (this: Blob) {
-    return new Promise<ArrayBuffer>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as ArrayBuffer);
-      reader.onerror = () => reject(new Error('Failed to read the Blob'));
-      reader.readAsArrayBuffer(this);
-    });
-  };
-}
 
 const PNG_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const png = () => new Blob([new Uint8Array(PNG_BYTES)], { type: 'image/png' });
