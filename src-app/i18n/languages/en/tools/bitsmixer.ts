@@ -1951,12 +1951,7 @@ export default {
   // The document (DOCUMENT.md): the toolbar, Open, Save, the working copy
 
   history: {
-    undo: 'Undo',
-    redo: 'Redo',
-    undoStep: 'Undo {{step}}',
-    redoStep: 'Redo {{step}}',
     action: '{{action}}{{subject}}',
-    hint: '{{label}} ({{keys}})',
     limited:
       'Older steps were dropped: the inputs they kept passed the {{limit}} the history may hold.',
     notRestored:

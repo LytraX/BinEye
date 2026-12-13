@@ -32,6 +32,14 @@ export default {
   none: 'None',
   // At the end of an exported file, before the app's linked name
   madeWith: 'Made with',
+  // Undo and redo in the tools with a history (features/history)
+  history: {
+    undo: 'Undo',
+    redo: 'Redo',
+    undoStep: 'Undo {{step}}',
+    redoStep: 'Redo {{step}}',
+    hint: '{{label}} ({{keys}})',
+  },
   sheetTabs: {
     label: 'Sheets',
     close: 'Close sheet',

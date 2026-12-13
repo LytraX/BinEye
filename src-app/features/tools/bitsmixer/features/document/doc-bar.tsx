@@ -6,9 +6,9 @@
  * newer sheet) is one line under the row, dismissed with its ×.
  */
 import { useState } from 'react';
-import { LuRedo2, LuUndo2 } from 'react-icons/lu';
-import { historyLabel, useHistoryStore } from '@/bitsmixer/stores/history';
-import { historyKeys, runHistory } from './history-controls';
+import { historyButton } from '@features/history/history-buttons';
+import { historyActionLabel, useHistoryStore } from '@/bitsmixer/stores/history';
+import { runHistory } from './history-controls';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
@@ -85,20 +85,17 @@ export function DocBar() {
   const limited = useHistoryStore(s => s.limited);
   const historyButtons = (['undo', 'redo'] as const).map(direction => {
     const step = direction === 'undo' ? undo : redo;
-    const label = historyLabel(direction, step);
-    return {
-      key: direction,
-      label,
-      hint:
-        t('tools.bitsmixer.history.hint', { label, keys: historyKeys(direction) }) +
-        (direction === 'undo' && limited
-          ? ' ' + t('tools.bitsmixer.history.limited', { limit: '1 GiB' })
-          : ''),
-      disabled: !step || hostOff || reopen || busy !== null,
-      icon: direction === 'undo' ? <LuUndo2 /> : <LuRedo2 />,
+    return historyButton({
+      direction,
+      step: step && historyActionLabel(step.name),
+      note:
+        direction === 'undo' && limited
+          ? t('tools.bitsmixer.history.limited', { limit: '1 GiB' })
+          : undefined,
+      disabled: hostOff || reopen || busy !== null,
       data: { 'data-bm-doc': direction },
-      onClick: () => runHistory(direction),
-    };
+      run: runHistory,
+    });
   });
   const web = documents.host === 'web';
 
