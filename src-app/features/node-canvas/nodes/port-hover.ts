@@ -4,12 +4,21 @@
  * "Wired to Hex view and Text view."). What it carries is the tool's own words ("a number").
  */
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
 
-const K = 'ui.ports';
+type Words =
+  | 'in'
+  | 'out'
+  | 'named'
+  | 'free'
+  | 'wiredFrom'
+  | 'wiredTo'
+  | 'more'
+  | 'comma'
+  | 'or'
+  | 'and';
 
-function tr(key: string, values?: Record<string, unknown>): string {
-  return i18n.t(`${K}.${key}` as TranslationKey, values ?? {});
+function tr(key: Words, values: Record<string, unknown> = {}): string {
+  return i18n.t(`ui.ports.${key}`, values);
 }
 
 /** The first letter in capitals (a sentence that starts with a type's words) */
