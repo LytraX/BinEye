@@ -17,6 +17,7 @@ import {
   emit,
   emitStroke,
   escapeClips,
+  intersection,
   isEmpty,
   opacityOf,
   walkClipped,
@@ -579,7 +580,14 @@ function pushImage(img: HTMLImageElement, cs: CSSStyleDeclaration, ctx: WalkCont
     cs.objectFit,
     cs.objectPosition
   );
-  const href = imageSource(img, place);
+  // An SVG is written as large as it's drawn, so only what its boxes show of it
+  const seen = intersection(place, ctx.clip ? intersection(ctx.clip.bounds, content) : content);
+  const part = isSvgPicture(img) && !isEmpty(seen) ? seen : place;
+  const href = imageSource(img, place, {
+    ...part,
+    x: part.x - place.x,
+    y: part.y - place.y,
+  });
   if (!href) {
     warnUnsupported(img, 'a picture of another origin');
     pushEmptyFrame(rect, ctx);
@@ -591,12 +599,12 @@ function pushImage(img: HTMLImageElement, cs: CSSStyleDeclaration, ctx: WalkCont
       ctx,
       {
         type: 'image',
-        rect: place,
+        rect: part,
         href,
         ...(cs.imageRendering === 'pixelated' && !isSvgPicture(img) ? { pixelated: true } : {}),
         ...opacityOf(ctx),
       },
-      place
+      part
     )
   );
 }

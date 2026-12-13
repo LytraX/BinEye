@@ -88,18 +88,30 @@ export async function decodeImage(
       release: () => bitmap.close(),
     };
   }
-  const img = new Image();
-  img.decoding = 'async';
+  const load = async (src: string) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    await img.decode();
+    return img;
+  };
   // Not a `blob:` URL: an SVG with a `foreignObject` from one taints the canvas it's drawn on, and
   // the view then can't be copied or exported
-  img.src = `data:${IMAGE_MIME.svg};base64,${await blobToBase64(blob)}`;
-  await img.decode();
+  const url = `data:${IMAGE_MIME.svg};base64,${await blobToBase64(blob)}`;
+  const img = await load(url);
+  if (size) return { dims: size, picture: img, release: () => undefined };
   const dims =
-    size ??
-    (img.naturalWidth > 0 && img.naturalHeight > 0
+    img.naturalWidth > 0 && img.naturalHeight > 0
       ? { width: img.naturalWidth, height: img.naturalHeight }
-      : SVG_DEFAULT);
-  return { dims, picture: img, release: () => undefined };
+      : SVG_DEFAULT;
+  // A canvas draws an SVG without a size as large as the canvas itself is: one with the size the
+  // view uses holds it
+  const { width, height } = dims;
+  const held =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+    `<image width="${width}" height="${height}" href="${url}"/></svg>`;
+  const picture = await load(`data:${IMAGE_MIME.svg};base64,${btoa(held)}`);
+  return { dims, picture, release: () => undefined };
 }
 
 /** The browser's words for a failed decode, when it gives any */

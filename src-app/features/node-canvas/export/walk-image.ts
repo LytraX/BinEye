@@ -32,12 +32,12 @@ export function fitImage(box: SceneRect, size: Size, fit: string, position: stri
 }
 
 /**
- * A picture drawn at `size` as a data URL: its own pixels, or an SVG's at that size. Always
+ * A picture drawn at `size` as a data URL: its own pixels, or of an SVG the `part` at that size. Always
  * written again, turned as it's shown: its own file may say where and with what it was taken.
  * `null` when the browser doesn't give them (a picture of another origin).
  */
-export function imageSource(img: HTMLImageElement, size: Size): string | null {
-  if (isSvgPicture(img)) return svgPictureUrl(img, size);
+export function imageSource(img: HTMLImageElement, size: Size, part: SceneRect): string | null {
+  if (isSvgPicture(img)) return svgPictureUrl(img, size, part);
   const type = /^data:image\/jpeg[;,]/i.test(img.src) ? 'image/jpeg' : 'image/png';
   return pictureUrl(img, { width: img.naturalWidth, height: img.naturalHeight }, type);
 }

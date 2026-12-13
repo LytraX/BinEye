@@ -280,6 +280,17 @@ export function drawDiffRows(
       // As the Hex view writes them: lowercase pairs
       const pairs = mine ? hexPairs(mine).split(' ') : [];
       const markColor = row.kind === 'a' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
+      const differs = (k: number) =>
+        !!mine && row.kind !== 'same' && !!other && (k >= other.length || other[k] !== mine[k]);
+      // The marks of a column one after the other, so that an export can join those that touch
+      ctx.fillStyle = markColor;
+      for (let k = 0; mine && k < Math.min(mine.length, l.rowBytes); k++) {
+        const xh = xHexOf(l, cw, k) + cw * 2;
+        if (differs(k)) ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
+      }
+      for (let k = 0; mine && k < Math.min(mine.length, l.rowBytes); k++) {
+        if (differs(k)) ctx.fillRect(xAsciiOf(l, cw, k) + cw * 2, y + 1, cw, ROW_HEIGHT - 2);
+      }
       let text = '';
       let marked = '';
       for (let k = 0; k < l.rowBytes; k++) {
@@ -299,15 +310,10 @@ export function drawDiffRows(
           continue;
         }
         const v = mine[k];
-        const differs = row.kind !== 'same' && !!other && (k >= other.length || other[k] !== v);
-        if (differs) {
-          ctx.fillStyle = markColor;
-          ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
-          ctx.fillRect(xa, y + 1, cw, ROW_HEIGHT - 2);
-          marked += pairs[k];
-        }
+        const mark = differs(k);
+        if (mark) marked += pairs[k];
         // A marked zero in the text's colour: the zero's dim one doesn't show on the mark
-        ctx.fillStyle = v === 0 && !differs ? HEX_COLORS.zero : DIFF_COLORS.text;
+        ctx.fillStyle = v === 0 && !mark ? HEX_COLORS.zero : DIFF_COLORS.text;
         ctx.fillText(pairs[k], xh, mid);
         ctx.fillStyle = HEX_COLORS.ascii;
         ctx.fillText(asciiOf(v), xa, mid);

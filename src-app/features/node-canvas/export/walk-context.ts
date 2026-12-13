@@ -79,7 +79,7 @@ export const opacityOf = (ctx: WalkContext) => (ctx.opacity < 1 ? { opacity: ctx
 /** How far past a box content may reach without being cut: less than the screen can show */
 const CLIP_TOLERANCE = 0.5;
 
-function intersection(a: SceneRect, b: SceneRect): SceneRect {
+export function intersection(a: SceneRect, b: SceneRect): SceneRect {
   const x = Math.max(a.x, b.x);
   const y = Math.max(a.y, b.y);
   return {

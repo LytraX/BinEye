@@ -40,6 +40,19 @@ it('gives the part of an SVG that is asked for', () => {
   expect(drawImage).toHaveBeenCalledWith(icon, -400, -200, 20000, 20000);
 });
 
+it('draws an SVG that may have no size of its own from one of its natural size', () => {
+  const bare = picture(SVG);
+  Object.defineProperty(bare, 'naturalWidth', { value: 300 });
+  Object.defineProperty(bare, 'naturalHeight', { value: 150 });
+  expect(svgPictureUrl(bare, { width: 600, height: 300 })).toBe('image/png 2400x1200');
+  // At its own size first, where the browser's size for it is the canvas's
+  expect(drawImage).toHaveBeenNthCalledWith(1, bare, 0, 0);
+  const [source, ...place] = drawImage.mock.calls[1];
+  expect(source).toBeInstanceOf(HTMLCanvasElement);
+  expect([source.width, source.height]).toEqual([300, 150]);
+  expect(place).toEqual([-0, -0, 2400, 1200]);
+});
+
 it('knows an SVG by its source', () => {
   expect(isSvgPicture(picture(SVG))).toBe(true);
   expect(isSvgPicture(picture('data:image/png;base64,AA=='))).toBe(false);

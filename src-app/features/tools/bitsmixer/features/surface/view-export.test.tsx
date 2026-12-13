@@ -240,6 +240,27 @@ it('Diff of bytes: both sides of a row', () => {
   expect(drawnLast(calls)).toEqual(calls);
 });
 
+it('Diff of bytes: a column’s marks one after the other, so a file joins those that touch', () => {
+  const { draw } = exported(
+    <DiffView
+      {...diff}
+      width={700}
+      count={1}
+      bytes={{
+        rowAt: () => ({ kind: 'a', row: 0 }),
+        layout: hexLayout(8, 8),
+        row: side => new Uint8Array(4).fill(side === 'a' ? 1 : 2),
+      }}
+    />
+  );
+  const x = draw()
+    .map(call => /^fillRect\(([\d.]+), /.exec(call)?.[1])
+    .filter((at, i, all) => at && i >= all.findIndex(a => a && a !== '0'))
+    .map(Number);
+  expect(x).toHaveLength(8);
+  expect([...x].sort((a, b) => a - b)).toEqual(x);
+});
+
 it('Entropy: the ranges one after the other, then the bars, so a file joins each to its neighbour', () => {
   const { draw } = exported(
     <EntropyChart

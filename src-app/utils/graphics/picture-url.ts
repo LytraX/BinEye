@@ -14,6 +14,8 @@ const JPEG_QUALITY = 0.95;
 const SVG_DENSITY = 4;
 /** The most pixels on a side of an SVG's picture */
 const SVG_MAX_SIDE = 4096;
+/** The size an `<img>` takes for an SVG that gives none */
+const SVG_DEFAULT = { width: 300, height: 150 };
 
 function drawnUrl(
   { width, height }: Size,
@@ -46,6 +48,23 @@ export function pictureUrl(
   );
 }
 
+/**
+ * Whether an SVG may have no width or height of its own. A canvas draws such a one as large as
+ * the canvas itself is, so it comes out right only on one of the picture's natural size
+ */
+const maybeUnsized = (picture: CanvasImageSource): picture is HTMLImageElement =>
+  picture instanceof HTMLImageElement &&
+  (picture.naturalWidth === SVG_DEFAULT.width || picture.naturalHeight === SVG_DEFAULT.height);
+
+/** A picture on a canvas of its natural size */
+function atNaturalSize(picture: HTMLImageElement): CanvasImageSource {
+  const canvas = document.createElement('canvas');
+  canvas.width = picture.naturalWidth;
+  canvas.height = picture.naturalHeight;
+  canvas.getContext('2d')?.drawImage(picture, 0, 0);
+  return canvas;
+}
+
 /** Whether a picture is an SVG, which has no pixels of its own (loaded from a `data:` URL) */
 export function isSvgPicture(picture: CanvasImageSource): boolean {
   return picture instanceof HTMLImageElement && /^data:image\/svg\+xml[;,]/i.test(picture.src);
@@ -65,7 +84,8 @@ export function svgPictureUrl(
     { width: part.width * density, height: part.height * density },
     (ctx, { width, height }) => {
       const [sx, sy] = [width / part.width, height / part.height];
-      ctx.drawImage(picture, -part.x * sx, -part.y * sy, size.width * sx, size.height * sy);
+      const source = maybeUnsized(picture) ? atNaturalSize(picture) : picture;
+      ctx.drawImage(source, -part.x * sx, -part.y * sy, size.width * sx, size.height * sy);
     }
   );
 }

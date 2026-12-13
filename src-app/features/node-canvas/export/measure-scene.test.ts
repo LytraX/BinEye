@@ -385,6 +385,15 @@ describe('pictures', () => {
     expect(drawImage).toHaveBeenCalledWith(svg, -0, -0, 160, 80);
   });
 
+  it('writes only what its box shows of an SVG larger than it', () => {
+    const svg = picture({ 'object-fit': 'cover' }, 'data:image/svg+xml,<svg/>');
+    const scene = walked([svg]);
+    expect(flat(scene)).toMatchObject([
+      { rect: { x: 0, y: 0, width: 100, height: 100 }, href: written('image/png', 400, 400) },
+    ]);
+    expect(clips(scene)).toHaveLength(0);
+  });
+
   it('shows one that cannot be read as an empty frame', () => {
     unreadable();
     const warn = jest.spyOn(console, 'warn').mockReturnValue(undefined);
