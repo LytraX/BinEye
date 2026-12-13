@@ -1592,7 +1592,8 @@ open or closed. What differs on the desktop is at the end of the list.
   it. The window isn't brought to the front for either. Each place has its own lock.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
   and typing in one is one step. They're the window's own (`installWindowHistory`,
-  `document/history-controls.ts`), there while it's open, so they work whatever the page shows; the
+  `document/history-controls.ts`, on the controls both tools share, `src-app/features/history/`),
+  there while it's open, so they work whatever the page shows; the
   page's are there only while it shows BitsMixer. The app's other shortcuts aren't the window's.
 - **What the tool's effects do.** While the page shows the settings or another tool, BitsMixer is
   hidden and its effects are off (React's `Activity`). What the window needs from one belongs to the
@@ -1627,7 +1628,7 @@ open or closed. What differs on the desktop is at the end of the list.
   it's minimized (`raiseSidebarWindow`). A window open at the quit, or when the page loads again, opens
   again once BitsMixer is shown, with its pinned tabs and without taking the focus
   (`prepareSidebarWindow`). A save's dialog is the host's, over the window that asked. On macOS the Edit
-  menu's Undo and Redo follow the window in front (`keepHistoryMenu`, `document/history-controls.ts`):
+  menu's Undo and Redo follow the window in front (`keepHistoryMenu`, `src-app/features/history/history-menu.ts`):
   the field's own in a field, else the sheet's.
 
 Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
@@ -5438,7 +5439,8 @@ Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installe
 
 `features/document/doc-bar.tsx`, over the picker and the sheet: the app's file row
 (`ui/file-toolbar/`), the one Words' main toolbar is too. _New_, _Open_, _Save_,
-_Save As_, the document's name with a star while the file has changes and its path on hover;
+_Save As_, Undo and Redo (`historyButton`, [Undo and redo](../STATE_MANAGEMENT.md#undo-and-redo)), the
+document's name with a star while the file has changes and its path on hover;
 BitsMixer puts its marks before the name (a save's progress in words, "Saved in the browser") and
 its lines under the row (the progress bar, the message). When embedded entries total more than
 256 MiB, the browser's save mark or the file name is accompanied by a quiet document size.

@@ -18,6 +18,10 @@
 - **A port that can't take a wire says so** while you drag one over it in the calculator: it turns red.
 - **Every red port of the calculator says why** when you point at it: a value of the wrong width, a range
   past the input's end, a missing number sheet, or the invalid port it's wired from.
+- **One undo for one gesture** in a Words document: a drag, a slider or a node added by a wire is one entry of
+  VS Code's undo, also with a pause in it, where a pause made two and two quick edits made one. An undo no
+  longer moves the calculator's view or the order of its nodes, and two editors of one document each keep
+  their own view. Ctrl+Shift+Z redoes too, beside Ctrl+Y.
 - **The calculator's nodes have BitsMixer's colours** where they do the same thing, and the monitors
   its dark headers, each with its own icon. A Number Link has a link's icon and the number sheets'
   colour.

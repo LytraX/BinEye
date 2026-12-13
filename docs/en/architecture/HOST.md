@@ -374,7 +374,9 @@ nothing in the window. The menu is the standard shape:
 - **Edit**: Undo/Redo/Cut/Copy/Paste/Select All bound to the standard selectors. With a web text
   field focused, WKWebView's responder validates them and the action acts on the field; with none
   (canvas focus) they disable themselves and their ⌘ key goes to the page — so ⌘Z in a number
-  editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut.
+  editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut. While the page shows a
+  tool with steps, Undo and Redo outside a text being typed are that tool's, through `__bmHistoryMenu`
+  ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)).
 - **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items.
 
 No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above
@@ -787,7 +789,7 @@ esbuild reads it, and `src-shared/tsconfig.json` for the src-shared files). Ever
 | --- | --- | --- | --- |
 | webview → extension | `ready` | once, when the app has started (`src-app/services/vscode/host.ts`) | `protocol`: the app's `VSCODE_PROTOCOL_VERSION`; `role: "editor"` |
 | extension → webview | `loadDocument` | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
-| webview → extension | `documentChanged` | 300 ms after the last document change in the app (`persistence.ts`), never for a load | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied |
+| webview → extension | `documentChanged` | when a step closes with a change: once for a gesture, at its end ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)); never for a load | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied |
 | extension → webview | `protocolMismatch` | instead of `loadDocument`, when `ready`'s `protocol` isn't the extension's | `protocol`: the extension's version. Its shape never changes |
 | webview → extension | `pickSaveFile` | an export: before it is built ([Requests](#requests)) | `requestId`; `suggestedName`, e.g. `Calculator A.png`; `filter`: `{ name, extensions }`, extensions without the dot (`{ name: "PNG Image", extensions: ["png"] }`) |
 | extension → webview | `pickSaveFileResult` | the answer | `requestId`; `status: "picked"` with `token` and `name` (the chosen file's name), `"cancelled"`, or `"failed"` with `error` |
@@ -876,8 +878,12 @@ every `loadDocument` it:
 - replaces the document with `openDocument(…, { name: fileName }, { keepViewState: true,
   unsaved: false })`: the active sheet stays when the document still has it, number sheets still in
   the document keep their focus, scroll and flags, nothing is marked unsaved (the text document
-  tracks that), and nothing is sent back (a load is not an edit). A pending `documentChanged` is
+  tracks that), and nothing is sent back (a load is not an edit). What a gesture has made so far is
   dropped: the text changed underneath it (see the rule below);
+- keeps the calculators' pan and zoom, and their nodes' stacking order, as they are on the screen. Each
+  text holds the pan and zoom of its time, so an undo would move the view, and so would the other
+  editor of a split. Only a sheet that isn't there yet takes the file's: each one, on the first
+  load. A sheet that went away and comes back is seen as when it went;
 - remembers `revision` for the next `documentChanged`.
 
 A text the codec refuses (broken JSON from a text editor, a newer version) leaves the document as it
@@ -902,15 +908,26 @@ shows and the revision of the last load it was sent.
   only when its `revision` is the last load sent to that editor and the document still has the text
   that editor was shown. A write that changes nothing isn't applied. Writes are applied one at a
   time, so a second editor's write is checked against the first one's result.
-- **Edits elsewhere during the app's 300 ms debounce.** The rule: *the newer text wins; an app edit
+- **Edits elsewhere during a gesture in the app.** The rule: *the newer text wins; an app edit
   based on an older text is dropped.* If the text changes (a text editor, undo, the other editor)
-  while the app has an edit waiting, the extension sends the new text; the app's load drops the
-  waiting edit. If the app's `documentChanged` was already on its way, its `revision` is older than
+  while a gesture in the app is still going on, the extension sends the new text; the app's load
+  drops what the gesture made so far, and what it goes on to do is an edit of the new text. If the app's `documentChanged` was already on its way, its `revision` is older than
   the load the extension sent, and the extension drops it. Either way the text edit is kept, the
   view shows it, and the next app edit is based on it. (The app edit is lost; it was made on a
   document that no longer existed. Merging edits would need an operation model the document
   doesn't have.)
 - A write VS Code refuses (`applyEdit` false) sends that editor the text that is there.
+
+**Undo.** The text document has it: each `documentChanged` is one entry of VS Code's undo, and the app
+sends one for each step ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)), so a drag, a held
+button or drop-to-add is one entry, with its final state. VS Code's keys and its Edit menu work on it,
+and Words has no list and no buttons of its own there. Ctrl+Shift+Z is added for redo
+(`contributes.keybindings`), as VS Code has only Ctrl+Y for it on Windows. With a text being typed in
+a field, the keys are the field's and don't reach VS Code.
+
+A save in the middle of a gesture writes the text as of the last step that closed. The gesture's own
+text follows when it ends, and the document is modified again. A hidden or closed page sends what its
+gesture made so far (`flushSession`).
 
 ### New documents
 
