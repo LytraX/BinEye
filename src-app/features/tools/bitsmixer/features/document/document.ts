@@ -537,8 +537,19 @@ export class Documents {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
-      void this.run(() => this.persist()).catch(error => this.fail(error));
+      this.writeChange();
     }, PERSIST_DELAY_MS);
+  }
+
+  private writeChange(again = true): void {
+    void this.run(() => this.persist()).catch(error => {
+      // A Cancel the web's engine can't take up replaces it, and a write waiting behind the
+      // cancelled work goes with it: the user stopped a node, not the write, so it's made again
+      const killed =
+        error instanceof BmError && error.code === 'engine-gone' && error.reason === 'killed';
+      if (again && killed) this.writeChange(false);
+      else this.fail(error);
+    });
   }
 
   /** Looking around offers Save and keeps the view once it settles. */
