@@ -13,7 +13,15 @@
 //   weak key now and then) and Blowfish (a key of 1 to 72 bytes) there and back, whole and in
 //   pieces; DES and Blowfish decrypt of hostile bytes, whole and in pieces the same, refused only
 //   for not whole blocks or a bad padding.
+// - Mode 15: X25519 with a hostile public key (the first 32 bytes, or fewer): the length refused,
+// an
+//   all-zero secret refused, or the same secret with the private key clamped and the public key's
+//   top bit changed.
+// - Mode 16: SLH-DSA verify, in each set, of a public key and a signature cut from the bytes, each
+//   of the set's length or not: never valid, its Reason never empty.
 // The rules: no crash, no leak, no hang.
+#include "cipher/pq.h"
+#include "cipher/slhdsa.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
@@ -151,7 +159,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     auto bytes = [](std::vector<uint8_t> v) { return RawParam::ofBytes(std::move(v)); };
     auto s = RawParam::ofString;
     size_t keyLen = a % 3 == 0 ? 16 : a % 3 == 1 ? 24 : 32;
-    const int m12 = mode % 15;
+    const int m12 = mode % 17;
     switch (m12) {
     case 0:
     case 1:
@@ -305,6 +313,61 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (w.error != k.error || w.values != k.values) fail("decrypting in pieces differs");
         if (!w.error.empty() && w.error != "notBlocks" && w.error != "badPadding")
             fail("a decryption refused its input for another reason");
+        break;
+    }
+    case 15: {
+        std::vector<uint8_t> sk = stream(seed, 32),
+                             pk(in.begin(), in.begin() + std::min<size_t>(in.size(), 32));
+        if (b & 1) pk.resize(32, c);
+        auto agree = [&](const std::vector<uint8_t>& k, const std::vector<uint8_t>& u) {
+            Out r;
+            RunInputs ri;
+            ri["privateKey"] = ropeFromBytesCut(store(), k.data(), k.size(), {});
+            ri["publicKey"] = ropeFromBytesCut(store(), u.data(), u.size(), {});
+            try {
+                r.values.push_back(
+                    readAll(runOp(store(), *findOp("pki.x25519.agree"), {}, ri, {}).outputs.at(0)));
+            } catch (const OpError& e) {
+                r.error = e.id().name;
+            }
+            return r;
+        };
+        Out w = agree(sk, pk);
+        if (pk.size() != 32) {
+            if (w.error != "publicKeyLength") fail("X25519 took a public key of another length");
+            break;
+        }
+        if (!w.error.empty() && w.error != "zeroSecret") fail("X25519 refused a 32-byte key");
+        if (w.error.empty() && w.values.at(0) == std::vector<uint8_t>(32))
+            fail("X25519 gave an all-zero secret");
+        sk[0] &= 248, sk[31] = static_cast<uint8_t>((sk[31] & 127) | 64);
+        pk[31] ^= 128;
+        Out k = agree(sk, pk);
+        if (w.error != k.error || w.values != k.values)
+            fail("X25519's clamping or masking differs");
+        break;
+    }
+    case 16: {
+        const OpSpec* op = findOp("pq.slhdsa.verify");
+        const size_t k = a % 12;
+        const auto& set = cipher::slhSet(static_cast<int>(k));
+        std::vector<uint8_t> key = stream(seed, b & 1 ? set.pk : 1 + b);
+        std::vector<uint8_t> sg = stream(seed + 1, b & 2 ? set.sig : 1 + c);
+        for (size_t i = 0; i < in.size() && i < sg.size(); ++i) sg[i] ^= in[i];
+        RunInputs more;
+        more["publicKey"] = ropeFromBytesCut(store(), key.data(), key.size(), {});
+        more["signature"] = ropeFromBytesCut(store(), sg.data(), sg.size(), {});
+        Out w = run(
+            "pq.slhdsa.verify",
+            {{"set", s(op->params.at(0).values.at(k))}, {"context", bytes(stream(seed + 2, c))}},
+            in, pieces, c, more);
+        if (key.size() != set.pk) {
+            if (w.error != "pkLength") fail("SLH-DSA took a public key of another length");
+        } else if (!w.error.empty()) {
+            fail("SLH-DSA verify refused its input");
+        } else if (w.values.at(0) != std::vector<uint8_t>{0} || w.values.at(1).empty()) {
+            fail("a forged SLH-DSA signature verified, or has no reason");
+        }
         break;
     }
     default: {

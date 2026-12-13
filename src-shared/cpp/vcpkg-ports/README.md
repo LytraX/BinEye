@@ -34,9 +34,12 @@ are in the default provider with them. With them came the hybrid groups such as 
 (no op uses them; they come with EC and X25519, not with an option of their own). The size: ENGINE.md,
 "JSON Web Tokens".
 
+**Task 248 brought back SLH-DSA** (`no-slh-dsa` removed), FIPS 205's twelve parameter sets, for the
+three SLH-DSA ops. Task 139 had dropped it because no op used it. X25519 needed nothing: it came
+with EC and the ECX keys. The size: ENGINE.md, "SLH-DSA and X25519".
+
 **What's dropped:** ARIA, Blowfish (the engine has its own), Camellia, CAST, IDEA, MDC2, MD4 (the
-engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SLH-DSA (task 139: no op uses it; 14.7 KB
-gzipped of the web worker), SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, CT,
+engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, CT,
 OCSP, CMS, TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider (so single DES, DESX, CFB1
 and CFB8 DES, PBKDF1 and the PVK KDF aren't there either), the error strings, file names in errors,
 sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them brings it
@@ -52,7 +55,7 @@ the platform's own portfile is included:
 ```cmake
 list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
 vcpkg_list(APPEND CONFIGURE_OPTIONS
-    no-aria no-bf no-camellia no-cast no-idea ... no-quic no-multiblock no-rfc3779 no-sm2-precomp no-slh-dsa
+    no-aria no-bf no-camellia no-cast no-idea ... no-quic no-multiblock no-rfc3779 no-sm2-precomp
 )
 ```
 

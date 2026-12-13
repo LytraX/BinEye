@@ -28,6 +28,7 @@ import {
 } from './chain-actions';
 import { project, readsOf } from './chain-test-utils';
 import * as chainEdit from '@shared/tools/bitsmixer/chain-edit';
+import { sizedParam } from '@shared/tools/bitsmixer/op-spec';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
@@ -269,6 +270,26 @@ describe('promoted parameters', () => {
     const reads = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hx']);
     // Both XORs read the wire's bytes on their key port, not a parameter value
     expect(reads.hx[0].match(/key=in\(ff\)/g)).toHaveLength(2);
+  });
+
+  it('keeps a length that follows an enum: the one inside, or the one promoted beside it', () => {
+    const at = { x: 0, y: 900 };
+    const id = useSheetStore.getState().addNode({ kind: 'op', op: 'pq.slhdsa.keygen' }, at);
+    useSheetStore.getState().setParam(id, 'set', 'shake192f');
+    expect(collapse([id])).toBe(true);
+    expect(showOnChain(id, 'seed', 'Seed')).toBe(true);
+    // The set stays inside: its length, with nothing left to follow
+    const alone = promotedParams(shownVersion() as ChainDoc)[0].param;
+    expect(alone).toMatchObject({ constraint: { len: 72 }, actionBytes: 72 });
+    expect(alone.lenBy).toBeUndefined();
+    // The set on the chain too: the seed follows it there
+    expect(showOnChain(id, 'set', 'Parameter set')).toBe(true);
+    const [seed, set] = promotedParams(shownVersion() as ChainDoc);
+    expect(seed.param.lenBy?.param).toBe(set.id);
+    const sized = (value: string) =>
+      sizedParam({ params: [] }, seed.param, { [set.id]: value }).constraint;
+    expect(sized('shake192f')).toEqual({ len: 72 });
+    expect(sized('sha2v256s')).toEqual({ len: 96 });
   });
 
   it('stops showing: the instances’ values go and the inner value stands again', () => {

@@ -1,0 +1,108 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pq.slhdsa.verify",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pq",
+  "aliases": [
+    "slh-dsa",
+    "slhdsa",
+    "sphincs",
+    "sphincs+",
+    "signature",
+    "hash-based",
+    "fips 205",
+    "post-quantum",
+    "verify"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    },
+    {
+      "id": "publicKey",
+      "type": "bytes"
+    },
+    {
+      "id": "signature",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "valid",
+      "type": "bool"
+    },
+    {
+      "id": "reason",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "set",
+      "type": "enum",
+      "values": [
+        "sha2v128s",
+        "sha2v128f",
+        "sha2v192s",
+        "sha2v192f",
+        "sha2v256s",
+        "sha2v256f",
+        "shake128s",
+        "shake128f",
+        "shake192s",
+        "shake192f",
+        "shake256s",
+        "shake256f"
+      ],
+      "default": "sha2v128f",
+      "control": "choice"
+    },
+    {
+      "id": "context",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": {
+          "min": 0,
+          "max": 255
+        }
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": {
+            "min": 0,
+            "max": 255
+          }
+        }
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 134217728
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

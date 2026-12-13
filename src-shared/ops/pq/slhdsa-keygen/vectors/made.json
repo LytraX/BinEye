@@ -1,0 +1,74 @@
+{
+  "source": "Made by pq-vectors.py: the errors and the edges of FIPS 205's sizes, keys and signatures; each expected error is the op's rule, never an engine's output",
+  "cases": [
+    {
+      "name": "no seed: the default is empty",
+      "params": {
+        "set": "sha2v128f"
+      },
+      "in": {},
+      "error": {
+        "key": "pq.slhdsa.keygen.errors.seedLength",
+        "values": {
+          "set": "SLH-DSA-SHA2-128f",
+          "want": "48",
+          "got": "0"
+        }
+      }
+    },
+    {
+      "name": "a 47-byte seed",
+      "params": {
+        "set": "sha2v128s",
+        "seed": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e"
+        }
+      },
+      "in": {},
+      "error": {
+        "key": "pq.slhdsa.keygen.errors.seedLength",
+        "values": {
+          "set": "SLH-DSA-SHA2-128s",
+          "want": "48",
+          "got": "47"
+        }
+      }
+    },
+    {
+      "name": "a 128-bit set's seed for a 192-bit set",
+      "params": {
+        "set": "shake192f",
+        "seed": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+        }
+      },
+      "in": {},
+      "error": {
+        "key": "pq.slhdsa.keygen.errors.seedLength",
+        "values": {
+          "set": "SLH-DSA-SHAKE-192f",
+          "want": "72",
+          "got": "48"
+        }
+      }
+    },
+    {
+      "name": "a 97-byte seed",
+      "params": {
+        "set": "sha2v256f",
+        "seed": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f00"
+        }
+      },
+      "in": {},
+      "error": {
+        "key": "pq.slhdsa.keygen.errors.seedLength",
+        "values": {
+          "set": "SLH-DSA-SHA2-256f",
+          "want": "96",
+          "got": "97"
+        }
+      }
+    }
+  ]
+}

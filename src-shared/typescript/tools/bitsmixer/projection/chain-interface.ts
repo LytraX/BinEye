@@ -3,7 +3,7 @@ import type {
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
 } from '../../../format/bitsmixer/schema';
-import { paramShown, type OpParam } from '../op-spec';
+import { paramShown, sizedParam, type OpParam } from '../op-spec';
 import { defaultParam } from './op-defaults';
 import type { OpLookup } from './ports';
 
@@ -53,7 +53,8 @@ export function promotedParams(definition: ChainDoc, specOf: OpLookup) {
       if (!first) return [];
       const values = first.node.params as Record<string, OpParam['default']> | undefined;
       const port = first.param.port;
-      const param: OpParam = { ...first.param };
+      const inner = specOf(first.op);
+      let param: OpParam = { ...first.param };
       if (!port || !targets.every(target => target?.param.port?.type === port.type))
         delete param.port;
       const promotionOf = (id: string) =>
@@ -64,8 +65,16 @@ export function promotedParams(definition: ChainDoc, specOf: OpLookup) {
       const dependsOn = condition && promotionOf(condition.param);
       if (condition && dependsOn) param.visibleWhen = { ...condition, param: dependsOn.id };
       else delete param.visibleWhen;
+      if (param.lenBy) {
+        // The enum it follows is the chain's too, or stays as the definition has it
+        const follows = promotionOf(param.lenBy.param);
+        if (follows) param.lenBy = { ...param.lenBy, param: follows.id };
+        else if (inner) {
+          param = sizedParam(inner, param, values ?? {});
+          delete param.lenBy;
+        }
+      }
       if (param.actionFills) {
-        const inner = specOf(first.op);
         param.actionFills = Object.fromEntries(
           Object.entries(param.actionFills).flatMap(([id, action]) => {
             const target = promotionOf(id);

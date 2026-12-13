@@ -1,0 +1,437 @@
+{
+  "source": "NIST ACVP-Server gen-val/json-files (SLH-DSA-keyGen-FIPS205/internalProjection.json, revision FIPS205): the first 2 cases of each set; the seed is skSeed ‖ skPrf ‖ pkSeed",
+  "cases": [
+    {
+      "name": "SLH-DSA-SHA2-128s keyGen tcId 1",
+      "params": {
+        "set": "sha2v128s",
+        "seed": {
+          "hex": "173d04c938c1c36bf289c3c022d04b1463ae23c41aa546da589774ac20b745c40d794777914c99766827f0f09ca972be"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "0d794777914c99766827f0f09ca972be0162c10219d422adba1359e6aa65299c"
+        },
+        "privateKey": {
+          "hex": "173d04c938c1c36bf289c3c022d04b1463ae23c41aa546da589774ac20b745c40d794777914c99766827f0f09ca972be0162c10219d422adba1359e6aa65299c"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-128s keyGen tcId 2",
+      "params": {
+        "set": "sha2v128s",
+        "seed": {
+          "hex": "91c7f86881416d5d3e0ec46aa9c35047506332adcbded3f2836dd7edc30aea0cbbbfeed9ad96af5d8cb4e876bbeb07d1"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "bbbfeed9ad96af5d8cb4e876bbeb07d11b4ea0a9eb42b9e7d2dbc2365f39e1dc"
+        },
+        "privateKey": {
+          "hex": "91c7f86881416d5d3e0ec46aa9c35047506332adcbded3f2836dd7edc30aea0cbbbfeed9ad96af5d8cb4e876bbeb07d11b4ea0a9eb42b9e7d2dbc2365f39e1dc"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-128f keyGen tcId 21",
+      "params": {
+        "set": "sha2v128f",
+        "seed": {
+          "hex": "c42bcb3b5a6f331f5cce899253c6d9e29ff2b7ead7a04bab1794db8cc659c3b4a868f1bd5debc12d4c9fad66aabd0a94"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "a868f1bd5debc12d4c9fad66aabd0a94b546df247be4c457f3d467cdfcfabd39"
+        },
+        "privateKey": {
+          "hex": "c42bcb3b5a6f331f5cce899253c6d9e29ff2b7ead7a04bab1794db8cc659c3b4a868f1bd5debc12d4c9fad66aabd0a94b546df247be4c457f3d467cdfcfabd39"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-128f keyGen tcId 22",
+      "params": {
+        "set": "sha2v128f",
+        "seed": {
+          "hex": "e1acd07be2b06f36ebc979e81c976e19a0d54bab090466be7003a0ccc8ac4a699f838b251aaa42134dcacec5bc86353e"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "9f838b251aaa42134dcacec5bc86353ec61b9d6750093b32c343a0d2ed4c7194"
+        },
+        "privateKey": {
+          "hex": "e1acd07be2b06f36ebc979e81c976e19a0d54bab090466be7003a0ccc8ac4a699f838b251aaa42134dcacec5bc86353ec61b9d6750093b32c343a0d2ed4c7194"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-192s keyGen tcId 41",
+      "params": {
+        "set": "sha2v192s",
+        "seed": {
+          "hex": "040266529c1864088925506c20a624a2b6d50cd77c1c6f0d2841150ae8157512ef34a343ffea77ff7d9e814b45a8b41464462665f4202886206a8f632267186ca6a1cad08a2b9a86"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "64462665f4202886206a8f632267186ca6a1cad08a2b9a862c6a7bc4ac4aaa84accef60d529f0311274f205e8da642c9"
+        },
+        "privateKey": {
+          "hex": "040266529c1864088925506c20a624a2b6d50cd77c1c6f0d2841150ae8157512ef34a343ffea77ff7d9e814b45a8b41464462665f4202886206a8f632267186ca6a1cad08a2b9a862c6a7bc4ac4aaa84accef60d529f0311274f205e8da642c9"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-192s keyGen tcId 42",
+      "params": {
+        "set": "sha2v192s",
+        "seed": {
+          "hex": "141d0c84c954285a13c8c199bf7f22ec6f51e6c5e7eea78b1b4ba2327f37db4e5096b6600f3790846eced8f8f5a92daca3b3b889083b105313775b3d983ada8a7f8f658a287bcdd0"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "a3b3b889083b105313775b3d983ada8a7f8f658a287bcdd051009ec3b18c1c3834ecf8d16984f800df6637e87eea6dcc"
+        },
+        "privateKey": {
+          "hex": "141d0c84c954285a13c8c199bf7f22ec6f51e6c5e7eea78b1b4ba2327f37db4e5096b6600f3790846eced8f8f5a92daca3b3b889083b105313775b3d983ada8a7f8f658a287bcdd051009ec3b18c1c3834ecf8d16984f800df6637e87eea6dcc"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-192f keyGen tcId 61",
+      "params": {
+        "set": "sha2v192f",
+        "seed": {
+          "hex": "a021b4b9d6dee168722bc10225e50a946642af630c3c7c7d69e3a40ba09df2ac165b792a07f064ac5fc28d8c99a580f4ee4823d09e79854706daa80ae3179b5bc8c2e9409d6328a3"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "ee4823d09e79854706daa80ae3179b5bc8c2e9409d6328a33577fd584bc0784c559cdb2437a46f7f753c336369419acf"
+        },
+        "privateKey": {
+          "hex": "a021b4b9d6dee168722bc10225e50a946642af630c3c7c7d69e3a40ba09df2ac165b792a07f064ac5fc28d8c99a580f4ee4823d09e79854706daa80ae3179b5bc8c2e9409d6328a33577fd584bc0784c559cdb2437a46f7f753c336369419acf"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-192f keyGen tcId 62",
+      "params": {
+        "set": "sha2v192f",
+        "seed": {
+          "hex": "156eb07a9aebf22073377d60c60215fda07be0495588a8514fe7e3296f67b47d025359b415241dfd31cccf448d3dbf24c6be215942c9d1482d5ceea28a317339a02bc7c3f0515916"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "c6be215942c9d1482d5ceea28a317339a02bc7c3f0515916628bf63a7f9243b0ae221f60bd49fc94926ac48011eb4f47"
+        },
+        "privateKey": {
+          "hex": "156eb07a9aebf22073377d60c60215fda07be0495588a8514fe7e3296f67b47d025359b415241dfd31cccf448d3dbf24c6be215942c9d1482d5ceea28a317339a02bc7c3f0515916628bf63a7f9243b0ae221f60bd49fc94926ac48011eb4f47"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-256s keyGen tcId 81",
+      "params": {
+        "set": "sha2v256s",
+        "seed": {
+          "hex": "fcbf36a9807b30697be063a5105e091b412a391dd39e1326eba23cbd4096ca77ef4121c08dd71be913572f1f91e57d0acbcd5cec28539ac275832bbaa6c11081a0b4f5549ebcadb951dc2e512c76b0620d8fb8100b4ee886ef8784780d52a254"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "a0b4f5549ebcadb951dc2e512c76b0620d8fb8100b4ee886ef8784780d52a2543e57ab494d47068ffee4b8244aad6f19cdf94a2172bd134a15a6b5f298d5a80e"
+        },
+        "privateKey": {
+          "hex": "fcbf36a9807b30697be063a5105e091b412a391dd39e1326eba23cbd4096ca77ef4121c08dd71be913572f1f91e57d0acbcd5cec28539ac275832bbaa6c11081a0b4f5549ebcadb951dc2e512c76b0620d8fb8100b4ee886ef8784780d52a2543e57ab494d47068ffee4b8244aad6f19cdf94a2172bd134a15a6b5f298d5a80e"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-256s keyGen tcId 82",
+      "params": {
+        "set": "sha2v256s",
+        "seed": {
+          "hex": "193502da96d50068bb0e6968bbb03cae4f7a3b60efe4a799c40e1a9e438f55ef97ea77459edbd4478600a2f3b13b94aee3188b798d4f9d53ef269edc89c7fa37dbaa88c3074140f9952584c745e7f2e7dc418019ca67c1150f73f17465b8cb72"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "dbaa88c3074140f9952584c745e7f2e7dc418019ca67c1150f73f17465b8cb7273c48f2e66716d43b1817fcab60d079578deb6467ed4eb8c760ec8cb22d8424a"
+        },
+        "privateKey": {
+          "hex": "193502da96d50068bb0e6968bbb03cae4f7a3b60efe4a799c40e1a9e438f55ef97ea77459edbd4478600a2f3b13b94aee3188b798d4f9d53ef269edc89c7fa37dbaa88c3074140f9952584c745e7f2e7dc418019ca67c1150f73f17465b8cb7273c48f2e66716d43b1817fcab60d079578deb6467ed4eb8c760ec8cb22d8424a"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-256f keyGen tcId 101",
+      "params": {
+        "set": "sha2v256f",
+        "seed": {
+          "hex": "18523702a0fe2c9e488948b127185bab93d3f02c3d7c23a1b379f762de0509e56ab0d9f93540bd809d1d2e8a050440aa81e853750470e2b00c959dbd3be40e2bd7125f5d00ba47f1fc8d4c32c2f57c444bd384d7ce770bc50dd5980c1d1264d0"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "d7125f5d00ba47f1fc8d4c32c2f57c444bd384d7ce770bc50dd5980c1d1264d00ad5197ffcbaafe11b1e413f26adb1504ce1c3f5c40c1dcda14e99fd126d5b81"
+        },
+        "privateKey": {
+          "hex": "18523702a0fe2c9e488948b127185bab93d3f02c3d7c23a1b379f762de0509e56ab0d9f93540bd809d1d2e8a050440aa81e853750470e2b00c959dbd3be40e2bd7125f5d00ba47f1fc8d4c32c2f57c444bd384d7ce770bc50dd5980c1d1264d00ad5197ffcbaafe11b1e413f26adb1504ce1c3f5c40c1dcda14e99fd126d5b81"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHA2-256f keyGen tcId 102",
+      "params": {
+        "set": "sha2v256f",
+        "seed": {
+          "hex": "ec7c37b8c3bb0ca336e5c7acbf9c4fe04ddfce04ef5f7057a8c57156524fb1251ff002b54aae18cc5de427ab839c72e9a396a03b05db4c565f935c7caf8b607654aa49ad63e32e7b4e41f89b45da187602fadfeb5f693dbc84d12f43a47972f4"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "54aa49ad63e32e7b4e41f89b45da187602fadfeb5f693dbc84d12f43a47972f45a32b626524c8235388b710adfc7b7b27feb8e4e3cb27a9be1dcc79ba70e4a8d"
+        },
+        "privateKey": {
+          "hex": "ec7c37b8c3bb0ca336e5c7acbf9c4fe04ddfce04ef5f7057a8c57156524fb1251ff002b54aae18cc5de427ab839c72e9a396a03b05db4c565f935c7caf8b607654aa49ad63e32e7b4e41f89b45da187602fadfeb5f693dbc84d12f43a47972f45a32b626524c8235388b710adfc7b7b27feb8e4e3cb27a9be1dcc79ba70e4a8d"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-128s keyGen tcId 11",
+      "params": {
+        "set": "shake128s",
+        "seed": {
+          "hex": "c151951f3811029239b74add24c506afdd30363e156e6fe936ec6ed0231feb5c529ffe86200d1f32c2b60d0cd909f190"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "529ffe86200d1f32c2b60d0cd909f1900761f9b727afa724b47223016bb5b2ba"
+        },
+        "privateKey": {
+          "hex": "c151951f3811029239b74add24c506afdd30363e156e6fe936ec6ed0231feb5c529ffe86200d1f32c2b60d0cd909f1900761f9b727afa724b47223016bb5b2ba"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-128s keyGen tcId 12",
+      "params": {
+        "set": "shake128s",
+        "seed": {
+          "hex": "d3adf41ff57eed108bef2d8733f4c2b009a00ef4596b23e1ffd5136c135a713ab64302c8d20fb89aa2414307d44e1f9c"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "b64302c8d20fb89aa2414307d44e1f9c6efa39ebba94b0633c900644b81de2b9"
+        },
+        "privateKey": {
+          "hex": "d3adf41ff57eed108bef2d8733f4c2b009a00ef4596b23e1ffd5136c135a713ab64302c8d20fb89aa2414307d44e1f9c6efa39ebba94b0633c900644b81de2b9"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-128f keyGen tcId 31",
+      "params": {
+        "set": "shake128f",
+        "seed": {
+          "hex": "3956ab391b4d22fc907af0740326d061ab0eb206436f2b86ebe086d77739b3e456505c229f4e7fa6b201714c7dcc9da3"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "56505c229f4e7fa6b201714c7dcc9da366578f1f24c3fe371c97c14ce0e79cdc"
+        },
+        "privateKey": {
+          "hex": "3956ab391b4d22fc907af0740326d061ab0eb206436f2b86ebe086d77739b3e456505c229f4e7fa6b201714c7dcc9da366578f1f24c3fe371c97c14ce0e79cdc"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-128f keyGen tcId 32",
+      "params": {
+        "set": "shake128f",
+        "seed": {
+          "hex": "57250e2880af25bc0d8dba76a8fbb666a0533d329a87d276a802a70eb58376a2f8b2314a9abb09e72509f14a742035ba"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "f8b2314a9abb09e72509f14a742035ba6b5f4a0cc172672bbe8df3f86cb58f51"
+        },
+        "privateKey": {
+          "hex": "57250e2880af25bc0d8dba76a8fbb666a0533d329a87d276a802a70eb58376a2f8b2314a9abb09e72509f14a742035ba6b5f4a0cc172672bbe8df3f86cb58f51"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-192s keyGen tcId 51",
+      "params": {
+        "set": "shake192s",
+        "seed": {
+          "hex": "8732621860e9a6e1887be55f7af692b98eb4c10b2599f94ad5cc9d6470d8b21136158e8b1710f1fbe03eced37ed4ac6853fc64d46d7e1653ebbb36ed5fbc12c6e7cef3cb756482c8"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "53fc64d46d7e1653ebbb36ed5fbc12c6e7cef3cb756482c8c620452e864e8497e1b38a7b04449219acd9e4393f9c88ef"
+        },
+        "privateKey": {
+          "hex": "8732621860e9a6e1887be55f7af692b98eb4c10b2599f94ad5cc9d6470d8b21136158e8b1710f1fbe03eced37ed4ac6853fc64d46d7e1653ebbb36ed5fbc12c6e7cef3cb756482c8c620452e864e8497e1b38a7b04449219acd9e4393f9c88ef"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-192s keyGen tcId 52",
+      "params": {
+        "set": "shake192s",
+        "seed": {
+          "hex": "22e218fd23a45bd5a278aa21b074dac17a36e46e3827eef323ba02558513b211afd25f22a22323fcfbe87aac99b9b99a767fd586fdb379f246ce9c2bb49e050bdbf280c6abb73860"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "767fd586fdb379f246ce9c2bb49e050bdbf280c6abb73860eb35c478e9d6ea857fb725bc299eb6a309825ef1ebf4b099"
+        },
+        "privateKey": {
+          "hex": "22e218fd23a45bd5a278aa21b074dac17a36e46e3827eef323ba02558513b211afd25f22a22323fcfbe87aac99b9b99a767fd586fdb379f246ce9c2bb49e050bdbf280c6abb73860eb35c478e9d6ea857fb725bc299eb6a309825ef1ebf4b099"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-192f keyGen tcId 71",
+      "params": {
+        "set": "shake192f",
+        "seed": {
+          "hex": "fb7a2c2c75ce6c96b5f4328e0ab300476fc6f864cb5b0b99990ecb726ca822a4e3652dd92ec0aab7637ea41c0482ae2868dcc671e3534f81a352c275b6a25f906d2ed0ff62b8b4e3"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "68dcc671e3534f81a352c275b6a25f906d2ed0ff62b8b4e398f1a9876cb082a48e9ae2c862b289486a3925cefc6ff4be"
+        },
+        "privateKey": {
+          "hex": "fb7a2c2c75ce6c96b5f4328e0ab300476fc6f864cb5b0b99990ecb726ca822a4e3652dd92ec0aab7637ea41c0482ae2868dcc671e3534f81a352c275b6a25f906d2ed0ff62b8b4e398f1a9876cb082a48e9ae2c862b289486a3925cefc6ff4be"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-192f keyGen tcId 72",
+      "params": {
+        "set": "shake192f",
+        "seed": {
+          "hex": "7d3e0ca0fa5cc2a624a920119ef36f297aafea363cee37024b98fa4de54c828cd258661ca6647a37516d57d9172f96d63f0802bc9666a201d2a197bba06671f8f67893fe7170deb6"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "3f0802bc9666a201d2a197bba06671f8f67893fe7170deb627f5eeb2fe224f1f2aa579b650f1533460f3ce1452aa66e4"
+        },
+        "privateKey": {
+          "hex": "7d3e0ca0fa5cc2a624a920119ef36f297aafea363cee37024b98fa4de54c828cd258661ca6647a37516d57d9172f96d63f0802bc9666a201d2a197bba06671f8f67893fe7170deb627f5eeb2fe224f1f2aa579b650f1533460f3ce1452aa66e4"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-256s keyGen tcId 91",
+      "params": {
+        "set": "shake256s",
+        "seed": {
+          "hex": "e440e39644a11a6a58e850c09c8f03c273e465237f3bef7c58de62281e676cea99c199c00db30f8499a61b5b9dc8a361725f6ae80e97037176f408c30b38844dd7b5e755b4879fde3288a21af3e32fbb006fd9b8bc2b180eb9b0d82c9f3157af"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "d7b5e755b4879fde3288a21af3e32fbb006fd9b8bc2b180eb9b0d82c9f3157af02acd6b3198ee1c9fe9afe61fd86d1e0877ad9061980b57b178ce27191d8eb1b"
+        },
+        "privateKey": {
+          "hex": "e440e39644a11a6a58e850c09c8f03c273e465237f3bef7c58de62281e676cea99c199c00db30f8499a61b5b9dc8a361725f6ae80e97037176f408c30b38844dd7b5e755b4879fde3288a21af3e32fbb006fd9b8bc2b180eb9b0d82c9f3157af02acd6b3198ee1c9fe9afe61fd86d1e0877ad9061980b57b178ce27191d8eb1b"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-256s keyGen tcId 92",
+      "params": {
+        "set": "shake256s",
+        "seed": {
+          "hex": "ff420738e8d002d6ebb6498d49ce701a7d8f96dd39bb7c63f483cb8e293b50ee5bbc9afa8c535099a58c2f9033d0f41f655a9e2ac762c26596caea3feae27a40cb9b3e97ef503ded116f0e3643c96aa737c0efe6cae437a5303da5b363f9bc39"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "cb9b3e97ef503ded116f0e3643c96aa737c0efe6cae437a5303da5b363f9bc390fa14285aa9997c812438eadc1b3f71f2323f2ca094e0540b73a91cd831b1120"
+        },
+        "privateKey": {
+          "hex": "ff420738e8d002d6ebb6498d49ce701a7d8f96dd39bb7c63f483cb8e293b50ee5bbc9afa8c535099a58c2f9033d0f41f655a9e2ac762c26596caea3feae27a40cb9b3e97ef503ded116f0e3643c96aa737c0efe6cae437a5303da5b363f9bc390fa14285aa9997c812438eadc1b3f71f2323f2ca094e0540b73a91cd831b1120"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-256f keyGen tcId 111",
+      "params": {
+        "set": "shake256f",
+        "seed": {
+          "hex": "2ac9403858d186b172edd8df9c78a11449893681487d3af0dad0ec341e8aca48afa2771bae6c17dd6f77b4e3808b05f56f31b8f4128df2ccb677f0283cfb18da559bc883105e8ba0264648b532626155f87edb4bedcfc12a24204d3b696d5370"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "559bc883105e8ba0264648b532626155f87edb4bedcfc12a24204d3b696d53707a158ff5d30e3428183a3b3a96a0e4a341a2a16e5a6226af374d1efb39a35df6"
+        },
+        "privateKey": {
+          "hex": "2ac9403858d186b172edd8df9c78a11449893681487d3af0dad0ec341e8aca48afa2771bae6c17dd6f77b4e3808b05f56f31b8f4128df2ccb677f0283cfb18da559bc883105e8ba0264648b532626155f87edb4bedcfc12a24204d3b696d53707a158ff5d30e3428183a3b3a96a0e4a341a2a16e5a6226af374d1efb39a35df6"
+        }
+      }
+    },
+    {
+      "name": "SLH-DSA-SHAKE-256f keyGen tcId 112",
+      "params": {
+        "set": "shake256f",
+        "seed": {
+          "hex": "08fb93e91eb529cd1e80a0b027a9050c23046754d4940f4089f0ac4164c007aeac9fd1f61796a2870ed0681d5fdc0caf94169d57e54e060d4b4064809165531a3c5428cedd0a5783b2ea9cb7dd6f211230c79b52aa195ec4a7a3730200b98c13"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "3c5428cedd0a5783b2ea9cb7dd6f211230c79b52aa195ec4a7a3730200b98c13373a8d9ff95129a02a0c6527c6a6cfaf8ece328ebfcc4321891c8af96714b2d9"
+        },
+        "privateKey": {
+          "hex": "08fb93e91eb529cd1e80a0b027a9050c23046754d4940f4089f0ac4164c007aeac9fd1f61796a2870ed0681d5fdc0caf94169d57e54e060d4b4064809165531a3c5428cedd0a5783b2ea9cb7dd6f211230c79b52aa195ec4a7a3730200b98c13373a8d9ff95129a02a0c6527c6a6cfaf8ece328ebfcc4321891c8af96714b2d9"
+        }
+      }
+    }
+  ]
+}

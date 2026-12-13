@@ -5,6 +5,7 @@ import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useEditPopper } from '@ui/edit-popper';
+import { sizedParam } from '@shared/tools/bitsmixer/op-spec';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { chainNameProblem } from '../surface/chain-properties';
 import { renameChain, sayRefused } from '@/bitsmixer/stores/chain-actions';
@@ -212,7 +213,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
               ref={p.param.port ? (anchorRefs.get(p.id) as React.Ref<HTMLSpanElement>) : undefined}
               nodeId={node.id}
               opId={p.op}
-              param={p.param}
+              param={sizedParam(rowSpec, p.param, params)}
               paramId={p.id}
               label={chainPortLabel(definition, { port: p.id, name: p.name, param: true })}
               value={params[p.id]}

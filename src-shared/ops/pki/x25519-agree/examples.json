@@ -1,0 +1,97 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "both-sides",
+      "source": "scripts/bitsmixer/slhdsa_x25519.py",
+      "graph": {
+        "nodes": {
+          "firstKey": {
+            "type": "input",
+            "value": {
+              "hex": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
+            }
+          },
+          "secondKey": {
+            "type": "input",
+            "value": {
+              "hex": "5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "pki.x25519.keygen",
+            "opVersion": 1
+          },
+          "second": {
+            "type": "op",
+            "op": "pki.x25519.keygen",
+            "opVersion": 1
+          },
+          "firstSecret": {
+            "type": "op",
+            "op": "pki.x25519.agree",
+            "opVersion": 1
+          },
+          "secondSecret": {
+            "type": "op",
+            "op": "pki.x25519.agree",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "firstKey.out",
+            "to": "first.key"
+          },
+          {
+            "from": "secondKey.out",
+            "to": "second.key"
+          },
+          {
+            "from": "first.privateKey",
+            "to": "firstSecret.privateKey"
+          },
+          {
+            "from": "second.publicKey",
+            "to": "firstSecret.publicKey"
+          },
+          {
+            "from": "second.privateKey",
+            "to": "secondSecret.privateKey"
+          },
+          {
+            "from": "first.publicKey",
+            "to": "secondSecret.publicKey"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The first side's secret",
+          "request": {
+            "node": "firstSecret"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
+            }
+          }
+        },
+        {
+          "name": "The second side's secret",
+          "request": {
+            "node": "secondSecret"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

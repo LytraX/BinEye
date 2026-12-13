@@ -4250,7 +4250,8 @@ tag cut to 12 bytes); ChaCha20's counters 0, 1, 7 and its last block, and past i
   then the decryption with the encryption's tag, whole and in pieces, the input again; or hostile
   bytes into AES decrypt (each mode; a GCM tag from the bytes must be refused), ChaCha20-Poly1305
   decrypt, ML-KEM decapsulate (keys and ciphertexts cut from the bytes; a real key and a hostile
-  ciphertext gives a secret) and ML-DSA verify (a forged signature never verifies). It runs with
+  ciphertext gives a secret), ML-DSA and SLH-DSA verify (a forged signature never verifies) and
+  X25519 key agreement ("SLH-DSA and X25519"). It runs with
   every op when the core changes, and alone when its harness, `cipher/` or these ops change.
 
 ## ML-KEM and ML-DSA (task 139)
@@ -4416,6 +4417,79 @@ copy of the tree). Before the task (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzip
 **ML-KEM's and ML-DSA's own code isn't new:** OpenSSL's default provider references every
 algorithm it has, so it was linked before the task (19.9 KB and 17.5 KB gzipped, measured with
 `no-ml-kem` and `no-ml-dsa`), as SLH-DSA was until it was dropped.
+
+## SLH-DSA and X25519 (task 248)
+
+FIPS 205 and RFC 7748, OpenSSL 3.6.5's: three ops in `pq` beside ML-DSA's, two in `pki`. The raw
+keys in and out are `cipher/pq.h`'s; the twelve sets' sizes and SLH-DSA's encoded message are in
+`cipher/slhdsa.h`.
+
+| Op | Id | What | In, parameters | Out |
+| --- | --- | --- | --- | --- |
+| SLH-DSA key generation | `pq.slhdsa.keygen` | slh_keygen_internal(SK.seed, SK.prf, PK.seed) | *Parameter set*; *Seed*, the three one after another: 48, 72 or 96 bytes | the public key, the private key |
+| SLH-DSA sign | `pq.slhdsa.sign` | pure slh_sign with a context | the message, the private key; *Parameter set*, *Context* (0 to 255 bytes), *Randomness* (Deterministic or Hedged), *Rnd* (16, 24 or 32 bytes, Hedged) | the signature |
+| SLH-DSA verify | `pq.slhdsa.verify` | pure slh_verify | the message, the public key, the signature; *Parameter set*, *Context* | *Valid* (a bool), *Reason* (text, empty when true) |
+| X25519 key generation | `pki.x25519.keygen` | X25519(k, 9) | *Private key*, 32 bytes | the public key, the private key |
+| X25519 key agreement | `pki.x25519.agree` | X25519(k, u) | the private key, the other side's public key | the 32-byte shared secret |
+
+- **As ML-KEM's and ML-DSA's:** every random value is an input, keys are the standard's raw
+  encodings, a key, seed or rnd of another length is the node's error and names the set
+  (`seedLength`, `skLength`, `rndLength`, `pkLength`), and a signature that doesn't verify is `false`
+  with its reason in words, a wrong length among them.
+- **The twelve sets are one list** (SHA2 and SHAKE, 128, 192 and 256, s and f). A key doesn't say its
+  set: the sets of one security category have keys of the same size. Seed's and Rnd's lengths follow
+  the set (`lenBy`, "UUIDs and stored parameter actions").
+- **The message is held in memory,** up to 128 MiB (`maxInput`, then `limitInput`): slh_sign hashes
+  it twice, so ML-DSA's streaming isn't possible. It's copied once, behind the context's header, into
+  one buffer that OpenSSL reads (`slhMessage`). When the heap has no piece that large (the web
+  worker's 512 MiB, full of other nodes' values) the node says `outOfMemory`.
+- **A signature is one call with nothing to stop it.** On the desktop it holds one of the pool's
+  threads and other nodes go on. In the web worker, one thread runs everything: other nodes wait for
+  it, and the page never does. An s set's call takes seconds there, so it's a step of its own that
+  the step before it announces ("Slices"): the node shows that it works, with its Cancel. Cancel says
+  so at once, and the worker, which can't answer, is replaced after a second (WEB.md, the cancel
+  deadline). On the desktop the call runs to its end on its thread and what it made is dropped.
+  A parameter changed meanwhile makes the run stale: it ends when the call returns, and
+  the new one follows.
+- **The default set is SLH-DSA-SHA2-128f:** the smallest signature among the sets that sign in about
+  a second or less in the web worker. Its SHAKE twin has the same size and is slower.
+- **X25519's private key comes out as it went in.** RFC 7748 clamps it at each use, and so does
+  OpenSSL. The public key's top bit is ignored, as the RFC says. A public key of low order gives an
+  all-zero secret with any private key: `zeroSecret`, an error (RFC 7748 section 6.1's check).
+- **Not here:** HashSLH-DSA, X448 and the named hybrid groups.
+
+**The vectors** have an oracle of their own, `scripts/bitsmixer/slhdsa_x25519.py`: SLH-DSA and X25519
+in plain Python, from the two standards. `pq-vectors.py` works out the 93 cases that give a value with
+it (about a minute and a half); the other 35 are errors. SLH-DSA: ACVP's key generation (24),
+signatures (18) and verifications (24, six kinds of modification among them), and 23 made ones.
+X25519: RFC 7748's (7), and 32 made ones, the low-order points among them; the runner also runs the
+RFC's 1,000 rounds. SOURCES.md says what is left out. The fuzz target `cipher` gives X25519 hostile
+public keys and SLH-DSA verify hostile keys and signatures, in every set.
+
+**The times,** a 1 KiB message, on the Xeon w7-3465X. *Worker*: from the edit of the message to the
+signature in the page, Chrome Beta, the median of three. *WebAssembly*: the runner in Node 26.
+*Desktop*: the native runner; in the app itself the f sets took 30 to 149 ms, the s sets 0.3 to 1.5 s.
+
+| Set | Signature | Sign, worker | Sign, WebAssembly | Sign, desktop | Key generation, WebAssembly / desktop | Verify, WebAssembly / desktop |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SHA2-128s | 7,856 B | 1,573 ms | 1,527 ms | 357 ms | 211 / 45 ms | 1.6 / 0.5 ms |
+| **SHA2-128f** | 17,088 B | 102 ms | 78 ms | 19 ms | 3.0 / 0.8 ms | 5.0 / 1.2 ms |
+| SHA2-192s | 16,224 B | 2,771 ms | 2,662 ms | 753 ms | 282 / 86 ms | 2.0 / 0.7 ms |
+| SHA2-192f | 35,664 B | 143 ms | 121 ms | 37 ms | 4.6 / 1.4 ms | 6.9 / 2.0 ms |
+| SHA2-256s | 29,792 B | 2,429 ms | 2,391 ms | 710 ms | 200 / 48 ms | 3.5 / 1.0 ms |
+| SHA2-256f | 49,856 B | 255 ms | 249 ms | 73 ms | 12 / 3.3 ms | 6.1 / 1.9 ms |
+| SHAKE-128s | 7,856 B | 2,156 ms | 2,152 ms | 930 ms | 267 / 147 ms | 2.4 / 0.9 ms |
+| SHAKE-128f | 17,088 B | 115 ms | 102 ms | 48 ms | 5.1 / 1.8 ms | 6.3 / 3.0 ms |
+| SHAKE-192s | 16,224 B | 3,622 ms | 3,752 ms | 1,721 ms | 420 / 199 ms | 2.9 / 1.9 ms |
+| SHAKE-192f | 35,664 B | 204 ms | 173 ms | 91 ms | 6.5 / 3.7 ms | 10 / 4.6 ms |
+| SHAKE-256s | 29,792 B | 3,368 ms | 3,302 ms | 1,506 ms | 261 / 131 ms | 4.5 / 1.7 ms |
+| SHAKE-256f | 49,856 B | 388 ms | 337 ms | 150 ms | 16 / 6.6 ms | 11 / 4.7 ms |
+
+X25519: 55 µs a key and 83 µs an agreement natively, 37 and 132 µs in WebAssembly.
+
+**The WebAssembly growth** (gzip -9), OpenSSL's SLH-DSA and the five ops together: the worker from
+3,052,708 to 3,072,021 bytes (**+18.9 KB**), the engine without the worker's part from 2,919,533 to
+2,941,379 (+21.3 KB).
 
 ## JSON Web Tokens (task 212)
 
@@ -7502,9 +7576,18 @@ targets in `actionFills` are written only while their parameters are shown and u
 wired parameter's action is hidden. One click saves all eligible values in one sheet edit,
 with one undo step. An action replaces an active draft in a field that it fills. On a
 chain node, the action fills the corresponding promoted parameters. Random bytes gets a
-64-bit integer and the two PQ keygens get 64-byte
-and 32-byte seeds. Encapsulate and hedged signing each get 32 bytes. The engine receives
+64-bit integer and the ML-KEM and ML-DSA keygens get 64-byte
+and 32-byte seeds. Encapsulate and ML-DSA's hedged signing each get 32 bytes. The engine receives
 only saved or wired values. It has no clock or random-source dependency for these operations.
+
+**A size that follows an enum** (`lenBy`, task 248): SLH-DSA's seed is 48, 72 or 96 bytes, by its
+parameter set. `"lenBy": { "param": "set", "len": { "sha2v128s": 48, … } }` on a bytes parameter
+gives a length for each of the enum's values, in place of `constraint` and `actionBytes`. The page
+reads it (`sizedParam` in `op-spec.ts`): the row's length and Generate's byte count are the chosen
+value's, and a stored value of another set's length shows red. The engine doesn't: the op checks the
+length itself, so a wired value is checked too and its error names the set. On a chain, a promoted
+parameter follows the promoted enum, or has the inner value's fixed length when the enum stays
+inside (`projection/chain-interface.ts`).
 
 ## Generate QR
 
@@ -8458,6 +8541,11 @@ thread does everything, so a window request or a cancel gets in only between sli
   fused run up to 73 ms.
 - **A whole op runs in steps** (`WholeOp::step`), each of about the slice's bytes. Before task 109
   a whole op was one slice: Reverse of 1.5 GiB took 1.5 s in one.
+- **A long call that can't be cut is announced** (task 248): the step before it calls
+  `Progress::announceLong` and returns false, and `pump` gives `kLongSliceNext` in place of the
+  chunks used. The web worker then sends the status before it goes on, since nothing leaves its one
+  thread during the call. SLH-DSA sign does this for its s sets. Inside a node that repeats or runs
+  per item, and inside a chain run as a group, it isn't passed on.
 - **A fused run counts every stage's bytes.** What a stage seals waits in the next stage's inbox,
   in order; a slice pushes queued input first, the last stage first, and the head takes new input
   only when nothing is queued. A preview's flush and the run's end go one stage at a time, each
@@ -9011,6 +9099,10 @@ EC and X25519. The `openssl` line lists ML-KEM-512/768/1024 and ML-DSA-44/65/87,
 X25519MLKEM768 as absent. The task's 11 ops add 16.9 KB gzipped net ("AES, ChaCha20 and the
 AEADs", "ML-KEM and ML-DSA"). RSA is still in, unused.
 
+**Task 248** (SLH-DSA, X25519) brought back SLH-DSA (`no-slh-dsa` removed); X25519 was there since
+task 212. The `openssl` line lists the twelve SLH-DSA sets and X25519 as present, and the same check
+runs RFC 7748's 1,000 rounds through the op ("SLH-DSA and X25519").
+
 **Task 140** asked to drop RSA (`no-rsa`): OpenSSL 3.6.5's `Configure` has no `rsa` among its
 disablables (the option went in 1.1.0), so it would take a patch to OpenSSL's sources (the
 default provider's tables and the build files), which the overlay's rule (only the block between
@@ -9338,7 +9430,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors (task 139) | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
-| The post-quantum ops' vectors (task 139) | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files; `--acvp <dir>` writes ACVP's subsets, `--write` the made errors) |
+| The post-quantum ops' vectors (task 139) | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |
 | The ciphers' and the PQ ops' speed (task 139, never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
 | The compression ops' vectors (task 140) | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
 | Entropy's, Byte frequency's and Strings' vectors (task 140) | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
@@ -9510,7 +9602,7 @@ runs it.
 **The ciphers and the post-quantum ops** are a target beside the ops, `cipher`
 (`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`, task 139; above in "AES, ChaCha20 and the AEADs"). It
 runs with every op when the core changes, and alone when its harness, `bineye/cipher/` or the
-cipher and `pq.*` ops change; `--op cipher` runs it.
+cipher, `pq.*` and X25519 key agreement ops change; `--op cipher` runs it.
 
 **The JWT ops** are a target beside the ops, `jwt` (`tests/fuzz_jwt.cpp`, `bm-fuzz-jwt`, task
 212; above in "JSON Web Tokens"). It runs with every op when the core changes, and alone when its

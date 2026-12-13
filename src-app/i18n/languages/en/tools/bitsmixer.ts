@@ -119,7 +119,7 @@ export default {
       kdf: 'Keys from passwords and secrets',
       pq: 'Post-quantum key encapsulation and signatures',
       token: 'JSON Web Tokens: decode, verify and sign',
-      pki: 'X.509 certificates, CRLs and CSRs read, and the public key of a key or certificate',
+      pki: 'X.509 certificates, CRLs and CSRs read, and the public key of a key or certificate; X25519 keys and shared secrets',
       web: 'Cookies and URIs as headers and logs hold them: parsed into records and written back',
       compress: 'Compression and decompression: gzip, zlib, bzip2, XZ, Zstandard',
       analyse: 'Measures of the bytes: entropy, byte frequency',

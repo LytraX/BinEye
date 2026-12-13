@@ -37,9 +37,15 @@ public:
     }
     uint64_t done() const { return done_.load(std::memory_order_relaxed); }
     uint64_t total() const { return total_.load(std::memory_order_relaxed); }
+    // From a whole op's step that returns false: the next step is one long call that nothing can
+    // stop, so a host with one thread shows that the node runs before it goes on (ENGINE.md,
+    // "Slices")
+    void announceLong() { long_.store(true, std::memory_order_relaxed); }
+    bool takeLong() { return long_.exchange(false, std::memory_order_relaxed); }
 
 private:
     std::atomic<uint64_t> done_{0}, total_{0};
+    std::atomic<bool> long_{false};
 };
 
 // Set from another thread; an op checks it per chunk (1 MiB: a cancel lands within milliseconds).

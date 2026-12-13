@@ -13,7 +13,7 @@ import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, outputName, specOf } from '@/bitsmixer/engine/ops';
-import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
+import { sizedParam, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode as OpNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '../bm-node-frame';
@@ -189,7 +189,7 @@ function OpBody({
         ref={p.port ? (anchorRefs.get(p.id) as React.Ref<HTMLSpanElement>) : undefined}
         nodeId={node.id}
         opId={spec.id}
-        param={p}
+        param={sizedParam(spec, p, shownParams)}
         value={shownParams[p.id]}
         form={shownForms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}

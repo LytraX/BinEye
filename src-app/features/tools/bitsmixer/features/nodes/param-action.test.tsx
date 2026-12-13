@@ -11,7 +11,7 @@ import { goTo } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
+import { sizedParam, type OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { ParamRow } from './param-row';
 
 jest.mock('@ui/controls/edge-frame/edge-frame.module.scss', () => ({
@@ -45,7 +45,7 @@ function Rows({
           key={field.id}
           nodeId={id}
           opId={op}
-          param={field.param}
+          param={sizedParam({ params: fields.map(f => f.param) }, field.param, node.params)}
           paramId={field.id}
           value={node.params[field.id] ?? field.param.default}
           wiredFrom={null}
@@ -105,6 +105,14 @@ const cases = [
     original: { hex: '0f'.repeat(64) },
     typed: { hex: 'ab'.repeat(64) },
     draft: 'ab'.repeat(64),
+  },
+  {
+    op: 'pq.slhdsa.keygen',
+    edit: 'seed',
+    action: 'seed',
+    original: { hex: '0f'.repeat(48) },
+    typed: { hex: 'ab'.repeat(48) },
+    draft: 'ab'.repeat(48),
   },
 ] satisfies {
   op: string;

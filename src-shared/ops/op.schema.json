@@ -558,6 +558,19 @@
                 "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
                 "additionalProperties": { "type": "string", "const": "now" }
               },
+              "lenBy": {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "len": {
+                    "type": "object",
+                    "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                    "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1024 }
+                  }
+                },
+                "required": ["param", "len"],
+                "additionalProperties": false
+              },
               "offsetPresets": {
                 "minItems": 1,
                 "type": "array",

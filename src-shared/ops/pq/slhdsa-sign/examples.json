@@ -1,0 +1,67 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "sign",
+      "source": "scripts/bitsmixer/slhdsa_x25519.py",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3b56e816847f000386aeec2e2bb9e1b5"
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "pq.slhdsa.sign",
+            "opVersion": 1,
+            "params": {
+              "set": "sha2v128f"
+            }
+          },
+          "sha": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "sign.in"
+          },
+          {
+            "from": "key.out",
+            "to": "sign.privateKey"
+          },
+          {
+            "from": "sign.signature",
+            "to": "sha.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The signature's SHA-256",
+          "request": {
+            "node": "sha"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "fdebf40dc5a2b3a80136189fed776d5e2aca998574da835ae7c4cd2796337462"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

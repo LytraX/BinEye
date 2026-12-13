@@ -66,7 +66,9 @@ a sliced executor (ENGINE.md, "Executors"), pumped from the worker's event loop:
   (a `MessageChannel`) to run again. Messages from the page queued meanwhile run first. So a window
   request or a cancel waits at most for the end of that batch.
 - **Status and progress** go to the page 10 times a second at most while work goes on, and once
-  when it stops, as on the desktop.
+  when it stops, as on the desktop. They also go before a long call that can't be cut into slices
+  (an SLH-DSA signature of an s set takes seconds), which ends the batch: `bm_pump` gives -1
+  (ENGINE.md, "Slices").
 
 Measured (the self-test, 2 GiB through Base64 decode → AES-CBC decrypt → Reverse, about 23,300
 slices): with an OPFS input the longest slice is 8.5–8.6 ms (Chrome Beta), 5–6 ms (Firefox),
@@ -138,7 +140,9 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   OPFS handles locked for about 2 s (task 103), and the next worker's start waits for an input's
   handle: it retries for up to 10 s, whatever the error's name (Chrome says
   `NoModificationAllowedError`, Safari another). The self-test measures it with a slice stalled
-  for 5 s: 1.0 s to `engine-gone`, and the next request 10–14 ms later.
+  for 5 s: 1.0 s to `engine-gone`, and the next request 10–14 ms later. A document's write that
+  waited behind the cancelled work is lost with the worker: the page makes it again, once
+  (`Documents.writeChange`).
 - **A file a new worker can't take** (its handle stays locked past the 10 s) fails the worker's
   start, with the reason; the next call tries again. Without it, the graph names a file the worker
   doesn't have.

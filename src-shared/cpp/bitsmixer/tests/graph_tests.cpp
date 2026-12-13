@@ -32,6 +32,8 @@
 // the value item by item (its layout is the op's); "lift": { items, skipped, reused } the
 // request's facts of a node run per item (Session::liftToJson)
 #include "check.h"
+#include "cipher/pq.h"
+#include "cipher/slhdsa.h"
 #include "engine/evaluator.h"
 #include "engine/list.h"
 #include "engine/op.h"
@@ -673,8 +675,7 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
     }
     have["CMAC"] = mac("CMAC");
     t.check(!have["CMAC"], "OpenSSL is trimmed: no CMAC");
-    // ML-KEM's and ML-DSA's sets (their key management, KEM and signature), and no
-    // SLH-DSA (dropped)
+    // ML-KEM's, ML-DSA's and SLH-DSA's sets (their key management, KEM and signature)
     auto keyType = [](const char* n) {
         EVP_PKEY_CTX* c = EVP_PKEY_CTX_new_from_name(nullptr, n, nullptr);
         EVP_PKEY_CTX_free(c);
@@ -692,9 +693,42 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = keyType(n) && s != nullptr;
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    for (const char* n : {"SLH-DSA-SHA2-128s", "SLH-DSA-SHAKE-256f"}) {
-        have[n] = keyType(n);
-        t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
+    for (int set = 0; set < 12; ++set) {
+        const char* n = cipher::slhSet(set).name;
+        EVP_SIGNATURE* s = EVP_SIGNATURE_fetch(nullptr, n, nullptr);
+        EVP_SIGNATURE_free(s);
+        have[n] = keyType(n) && s != nullptr;
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    have["X25519"] = keyType("X25519");
+    t.check(have["X25519"], "OpenSSL has X25519 keys");
+    // RFC 7748 section 5.2's iterated test, 1,000 rounds through the op: each round's secret is the
+    // next private key, and its private key the next public key
+    {
+        StoreConfig c;
+        c.memoryBudget = 16u << 20;
+        c.spillLimit = 0;
+        Store store(c);
+        std::vector<uint8_t> first(32);
+        first[0] = 9;
+        Rope k = ropeFromBytes(store, first.data(), first.size()), u = k;
+        const OpSpec& agree = *findOp("pki.x25519.agree");
+        for (int n = 0; n < 1000; ++n) {
+            Rope next =
+                runOp(store, agree, {}, {{"privateKey", k}, {"publicKey", u}}).outputs.at(0);
+            u = k;
+            k = next;
+        }
+        std::vector<uint8_t> got(32);
+        k.read(0, got.size(), got.data());
+        std::string hex;
+        for (uint8_t v : got) {
+            hex += "0123456789abcdef"[v >> 4];
+            hex += "0123456789abcdef"[v & 15];
+        }
+        have["X25519 after 1,000 rounds"] = hex;
+        t.check(hex == "684cf59ba83309552800ef566f2f4d3c1c3887c49360e3875f2eb94d99532c51",
+                "X25519 after 1,000 rounds: " + hex);
     }
     // The JWT ops' keys and signatures: RSA (PKCS #1 v1.5 and PSS), ECDSA on the four curves
     // JOSE names, Ed25519
@@ -1358,6 +1392,51 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             t.check(
                 t1->outcome() == Ticket::Outcome::Value && t2->outcome() == Ticket::Outcome::Value,
                 "both end with their values");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // A step that announces a long call: the pump stops before it with its node running, so a host
+    // with one thread shows that, and a cancel there costs nothing. A short one isn't announced
+    item("evaluator/long-call", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        for (const char* set : {"sha2v128s", "sha2v128f"}) {
+            const bool slow = std::string(set).back() == 's';
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "mix", 100, 5));
+            addOp(g, "keys", "pq.slhdsa.keygen",
+                  {{"set", RawParam::ofString(set)},
+                   {"seed", RawParam::ofBytes(std::vector<uint8_t>(48, 7))}});
+            addOp(g, "sign", "pq.slhdsa.sign", {{"set", RawParam::ofString(set)}});
+            g.connect({{"in", "out"}, {"sign", "in"}});
+            g.connect({{"keys", "privateKey"}, {"sign", "privateKey"}});
+            ev.load(g);
+            auto pumpToLong = [&](const TicketPtr& tk) {
+                while (!tk->done())
+                    if (exec.pump(1) == kLongSliceNext) return true;
+                return false;
+            };
+            Request rq;
+            rq.node = "sign";
+            TicketPtr tk = ev.request(rq);
+            const bool said = pumpToLong(tk);
+            t.check(said == slow, std::string(set) + ": a long call is " +
+                                      (slow ? "announced" : "not announced"));
+            if (slow) {
+                t.check(ev.status("sign").state == NodeState::Running,
+                        std::string("the node runs before its long call: ") +
+                            nodeStateName(ev.status("sign").state));
+                tk->cancel();
+                t.check(exec.pump(100) == 0, "a cancel there leaves nothing to run");
+                tk = ev.request(rq);
+                t.check(pumpToLong(tk), "asked again, it's announced again");
+                t.check(!pumpToLong(tk), "and once");
+            }
+            t.check(
+                tk->outcome() == Ticket::Outcome::Value && tk->valueSize() == (slow ? 7856 : 17088),
+                std::string(set) + ": the signature came");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });

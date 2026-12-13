@@ -1,0 +1,62 @@
+{
+  "title": "SLH-DSA sign",
+  "description": "Signs the input with SLH-DSA (FIPS 205, slh_sign: pure, with a context), whose security rests on hash functions only. Deterministic by default; Hedged takes fresh randomness. An s set takes far longer to sign than an f set. HashSLH-DSA, the pre-hash variant, isn't here.",
+  "ports": {
+    "in": {
+      "label": "Message",
+      "tooltip": "The bytes to sign. They're read twice, so they're held in memory"
+    },
+    "privateKey": {
+      "label": "Private key",
+      "tooltip": "As SLH-DSA key generation gives it, of the same parameter set"
+    },
+    "signature": {
+      "label": "Signature",
+      "tooltip": "7,856, 16,224 or 29,792 bytes for an s set; 17,088, 35,664 or 49,856 for an f set"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 205's. An s set's signature is smaller and slow to make; an f set's is larger and fast to make. Keys of SHA2 and SHAKE, s and f are the same size, so a key doesn't say its set: choose the same one in each node",
+      "values": {
+        "sha2v128s": "SLH-DSA-SHA2-128s",
+        "sha2v128f": "SLH-DSA-SHA2-128f",
+        "sha2v192s": "SLH-DSA-SHA2-192s",
+        "sha2v192f": "SLH-DSA-SHA2-192f",
+        "sha2v256s": "SLH-DSA-SHA2-256s",
+        "sha2v256f": "SLH-DSA-SHA2-256f",
+        "shake128s": "SLH-DSA-SHAKE-128s",
+        "shake128f": "SLH-DSA-SHAKE-128f",
+        "shake192s": "SLH-DSA-SHAKE-192s",
+        "shake192f": "SLH-DSA-SHAKE-192f",
+        "shake256s": "SLH-DSA-SHAKE-256s",
+        "shake256f": "SLH-DSA-SHAKE-256f"
+      }
+    },
+    "context": {
+      "label": "Context",
+      "tooltip": "FIPS 205's context string, 0 to 255 bytes, empty by default: the verification needs the same. It can be wired from another node"
+    },
+    "randomness": {
+      "label": "Randomness",
+      "tooltip": "FIPS 205's opt_rand: Deterministic is the key's own PK.seed, so a message gives the same signature each time; Hedged takes Rnd",
+      "values": {
+        "deterministic": "Deterministic",
+        "hedged": "Hedged"
+      }
+    },
+    "rnd": {
+      "label": "Rnd",
+      "tooltip": "16, 24 or 32 bytes of randomness, by the parameter set, for a hedged signature. Generate, enter or wire the randomness.",
+      "empty": "Press Generate or supply bytes"
+    }
+  },
+  "errors": {
+    "skLength": "An {{set}} private key is {{want}} bytes; this is {{got}}",
+    "rndLength": "An {{set}} signature's Rnd is {{want}} bytes; this is {{got}}"
+  },
+  "examples": {
+    "sign": "A message signed: the signature is 17,088 bytes, shown here by its SHA-256"
+  }
+}

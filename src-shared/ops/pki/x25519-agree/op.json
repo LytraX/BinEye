@@ -1,0 +1,53 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pki.x25519.agree",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pki",
+  "aliases": [
+    "x25519",
+    "curve25519",
+    "ecdh",
+    "diffie-hellman",
+    "rfc 7748",
+    "key agreement",
+    "key exchange",
+    "shared secret"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "privateKey",
+      "type": "bytes"
+    },
+    {
+      "id": "publicKey",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "secret",
+      "type": "bytes"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "fixed": 32,
+    "exact": true
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

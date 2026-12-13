@@ -1,0 +1,61 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "key-pair",
+      "source": "scripts/bitsmixer/slhdsa_x25519.py",
+      "graph": {
+        "nodes": {
+          "seed": {
+            "type": "input",
+            "value": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+            }
+          },
+          "pair": {
+            "type": "op",
+            "op": "pq.slhdsa.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "sha2v128f"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "seed.out",
+            "to": "pair.seed"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The public key",
+          "request": {
+            "node": "pair",
+            "port": "publicKey"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "202122232425262728292a2b2c2d2e2f3b56e816847f000386aeec2e2bb9e1b5"
+            }
+          }
+        },
+        {
+          "name": "The private key",
+          "request": {
+            "node": "pair",
+            "port": "privateKey"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3b56e816847f000386aeec2e2bb9e1b5"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

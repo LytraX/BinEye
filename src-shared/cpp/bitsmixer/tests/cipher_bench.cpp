@@ -6,8 +6,11 @@
 //   input's size, and the WebAssembly engine's memory is 512 MiB. MB/s over all the rounds;
 // - GCM's and ChaCha20-Poly1305's decryption of random bytes: the whole pass, its tag refused at
 //   the end (the time is the pass's and the check's);
-// - ML-KEM-768 and ML-DSA-65, per operation: each run many times, the mean in microseconds.
+// - ML-KEM-768, ML-DSA-65, X25519 and each of SLH-DSA's twelve sets, per operation: each run many
+//   times (an SLH-DSA s set's signature a few), the mean in microseconds.
 #include "check.h"
+#include "cipher/pq.h"
+#include "cipher/slhdsa.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
@@ -186,6 +189,29 @@ void runCipherBench(const std::string& path, uint64_t mib) {
     results.push_back(
         timeEach(store, "pq.mldsa.verify", "ML-DSA-65 verify (1 KiB)", {},
                  {{"in", message}, {"publicKey", dsa.at(0)}, {"signature", sig.at(0)}}, 500));
+    std::vector<Rope> pair;
+    results.push_back(timeEach(store, "pki.x25519.keygen", "X25519 key generation",
+                               {{"key", b(32, 13)}}, {}, 2000, &pair));
+    results.push_back(timeEach(store, "pki.x25519.agree", "X25519 key agreement", {},
+                               {{"privateKey", pair.at(1)}, {"publicKey", pair.at(0)}}, 2000));
+    const ParamSpec& sets = findOp("pq.slhdsa.sign")->params.at(0);
+    for (size_t k = 0; k < sets.values.size(); ++k) {
+        const auto& set = cipher::slhSet(static_cast<int>(k));
+        const bool slow = std::string(set.name).back() == 's';
+        const std::string name = set.name;
+        RawParams p{{"set", s(sets.values[k])}};
+        RawParams seeded = p;
+        seeded["seed"] = b(3 * set.n, 14);
+        std::vector<Rope> slh, signature;
+        results.push_back(timeEach(store, "pq.slhdsa.keygen", (name + " key generation").c_str(),
+                                   seeded, {}, slow ? 3 : 20, &slh));
+        results.push_back(timeEach(store, "pq.slhdsa.sign", (name + " sign (1 KiB)").c_str(), p,
+                                   {{"in", message}, {"privateKey", slh.at(1)}}, slow ? 3 : 10,
+                                   &signature));
+        results.push_back(timeEach(
+            store, "pq.slhdsa.verify", (name + " verify (1 KiB)").c_str(), p,
+            {{"in", message}, {"publicKey", slh.at(0)}, {"signature", signature.at(0)}}, 50));
+    }
     std::ofstream(path, std::ios::binary) << results.dump(1) << "\n";
 }
 

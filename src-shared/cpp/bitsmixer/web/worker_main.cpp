@@ -15,6 +15,7 @@
 // Strings returned are valid until the next call. Numbers that may pass 2^32 (offsets, ids) come
 // as doubles, exact up to 2^53, which the worker checks they stay under.
 #include "engine/errors.h"
+#include "engine/executor.h"
 #include "core/platform.h"
 #include "core/rope.h"
 #include "session/session.h"
@@ -348,7 +349,8 @@ EMSCRIPTEN_KEEPALIVE const char* bm_last() {
     return g_out.c_str();
 }
 
-// One slice: the chunks it used, 0 when there was nothing to run
+// One slice: the chunks it used, 0 when there was nothing to run, -1 when the next slice is one
+// long call that nothing can stop (kLongSliceNext)
 EMSCRIPTEN_KEEPALIVE int bm_pump(int chunks) {
     if (!g_session) return 0;
     if (g_stallMs > 0) {
@@ -360,7 +362,8 @@ EMSCRIPTEN_KEEPALIVE int bm_pump(int chunks) {
         while (emscripten_get_now() - t0 < ms) {
         }
     }
-    return static_cast<int>(g_session->pump(chunks > 0 ? static_cast<size_t>(chunks) : 1));
+    size_t used = g_session->pump(chunks > 0 ? static_cast<size_t>(chunks) : 1);
+    return used == bineye::bitsmixer::kLongSliceNext ? -1 : static_cast<int>(used);
 }
 
 // 1 while something runs or waits to run, or a request is pending

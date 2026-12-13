@@ -3635,7 +3635,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             for (auto& s : st.sinks) wrote += s.written();
             stepped = wrote - before;
             if (!done) {
-                used = slicesUsed(stepped, feed);
+                used = st.progress.takeLong() ? kLongSliceNext : slicesUsed(stepped, feed);
                 return StepResult::Ready;
             }
         } catch (const OpError& e) {

@@ -1,0 +1,144 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "changed-message",
+      "source": "scripts/bitsmixer/slhdsa_x25519.py",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "changed": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at one",
+              "valueType": "text"
+            }
+          },
+          "seed": {
+            "type": "input",
+            "value": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+            }
+          },
+          "pair": {
+            "type": "op",
+            "op": "pq.slhdsa.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "sha2v128f"
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "pq.slhdsa.sign",
+            "opVersion": 1,
+            "params": {
+              "set": "sha2v128f"
+            }
+          },
+          "verify": {
+            "type": "op",
+            "op": "pq.slhdsa.verify",
+            "opVersion": 1,
+            "params": {
+              "set": "sha2v128f"
+            }
+          },
+          "verifyChanged": {
+            "type": "op",
+            "op": "pq.slhdsa.verify",
+            "opVersion": 1,
+            "params": {
+              "set": "sha2v128f"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "seed.out",
+            "to": "pair.seed"
+          },
+          {
+            "from": "message.out",
+            "to": "sign.in"
+          },
+          {
+            "from": "pair.privateKey",
+            "to": "sign.privateKey"
+          },
+          {
+            "from": "message.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "pair.publicKey",
+            "to": "verify.publicKey"
+          },
+          {
+            "from": "sign.signature",
+            "to": "verify.signature"
+          },
+          {
+            "from": "changed.out",
+            "to": "verifyChanged.in"
+          },
+          {
+            "from": "pair.publicKey",
+            "to": "verifyChanged.publicKey"
+          },
+          {
+            "from": "sign.signature",
+            "to": "verifyChanged.signature"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The message signed: valid",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "Another message: not valid",
+          "request": {
+            "node": "verifyChanged",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Why",
+          "request": {
+            "node": "verifyChanged",
+            "port": "reason"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "The signature doesn't verify: another message, context, key or parameter set, or a changed signature"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
