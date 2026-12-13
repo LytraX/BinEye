@@ -1,7 +1,10 @@
 /**
  * What the start screen's buttons do. Each opens a document in its tool, after the tool's own
  * question when its open document has unsaved changes; the other tool's document isn't touched.
+ * The screen stays in use while an example's document is read: only what was pressed last opens,
+ * and nothing once the screen was left.
  */
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TOOL_ROUTES, type Tool } from '@shared/domain/tools';
@@ -23,6 +26,19 @@ export function useStartActions() {
   const { askForUnsavedFile } = usePrompts();
   const askBitsMixer = useDiscardQuestion();
 
+  const turn = useRef(0);
+  useEffect(
+    () => () => {
+      turn.current++;
+    },
+    []
+  );
+  /** Starts an action; what it returns says whether the action is still the last one */
+  const begin = () => {
+    const mine = ++turn.current;
+    return () => turn.current === mine;
+  };
+
   /** True when the tool's open document may be replaced */
   const confirm = async (tool: Tool): Promise<boolean> => {
     switch (tool) {
@@ -39,17 +55,20 @@ export function useStartActions() {
 
   const startNew = async (kind: ExampleKind) => {
     const tool = toolOfKind(kind);
+    const isLast = begin();
     if (!(await confirm(tool))) return;
     if (kind === 'bitsmixer') await requestBitsMixerOpen({ new: true });
     else newDocument(kind);
-    void navigate(TOOL_ROUTES[tool]);
+    if (isLast()) void navigate(TOOL_ROUTES[tool]);
   };
 
   const openExample = async (example: Example) => {
     const tool = toolOfKind(example.kind);
-    if (!(await confirm(tool))) return;
+    const isLast = begin();
     try {
       const document = await example.load();
+      // Asked once it's here: the open document can change while it's read
+      if (!isLast() || !(await confirm(tool))) return;
       if (tool === 'bitsmixer') {
         await requestBitsMixerOpen({ example: example.id, document });
       } else {
@@ -57,12 +76,17 @@ export function useStartActions() {
         if (!loaded.success) throw new Error(loaded.error);
         openExampleDocument(loaded.data);
       }
-      void navigate(TOOL_ROUTES[tool]);
+      if (isLast()) void navigate(TOOL_ROUTES[tool]);
     } catch (error) {
+      if (!isLast()) return;
       console.error('the example', example.id, error);
       showSnack(t('startScreen.exampleFailed'), { variant: 'error' });
     }
   };
 
-  return { startNew, openExample, openFile: () => openPickedDocument(navigate, confirm) };
+  return {
+    startNew,
+    openExample,
+    openFile: () => (begin(), openPickedDocument(navigate, confirm)),
+  };
 }

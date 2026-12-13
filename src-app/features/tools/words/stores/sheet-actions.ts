@@ -130,6 +130,8 @@ export function ensureDocument(): void {
 
 /** An example, as a document of its own: untitled, and with no changes until one is made */
 export function openExampleDocument(document: DocumentV2): void {
+  // An example has the same sheets each time: nothing of the one opened before stays
+  closeDocument();
   openDocument(document, undefined, { unsaved: false });
   // Only a calculator has a canvas to fit
   if (document.sheets[0]?.type === SheetTypes.Calculator) sheetFit.request();

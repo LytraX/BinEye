@@ -228,8 +228,6 @@ export class Documents {
   private slotDirty: boolean | null = null;
   /** Which container holds each entry (engine doc id) */
   private homes = new Map<string, string>();
-  /** The document has no file yet: New made it, or it came from an example */
-  private isNew = true;
   /** The example it came from: the session names it until something is written for the document */
   private example: string | null = null;
   /** The manifest read or last written: what the app doesn't show is kept from it */
@@ -330,8 +328,8 @@ export class Documents {
       path: d.path,
       dirty: d.dirty,
       work: this.work !== null,
-      ...(this.isNew ? { isNew: true } : {}),
-      ...(this.example && this.isNew && !this.work ? { example: this.example } : {}),
+      ...(d.isNew ? { isNew: true } : {}),
+      ...(this.example && d.isNew && !this.work ? { example: this.example } : {}),
       ...(this.host === 'web' ? { slot: this.webSlot() } : {}),
     };
     // The web: whether the slot's working copy has changes its file doesn't, for an Open of that
@@ -1293,7 +1291,7 @@ export class Documents {
       await this.reset(createManifest());
       return;
     }
-    this.isNew = session.isNew === true;
+    useDocStore.getState().set({ isNew: session.isNew === true });
     // The start's loader: "Opening <document>"
     useStartStore.getState().setDocumentName(session.name);
     useDocStore.getState().set({ busy: 'opening' });
@@ -1578,7 +1576,7 @@ export class Documents {
       this.work = { doc, file: wf, writable: true };
       for (const e of r.entries) this.homes.set(e.name, doc);
       this.reopenSession = null;
-      this.isNew = false;
+      useDocStore.getState().set({ isNew: false });
       useDocStore.getState().set({
         reopen: null,
         docId: session.docId,
@@ -1631,7 +1629,7 @@ export class Documents {
     this.webSourceStamp = undefined;
     this.slot = '';
     this.slotDirty = null;
-    this.isNew = true;
+    useDocStore.getState().set({ isNew: true });
     this.example = example;
     this.homes.clear();
     useDocStore.getState().set({
@@ -1796,7 +1794,7 @@ export class Documents {
         this.work = null;
         this.homes.clear();
         this.base = { doc, file: String(r.file), writable: r.writable === true };
-        this.isNew = false;
+        useDocStore.getState().set({ isNew: false });
         for (const e of opened.entries) this.homes.set(e.name, doc);
         this.manifest = parsed.manifest;
         // This file's own working copy, if one was kept: never a copy's, whose working copy has
@@ -1888,7 +1886,7 @@ export class Documents {
         this.manifest = parsed.manifest;
         this.slot = slot.slot;
         this.slotDirty = null;
-        this.isNew = false;
+        useDocStore.getState().set({ isNew: false });
         // Its changes are kept: another tab's, or a document left with no question. The open one's
         // own are gone when the user discarded them (asked)
         const keep = current ? !asked : web.keepsChanges(slot);
@@ -2196,7 +2194,7 @@ export class Documents {
     this.manifest = manifest;
     const oldBase = this.base;
     this.base = { doc: into, file: String(opened.file), writable: true };
-    this.isNew = false;
+    useDocStore.getState().set({ isNew: false });
     const info = await client.docInfo(into);
     for (const e of info.entries) this.homes.set(e.name, into);
     this.applyWritten(add, res.entries);
@@ -2305,7 +2303,7 @@ export class Documents {
         }
         const saved = await handle.getFile();
         this.webSourceStamp = webFileStamp(saved);
-        this.isNew = false;
+        useDocStore.getState().set({ isNew: false });
         useDocStore.getState().set({
           dirty: this.recordSave(checkpoint),
           hasFile: true,
@@ -2358,7 +2356,7 @@ export class Documents {
         URL.revokeObjectURL(url);
         void web.removeEntry(scratch);
       }, 60_000);
-      this.isNew = false;
+      useDocStore.getState().set({ isNew: false });
       useDocStore.getState().set({
         dirty: this.recordSave(checkpoint),
         savedFileBytes: file.size,

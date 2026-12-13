@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/schema';
-import { examples } from '@features/examples';
+import { examples, type Example } from '@features/examples';
 import { takeOpenRequests, type OpenRequest } from '@features/tools/bitsmixer/open-request';
 import { BM_SESSION_KEY } from '@features/tools/bitsmixer/features/document/session-record';
 import { parseFixture } from '@/words/stores/format-test-utils';
@@ -139,6 +139,58 @@ describe('the examples', () => {
         document: expect.objectContaining({ tool: 'bitsmixer' }) as unknown,
       },
     ]);
+  });
+});
+
+describe('an example whose document comes late', () => {
+  /** Holds the example's document back until it's let go */
+  const holdBack = (id: string) => {
+    const example = examples.find(e => e.id === id) as Example;
+    const { load } = example;
+    let letGo!: () => void;
+    const held = new Promise<void>(resolve => (letGo = resolve));
+    jest.spyOn(example, 'load').mockImplementation(() => held.then(load));
+    return async () => {
+      await act(async () => {
+        letGo();
+        await load();
+        await new Promise(resolve => setTimeout(resolve));
+      });
+    };
+  };
+
+  it('asks about changes made while it was read', async () => {
+    const arrive = holdBack('full-adder');
+    show();
+    await press(/^Full adder/);
+    changeWords();
+    const before = sheets();
+    await arrive();
+    expect(screen.getByText(WORDS_QUESTION)).toBeInTheDocument();
+    await press('Cancel');
+    expect(sheets()).toEqual(before);
+    expect(place()).toBe('/');
+  });
+
+  it('the last one pressed opens, whichever comes first', async () => {
+    const arrive = holdBack('full-adder');
+    show();
+    await press(/^Full adder/);
+    await press(/^Fixed-point number/);
+    await waitFor(() => expect(place()).toBe('/tools/words'));
+    await arrive();
+    expect(sheets().map(sheet => sheet.displayName)).toEqual(['Fixed-point number']);
+  });
+
+  it('opens nothing once the screen was left', async () => {
+    const arrive = holdBack('full-adder');
+    const view = show();
+    await press(/^Full adder/);
+    changeWords();
+    const before = sheets();
+    view.unmount();
+    await arrive();
+    expect(sheets()).toEqual(before);
   });
 });
 

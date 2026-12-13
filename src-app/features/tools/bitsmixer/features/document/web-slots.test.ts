@@ -11,7 +11,7 @@
  */
 import { i18n } from '@i18n';
 import { createElement } from 'react';
-import { render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import {
   parseManifest,
   serializeManifest,
@@ -315,7 +315,13 @@ import { Documents } from './document';
 import { docErrorText } from './document-errors';
 import { pinnableMonitors } from './manifest-parts';
 import { DocBar } from './doc-bar';
-import { BM_SESSION_KEY, BM_SESSION_VIEW_KEY } from './session-record';
+import {
+  BM_SESSION_KEY,
+  BM_SESSION_VIEW_KEY,
+  bmSessionHasDocument,
+  bmSessionIsUnsaved,
+  readBmSession,
+} from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
 
@@ -582,5 +588,49 @@ describe('the web: a copy of a file never touches the original’s working copy'
     expect(warn.mock.calls).toEqual([['bitsmixer: the document', expect.any(Error)]]);
     warn.mockRestore();
     void C;
+  });
+});
+
+describe('a document with no file yet', () => {
+  const example = JSON.parse(withInput('an example')) as unknown;
+  const isNew = () => useDocStore.getState().isNew;
+  const record = () => readBmSession(hostStorage);
+  const save = () => screen.getByRole('button', { name: 'Save' });
+
+  it('an example nobody changed has nothing to ask about, and Save is there', async () => {
+    const d = await started(1);
+    await d.openExample('full', example);
+    render(createElement(DocBar));
+    expect(shown()).toBe('an example');
+    expect(d.unsavedChanges()).toBe(false);
+    expect(isNew()).toBe(true);
+    expect(bmSessionHasDocument(record())).toBe(false);
+    expect(save()).toBeEnabled();
+  });
+
+  it('a changed one is restored as it was, still with no file', async () => {
+    const d = await started(1);
+    await d.openExample('full', example);
+    await edit(d, 'mine');
+    expect(bmSessionIsUnsaved(record())).toBe(true);
+    closeTab(1);
+    const again = await started(2);
+    expect(shown()).toBe('mine');
+    expect(again.unsavedChanges()).toBe(true);
+    expect(isNew()).toBe(true);
+  });
+
+  it('a file opened over it isn’t new, and New is again', async () => {
+    const file = userFile('A.bitsmixer.bineye', 'A saved');
+    const d = await started(1);
+    await d.openExample('full', example);
+    await d.openFile(file.pick(), file.handle, true);
+    expect(isNew()).toBe(false);
+    expect(bmSessionHasDocument(record())).toBe(true);
+    render(createElement(DocBar));
+    expect(save()).toBeDisabled();
+    await act(() => d.newDocument());
+    expect(isNew()).toBe(true);
+    expect(save()).toBeEnabled();
   });
 });

@@ -17,6 +17,9 @@ import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
 import { newDocumentWaits } from './open-request';
 import { Surface } from '@/bitsmixer/features/surface/surface';
 import { markLoad } from '@utils/load-marks';
+import { useTranslation } from 'react-i18next';
+import { StartLoader } from '@ui/start-loader/start-loader';
+import { useStartStore } from '@ui/start-loader/start-status';
 import { getLibrary } from '@/bitsmixer/features/library';
 import { watchLibrary } from '@/bitsmixer/stores/library-store';
 import { installE2eHandle } from './e2e-handle';
@@ -28,7 +31,13 @@ registerOpTexts();
 markLoad('bm-ops');
 installE2eHandle();
 
+/** Nothing shows for a moment this short */
+const LOADER_DELAY_MS = 300;
+
 export function BitsMixer() {
+  const { t } = useTranslation();
+  // The app's own loader says it, in the same place
+  const failed = useStartStore(s => s.failure !== null);
   useHistoryControls();
   const [waits, setWaits] = useState(newDocumentWaits);
   useEffect(() => {
@@ -45,6 +54,9 @@ export function BitsMixer() {
       <div style={{ display: 'contents', visibility: waits ? 'hidden' : undefined }}>
         <Surface />
       </div>
+      {waits && !failed && (
+        <StartLoader text={t('ui.start.engine')} progress={null} delayMs={LOADER_DELAY_MS} />
+      )}
     </NodeCanvasEngineProvider>
   );
 }

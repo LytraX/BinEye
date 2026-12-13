@@ -54,6 +54,7 @@ export function DocBar() {
       ? formatSize(dirty ? embeddedBytes : (savedFileBytes ?? embeddedBytes))
       : null;
   const viewChanged = useDocStore(s => s.viewChanged);
+  const isNew = useDocStore(s => s.isNew);
   const busy = useDocStore(s => s.busy);
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
@@ -201,8 +202,9 @@ export function DocBar() {
         {
           key: 'save',
           label: t('ui.save'),
-          // A view change offers Save without the star
-          disabled: (!dirty && !viewChanged) || busy !== null || reopen || hostOff,
+          // A view change offers Save without the star, and a document with no file yet can always
+          // be given one
+          disabled: (!dirty && !viewChanged && !isNew) || busy !== null || reopen || hostOff,
           data: { 'data-bm-doc': 'save' },
           onClick: run(() => documents.save()),
         },

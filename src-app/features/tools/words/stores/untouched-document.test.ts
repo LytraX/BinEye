@@ -86,6 +86,15 @@ describe('what touches it', () => {
     addSheet(SheetTypes.Number);
     expect(isUntouched(view())).toBe(false);
   });
+
+  it('an example opened again shows its first sheet, whichever was shown before', () => {
+    const document = parseFixture('1.5.4/document.words.bineye');
+    const [first, second] = document.sheets.map(({ id }) => id);
+    openExampleDocument(document);
+    view().setActiveSheet(second);
+    openExampleDocument(document);
+    expect(view().activeSheetId).toBe(first);
+  });
 });
 
 describe('the session and the launch', () => {

@@ -6,7 +6,7 @@ import { useVscodeHostStore } from '@services/vscode/host';
 import { openFileFromPath } from '@services/host-open-file';
 import { launchState, reopenRouteOnLaunch } from './start-route';
 
-/** What the launch did at the index: the index acts on it once, and shows its error each visit */
+/** What the launch did at the index: the index acts on it once, and shows its error until closed */
 type LaunchOutcome =
   /** the file from the command line was opened, and the app moved to its tool */
   | { kind: 'opened' }
@@ -114,8 +114,15 @@ export function useIndexControllerHandler() {
       }
 
       if (outcome.kind === 'error') {
-        // Shown on every visit to the index
-        setLoadingError({ message: outcome.message });
+        // Over the start screen at every visit, until it's closed
+        setLoadingError({
+          message: outcome.message,
+          onClose: () => {
+            launchDecision = Promise.resolve({ kind: 'index' });
+            setLoadingError(null);
+          },
+        });
+        setIsReady(true);
         return;
       }
 

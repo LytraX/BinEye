@@ -17,13 +17,19 @@ on its document.
    BitsMixer's is a request (`open-request.ts`): the tool's code may not be loaded yet.
 3. **The tool's route.**
 
+An example's document is read before the question, so changes made while it's on its way are asked
+about too. Only what was pressed last opens, and nothing once the screen was left.
+
+The launch's error (a file from the command line that couldn't be opened) is shown over the page until
+it's closed.
+
 **Open a file…** (`features/tools/open-document.ts`, Words' toolbar's Open too) reads which tool the
 file is for from its first bytes, so its question comes after the file is picked.
 
 **BitsMixer, before its document shows.** A running BitsMixer takes requests while it's hidden, and
 the start screen waits for it before it goes there. One that isn't loaded opens its last session
 first, and stays invisible until the new document or the example is in its place
-(`newDocumentWaits`). Either way the document that was open never shows in between. Whether it has
+(`newDocumentWaits`), with the start's loader in its place when that takes more than a moment. Either way the document that was open never shows in between. Whether it has
 changes is known without its code: the running tool says so (`provideUnsavedDocument`), else its
 session's record.
 

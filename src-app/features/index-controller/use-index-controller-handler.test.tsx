@@ -22,7 +22,13 @@ jest.mock('@utils/system', () => {
 /** The index as `IndexController` shows it: an error, the welcome screen, or nothing yet */
 function Index() {
   const { isReady, loadingError } = useIndexControllerHandler();
-  if (loadingError) return <p>error: {loadingError.message}</p>;
+  if (loadingError)
+    return (
+      <p>
+        error: {loadingError.message}
+        <button onClick={loadingError.onClose}>close</button>
+      </p>
+    );
   return isReady ? <p>the welcome screen</p> : null;
 }
 
@@ -106,7 +112,7 @@ describe('useIndexControllerHandler, a desktop launch', () => {
     expect(useViewStateStore.getState().isUnsaved).toBe(true);
   });
 
-  it('shows the launch error on every visit to the index', async () => {
+  it('shows the launch error on every visit to the index, until it’s closed', async () => {
     window.bineye = { args: { error: 'more than one file argument', filePath: null } };
     renderApp();
 
@@ -119,6 +125,12 @@ describe('useIndexControllerHandler, a desktop launch', () => {
 
     expect(screen.getByText(error)).toBeInTheDocument();
     expect(location()).toBe('/');
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(screen.getByText('the welcome screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'words' }));
+    await goHome();
+    expect(screen.getByText('the welcome screen')).toBeInTheDocument();
   });
 
   it('a page loaded in the Words tool has launched: its first visit home shows the index', async () => {

@@ -2,6 +2,7 @@
  * The start screen (docs/en/architecture/START_SCREEN.md): a new document of each kind, the app's
  * Open, the examples, and what the app is and where to get it.
  */
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Markdown from 'marked-react';
 import { LuFolderOpen } from 'react-icons/lu';
@@ -16,13 +17,15 @@ import { accentStyle, toolIcon } from './kind-appearance';
 import { useStartActions } from './use-start-actions';
 import styles from './welcome.module.scss';
 
-export function Welcome() {
+/** `notice`: what the launch has to say, over the page */
+export function Welcome({ notice }: { notice?: ReactNode }) {
   const { t } = useTranslation();
   const { startNew, openExample, openFile } = useStartActions();
 
   return (
     <div className={styles.container}>
       <article className={styles.page}>
+        {notice}
         <header className={styles.header}>
           <h1>
             {pkg.displayName} <span className={styles.version}>{pkg.version}</span>
