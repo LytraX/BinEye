@@ -1,7 +1,8 @@
 /**
  * A node sheet's Export menu, in its view bar: SVG, PNG and the PNG's scale (choosing it keeps the
  * menu open). The tool exports and keeps the scale; the menu shows it at work, and says in the
- * snackbar what failed or that the PNG was made at a smaller scale.
+ * snackbar what failed or that the PNG was made at a smaller scale. A tool whose bar can be too
+ * narrow for the word shows the button's icon in its place, in its own styles.
  */
 import { useState } from 'react';
 import {
@@ -15,7 +16,7 @@ import {
   RadioGroup,
   Typography,
 } from '@mui/joy';
-import { LuChevronDown as MenuIcon } from 'react-icons/lu';
+import { LuChevronDown as MenuIcon, LuImageDown as ExportIcon } from 'react-icons/lu';
 import { useTranslation } from '@i18n';
 import { showSnack } from '@shared/ui/snack';
 import type { ExportFormat, SavedSheetExport } from '../export/export-sheet';
@@ -61,8 +62,11 @@ export function ExportMenu({ disabled, pngScale, onPngScaleChange, onExport }: E
         loading={exporting}
         loadingPosition="end"
         endDecorator={<MenuIcon />}
+        aria-label={t('ui.sheetExport.export')}
+        data-sheet-export
       >
-        {t('ui.sheetExport.export')}
+        <span data-sheet-export-word>{t('ui.sheetExport.export')}</span>
+        <ExportIcon data-sheet-export-icon style={{ display: 'var(--sheet-export-icon, none)' }} />
       </MenuButton>
       <Menu size="sm" placement="bottom-start">
         <MenuItem onClick={handleExport('svg')}>{t('ui.sheetExport.asSvg')}</MenuItem>

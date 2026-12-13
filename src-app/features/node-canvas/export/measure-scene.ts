@@ -725,14 +725,20 @@ function walk(el: Element, ctx: WalkContext) {
   ctx.opacity = parentOpacity;
 }
 
+/**
+ * The browser lays out in 1/64 px. A measured offset or size is back on it, without the rounding the
+ * zoom and the pan put in, so the sheet is the same file at any of them.
+ */
+const onLayoutGrid = (px: number) => Math.round(px * 64) / 64;
+
 function measureNode(id: string, root: HTMLElement, world: SceneRect, ctx: WalkContext) {
   const rootRect = root.getBoundingClientRect();
   const scale = rootRect.width / root.offsetWidth || 1;
   ctx.toWorld = rect => ({
-    x: world.x + (rect.left - rootRect.left) / scale,
-    y: world.y + (rect.top - rootRect.top) / scale,
-    width: rect.width / scale,
-    height: rect.height / scale,
+    x: world.x + onLayoutGrid((rect.left - rootRect.left) / scale),
+    y: world.y + onLayoutGrid((rect.top - rootRect.top) / scale),
+    width: onLayoutGrid(rect.width / scale),
+    height: onLayoutGrid(rect.height / scale),
   });
   ctx.out = [];
   ctx.opacity = 1;
@@ -768,10 +774,10 @@ function measureLabels(engine: NodeCanvasEngine, container: HTMLElement, ctx: Wa
   const origin = world.getBoundingClientRect();
   const { zoom } = engine.getViewport();
   ctx.toWorld = rect => ({
-    x: (rect.left - origin.left) / zoom,
-    y: (rect.top - origin.top) / zoom,
-    width: rect.width / zoom,
-    height: rect.height / zoom,
+    x: onLayoutGrid((rect.left - origin.left) / zoom),
+    y: onLayoutGrid((rect.top - origin.top) / zoom),
+    width: onLayoutGrid(rect.width / zoom),
+    height: onLayoutGrid(rect.height / zoom),
   });
   for (const el of Array.from(
     world.querySelectorAll<HTMLElement>('[data-node-canvas-edge-label]')
