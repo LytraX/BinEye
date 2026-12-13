@@ -24,6 +24,7 @@ import {
   GroupTool,
   PinnedIcon,
   RowAction,
+  rowIconClass,
   type SidebarSlots,
 } from '@features/node-canvas/picker/ops-sidebar-parts';
 import { PortMarks } from '@features/node-canvas/picker/port-marks';
@@ -83,7 +84,7 @@ export function Picker() {
     // A monitor shows its own icon in place of the colour bar
     mark: ({ node }) =>
       isMonitorKind(node.kind) ? (
-        <MonitorIcon kind={node.kind} className={styles.monitorIcon} />
+        <MonitorIcon kind={node.kind} className={rowIconClass()} />
       ) : undefined,
     title: ({ chain, title, note }) =>
       chain && <ChainRow card={{ ...chain.version.card, name: title }} bar={false} note={note} />,

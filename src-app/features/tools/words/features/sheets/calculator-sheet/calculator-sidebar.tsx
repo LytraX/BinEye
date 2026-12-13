@@ -24,6 +24,7 @@ import type { PaletteEntry } from '@/words/features/calculator/node-types/palett
 import {
   calculatorEntries,
   calculatorGroups,
+  entryMark,
   entryTrail,
   type CalculatorEntry,
 } from './sidebar-entries';
@@ -47,7 +48,7 @@ export function CalculatorSidebarToggles() {
   );
 }
 
-const SLOTS: SidebarSlots<CalculatorEntry> = { trail: entryTrail };
+const SLOTS: SidebarSlots<CalculatorEntry> = { mark: entryMark, trail: entryTrail };
 
 /** A Number Link that waits for its number sheet */
 interface LinkAsk {

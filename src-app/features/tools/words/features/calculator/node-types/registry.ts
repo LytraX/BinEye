@@ -5,10 +5,10 @@
  * It imports the kinds' components, so only the sheet, its sidebar and the minimap read it. Code
  * without React (evaluator, validity, store) uses models.ts.
  */
-import { themeColor } from '@shared/theme/theme';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { CreateOptionsOf, kindOf, NodeKind, NodeOfKind } from './models';
-import type { NodeColorToken, NodeKindDefinition } from './types';
+import type { NodeColorToken } from './node-colors';
+import type { NodeKindDefinition } from './types';
 import { numberDefinition } from './number/definition';
 import { operationDefinition } from './operation/definition';
 import { bitsMapperDefinition } from './mapper-bits/definition';
@@ -58,7 +58,7 @@ export function nodeDefinitions(): NodeKindDefinition[] {
 }
 
 /** Minimap colour of a node whose kind is unknown */
-const UNKNOWN_NODE_COLOR_TOKEN: NodeColorToken = 'numberAtomic';
+const UNKNOWN_NODE_COLOR_TOKEN: NodeColorToken = 'number';
 
 /** A node's colour token: its kind's, or the node's own (Number Link) */
 export function nodeColorToken(node: CalculatorNode): NodeColorToken {
@@ -73,9 +73,4 @@ const UNKNOWN_NODE_SIZE = { width: 380, height: 120 };
 /** Estimated size (header included) of a node that hasn't been measured: its kind's `minSize` */
 export function nodeMinSize(node: { type: string }): { width: number; height: number } {
   return definitionOf(node)?.view.minSize ?? UNKNOWN_NODE_SIZE;
-}
-
-/** The theme colour of a colour token */
-export function nodeAccentColor(token: NodeColorToken): string {
-  return themeColor(`tools.words.sheets.calculator.nodes.${token}.accent`);
 }

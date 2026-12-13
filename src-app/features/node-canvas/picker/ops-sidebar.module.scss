@@ -282,6 +282,17 @@
   background-color: var(--entry-color);
 }
 
+// An icon in the bar's place (a monitor's own, a link's): quiet, unless the tool gives it a colour.
+// It takes the bar's 4 px (reaching into the entry's padding), so the titles stay aligned with the
+// other rows' and keep 5 px from it
+.rowIcon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0 -3px 0 -6px;
+  color: #94a3b8;
+}
+
 .titles {
   flex: 1;
   min-width: 0;

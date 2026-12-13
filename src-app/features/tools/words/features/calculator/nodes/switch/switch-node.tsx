@@ -14,16 +14,16 @@ import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './switch-node.module.scss';
 
 /**
- * Joy's switch scaled up to read at node size (its own CSS variables), the track in the node's
- * accent when on
+ * Joy's switch scaled up to read at node size (its own CSS variables). On, its track is the blue of
+ * a node's other controls that are on: the node's own light colour would hide the white thumb
  */
 const SWITCH_SX = {
   '--Switch-trackWidth': '52px',
   '--Switch-trackHeight': '28px',
   '--Switch-thumbSize': '22px',
   [`&.${switchClasses.checked}`]: {
-    '--Switch-trackBackground': 'var(--node-accent-color)',
-    '&:hover': { '--Switch-trackBackground': 'var(--node-accent-color)' },
+    '--Switch-trackBackground': 'var(--joy-palette-primary-solidBg)',
+    '&:hover': { '--Switch-trackBackground': 'var(--joy-palette-primary-solidBg)' },
   },
 } as const;
 

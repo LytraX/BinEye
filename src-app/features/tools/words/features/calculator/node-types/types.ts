@@ -3,24 +3,14 @@
  * filled in with Words' values, contexts, colours and palette groups. See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  */
+import type { IconType } from 'react-icons';
 import type { BitIntResolution } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NumberSheetV2 } from '@shared/format/words';
 import type * as Kinds from '@features/node-canvas/kinds/types';
 import type { Edge } from '@features/node-canvas/graph/edges';
+import type { NodeColorToken } from './node-colors';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
-
-/** A node colour in the theme: `tools.words.sheets.calculator.nodes.<token>.accent` */
-export type NodeColorToken =
-  | 'numberAtomic'
-  | 'numberReference'
-  | 'operationBitwise'
-  | 'mapper'
-  | 'selector'
-  | 'composer'
-  | 'converter'
-  | 'monitor'
-  | 'switch';
 
 /** The number sheets Number Links read (document v2 data), by sheet id */
 export type NumberReferences = ReadonlyMap<string, NumberSheetV2>;
@@ -71,6 +61,8 @@ export interface WordsNodeKinds extends Kinds.NodeKindTypes {
     /** The node links a number sheet: the entry asks for a number sheet first, and
      * `options` gets the chosen sheet's id */
     numberSheet?: boolean;
+    /** The row's icon, in place of the colour bar: a monitor's own, a Number Link's link */
+    mark?: IconType;
   };
 }
 

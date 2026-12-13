@@ -5,15 +5,16 @@
  */
 import type { ReactNode } from 'react';
 import type { TranslationKey } from '@i18n';
-import type {
-  SidebarEntry,
-  SidebarGroupSpec,
+import {
+  rowIconClass,
+  type SidebarEntry,
+  type SidebarGroupSpec,
 } from '@features/node-canvas/picker/ops-sidebar-parts';
 import { PortMarks, type PortMarkSpec } from '@features/node-canvas/picker/port-marks';
 import { isKind, kindOf, modelOf } from '@/words/features/calculator/node-types/models';
 import { PORT_GLYPHS, portCarries } from '@/words/features/calculator/node-types/port-shapes';
 import { portWords } from '@/words/features/calculator/nodes/port-hover';
-import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
+import { nodeAccentColor } from '@/words/features/calculator/node-types/node-colors';
 import {
   PALETTE_GROUPS,
   paletteEntries,
@@ -99,6 +100,22 @@ export function calculatorEntries(t: Translate): CalculatorEntry[] {
       ...entryPorts(palette),
     };
   });
+}
+
+/**
+ * The row's icon in place of its colour bar: a monitor's own in the monitors' quiet colour, whose
+ * header is too dark to read as a bar; a Number Link's in its accent
+ */
+export function entryMark({ palette, color }: CalculatorEntry): ReactNode {
+  const { mark: Icon, group } = palette;
+  if (!Icon) return undefined;
+  return (
+    <Icon
+      aria-hidden
+      className={rowIconClass()}
+      style={group === 'monitor' ? undefined : { color }}
+    />
+  );
 }
 
 /**

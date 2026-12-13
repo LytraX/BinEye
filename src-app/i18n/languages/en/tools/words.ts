@@ -110,6 +110,8 @@ export default {
     linkNumber: 'Link Number',
     linkNumberNone: 'No number sheet to link',
     unlinkNumber: 'Unlink Number',
+    // A Number Link's icon, for a screen reader
+    linked: 'Linked number sheet',
     numberLinkMissing: 'Linked sheet not found',
     numberLinkMissingAction: 'Relink or unlink',
     mapperBits: 'Bits Mapper',

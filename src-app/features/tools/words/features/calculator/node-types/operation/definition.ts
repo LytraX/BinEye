@@ -4,6 +4,7 @@ import { OperatorNode } from '../../nodes/operator/operator-node';
 import { gateIconKind, gateMenuIcon } from '../../nodes/operator/gate-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import { NODE_TITLE_KEYS } from '../node-titles';
+import type { NodeColorToken } from '../node-colors';
 import type { NodeKindDefinition, PaletteGroup, PaletteItem } from '../types';
 import {
   OperationCreateOptions,
@@ -122,6 +123,22 @@ const OPERATION_GROUPS: [group: PaletteGroup, operations: BitOperation[]][] = [
   ['operation-float', FLOAT_PARTS.flat()],
 ];
 
+/** A group's colour: what works on the bits themselves, and what reads them as a number */
+const GROUP_COLORS: Partial<Record<PaletteGroup, NodeColorToken>> = {
+  'operation-logic': 'bits',
+  'operation-bits': 'bits',
+  'operation-math': 'math',
+  'operation-compare': 'math',
+  'operation-width': 'math',
+  'operation-float': 'math',
+};
+
+const OPERATION_COLORS: ReadonlyMap<BitOperation, NodeColorToken | undefined> = new Map(
+  OPERATION_GROUPS.flatMap(([group, operations]) =>
+    operations.map(operation => [operation, GROUP_COLORS[group]] as const)
+  )
+);
+
 /** The operations with other words to be found by than their name and mnemonic (`nodes.aliases`) */
 const ALIASED = [
   BitOperations.Add,
@@ -161,7 +178,8 @@ export const operationDefinition: NodeKindDefinition<
   view: {
     component: OperatorNode,
     titleKey: NODE_TITLE_KEYS.operation,
-    colorToken: 'operationBitwise',
+    colorToken: 'math',
+    nodeColorToken: node => OPERATION_COLORS.get(node.operation) ?? 'math',
     // the monitors' menu: Copy All Values (we have `copyText`), Remove; no formats section here
     moreMenu: MonitorNodeMoreMenu,
     minSize: { width: 360, height: 146 },
@@ -178,6 +196,7 @@ export const operationDefinition: NodeKindDefinition<
         labelKey: operationLabelKey(operation),
         nameKey: operationNameKey(operation),
         aliasesKey: operationAliasesKey(operation),
+        colorToken: GROUP_COLORS[group],
         icon: iconKind ? gateMenuIcon(iconKind) : undefined,
         // Logic's thin line goes before the first composite
         ...(group === 'operation-logic' &&

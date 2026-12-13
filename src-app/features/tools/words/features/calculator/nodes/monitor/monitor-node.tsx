@@ -9,6 +9,7 @@ import { BitsMapper } from '@ui/controls/bits-mapper';
 import { LedMonitor } from '@/words/ui/monitors/led-monitor/led-monitor';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
+import { MONITOR_ICONS } from './monitor-icon';
 import { LedColorSelect } from './led-color-select';
 import { isKind, kindOf } from '../../node-types/models';
 import {
@@ -24,6 +25,7 @@ import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
+import { HeaderIcon, HeaderMark } from '@features/node-canvas/nodes/header-mark';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './monitor-node.module.scss';
@@ -58,7 +60,9 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
   const connectionDefinitions = useMemo(() => monitorPorts(), []);
   const { handleSignChange } = useNumberMonitorHandler(node);
   const updateLedMonitorColor = useCalculatorStore(state => state.updateLedMonitorColor);
-  const emptyState = monitorEmptyState(kindOf(node) as MonitorKind, value);
+  const kind = kindOf(node) as MonitorKind;
+  const Icon = MONITOR_ICONS[kind];
+  const emptyState = monitorEmptyState(kind, value);
 
   const bitIntValue = useMemo(() => {
     if (!value) return null;
@@ -91,6 +95,11 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
+        <HeaderMark>
+          <HeaderIcon>
+            <Icon aria-hidden />
+          </HeaderIcon>
+        </HeaderMark>
         {t(titleKey)}
       </NodeHeader>
 

@@ -3,6 +3,7 @@
  * (the entries are built by the node canvas library, features/node-canvas/kinds/palette.ts). See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  */
+import type { IconType } from 'react-icons';
 import type { TranslationKey } from '@i18n';
 import { PaletteEntryBase, paletteEntriesOf } from '@features/node-canvas/kinds/palette';
 import { nodeDefinitions } from './registry';
@@ -12,6 +13,8 @@ import type { NodeKindDefinition, PaletteGroup, WordsNodeKinds } from './types';
 export interface PaletteEntry extends PaletteEntryBase<WordsNodeKinds> {
   /** Pick a number sheet first (a Number Link); `create` then gets its id */
   numberSheet: boolean;
+  /** The row's icon, in place of the colour bar */
+  mark?: IconType;
 }
 
 /** The sidebar's groups, in their order; one with no entries isn't shown */
@@ -32,7 +35,10 @@ export const PALETTE_GROUPS: readonly { group: PaletteGroup; nameKey: Translatio
 ];
 
 function entriesOf(definition: NodeKindDefinition): PaletteEntry[] {
-  return paletteEntriesOf(definition, item => ({ numberSheet: item.numberSheet ?? false }));
+  return paletteEntriesOf(definition, item => ({
+    numberSheet: item.numberSheet ?? false,
+    mark: item.mark,
+  }));
 }
 
 let entries: PaletteEntry[] | null = null;

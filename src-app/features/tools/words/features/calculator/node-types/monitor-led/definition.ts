@@ -1,4 +1,5 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
+import { MONITOR_ICONS } from '../../nodes/monitor/monitor-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
@@ -19,6 +20,7 @@ export const ledMonitorDefinition: NodeKindDefinition<'monitor.led', LedMonitorN
       group: 'monitor',
       order: 3,
       labelKey: 'tools.words.nodes.monitorLed',
+      mark: MONITOR_ICONS['monitor.led'],
       options: () => undefined,
     },
   ],

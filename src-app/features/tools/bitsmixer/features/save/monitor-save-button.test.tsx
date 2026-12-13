@@ -26,7 +26,6 @@ import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tr
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import type { MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
-import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { themeColor } from '@shared/theme/theme';
 import { SaveNode } from './save-node';
 import { saveNodeHost } from './save-node-host';
@@ -82,9 +81,10 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
     }
   ),
 }));
+// Jest gives every style module the same stand-in, so this one has the header icon's class too
 jest.mock('@/bitsmixer/features/nodes/bm-node.module.scss', () => ({
   __esModule: true,
-  default: { viewGlyph: 'viewGlyph', nodeAction: 'nodeAction', monitorSize: 'monitorSize' },
+  default: { nodeAction: 'nodeAction', monitorSize: 'monitorSize', icon: 'icon' },
 }));
 jest.mock('@ui/edit-popper', () => ({
   useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
@@ -168,7 +168,7 @@ it.each(Object.entries(monitorViews) as [MonitorKind, ComponentType<never>][])(
     expect(header).toHaveAttribute('data-accent', themeColor('tools.bitsmixer.categories.monitor'));
     expect(header).toHaveAttribute('data-color', themeColor('tools.bitsmixer.nodes.monitorText'));
     const icon = header?.querySelector(`[data-bm-monitor-icon="${kind}"]`);
-    expect(icon?.parentElement).toHaveClass(styles.viewGlyph);
+    expect(icon?.parentElement).toHaveClass('icon');
     expect(icon?.parentElement?.title).toBeTruthy();
     expect(header?.textContent?.trim()).toBeTruthy();
   }

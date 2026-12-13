@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Typography } from '@mui/joy';
 import cc from 'classcat';
+import { LuLink, LuUnlink } from 'react-icons/lu';
 import { Resolution } from '@shared/format/words';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -28,11 +29,28 @@ import { Label } from '../../ui/connected-controls/label';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
+import { HeaderIcon, HeaderMark } from '@features/node-canvas/nodes/header-mark';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './number-node.module.scss';
 
 type NumberInputChange = Parameters<NonNullable<CompactNumberInputProps['onChange']>>[1];
+
+/** A Number Link's sign before its sheet's name: a link, broken when the sheet is gone */
+function LinkMark({ missing }: { missing: boolean }) {
+  const { t } = useTranslation();
+  const Icon = missing ? LuUnlink : LuLink;
+  return (
+    <HeaderMark>
+      <HeaderIcon
+        role="img"
+        aria-label={t(missing ? 'tools.words.nodes.numberLinkMissing' : 'tools.words.nodes.linked')}
+      >
+        <Icon aria-hidden />
+      </HeaderIcon>
+    </HeaderMark>
+  );
+}
 
 const NumberNodeComponent: React.FC<KindNodeProps> = ({
   node,
@@ -195,6 +213,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
+        {isReferencedNumberNode(node) && <LinkMark missing={isReferenceMissing} />}
         {nodeTitle(node, refNumber?.displayName)}
       </NodeHeader>
 

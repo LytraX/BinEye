@@ -9,7 +9,7 @@ export const switchDefinition: NodeKindDefinition<'switch', SwitchNode, void> = 
   view: {
     component: SwitchNodeComponent,
     titleKey: NODE_TITLE_KEYS.switch,
-    colorToken: 'switch',
+    colorToken: 'number',
     // Copy All Values and Remove: the monitors' menu (it adds formats only for Number monitors)
     moreMenu: MonitorNodeMoreMenu,
     minSize: { width: 200, height: 86 },

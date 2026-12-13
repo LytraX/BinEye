@@ -1,0 +1,24 @@
+// A mark or icon before the title in the header: its box centred on the title text's centre line,
+// whatever the glyph inside
+.mark {
+  // Positioned: a mark's hover text is laid over the mark itself
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 1em;
+  vertical-align: -0.1em;
+  line-height: 0;
+
+  // The hover text's marker stays hidden
+  > :not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  margin-right: 6px;
+  font-size: 13px;
+  opacity: 0.8;
+}

@@ -61,6 +61,11 @@ export interface SidebarSlots<E> {
   groupEmpty?: (group: string) => ReactNode;
 }
 
+/** The class of an icon a tool gives as a row's `mark`, in place of the colour bar */
+export function rowIconClass(): string {
+  return styles.rowIcon;
+}
+
 /** A row's button at its end, shown on the row's hover or focus, or always (`shown`) */
 export function RowAction({
   shown = false,

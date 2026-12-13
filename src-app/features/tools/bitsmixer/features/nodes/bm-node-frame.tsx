@@ -15,6 +15,7 @@ import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/node-header';
+import { HeaderMark } from '@features/node-canvas/nodes/header-mark';
 import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
@@ -223,7 +224,7 @@ export function BmNodeFrame({
             ],
           }}
         >
-          {icon && <span className={styles.headerMark}>{icon}</span>}
+          {icon && <HeaderMark>{icon}</HeaderMark>}
           <span ref={titleRef} className={styles.headerTitle} data-node-canvas-title>
             {title}
           </span>
