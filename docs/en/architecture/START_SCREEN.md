@@ -47,7 +47,7 @@ their results, or until the user does anything.
 | `expected.json` | the values the example must give, by node (`node.output` in BitsMixer) |
 | `picture.png` | the card's picture |
 
-`library.ts` finds the folders with a glob. The texts and the pictures' addresses come with the start
+`examples-library.ts` finds the folders with a glob. The texts and the pictures' addresses come with the start
 screen; each document is a file of its own, read when the example is opened. The installed web app
 keeps all of them with the rest of the app, so they open offline. VS Code's build leaves the library
 out (`vite.config.ts`).

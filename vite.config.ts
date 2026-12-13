@@ -178,7 +178,7 @@ export default defineConfig(({ mode }) => {
         name: 'bineye-no-examples',
         enforce: 'pre',
         load: (id: string) =>
-          /[\\/]features[\\/]examples[\\/]library\.ts$/.test(id)
+          /[\\/]features[\\/]examples[\\/]examples-library\.ts$/.test(id)
             ? 'export const examples = [];'
             : null,
       },

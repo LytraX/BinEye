@@ -1,5 +1,5 @@
 /**
- * Jest's features/examples/library.ts (jest.config.ts): the app globs the examples' folders with
+ * Jest's features/examples/examples-library.ts (jest.config.ts): the app globs the examples' folders with
  * Vite, which Jest can't; here they are read from the disk.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

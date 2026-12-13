@@ -267,14 +267,17 @@ describe('the unsaved mark', () => {
     expect(view().isUnsaved).toBe(false);
   });
 
-  it('never goes from a document that has no file yet, until it’s saved', () => {
+  it('a new document has none until a change, and none again once it’s undone', () => {
     newDocument();
     flushHistory();
     expect(steps().undo).toBeUndefined();
+    expect(view().isUnsaved).toBe(false);
     doc().renameSheet(doc().sheetOrder[0], 'New');
     flushHistory();
-    applyHistory('undo');
     expect(view().isUnsaved).toBe(true);
+    applyHistory('undo');
+    expect(view().isUnsaved).toBe(false);
+    applyHistory('redo');
     markSaved(FILE);
     expect(view().isUnsaved).toBe(false);
   });
