@@ -13,7 +13,8 @@ The document store holds each calculator sheet as `nodes` plus one `edges` list:
 
 ```ts
 interface PortRef { node: string; port: string }
-interface Edge { from: PortRef; to: PortRef } // transmitter port -> receiver port
+// transmitter port -> receiver port; a flag is `true` when that end is on the port's twin socket
+interface Edge { from: PortRef; to: PortRef; fromTwin?: boolean; toTwin?: boolean }
 ```
 
 - Nodes don't carry connections. Each connection is stored once, as an edge.
@@ -49,6 +50,22 @@ call these functions; none does its own edge bookkeeping. The calculator store's
 (`connectNodes`, `disconnectPoint`, ...) forward to them for the shown sheet.
 `graph/edges.test.ts` (the library's) and `stores/document/calculator-sheet.test.ts` cover each
 operation and invariant.
+
+### Sockets
+
+Every port of a known kind has a second socket, its
+[twin](../../node-canvas/README.md#twin-sockets-task-165): an input's on the node's top edge, an
+output's on its bottom edge. A wire keeps which one it's on at each end (`fromTwin`, `toTwin`), and
+that's all a socket is: the port is one, so an input still has one wire whichever socket it's on, and
+values, validity, loops and hovers never read the flags.
+
+- `connect(sheet, from, to, sockets)` puts a wire on the sockets given. The same wire again with
+  other sockets moves it: that's how a wire picked up at an input and dropped on that input's other
+  socket is moved (`handleConnectionDrop`, `calculator-sheet.tsx`). A wire dropped on a wired input
+  replaces its wire, on either socket.
+- Every other action keeps the sockets of the edges it keeps. `stores/document/edge-sockets.test.ts`
+  runs each action of the store against a sheet wired on twins; a new one is added there.
+- An older document's wires have no flags and are on the side sockets.
 
 ### Keys
 

@@ -58,11 +58,14 @@ store all along, and its ports now draw them.
 
 | File | What | Imported by |
 | --- | --- | --- |
-| `node-types/types.ts` | The shapes: the library's generic ones (`features/node-canvas/kinds/types.ts`) filled in with Words' kinds (`WordsNodeKinds`: `ComputedValue`, the compute and validity contexts, `NodeColorToken`, `PaletteGroup`, the `numberSheet` palette item), under Words' names: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeInputs` | (types only) |
+| `node-types/types.ts` | The shapes: the library's generic ones (`features/node-canvas/kinds/types.ts`) filled in with Words' kinds (`WordsNodeKinds`: `ComputedValue`, the compute and validity contexts, `NodeColorToken`, `PaletteGroup`, the palette item's `numberSheet` and `mark`), under Words' names: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeInputs` | (types only) |
 | `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
 | `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
 | `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view and palette | `registry.ts` |
-| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, sidebar, minimap, palette |
+| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, a node's colour (`nodeColorToken`), `nodeMinSize` | sheet, sidebar, minimap, palette |
+| `node-types/node-colors.ts` | `NodeColorToken`, `nodeAccentColor`, `nodeHeaderTextColor` ([Colours](#colours)) | definitions, components, sidebar, minimap |
+| `node-types/port-shapes.ts` | What each port carries and its shape (`portCarries`, `shapedPorts`, [Port shapes](#port-shapes)) | `NodeBody`, the ports' hovers, the sidebar's rows |
+| `node-types/node-titles.ts` | `nodeTitle`: a node's name as its header shows it, for the hover of a port wired to it | the ports' hovers |
 | `node-types/palette.ts` | `PALETTE_GROUPS` and `paletteEntries()`: what the operations sidebar lists, built from the definitions' `palette` (with the library's `paletteEntriesOf`, `features/node-canvas/kinds/palette.ts`) | `sheets/calculator-sheet/sidebar-entries.tsx` |
 
 Two lists, because the models must load without React (jest runs the evaluator and validity tests
@@ -103,7 +106,7 @@ monitor), and each monitor's copy text.
 | --- | --- | --- |
 | `component` | the sheet's render | the node component; it gets `KindNodeProps` (`node`, `value`, `titleKey`, `colorToken`, ...). One component may serve several kinds (`MapperNode` for both mappers) and branch with `isKind` |
 | `titleKey` | the node header | i18n key of the kind's name |
-| `colorToken` | node, the sidebar's bar and icon, minimap | `tools.words.sheets.calculator.nodes.<token>.accent` |
+| `colorToken` | node, the sidebar's bar and icon, minimap | what the node does, with its colour in the theme ([Colours](#colours)) |
 | `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
 | `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
 | `minSize` | placement of new nodes (the library's `findFreePosition`, through `sheets/calculator-sheet/utils.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
@@ -134,6 +137,8 @@ The operations sidebar's entries that create the kind. Each `PaletteItem` has:
   changes**;
 - `aliasesKey`, other words the search finds it by, separated by commas (`+` finds Add);
 - `colorToken`, when the entry isn't the kind's colour;
+- `mark`, an icon in place of the row's colour bar: the monitors' and the Number Link's, the same as
+  in their nodes' headers;
 - `options(sheetId)`, the `create` options. A `numberSheet` entry (Number Link) first asks for a
   number sheet, beside its row or where it was dropped, and passes the one chosen.
 
@@ -145,14 +150,70 @@ The groups and their order are in `palette.ts` (`PALETTE_GROUPS`); one without e
 | --- | --- |
 | `number` | Numbers: Number, Number Link and Switch |
 | `mapper`, `selector`, `composer`, `converter`, `monitor` | Mappers, Selectors, Composers, Converters, Monitors: one entry per kind |
-| `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) at the row's far right ([The sidebar](nodes/GATES.md#the-sidebar)) |
+| `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, with its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) at the row's right ([The sidebar](nodes/GATES.md#the-sidebar)) |
 
 The sidebar is the node canvas library's
 ([The operations sidebar](../../node-canvas/README.md#the-operations-sidebar)), and
 `sheets/calculator-sheet/` holds Words' part: `sidebar-entries.tsx` turns the entries into rows
-(translated, with the symbol), and `calculator-sidebar.tsx` adds the nodes, asks for a
+(translated, with the symbol or the ports), and `calculator-sidebar.tsx` adds the nodes, asks for a
 Number Link's sheet and keeps the panel's settings (`sheets.calculator.picker`,
 [Other Persisted Data](../../formats/OTHER_PERSISTED_DATA.md#words-settings-tool-words-settings)).
+
+**A row ends with its ports**, its inputs, an arrow and its outputs as the canvas draws them, each
+with its hover, so one sees what an entry takes and gives before adding it. They are the ports of a
+new node (`entryPorts` creates one and asks its model), so a flag that is off isn't shown. An operation
+has a symbol, and at 232 px its name, its symbol and its ports don't all fit in a row: it shows the
+symbol only. `PORTS_WITH_SYMBOL` in `sidebar-entries.tsx` is the one place of that choice; `true`
+gives the operations both, and cuts the longest names. A few rows have a shorter name than their node
+so it isn't cut (`ROW_NAMES`: Words Selector, RGBA Selector, Words Composer, RGBA Composer, Endian
+Converter); the full one is in the row's hover and the search finds it.
+
+## Port shapes
+
+A port's shape says what it carries, its strength whether it's wired, its colour its side. The shapes
+are BitsMixer's where both tools have the thing:
+
+| Shape | Carries | Ports |
+| --- | --- | --- |
+| circle | a number, of any width | every port not named below, the half and full adders' carries included: they add bit by bit at any width |
+| diamond | one bit, yes or no | the Switch's output; the result of Parity, Bit test and every compare (`EQ`, `NE`, `LT`, `LE`, `FEQ`, `FLT`, `FLE`, `FUNORD`); every flag output (carry, borrow, overflow, and the float flags); the Multiplexer's `select` |
+| filled square | a mapper's link | the Number's and the Number Link's `mapper-a`, the Bits Mapper's input, the Color32 Mapper's inputs |
+
+**The shape comes from the kind, the operation and the port, never from the value that flows**
+(`portCarries`, `node-types/port-shapes.ts`): an AND's output is a circle with two 1-bit values on it,
+so a wire never changes a port's look. **A shape tells, it doesn't forbid:** a diamond may be
+wired to a circle; which wires are allowed is `isConnectionValid`'s, as before.
+
+`NodeBody` (`nodes/base/node-body.tsx`) is every kind's body: it gives the library's `BaseNode` the
+shapes, which ports are wired, the hovers (`nodes/port-hover.ts`) and the twin sockets, so no
+component has a rule of its own. A hover says what the port carries, then its wires, then the port's
+own description: "A: a number in. Wired from Number.", "One bit, yes or no, out. Not wired.". The
+toolbar's `?` opens the legend (`calculator-port-legend.tsx`,
+[The ports' legend](../../node-canvas/README.md#the-ports-legend)).
+
+`port-shapes.test.ts` lists every port of every kind and operation: a new one without a row fails.
+
+## Colours
+
+A node's colour says what it does, and it's BitsMixer's where the two tools mean the same. A
+`NodeColorToken` (`node-types/node-colors.ts`) stands for a path in the theme
+(`src-shared/config/theme/colors.json`), never for a copy of the value:
+
+| Token | Nodes | The theme's colour |
+| --- | --- | --- |
+| `number` | Number, Switch | `tools.bitsmixer.categories.input` |
+| `numberLink` | Number Link | `tools.words.sheets.number.accent`, the number sheets' own: its value is in one |
+| `bits` | the Logic and Bits operations | `tools.bitsmixer.categories.bits` |
+| `math` | the Math, Compare, Width and Float operations | `tools.bitsmixer.categories.math` |
+| `mapper` | Mappers | `tools.bitsmixer.categories.analyse` |
+| `selector` | Selectors | `tools.bitsmixer.categories.parse` |
+| `composer` | Composers | `tools.bitsmixer.categories.format` |
+| `converter` | Endianness Converter | `tools.bitsmixer.categories.bytes` |
+| `monitor` | Monitors | `tools.bitsmixer.categories.monitor`, with `tools.bitsmixer.nodes.monitorText` for the title |
+
+The node's header and frame, its sidebar row, its minimap box and its icon's tint are all drawn in
+it. An operation's token is its sidebar group's (`GROUP_COLORS`, `OPERATION_COLORS` in the
+operation's `definition.ts`).
 
 ## Adding a kind
 
@@ -178,11 +239,12 @@ own). Each step says where.
    - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
    - `definition.ts`: `...model`, `view`, `palette`;
    - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
-     item).
+     item);
+   - its ports in `port-shapes.test.ts`, and a rule in `port-shapes.ts` when one is always one bit.
 
    The component is not in the kind's folder: node components are per type, in
    `features/calculator/nodes/<type>/` (`monitor-node.tsx` serves the three monitors and would serve
-   the LED one, branching with `isKind`), built on `NodeShell`, `NodeHeader` and `BaseNode`. Reusable
+   the LED one, branching with `isKind`), built on `NodeShell`, `NodeHeader` and `NodeBody`. Reusable
    widgets they draw (the Bits Mapper grid, the compact number views) are in `words/ui/`. A
    component imports its own model (or `models.ts`), never `registry.ts`. A new type gets its own
    `nodes/<type>/` component and more menu.
@@ -206,9 +268,9 @@ own). Each step says where.
    changed.
 
 A new **type** (Composer, Converter) is the same, plus `KNOWN_NODE_TYPES` and a schema in `schema.ts`.
-A new sidebar group or colour also touches `PaletteGroup` / `NodeColorToken` (`types.ts`),
-`PALETTE_GROUPS` (`palette.ts`, with its name in the i18n file) and the theme
-(`src-shared/config/theme/colors.json`).
+A new sidebar group also touches `PaletteGroup` (`types.ts`) and `PALETTE_GROUPS` (`palette.ts`, with
+its name in the i18n file). A new colour is a token in `node-colors.ts`, with a path the theme
+already has when BitsMixer has nodes that do the same.
 
 ### Files touched
 

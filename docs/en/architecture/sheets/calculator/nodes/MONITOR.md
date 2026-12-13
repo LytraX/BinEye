@@ -11,6 +11,10 @@ nothing. There are four: the Number, Color, Bits and LED monitors. They are kind
 - **Input:** one receiver, `input`, on the left edge (`monitorPorts`). Any Number-typed value can be
   connected; the monitor shows the value that arrives.
 - **Outputs:** none.
+- **Look:** BitsMixer's monitors': a dark slate header with a light title, and the kind's own icon
+  before it (`MONITOR_ICONS`, `nodes/monitor/monitor-icon.ts`): `#` for Number, a palette for Color,
+  binary digits for Bits, a bulb for LED. The sidebar's row has the same icon in place of the colour
+  bar.
 - **Created from:** the operations sidebar's Monitors group (a click, or the entry dragged onto the canvas).
 - **Stored fields:** `converters` (format ids) and `signed`. A new monitor of any kind gets the
   defaults (`A2`, `A8`, `A16`, signed), as they were always created. Only the Number monitor uses

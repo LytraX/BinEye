@@ -68,7 +68,7 @@ The b prototype's remaining gaps are CSS features the walker didn't handle yet, 
 for all kinds:
 - `linear-gradient` backgrounds (the color sliders);
 - the alpha checkerboard;
-- the 45° rotation of mapper diamonds;
+- the 45° rotation of diamond ports;
 - borders per side and the node shadow;
 - the hidden value of range inputs and of the Joy `Select`, which leaked as text.
 
@@ -172,12 +172,12 @@ the node's world position from `engine.getNodeRect`:
 | `box-shadow` (outer; the node container's) | `shadow` before the element's `box`: its rect, radii, offset, blur and spread; one shared SVG filter per blur. An inset shadow gets a development warning |
 | `background-image: linear-gradient(...)` | `box` with a gradient `image`: the gradient line in world coordinates over the padding box (`linearGradientImage`: side, corner and angle directions; `%` and `px` stops; stops without a position spread as CSS does) |
 | the alpha checkerboard (`data-export="checkerboard"` on the element that draws it) | `box` with a checkerboard `image` (tile size and the two colours read from the computed `repeating-conic-gradient`), drawn with one shared pattern |
-| `transform: rotate(...)` (mapper diamonds) | `rotate` on the `box` (degrees about its centre); the rect is the element's unrotated layout box, scaled by the transform's uniform scale (borders and radii too). A translation alone is in the measured rect already |
+| `transform: rotate(...)` (the one-bit ports' diamonds) | `rotate` on the `box` (degrees about its centre); the rect is the element's unrotated layout box, scaled by the transform's uniform scale (borders and radii too). A translation alone is in the measured rect already |
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
-| inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved |
+| inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved; the root's own stroke width, caps and joins, which an icon library sets there, go on a `<g>` around its children |
 | `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
-| `data-export="skip"` | skipped with its subtree |
+| `data-export="skip"` | skipped with its subtree. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
 | `display: none`, `opacity: 0` | skipped with the subtree |
 | `visibility: hidden` | the element draws nothing itself; its children are walked (a child may be visible) |
 | `clip: rect(...)` with no area (the "visually hidden" pattern: the Joy `Select`'s value input) | skipped with the subtree |

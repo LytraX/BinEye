@@ -241,8 +241,8 @@ bodies with every leaf box, text line (`Range.getClientRects`) and dot checked:
 
 The outline's 0.75 was chosen by eye against 1.0 and 0.5 (`79f1-stroke-opacity-x4.png`). At 1.0 the icon
 competes with the value. At 0.5 the outline sinks into the tint, while 0.75 still reads as a drawing. The
-light accent (`#2ec5ff`), the white accent (`#ffffff`) and the dark operation accent (`#505ceb`) are shown at
-100% in `79f1-accents-100.png`. On every one the outline carries the shape, and the tint only colours it.
+icons were checked on a light, a white and a dark accent, and since then on the operations' own
+([Colours](../NODE_KINDS.md#colours)). On every one the outline carries the shape, and the tint only colours it.
 No hex value is written in the component: the colours come from the two tokens the node already sets
 (`useNodeColors`, `nodes/use-node-colors.ts`).
 
@@ -273,16 +273,16 @@ are in the same file. The corner wrapper is a `span` in `operator-node.tsx`, sty
   from the wrapper;
 - `renderIcon` writes a nested `<svg>` (`export/render-svg.ts:346-356`).
 
-Checked with the app's own `exportCalculatorSheet`: the icon on the light-accent AND is written as
-`<svg ... fill="#2ec5ff" opacity="0.6"><g stroke="#cdd7e1" ... stroke-opacity="0.75">`.
+Checked with the app's own `exportCalculatorSheet`: an AND's icon is written as
+`<svg ... fill="<the node's accent>" opacity="0.6"><g stroke="#cdd7e1" ... stroke-opacity="0.75">`.
 
 The component must keep the walker's rules:
 
 1. strokes are `currentColor`;
 2. the body fill comes from the root's CSS `fill`, and per-shape differences are attributes
    (`fill-opacity`, `fill="none"`);
-3. stroke width, caps, joins and `stroke-opacity` are attributes on a child `<g>`, because the root's own
-   attributes are not copied;
+3. stroke width, caps, joins and `stroke-opacity` are attributes on a child `<g>`: of the root's own
+   attributes the export copies only the width, caps and joins (for an icon library's icons);
 4. there are no classes and no `var()` inside the SVG;
 5. there is no `<text>`;
 6. the root has a `viewBox`.
@@ -298,7 +298,8 @@ menus and the toolbar's buttons the rest of this section specifies are gone. Wha
 entry's symbol, the same icons and the same chip. What's different:
 
 - The name comes first, at the left as every other node's, and the symbol goes to the row's far
-  right, before the pin. There is no symbol column.
+  right, before the pin. There is no symbol column. The nodes without a symbol have their ports
+  there ([Palette](../NODE_KINDS.md#palette-palette)).
 - The icons are smaller: the gates and the composites 16 px tall, the shifts and the rotates 21 x 15.
 - The entries are the sidebar's rows, in `features/sheets/calculator-sheet/sidebar-entries.tsx`
   (`entrySymbol`) and `calculator-sheet.module.scss`; a row's text reads `Add ADD`.
