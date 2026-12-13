@@ -24,6 +24,7 @@ import {
   type LoadedSheet,
   type ShownSheet,
 } from './sheet-store';
+import { sheetFit } from './sheet-fit';
 import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
 import { setSourceIdNamed, useSourceStore } from './source-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -194,6 +195,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     delete rest[id];
     set({ activeId: id, held: rest });
     showHeld(target);
+    sheetFit.show(id);
   },
 
   add() {

@@ -49,7 +49,7 @@ it('one asked for while the canvas isn’t shown waits until it is', () => {
   expect(fitToContent).toHaveBeenCalledTimes(1);
 });
 
-it('another sheet opening ends it', () => {
+it('another document opening ends it', () => {
   const fit = new SheetFit();
   const { engine, fitToContent, frames } = canvas();
   renderHook(() => useSheetFit(engine, fit));
@@ -57,4 +57,42 @@ it('another sheet opening ends it', () => {
   fit.cancel();
   frames();
   expect(fitToContent).not.toHaveBeenCalled();
+});
+
+describe('a document’s other sheets', () => {
+  const shown = (later?: string[]) => {
+    const fit = new SheetFit();
+    const drawn = canvas();
+    renderHook(() => useSheetFit(drawn.engine, fit));
+    if (later) fit.request(later);
+    drawn.frames();
+    /** A click on a tab: the press ends the fit of the sheet that leaves */
+    const tab = (sheet: string) => {
+      drawn.fitToContent.mockClear();
+      fireEvent.pointerDown(window);
+      fit.show(sheet);
+      drawn.frames();
+      return drawn.fitToContent.mock.calls.length;
+    };
+    return { fit, tab, ...drawn };
+  };
+
+  it('each is fitted the first time it’s shown, and never again', () => {
+    const { tab, grow, fitToContent } = shown(['two', 'three']);
+    expect(tab('two')).toBe(1);
+    grow();
+    expect(fitToContent).toHaveBeenCalledTimes(2);
+    expect(tab('one')).toBe(0);
+    grow();
+    expect(fitToContent).not.toHaveBeenCalled();
+    expect(tab('two')).toBe(0);
+    expect(tab('three')).toBe(1);
+  });
+
+  it('a document that asks for nothing, or opens over one that did, keeps its views', () => {
+    expect(shown().tab('two')).toBe(0);
+    const { fit, tab } = shown(['two']);
+    fit.cancel();
+    expect(tab('two')).toBe(0);
+  });
 });

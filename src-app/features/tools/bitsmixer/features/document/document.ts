@@ -1642,7 +1642,10 @@ export class Documents {
       message: null,
     });
     this.show(m);
-    if (example) sheetFit.request();
+    if (example) {
+      const { tabs, activeId } = useSheetsStore.getState();
+      sheetFit.request(tabs.map(tab => tab.id).filter(id => id !== activeId));
+    }
     if (session) {
       this.dropSessionView();
       this.writeSession();

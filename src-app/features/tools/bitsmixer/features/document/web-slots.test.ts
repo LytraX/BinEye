@@ -20,6 +20,8 @@ import {
 } from '@shared/format/bitsmixer';
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import {
@@ -606,6 +608,30 @@ describe('a document with no file yet', () => {
     expect(isNew()).toBe(true);
     expect(bmSessionHasDocument(record())).toBe(false);
     expect(save()).toBeEnabled();
+  });
+
+  it('an example’s other sheet is shown whole once; another document’s never', async () => {
+    const d = await started(1);
+    const one = example as { sheets: object[] };
+    const two = { ...one, sheets: [...one.sheets, { ...one.sheets[0], id: 'sheet-2' }] };
+    const asked = (id: string) => {
+      sheetFit.release();
+      useSheetsStore.getState().select(id);
+      return sheetFit.pending;
+    };
+    await d.openExample('full', two);
+    expect(sheetFit.pending).toBe(true);
+    expect([asked('sheet-2'), asked('sheet-1'), asked('sheet-2')]).toEqual([true, false, false]);
+    expect(d.unsavedChanges()).toBe(false);
+
+    await d.openExample('full', two);
+    const A = userFile('A.bitsmixer.bineye', 'A saved');
+    const file = A.pick();
+    picked.set(file, JSON.stringify(two));
+    await d.openFile(file, A.handle, true);
+    expect(sheetFit.pending).toBe(false);
+    expect(asked('sheet-2')).toBe(false);
+    expect(useSheetsStore.getState().activeId).toBe('sheet-2');
   });
 
   it('a changed one is restored as it was, still with no file', async () => {
