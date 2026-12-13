@@ -1,0 +1,79 @@
+import '@i18n';
+import { BitOperations } from '@shared/domain/blocks';
+import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import type { Edge, EdgeSockets, PortRef } from '@features/node-canvas/graph/edges';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import { createCalculatorSheet } from '@/words/stores/document/sheets';
+import { handleConnectionDrop } from './connection-drop';
+
+const node = (id: string, fields: object) => ({ id, x: 0, y: 0, ...fields }) as CalculatorNode;
+const NODES = [
+  node('n', { type: 'number', refId: null, int: 1n, intResolution: 8, signMap: {} }),
+  node('s', { type: 'switch', on: false }),
+  node('add', { type: 'operation', operation: BitOperations.Add }),
+];
+const port = (id: string, name: string): PortRef => ({ node: id, port: name });
+const OUT = port('n', 'output');
+const A = port('add', 'input-a');
+const B = port('add', 'input-b');
+const wire = (from: PortRef, to: PortRef, sockets: EdgeSockets = {}): Edge => ({
+  from,
+  to,
+  ...sockets,
+});
+
+/** The sheet's edges after a drop on a sheet that had `edges` */
+function dropped(edges: Edge[], drop: Parameters<typeof handleConnectionDrop>[0]) {
+  useDocumentStore.getState().reset();
+  useDocumentStore
+    .getState()
+    .addSheet({ ...createCalculatorSheet('calc', 'Calculator A'), nodes: NODES, edges });
+  useCalculatorStore.getState().reset();
+  useCalculatorStore.getState().setSheet('calc');
+  handleConnectionDrop(drop);
+  return selectCalculatorSheet(useDocumentStore.getState(), 'calc')?.edges;
+}
+
+describe('a wire dropped on the calculator', () => {
+  const twins: EdgeSockets = { fromTwin: true, toTwin: true };
+
+  it('a new wire takes the sockets it was drawn between', () => {
+    expect(dropped([], { from: OUT, to: A, pickedUp: null, sockets: twins })).toEqual([
+      wire(OUT, A, twins),
+    ]);
+  });
+
+  it('the wire an input has moves to the other socket', () => {
+    const before = [wire(OUT, A)];
+    expect(dropped(before, { from: OUT, to: A, pickedUp: A, sockets: { toTwin: true } })).toEqual([
+      wire(OUT, A, { toTwin: true }),
+    ]);
+    expect(dropped(before, { from: OUT, to: A, pickedUp: null, sockets: twins })).toEqual([
+      wire(OUT, A, twins),
+    ]);
+  });
+
+  it('picked up and dropped on an input the same output feeds already: one wire is left', () => {
+    expect(
+      dropped([wire(OUT, A), wire(OUT, B)], { from: OUT, to: B, pickedUp: A, sockets: twins })
+    ).toEqual([wire(OUT, B, twins)]);
+  });
+
+  it('picked up and dropped on another input, it takes the place of the wire there', () => {
+    expect(
+      dropped([wire(OUT, A), wire(port('s', 'output'), B)], {
+        from: OUT,
+        to: B,
+        pickedUp: A,
+        sockets: {},
+      })
+    ).toEqual([wire(OUT, B)]);
+  });
+
+  it('picked up and dropped on nothing it is disconnected; a new one leaves the rest alone', () => {
+    const before = [wire(OUT, A)];
+    expect(dropped(before, { from: OUT, to: null, pickedUp: A, sockets: {} })).toEqual([]);
+    expect(dropped(before, { from: OUT, to: null, pickedUp: null, sockets: {} })).toEqual(before);
+  });
+});

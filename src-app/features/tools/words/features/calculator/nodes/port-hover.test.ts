@@ -42,11 +42,15 @@ describe('a calculator port’s hover', () => {
   it('a free port: what it carries, its side, not wired, then its own description', () => {
     const hover = show([
       operation('div', BitOperations.Div),
+      operation('mux', BitOperations.Mux, { inputCount: 4 }),
       node('led', { type: 'monitor', monitorType: 'led' }),
       node('switch', { type: 'switch', on: false }),
       node('bits', { type: 'mapper', mapType: 'bits' }),
     ]);
     expect(hover('div', 'input-b')).toBe('DIVISOR: a number in. Not wired.\nDivisor');
+    expect(hover('mux', 'select')).toBe(
+      'SEL: a number in. Not wired.\nWhich input to send on, 0 is the top one'
+    );
     expect(hover('led', 'input')).toBe('A number in. Not wired.');
     expect(hover('switch', 'output')).toBe('One bit: yes or no, out. Not wired.');
     expect(hover('bits', 'input-mapper')).toBe('A mapper link in. Not wired.');

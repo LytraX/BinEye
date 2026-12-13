@@ -240,7 +240,7 @@ function ConnectionDotComponent({
   const radius = isHovered ? dotRadius * 1.5 : dotRadius;
   const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
   const relY = y < 0 ? 1 + y : y;
-  // An invalid port shows its own tooltip ("Division by zero"), not the port's usual words
+  // What's wrong ("Division by zero") takes the place of the port's description
   const invalidTip = isInvalid ? invalidDescription : undefined;
   const described = description ? t(description.key, description.values ?? {}) : undefined;
   const tooltip = invalidTip ? t(invalidTip.key, invalidTip.values ?? {}) : described;

@@ -176,7 +176,7 @@ are BitsMixer's where both tools have the thing:
 | Shape | Carries | Ports |
 | --- | --- | --- |
 | circle | a number, of any width | every port not named below, the half and full adders' carries included: they add bit by bit at any width |
-| diamond | one bit, yes or no | the Switch's output; the result of Parity, Bit test and every compare (`EQ`, `NE`, `LT`, `LE`, `FEQ`, `FLT`, `FLE`, `FUNORD`); every flag output (carry, borrow, overflow, and the float flags); the Multiplexer's `select` |
+| diamond | one bit, yes or no | the Switch's output; the result of Parity, Bit test and every compare (`EQ`, `NE`, `LT`, `LE`, `FEQ`, `FLT`, `FLE`, `FUNORD`); every flag output (carry, borrow, overflow, and the float flags) |
 | filled square | a mapper's link | the Number's and the Number Link's `mapper-a`, the Bits Mapper's input, the Color32 Mapper's inputs |
 
 **The shape comes from the kind, the operation and the port, never from the value that flows**

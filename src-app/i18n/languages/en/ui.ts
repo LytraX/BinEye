@@ -101,7 +101,7 @@ export default {
       sides: 'The colour is the side',
       input: 'An input',
       output: 'An output',
-      invalid: 'Invalid: its hover says why',
+      invalid: "Invalid: its value can't be used",
     },
   },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)

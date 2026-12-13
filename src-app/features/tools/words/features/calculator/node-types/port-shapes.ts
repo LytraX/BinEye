@@ -39,7 +39,8 @@ const FLAG_PORT_IDS: ReadonlySet<string> = new Set(OPERATION_FLAGS);
 
 /**
  * What a port of a node of `kind` carries (`operation`: an operation node's). The half and full
- * adders' ports, carries included, are numbers: they add bit by bit at any width.
+ * adders' ports, carries included, are numbers: they add bit by bit at any width. So is the
+ * Multiplexer's `select`: it counts its inputs, up to six.
  */
 export function portCarries(
   kind: NodeKind | null,
@@ -50,7 +51,6 @@ export function portCarries(
   if (kind === 'switch') return 'bit';
   if (kind === 'operation' && operation !== undefined) {
     if (FLAG_PORT_IDS.has(port.id)) return 'bit';
-    if (operation === BitOperations.Mux && port.id === 'select') return 'bit';
     if (port.id === 'output' && ONE_BIT_RESULTS.has(operation)) return 'bit';
   }
   return 'number';

@@ -1120,7 +1120,7 @@ describe('document codec: v2', () => {
       }
     );
 
-    it('no existing document gets a field: every edge is written as its two ports', () => {
+    it('no existing document gets a field: every edge is read as its two ports', () => {
       for (const name of [...V2_FIXTURES, ...UPGRADED]) {
         for (const edge of edgesOf(read(readFixtureJson(name)))) {
           expect([name, Object.keys(edge)]).toEqual([name, ['from', 'to']]);

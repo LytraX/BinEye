@@ -2,25 +2,13 @@ import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffe
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import {
-  ConnectionDrop,
   DOT_RADIUS,
   NodeCanvas,
   NodeCanvasHandlers,
 } from '@features/node-canvas/canvas/node-canvas';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import {
-  isConnectionValid,
-  getNodeConnectionDefinitions,
-} from '@/words/features/calculator/helpers/connection-helpers';
-import { ConnectionPoint } from '@features/node-canvas/geometry/ports';
-import {
-  Edge,
-  edgesByReceiver,
-  edgeTo,
-  portKey,
-  samePort,
-} from '@features/node-canvas/graph/edges';
+import { Edge, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
 import {
   NodeCanvasEngineProvider,
   useNodeCanvasEngine,
@@ -47,6 +35,7 @@ import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { CalculatorSidebar } from './calculator-sidebar';
 import { CalculatorMinimap } from './calculator-minimap';
+import { handleConnectionDrop } from './connection-drop';
 import styles from './calculator-sheet.module.scss';
 
 /** The more menus of the kinds, each mounted once */
@@ -79,22 +68,6 @@ function NodeMoreMenus({ values }: { values: SheetValues }) {
   });
 }
 
-/** The shown sheet's edges, now (for handlers) */
-function currentEdges() {
-  const { sheetId } = useCalculatorStore.getState();
-  return sheetEdges(selectCalculatorSheet(useDocumentStore.getState(), sheetId));
-}
-
-function getConnectionPoint(
-  nodes: CalculatorNode[],
-  nodeId: string,
-  pointId: string
-): ConnectionPoint | null {
-  const node = nodes.find(n => n.id === nodeId);
-  const def = node && getNodeConnectionDefinitions(node).find(d => d.id === pointId);
-  return def ? { ...def, nodeId, absoluteX: 0, absoluteY: 0 } : null;
-}
-
 // --- Canvas callbacks: what the node canvas's gestures change in the shown sheet ---
 
 function handleSpacePressedChange(pressed: boolean) {
@@ -120,45 +93,6 @@ function handleNodeDragStart(nodeId: string) {
 
 function handleNodeMove(nodeId: string, x: number, y: number) {
   useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
-}
-
-/**
- * Connect when the receiver accepts the line, on the sockets it was drawn between; a line dragged
- * off a receiver and not connected elsewhere is disconnected. The wire a receiver has already,
- * dropped on its other socket or drawn again from another one, moves there.
- */
-function handleConnectionDrop({ from, to, pickedUp, sockets }: ConnectionDrop) {
-  const { connectNodes, disconnectTransmitterConnection } = useCalculatorStore.getState();
-  const nodes = getCalculatorNodes();
-  const edges = currentEdges();
-
-  const feeding = to && edgeTo(edges, to)?.from;
-  if (to && feeding && samePort(feeding, from)) {
-    if (pickedUp && !samePort(pickedUp, to)) {
-      disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
-    }
-    connectNodes(from.node, from.port, to.node, to.port, sockets);
-    return;
-  }
-
-  let connectionMade = false;
-  if (to) {
-    const fromPoint = getConnectionPoint(nodes, from.node, from.port);
-    const toPoint = getConnectionPoint(nodes, to.node, to.port);
-
-    if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes, edges)) {
-      if (pickedUp) {
-        disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
-      }
-      connectNodes(fromPoint.nodeId, fromPoint.id, to.node, to.port, sockets);
-      connectionMade = true;
-    }
-  }
-
-  // Dragged off a receiver and dropped elsewhere: disconnect
-  if (pickedUp && !connectionMade) {
-    disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
-  }
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {

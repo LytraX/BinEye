@@ -71,7 +71,7 @@ const OPERATIONS: Record<BitOperation, Shapes> = {
   'bitwise-xnor': { circle: 'output input-a input-b input-c input-d input-e input-f' },
   'half-adder': { circle: 'output carry-out input-a input-b' },
   'full-adder': { circle: 'output carry-out input-a input-b carry-in' },
-  mux: { circle: 'output input-a input-b input-c input-d input-e input-f', diamond: 'select' },
+  mux: { circle: 'output input-a input-b input-c input-d input-e input-f select' },
   'float-add': { circle: 'output input-a input-b', diamond: 'overflow invalid underflow inexact' },
   'float-sub': { circle: 'output input-a input-b', diamond: 'overflow invalid underflow inexact' },
   'float-mul': { circle: 'output input-a input-b', diamond: 'overflow invalid underflow inexact' },
