@@ -65,10 +65,11 @@ export function SettingRow({
         orientation="horizontal"
         sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}
       >
-        <div>
+        {/* A long word of the hint (an address) breaks rather than push the control out */}
+        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <FormLabel sx={flips ? { cursor: 'pointer' } : undefined}>{label}</FormLabel>
           {hint && <FormHelperText sx={{ mt: 0 }}>{hint}</FormHelperText>}
-        </div>
+        </Box>
         {control}
       </FormControl>
       {note && (

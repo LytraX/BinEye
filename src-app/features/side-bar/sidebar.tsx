@@ -7,6 +7,7 @@ import WordsIcon from '@assets/wordsicon.svg?react';
 import BitsMixerIcon from '@assets/bitsmixericon.svg?react';
 import cc from 'classcat';
 import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
+import { UpdateNotice, updates } from '@features/updates';
 import { SETTINGS_ROUTE, type SettingsLocationState } from '@features/settings/registry';
 
 const TOOL_LINKS: Record<Tool, { Icon: typeof WordsIcon; name: string }> = {
@@ -16,7 +17,7 @@ const TOOL_LINKS: Record<Tool, { Icon: typeof WordsIcon; name: string }> = {
 
 /**
  * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the settings'
- * gear, selected while the settings show. Opening the settings remembers the page it was opened
+ * gear, selected while the settings show, under the notice of a newer version when there is one. Opening the settings remembers the page it was opened
  * from, so Close comes back to it.
  */
 export function SideBar() {
@@ -33,7 +34,7 @@ export function SideBar() {
         flexDirection: 'column',
         display: 'flex',
         justifyContent: 'space-between',
-        '& a': {
+        '& a, & button': {
           color: 'text.secondary',
           // Hover and selection in one shape: the top-right and bottom-left corners rounded
           borderTopLeftRadius: 2,
@@ -83,6 +84,7 @@ export function SideBar() {
         })}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {updates && <UpdateNotice updates={updates} />}
         <IconButton
           className={cc({ active: inSettings })}
           component={Link}

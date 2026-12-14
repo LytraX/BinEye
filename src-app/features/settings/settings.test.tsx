@@ -91,6 +91,13 @@ describe('settings screen', () => {
     expect(where()).toMatch(/^\/settings /);
   });
 
+  it('says on the web that the browser updates BinEye, with nothing to set or check', async () => {
+    renderAt(['/settings']);
+    expect(await screen.findByText('In the browser, BinEye updates itself.')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();
+  });
+
   it('switches sections in place, keeping where it was opened from', async () => {
     renderAt(
       ['/tools/bitsmixer', { pathname: '/settings', state: { from: '/tools/bitsmixer' } }],

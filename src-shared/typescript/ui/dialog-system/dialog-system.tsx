@@ -25,6 +25,7 @@ export function DialogSystem() {
     confirmButtonProps,
     cancelButtonProps,
     actions,
+    aside,
     isLoading,
     showCancel,
     cancelWhileLoading,
@@ -136,6 +137,12 @@ export function DialogSystem() {
             },
           })}
         >
+          {aside && (
+            <Typography level="body-sm" sx={{ mr: 'auto', alignSelf: 'center' }}>
+              {aside}
+            </Typography>
+          )}
+
           {onConfirm && (
             <Button
               variant="solid"
