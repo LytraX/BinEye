@@ -290,7 +290,7 @@ own; their changes are listed under the release they lead to. Versions follow
 - BinEye can tell you when a newer version is out: in the Windows installer and portable versions,
   the macOS app and the AppImage. It asks you once, at the start, whether it may check; nothing is
   requested before you answer, and you can change it in Settings, under General. With a yes it asks
-  bineye.lytrax.io at most once a day, and says only which version you have. A newer version shows as
+  bineye.lytrax.io for the newest version, and says only which version you have. A newer one shows as
   a small icon over the settings' gear, with the download, what's new, and Skip this version.
   Nothing is downloaded or installed by itself. Check now, in Settings, works either way. The
   versions from the Microsoft Store and the Snap Store are updated by their stores and never ask.

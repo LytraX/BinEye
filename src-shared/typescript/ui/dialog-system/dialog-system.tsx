@@ -113,7 +113,11 @@ export function DialogSystem() {
             <PromptIcon size={ICON_SIZE} color="var(--joy-palette-primary-plainColor)" />
           )}
           {typeof content === 'string' ? (
-            <Typography id="dialog-description" textColor="text.tertiary">
+            <Typography
+              id="dialog-description"
+              textColor="text.tertiary"
+              sx={{ whiteSpace: 'pre-line' }}
+            >
               {content}
             </Typography>
           ) : (

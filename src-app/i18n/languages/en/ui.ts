@@ -201,12 +201,12 @@ export default {
     title: 'Updates',
     question: 'Check for updates automatically?',
     questionText:
-      'At most once a day, BinEye asks bineye.lytrax.io for its newest version. The request says which version you have, and nothing else. You can change this in Settings.',
+      'BinEye asks bineye.lytrax.io for its newest version.\nThe request says which version you have, and nothing else. You can change this in Settings.',
     yes: 'Yes, check',
     no: 'No',
     setting: 'Check for updates automatically',
     settingHint:
-      'At most once a day, BinEye asks bineye.lytrax.io for its newest version. The request says which version you have, and nothing else.',
+      'BinEye asks bineye.lytrax.io for its newest version. The request says which version you have, and nothing else.',
     checkNow: 'Check now',
     checking: 'Checking…',
     notChecked: 'Not checked yet.',
