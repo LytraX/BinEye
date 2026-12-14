@@ -63,10 +63,10 @@ export function SettingRow({
     <Box data-setting={id}>
       <FormControl
         orientation="horizontal"
-        sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}
+        sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}
       >
-        {/* A long word of the hint (an address) breaks rather than push the control out */}
-        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+        {/* Where the longest word and the control don't fit side by side, the control wraps under */}
+        <Box sx={{ flex: '1 1 0', minWidth: 'min-content' }}>
           <FormLabel sx={flips ? { cursor: 'pointer' } : undefined}>{label}</FormLabel>
           {hint && <FormHelperText sx={{ mt: 0 }}>{hint}</FormHelperText>}
         </Box>
