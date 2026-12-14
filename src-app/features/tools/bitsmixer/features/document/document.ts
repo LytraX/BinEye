@@ -541,15 +541,30 @@ export class Documents {
     }, PERSIST_DELAY_MS);
   }
 
-  private writeChange(again = true): void {
-    void this.run(() => this.persist()).catch(error => {
-      // A Cancel the web's engine can't take up replaces it, and a write waiting behind the
-      // cancelled work goes with it: the user stopped a node, not the write, so it's made again
-      const killed =
-        error instanceof BmError && error.code === 'engine-gone' && error.reason === 'killed';
-      if (again && killed) this.writeChange(false);
-      else this.fail(error);
-    });
+  private writeChange(): void {
+    this.writeAgain(() => this.persist());
+  }
+
+  /**
+   * A write in its turn, made once more when its engine was replaced: a Cancel the web's engine
+   * can't take up replaces it, and a write waiting behind the cancelled work goes with it. The user
+   * stopped a node, not the write. A document that took this one's place meanwhile isn't written
+   */
+  private writeAgain(write: () => Promise<void>): void {
+    let doc = '';
+    void this.run(() => {
+      doc = this.docId;
+      return write();
+    })
+      .catch(error => {
+        const killed =
+          error instanceof BmError && error.code === 'engine-gone' && error.reason === 'killed';
+        if (!killed) throw error;
+        return this.run(async () => {
+          if (this.docId === doc && !this.retired) await this.persist();
+        });
+      })
+      .catch(error => this.fail(error));
   }
 
   /** Looking around offers Save and keeps the view once it settles. */
@@ -560,9 +575,9 @@ export class Documents {
     if (!this.work && !this.base) return;
     this.cancelViewWrite();
     const timer = setTimeout(() => {
-      void this.run(async () => {
+      this.writeAgain(async () => {
         if (this.viewTimer === timer) await this.persistView();
-      }).catch(error => this.fail(error));
+      });
     }, VIEW_PERSIST_DELAY_MS);
     this.viewTimer = timer;
   }

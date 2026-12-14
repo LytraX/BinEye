@@ -147,6 +147,11 @@ export function isHiddenNode(id: string): boolean {
   return id.includes('~');
 }
 
+/** The sheet's node a hidden node works for; '' for a probe's, and for a node of the sheet's */
+export function hiddenOwner(id: string): string {
+  return id.slice(0, Math.max(0, id.indexOf('~')));
+}
+
 /** The op that produces an unwired chain input's list default. */
 export function listDefaultId(portNode: string): string {
   return `${portNode}~listDefault`;

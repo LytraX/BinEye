@@ -135,14 +135,16 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   `engine-gone` (`crash`, or `killed` for a terminate). The next call starts a new worker, and the
   client sends it the graph and the edits again (HOST.md, "A restart").
 - **A cancel** is a message, taken up between slices: 3–9 ms end to end in the self-test. If the
+  user stopped the work (`enforceCancels`: a node's Cancel, a chain's checks out of time) and a
   cancelled request isn't answered in `cancelDeadlineMs` (1 s), the transport terminates the
-  worker: the last resort, for a slice that never ends. Chrome keeps a terminated busy worker's
+  worker: the last resort, for a slice that never ends. A view's own cancel, of a window scrolled
+  past, only waits its turn, so reading a value never ends a long signature. Chrome keeps a terminated busy worker's
   OPFS handles locked for about 2 s (task 103), and the next worker's start waits for an input's
   handle: it retries for up to 10 s, whatever the error's name (Chrome says
   `NoModificationAllowedError`, Safari another). The self-test measures it with a slice stalled
   for 5 s: 1.0 s to `engine-gone`, and the next request 10–14 ms later. A document's write that
   waited behind the cancelled work is lost with the worker: the page makes it again, once
-  (`Documents.writeChange`).
+  (`Documents.writeAgain`).
 - **A file a new worker can't take** (its handle stays locked past the 10 s) fails the worker's
   start, with the reason; the next call tries again. Without it, the graph names a file the worker
   doesn't have.

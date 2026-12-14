@@ -150,6 +150,7 @@ export async function runChecks(
               resolve(null);
               controller.abort();
               cancel?.();
+              client.enforceCancels();
             };
             signal?.addEventListener('abort', stop, { once: true });
             timer = setTimeout(stop, CHECKS_TIMEOUT_MS);

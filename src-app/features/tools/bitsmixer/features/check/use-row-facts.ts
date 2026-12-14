@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -109,6 +109,8 @@ export function useRowFacts(
 ): RowFacts | null {
   const key = useValueKey(ends?.final ?? null);
   const [facts, setFacts] = useState<RowFacts | null>(null);
+  /** Bumped to ask again: the engine restarted, or an edit made a read stale */
+  const [retry, setRetry] = useState(0);
   const shape = JSON.stringify([row.what, row.test, row.quant, row.n, row.against]);
   useEffect(() => {
     if (!failed || !ends) {
@@ -116,6 +118,7 @@ export function useRowFacts(
       return;
     }
     let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     void runtime.ensureClient().then(async client => {
       try {
         const f: RowFacts = {};
@@ -204,13 +207,26 @@ export function useRowFacts(
       } catch (e) {
         if (gone || !(e instanceof BmError)) return;
         setFacts({});
+        if (isRetryable(e))
+          timer = setTimeout(() => setRetry(n => n + 1), e.code === 'stale' ? 20 : 100);
       }
     });
     return () => {
       gone = true;
+      clearTimeout(timer);
     };
     // shape: the row's own fields; key: its result
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [failed, key, shape, ends?.final, ends?.test, ends?.left.node, ends?.right?.node, subject]);
+  }, [
+    failed,
+    key,
+    shape,
+    ends?.final,
+    ends?.test,
+    ends?.left.node,
+    ends?.right?.node,
+    subject,
+    retry,
+  ]);
   return facts;
 }

@@ -316,7 +316,7 @@ function closeTab(n: number): void {
 
 import { Documents } from './document';
 import { docErrorText } from './document-errors';
-import { PERSIST_DELAY_MS } from './document-limits';
+import { PERSIST_DELAY_MS, VIEW_PERSIST_DELAY_MS } from './document-limits';
 import { pinnableMonitors } from './manifest-parts';
 import { DocBar } from './doc-bar';
 import {
@@ -593,6 +593,14 @@ describe('the web: a copy of a file never touches the original’s working copy'
     await change('A unsaved');
     expect(save).toHaveBeenCalledTimes(2);
     expect(await work(DOC_ID)).toBe('A unsaved');
+    expect(useDocStore.getState().message).toBeNull();
+    // Looking around writes too, in a changed document
+    save.mockClear();
+    save.mockImplementationOnce(gone);
+    useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+    t.viewChanged();
+    await new Promise(r => setTimeout(r, VIEW_PERSIST_DELAY_MS + 100));
+    expect(save).toHaveBeenCalledTimes(2);
     expect(useDocStore.getState().message).toBeNull();
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();

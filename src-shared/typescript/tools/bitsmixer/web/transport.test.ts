@@ -260,12 +260,36 @@ describe('WorkerTransport', () => {
       await jest.advanceTimersByTimeAsync(1);
       t.cancel(30);
       expect(w.received.at(-1)).toMatchObject({ t: 'cancel', rid: 30 });
+      // A view's cancel only waits its turn: the work it waits behind isn't the user's to lose
+      await jest.advanceTimersByTimeAsync(5000);
+      expect(w.terminated).toBe(false);
+      t.enforceCancels();
       await jest.advanceTimersByTimeAsync(499);
       expect(w.terminated).toBe(false);
       await jest.advanceTimersByTimeAsync(2);
       const { reply } = await p;
       expect(w.terminated).toBe(true);
       expect(reply.error).toMatchObject({ code: 'engine-gone', reason: 'killed' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a cancel only just sent as the deadline comes ends nothing', async () => {
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    try {
+      const t = makeTransport({ cancelDeadlineMs: 500 });
+      const started = t.command({ cmd: 'stats' });
+      await jest.advanceTimersByTimeAsync(1);
+      await started;
+      const w = FakeWorker.all[0];
+      w.holdRequests = true;
+      t.enforceCancels();
+      void t.piece({ rid: 32, node: 'rev', offset: 0, length: 4 });
+      await jest.advanceTimersByTimeAsync(490);
+      t.cancel(32);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(w.terminated).toBe(false);
     } finally {
       jest.useRealTimers();
     }
@@ -283,6 +307,7 @@ describe('WorkerTransport', () => {
       const p = t.piece({ rid: 31, node: 'rev', offset: 0, length: 4 });
       await jest.advanceTimersByTimeAsync(1);
       t.cancel(31);
+      t.enforceCancels();
       await jest.advanceTimersByTimeAsync(1);
       w.reply(31, { ok: true, outcome: 'cancelled', state: 'cancelled' });
       const { reply } = await p;

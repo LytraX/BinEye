@@ -41,6 +41,8 @@ import type {
 } from './types';
 
 interface Pending {
+  node: string;
+  cancel: () => void;
   reject: (e: BmError) => void;
 }
 
@@ -142,6 +144,16 @@ export class BmClient {
     await this.ready();
     const r = await this.command(nodes ? { cmd: 'status', nodes } : { cmd: 'status' });
     return { generation: Number(r.generation), nodes: r.nodes as Record<string, BmNodeStatus> };
+  }
+
+  /** The user stopped the work: the cancels must not wait for a long call (BmTransport) */
+  enforceCancels(): void {
+    this.transport.enforceCancels?.();
+  }
+
+  /** Cancels every pending read of a node, whoever asked it */
+  cancelReads(node: string): void {
+    for (const p of [...this.pending.values()]) if (p.node === node) p.cancel();
   }
 
   /** Cancel requests under an instance or an inner path. */
@@ -369,7 +381,12 @@ export class BmClient {
     });
     // An unhandled rejection of `gone` alone would be reported: the race below handles it
     gone.catch(() => undefined);
-    this.pending.set(id, { reject: e => rejectGone(e) });
+    const cancel = (): void => {
+      if (cancelled) return;
+      cancelled = true;
+      if (currentRid) this.transport.cancel(currentRid);
+    };
+    this.pending.set(id, { node, cancel, reject: e => rejectGone(e) });
 
     const work = (async (): Promise<BmWindow> => {
       await this.ready();
@@ -425,11 +442,6 @@ export class BmClient {
       this.pending.delete(id);
       if (options.signal) options.signal.removeEventListener('abort', cancel);
     });
-    const cancel = (): void => {
-      if (cancelled) return;
-      cancelled = true;
-      if (currentRid) this.transport.cancel(currentRid);
-    };
     if (options.signal) {
       if (options.signal.aborted) cancel();
       else options.signal.addEventListener('abort', cancel);

@@ -49,6 +49,8 @@ const mockClient = {
   load: () => Promise.resolve(1),
   edit: () => Promise.resolve(1),
   cancelNode: () => Promise.resolve(),
+  enforceCancels: () => undefined,
+  cancelReads: () => undefined,
   stats: () => Promise.resolve({}),
   request: () => ({ result: new Promise(() => undefined), cancel: () => undefined }),
   status: (nodes?: string[]) =>

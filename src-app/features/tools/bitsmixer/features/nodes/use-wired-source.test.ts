@@ -16,7 +16,7 @@ function pending() {
     answer = bytes => done({ bytes, size: bytes.length });
     refuse = failed;
   });
-  return { result, answer, cancel: jest.fn(() => refuse(new BmError('cancelled', ''))) };
+  return { result, answer, refuse, cancel: jest.fn(() => refuse(new BmError('cancelled', ''))) };
 }
 
 beforeEach(() => {
@@ -51,4 +51,21 @@ it("cancels an output's read with its node, keeps what it showed, and reads agai
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(3));
   await act(() => Promise.resolve(third.answer(new Uint8Array([2]))));
   expect(shown()).toEqual(new Uint8Array([2]));
+});
+
+it('asks again when a Cancel elsewhere replaced the engine, and keeps what it showed', async () => {
+  const [first, second, third] = [pending(), pending(), pending()];
+  mockRequest.mockReturnValueOnce(first).mockReturnValueOnce(second).mockReturnValueOnce(third);
+  act(() => useEngineStore.getState().setKeys({ verify: 'a' }));
+  const { result } = renderHook(() => usePortHeadResult('verify', 'reason'));
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+  await act(() => Promise.resolve(first.answer(new Uint8Array([1]))));
+
+  act(() => useEngineStore.getState().setKeys({ verify: 'b' }));
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+  await act(() => Promise.resolve(second.refuse(new BmError('engine-gone', ''))));
+  expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(3));
+  await act(() => Promise.resolve(third.answer(new Uint8Array([2]))));
+  expect(result.current?.value?.head).toEqual(new Uint8Array([2]));
 });
