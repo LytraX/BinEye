@@ -54,6 +54,7 @@ import {
   type SlotSyntax,
 } from '@shared/tools/bitsmixer/projection/text-slots';
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
@@ -277,7 +278,8 @@ export interface SheetState extends BmSheet {
   ): void;
   /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
   setImageZoom(id: string, zoom: ImageZoom): void;
-  setSaveTitle(id: string, title: string): void;
+  /** A node's name, checked by its caller (node-name.ts); none removes it */
+  setNodeName(id: string, name: string | undefined): void;
   /**
    * A Tree monitor's pins: add one (its id made here, `p1`, `p2`, ... never reused in
    * the node), change one (its path, name, type, first: its port id and wires stay), remove one
@@ -938,12 +940,15 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     }));
   },
 
-  setSaveTitle(id, title) {
-    if (!editable('setSaveTitle', id)) return;
+  setNodeName(id, name) {
+    if (!editable('setNodeName', id)) return;
     set(s => ({
-      nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'monitor.save' ? { ...n, name: title.trim() || undefined } : n
-      ),
+      nodes: mapNode(s.nodes, id, n => {
+        if (!isNameable(n) || n.name === name) return n;
+        const { name: _was, ...unnamed } = n;
+        void _was;
+        return (name === undefined ? unnamed : { ...n, name }) as BmUiNode;
+      }),
     }));
   },
 
@@ -1359,7 +1364,7 @@ export type SheetAction =
   | 'setEntropyView'
   | 'setImageZoom'
   | 'setDiffView'
-  | 'setSaveTitle'
+  | 'setNodeName'
   | 'setHideSpeedNotes'
   | 'setInputFields'
   | 'setMonitorEncoding'

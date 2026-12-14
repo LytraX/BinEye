@@ -36,6 +36,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
   titleKey,
   value,
   zIndex,
+  onMoreMenu,
   onDelete,
   onClick,
   ...baseProps
@@ -148,6 +149,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
         textColor={colors.var.use.text}
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
+        onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
         {title}

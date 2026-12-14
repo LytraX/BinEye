@@ -7,9 +7,11 @@
  * - the selected nodes move into the definition, at their positions relative to each other; File
  *   nodes, and a definition's own Chain inputs and outputs, stay where they are;
  * - each outside port wired into the selection is one Chain input (a source feeding three selected
- *   inputs is one Chain input fanning out), typed as the wire and named after the source's port; a
- *   wire into a parameter's port is a Chain input wired to that port inside;
- * - each selected port wired out of the selection is one Chain output, named after the port;
+ *   inputs is one Chain input fanning out), typed as the wire and named after the source's port (a
+ *   named input's, by its name); a wire into a parameter's port is a Chain input wired to that port
+ *   inside;
+ * - each selected port wired out of the selection is one Chain output, named after a named view that
+ *   shows its value, else after the port;
  * - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each
  *   end keeps its socket (side or twin);
  * - refused in words, with nothing changed: a wire that leaves the selection and comes back through
@@ -20,8 +22,9 @@
  * left on the instance's; each Chain input dissolves as a reroute does (the wire into the instance
  * reaches every inner receiver), each Chain output the other way; promoted values go into their
  * targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
- * default becomes the node that holds it (an Input, a Number input, a List input). One level:
- * nested instances stay instances.
+ * default becomes the node that holds it (an Input, a Number input, a List input), under the port's
+ * name when someone gave it one. A name the sheet has gets a number. One level: nested instances
+ * stay instances.
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { numberConstantText, numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
@@ -45,6 +48,8 @@ import type {
   NumberInputNode,
   ListItemType,
 } from '@shared/tools/bitsmixer/projection/sheet';
+import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
+import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@features/node-canvas/placement/placement';
 import { estimatedSize } from './node-sizes';
 import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
@@ -230,6 +235,37 @@ function wireComesBack(
   return null;
 }
 
+/** The views that show one value whole: what such a one is called, its value is */
+const SHOWS_VALUE = new Set<BmUiNode['kind']>([
+  'monitor.hex',
+  'monitor.text',
+  'monitor.tree',
+  'monitor.entropy',
+  'monitor.image',
+]);
+
+/** The name of the first named view that shows a port's value, through any reroutes */
+function viewName(
+  edges: readonly BmEdge[],
+  nodes: ReadonlyMap<string, BmUiNode>,
+  from: PortRef
+): string | undefined {
+  const seen = new Set<string>();
+  const ports = [from];
+  for (const port of ports) {
+    for (const edge of edges) {
+      if (edge.from.node !== port.node || edge.from.port !== port.port) continue;
+      const to = nodes.get(edge.to.node);
+      if (!to || seen.has(to.id)) continue;
+      seen.add(to.id);
+      const name = SHOWS_VALUE.has(to.kind) ? givenName(to) : undefined;
+      if (name) return name;
+      if (to.kind === 'reroute') ports.push({ node: to.id, port: 'out' });
+    }
+  }
+  return undefined;
+}
+
 /** An id of the form `<prefix><k>` none of `taken` has */
 function freshId(prefix: string, taken: Set<string>): string {
   let k = 1;
@@ -278,15 +314,8 @@ export function collapseSelection(
   const omitted: string[] = [];
   const instanceId = env.instanceId;
   // Two ports of a side never share a name: "Input", "Input 2"
-  const inNames = new Set<string>();
-  const outNames = new Set<string>();
-  const unique = (name: string, taken: Set<string>) => {
-    let k = 2;
-    let named = name;
-    while (taken.has(named)) named = `${name} ${k++}`;
-    taken.add(named);
-    return named;
-  };
+  const inNames: string[] = [];
+  const outNames: string[] = [];
 
   // Chain inputs: one per outside port wired in, in the order the wires come
   const boundary = (
@@ -299,13 +328,19 @@ export function collapseSelection(
     const type = env.outputTypeOf(sheet, from);
     if (!PORT_TYPES.has(type)) return refusal('type', { node: env.nodeTitle(owner) });
     const input = kind === 'chainInput';
+    const names = input ? inNames : outNames;
+    const name = numberedName(
+      (input ? undefined : viewName(sheet.edges, byId, from)) ?? env.portLabel(owner, from.port),
+      names
+    );
+    names.push(name);
     const raw = {
       id,
       x: 0,
       y: 0,
       type: kind,
       port: `${input ? 'i' : 'o'}${order + 1}`,
-      name: unique(env.portLabel(owner, from.port), input ? inNames : outNames),
+      name,
       order,
       valueType: type as ChainInputNodeDoc['valueType'],
     };
@@ -495,6 +530,8 @@ export interface ExpandEnv {
   newSource(form: 'text' | 'hex', value: string, encoding?: string): string;
   /** A node's title, in words */
   nodeTitle(node: BmUiNode): string;
+  /** Whether a port's name is one the app gave it (an input kind's title): no name for a node */
+  isDefaultName(name: string): boolean;
   /** The type a node's output gives (through reroutes) */
   outputTypeOf(sheet: FlowSheet, from: PortRef): string;
   /** The type an input port of a node takes */
@@ -682,11 +719,20 @@ export function expandInstance(
     }
   }
   const nodes: BmUiNode[] = [];
+  // One set of names on the sheet: what the definition brings into it gives way
+  const names = namesOf(sheet.nodes, storedName, instanceId);
+  const freeName = (name: string) => {
+    const free = numberedName(name, names);
+    names.push(free);
+    return free;
+  };
   for (const n of body) {
     const id = env.newId();
     ids.set(n.id, id);
     added.push(id);
     let made = renamed(n, id, dx, dy);
+    const given = givenName(made);
+    if (given && made.kind !== 'opaque') made = { ...made, name: freeName(given) } as BmUiNode;
     const promoted = promotedValues.get(n.id);
     if (promoted && (made.kind === 'op' || made.kind === 'chain')) {
       const params = { ...made.params };
@@ -875,7 +921,7 @@ export function expandInstance(
     }
     const holder = defaultHolder(n, () => env.newId(), at, env);
     if (holder) {
-      nodes.push(holder);
+      nodes.push({ ...holder, ...portName(n) } as BmUiNode);
       added.push(holder.id);
       made.add(holder.id);
       points.set(n.id, {
@@ -886,6 +932,13 @@ export function expandInstance(
         unknown: [],
       });
     } else points.set(n.id, null);
+  }
+
+  /** The name a Chain input gives the node that holds its default */
+  function portName({ raw }: Extract<BmUiNode, { kind: 'chainInput' }>) {
+    const name = cleanName(raw.name);
+    if (!name || nameProblem(name) || env.isDefaultName(name)) return {};
+    return { name: freeName(name) };
   }
 
   /**
@@ -912,7 +965,13 @@ export function expandInstance(
         : undefined;
     const same = encoding !== undefined;
     const id = env.newId();
-    nodes.push({ id, ...at, kind: 'input', source: env.newSource('text', text, encoding) });
+    nodes.push({
+      id,
+      ...at,
+      kind: 'input',
+      ...portName(n),
+      source: env.newSource('text', text, encoding),
+    });
     added.push(id);
     made.add(id);
     const point: Point = {

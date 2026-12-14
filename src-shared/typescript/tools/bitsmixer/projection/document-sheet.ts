@@ -122,14 +122,6 @@ const KNOWN: Record<string, string[]> = {
   tree: ['id', 'type', 'kindVersion', 'treeVersion', 'x', 'y', 'width', 'height', 'outline'],
 };
 
-/** A node's name and its unknown fields. A `name` that isn't a text stays with those, as it was */
-function nameAndExtra(node: Record<string, unknown>, known: readonly string[]) {
-  const { name, ...rest } = node;
-  return typeof name === 'string'
-    ? { name, extra: extraOf(rest, known) }
-    : { extra: extraOf(node, known) };
-}
-
 const PIN_FIELDS = ['id', 'name', 'path', 'type', 'first'];
 
 /**
@@ -152,8 +144,22 @@ function opaqueOutputTypes(raw: unknown): Record<string, string> | undefined {
   );
 }
 
-/** A manifest node as the sheet's */
+/** A manifest node as the sheet's, whatever its kind its name among its own fields */
 export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
+  const node = fieldsFromDoc(n, chains);
+  if (!('extra' in node) || typeof node.extra?.name !== 'string') return node;
+  // A `name` that isn't a text stays with the unknown fields, as it was
+  const { name, ...rest } = node.extra;
+  const { extra: _read, ...own } = node;
+  void _read;
+  return {
+    ...own,
+    name,
+    ...(Object.keys(rest).length ? { extra: rest } : {}),
+  } as BmUiNode;
+}
+
+function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   const raw = n as Record<string, unknown>;
   if (n.type === 'tree' && isKnownNodeDoc(n)) {
     const tree = TreeNodeSchema.parse(n);
@@ -333,13 +339,12 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         };
       }
       if (m.monitorType === 'save') {
-        const { name, extra } = nameAndExtra(raw, KNOWN.monitorSave);
+        const extra = extraOf(raw, KNOWN.monitorSave);
         return {
           id: m.id,
           x: m.x,
           y: m.y,
           kind: 'monitor.save',
-          ...(name !== undefined ? { name } : {}),
           ...(extra ? { extra } : {}),
         };
       }

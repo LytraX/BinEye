@@ -792,7 +792,6 @@ export default {
       readingFile: 'This file is being read by the sheet.',
       fileDetails: 'Show the file location',
       browserPath: 'The browser provides the file’s name only.',
-      rename: 'Rename…',
     },
     // The text monitor
     text: {
@@ -1995,7 +1994,7 @@ export default {
       setEntropyView: 'Edit entropy view',
       setImageZoom: 'Zoom image view',
       setDiffView: 'Edit diff',
-      setSaveTitle: 'Rename Save to file node',
+      setNodeName: 'Rename',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',
       convertLineEnds: 'Convert line ends',
@@ -2314,7 +2313,6 @@ export default {
       clear: 'No {{field}}',
       false: 'false',
       true: 'true',
-      rename: 'Rename',
       notText: 'This isn’t UTF-8 text: a text port takes text',
       notFit: 'This doesn’t fit the port: it takes {{type}}',
     },

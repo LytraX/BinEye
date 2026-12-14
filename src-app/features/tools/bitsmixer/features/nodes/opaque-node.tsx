@@ -1,17 +1,19 @@
 /**
  * A node this build can't use (DOCUMENT_V2's D7): of a kind it doesn't know, or of a newer version
- * of a kind it does. The library's unknown node, titled in words where the kind is known (`Hex
- * view`, an op's name), else with the kind's id (`monitor.graph`, `recorder`). It can be moved and
- * deleted; the document writes it back as it was read.
+ * of a kind it does. The library's unknown node, titled with its name, else in words where the kind
+ * is known (`Hex view`, an op's name), else with the kind's id (`monitor.graph`, `recorder`); its
+ * text says what it is in any case. It can be moved and deleted; the document writes it back as it
+ * was read.
  */
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodePoint, portDescription, useNodePortWiring } from './node-ports';
 import type { TranslationKey } from '@i18n';
 import { ChainMark } from './chain-node';
-import { chainColor, opaqueKindTitle } from './node-look';
+import { chainColor, nodeTitle, opaqueKind, opaqueKindTitle } from './node-look';
+import { NodeMenu, type NodeMenuAt } from './node-menu';
 import styles from './bm-node.module.scss';
 import type { OpaqueNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { treeDocumentProblem } from '@shared/format/bitsmixer/schema';
@@ -58,28 +60,31 @@ function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
 
 function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
   const { t } = useTranslation();
+  const [menuAt, setMenuAt] = useState<NodeMenuAt | null>(null);
   const raw = props.node.raw as Record<string, unknown>;
   if (raw.type === 'chain') return <OpaqueChain {...props} />;
-  const kind =
-    typeof raw.monitorType === 'string'
-      ? `${String(raw.type)}.${raw.monitorType}`
-      : String(raw.type);
+  const kind = opaqueKind(raw);
   const known = opaqueKindTitle(raw);
   const treeProblem = kind === 'tree' ? treeDocumentProblem(raw) : undefined;
   return (
-    <UnknownNode
-      {...props}
-      kindName={known ?? kind}
-      text={
-        treeProblem
-          ? t('tools.bitsmixer.nodes.treeBuilder.brokenOutline', {
-              rule: t('tools.bitsmixer.nodes.treeBuilder.outlineProblems.' + treeProblem),
-            })
-          : known
-            ? t('tools.bitsmixer.nodes.opaque.newer', { title: known })
-            : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
-      }
-    />
+    <>
+      <UnknownNode
+        {...props}
+        kindName={nodeTitle(props.node)}
+        onMore={e => setMenuAt({ anchor: e.currentTarget })}
+        moreOpen={menuAt !== null}
+        text={
+          treeProblem
+            ? t('tools.bitsmixer.nodes.treeBuilder.brokenOutline', {
+                rule: t('tools.bitsmixer.nodes.treeBuilder.outlineProblems.' + treeProblem),
+              })
+            : known
+              ? t('tools.bitsmixer.nodes.opaque.newer', { title: known })
+              : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
+        }
+      />
+      <NodeMenu nodeId={props.node.id} at={menuAt} onClose={() => setMenuAt(null)} />
+    </>
   );
 }
 

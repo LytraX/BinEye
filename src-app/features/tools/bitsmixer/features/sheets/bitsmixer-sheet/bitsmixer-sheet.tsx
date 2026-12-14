@@ -54,6 +54,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
+import { canRename } from '@/bitsmixer/stores/node-name';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
@@ -300,14 +301,9 @@ function useSelectionKeys() {
           openInstance(node.id);
         }
       } else if (e.key === 'F2' && !popupOpen() && !inField(e.target)) {
-        // A selected Chain input's or output's name, or an instance's chain's, renamed in place
+        // A selected node's name, a chain port's, or an instance's chain's, renamed in place
         const node = onlySelected(store);
-        if (
-          node?.kind === 'chainInput' ||
-          node?.kind === 'chainOutput' ||
-          node?.kind === 'chain' ||
-          node?.kind === 'monitor.save'
-        ) {
+        if (node && (node.kind === 'chain' || canRename(node))) {
           e.preventDefault();
           requestRename(node.id);
         }

@@ -56,7 +56,7 @@ import {
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { isEffectOp } from '@/bitsmixer/engine/ops';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { NEW_INPUT_NAME, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   flushShownSheet,
   movedPositionsOnly,
@@ -1034,7 +1034,7 @@ setBoundaryMaker((kind, nodes) => {
       -1,
       ...nodes.flatMap(n => (n.kind === kind ? [(n.raw as { order: number }).order] : []))
     ) + 1;
-  const name = input ? `Input ${port.slice(1)}` : `Output ${port.slice(1)}`;
+  const name = input ? `${NEW_INPUT_NAME} ${port.slice(1)}` : `Output ${port.slice(1)}`;
   return {
     id: '',
     x: 0,
@@ -1265,7 +1265,7 @@ export function newChain(): void {
           x: 0,
           y: 80,
           port: 'i1',
-          name: 'Input',
+          name: NEW_INPUT_NAME,
           order: 0,
           valueType: 'bytes',
         },

@@ -4,6 +4,7 @@ import { themeColor } from '@shared/theme/theme';
 import { cardCategory, cardColour } from '@shared/format/bitsmixer/schema';
 import { opText, opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { chainPortLabel, chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { isMonitorKind, type MonitorKind } from './monitor-icon';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -95,11 +96,32 @@ export function kindTitle(kind: TitledKind): string {
   return i18n.t(`tools.bitsmixer.nodes.${KIND_TITLES[kind]}.title`);
 }
 
+/** The word a new Chain input is called by (open-chain.ts): the port's name until someone names it */
+export const NEW_INPUT_NAME = 'Input';
+
+/** Whether a name is an input kind's title, a number after it or not: nobody gave it */
+export function isDefaultInputTitle(name: string): boolean {
+  const word = name.replace(/ \d+$/, '');
+  return (
+    word === NEW_INPUT_NAME ||
+    (['file', 'input', 'input.number', 'input.list'] as const).some(
+      kind => kindTitle(kind) === word
+    )
+  );
+}
+
 const DOCUMENT_KINDS: Partial<Record<string, TitledKind>> = {
   source: 'file',
   numberInput: 'input.number',
   listInput: 'input.list',
 };
+
+/** A document node's kind by its ids: `recorder`, `monitor.graph` */
+export function opaqueKind(raw: Record<string, unknown>): string {
+  return typeof raw.monitorType === 'string'
+    ? `${String(raw.type)}.${raw.monitorType}`
+    : String(raw.type);
+}
 
 /**
  * What an opaque node is, from its document's fields: an op's name, the title of a kind this build
@@ -108,13 +130,18 @@ const DOCUMENT_KINDS: Partial<Record<string, TitledKind>> = {
 export function opaqueKindTitle(raw: Record<string, unknown>): string | null {
   if (raw.type === 'op' && typeof raw.op === 'string')
     return specOf(raw.op) ? opTitle(raw.op) : raw.op;
-  const kind = raw.type === 'monitor' ? `monitor.${String(raw.monitorType)}` : String(raw.type);
+  const kind = opaqueKind(raw);
   const known = DOCUMENT_KINDS[kind] ?? (kind in KIND_TITLES ? kind : null);
   return known ? kindTitle(known as TitledKind) : null;
 }
 
+/** A node's title: the name it was given, else what its kind's title is */
 export function nodeTitle(node: BmUiNode | undefined): string {
-  if (!node) return '';
+  return node ? (givenName(node) ?? unnamedTitle(node)) : '';
+}
+
+/** A node's title without its name: a File's is its file's name, so nobody has to name a file */
+export function unnamedTitle(node: BmUiNode): string {
   switch (node.kind) {
     case 'file': {
       const ref = node.source ? useSourceStore.getState().sources[node.source]?.ref : undefined;
@@ -127,11 +154,9 @@ export function nodeTitle(node: BmUiNode | undefined): string {
     case 'chainOutput':
       return node.raw.name;
     case 'opaque':
-      return opaqueKindTitle(node.raw) ?? node.raw.type;
+      return opaqueKindTitle(node.raw) ?? opaqueKind(node.raw);
     case 'op':
       return specOf(node.op) ? opTitle(node.op) : node.op;
-    case 'monitor.save':
-      return node.name || kindTitle(node.kind);
     default:
       return kindTitle(node.kind);
   }

@@ -12,11 +12,12 @@ import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
+import { useIdentityItems } from '../base/identity-items';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 /**
- * The more menu of the nodes that show values: the monitors and the Endianness Converter. Copy All
- * Values (for kinds with `copyText`), a Number monitor's formats, Remove.
+ * The more menu of the nodes without one of their own: Copy All Values (for kinds with `copyText`), a
+ * Number monitor's formats, its name and id, Remove.
  */
 export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const { t } = useTranslation();
@@ -38,6 +39,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
       : null
   );
 
+  const identity = useIdentityItems(node ?? null, hideMoreMenu);
   const isOpened = Boolean(anchorEl) && active && node != null;
 
   const handleCopyValues = () => {
@@ -97,6 +99,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
         </ContextMenu.Surface>
         <ContextMenu.Divider />
       </ContextMenu.Group>
+      {identity}
       <ContextMenu.Item label={t('ui.remove')} onAction={handleRemoveNode} />
     </ContextMenu>
   );

@@ -40,12 +40,30 @@ Which field holds a type's subtype (`mapType`, `selectorType`, `composerType`, `
 `monitorType`) and which subtypes exist is format knowledge: `NODE_SUBTYPES` in
 `src-shared/typescript/format/words/schema.ts`.
 
+### Names
+
+A Number, a Switch and the monitors can have a name
+([Document v2](../../formats/DOCUMENT_V2.md#nodes); `isNameable`, `tools/words/domain/node-names.ts`).
+It replaces the title in the header, in the ports' hovers and in an export, and the kind's icon
+stands before it: the monitors' own, `#` for a Number, a toggle for a Switch (its hover says the kind).
+
+- Renamed by a double-click on the title or the menu's _Rename…_, in the edit popper of the sheet
+  tabs; an empty name removes it. The title still drags the node, and a name is one undo step. The
+  editor and the rules are both tools' (BitsMixer's [UI.md](../../bitsmixer/UI.md#names)).
+- A Number Link shows its sheet's name and can't have one. Linking a Number drops its name; undo
+  brings it back. A `name` a document has on a link is kept, not shown, and counts as taken.
+- Every node's more menu has _Copy ID_: `<sheet id>/<node id>`. A kind without a menu of its own,
+  and an unknown one, has the monitors' (`MonitorNodeMoreMenu`) with _Copy ID_ and _Remove_; a
+  Reroute has it in its right-click menu.
+- A sheet's tab can't be given another sheet's name. A document that has two of one name opens and
+  is saved as it is.
+
 ### Unknown kinds
 
 A node of an unknown kind is kept from the document unchanged, edges included, and saved back as it
 was (D7, [Document v2](../../formats/DOCUMENT_V2.md#unknown-node-kinds-d7)). The sheet renders it with
 `nodes/unknown/unknown-node.tsx`: the node canvas library's frame (`UnknownNode`), named after the
-kind (`kindName`), that can be moved and deleted. It has
+kind (`kindName`) or with its own `name`, that can be moved and deleted. It has
 no ports and no value; its edges are kept but not drawn.
 
 The same frame shows a node whose kind the format knows but the app hasn't registered yet: the

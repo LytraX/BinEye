@@ -1,12 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { CutHint } from '@ui/controls/hint-tooltip';
 import { CopyIndicator } from '@ui/copy-feedback';
 import {
   NodeHeader as CanvasNodeHeader,
   NodeHeaderProps as CanvasNodeHeaderProps,
 } from '@features/node-canvas/nodes/node-header';
 import { useCalculatorNodeMoreMenu } from '@/words/stores/calculator-store';
+import { renameNode } from '@/words/stores/node-name';
 import styles from './node-header.module.scss';
 
 export interface NodeHeaderProps extends Omit<CanvasNodeHeaderProps, 'actions'> {
@@ -18,7 +20,8 @@ export interface NodeHeaderProps extends Omit<CanvasNodeHeaderProps, 'actions'> 
 
 /**
  * The node canvas's header, told by the calculator store whether this node's More menu is open
- * (only the headers re-render when a menu opens or closes, not the nodes)
+ * (only the headers re-render when a menu opens or closes, not the nodes). A double-click on it
+ * names the node, where its kind has a name
  */
 export const NodeHeader: React.FC<NodeHeaderProps> = ({
   onMorePress,
@@ -30,39 +33,42 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
   const { t } = useTranslation();
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   return (
-    <CanvasNodeHeader
-      {...props}
-      actions={{
-        left: onMorePress
-          ? [
-              {
-                id: 'more',
-                hint: t('ui.more'),
-                icon: (
-                  <CopyIndicator>
-                    <LuEllipsisVertical />
-                  </CopyIndicator>
-                ),
-                menuExpanded: moreMenuNode?.id === props.nodeId,
-                onClick: e => onMorePress(e, props.nodeId),
-              },
-            ]
-          : [],
-        right: onDeletePress
-          ? [
-              {
-                id: 'close',
-                hint: t('ui.close'),
-                icon: <LuX />,
-                onClick: e => onDeletePress(e, props.nodeId),
-              },
-            ]
-          : [],
-      }}
-    >
-      <span ref={titleRef} className={styles.title}>
-        {children}
-      </span>
-    </CanvasNodeHeader>
+    <div onDoubleClick={() => renameNode(props.nodeId)}>
+      <CanvasNodeHeader
+        {...props}
+        actions={{
+          left: onMorePress
+            ? [
+                {
+                  id: 'more',
+                  hint: t('ui.more'),
+                  icon: (
+                    <CopyIndicator>
+                      <LuEllipsisVertical />
+                    </CopyIndicator>
+                  ),
+                  menuExpanded: moreMenuNode?.id === props.nodeId,
+                  onClick: e => onMorePress(e, props.nodeId),
+                },
+              ]
+            : [],
+          right: onDeletePress
+            ? [
+                {
+                  id: 'close',
+                  hint: t('ui.close'),
+                  icon: <LuX />,
+                  onClick: e => onDeletePress(e, props.nodeId),
+                },
+              ]
+            : [],
+        }}
+      >
+        <span ref={titleRef} className={styles.title} data-node-canvas-title>
+          {children}
+          <CutHint />
+        </span>
+      </CanvasNodeHeader>
+    </div>
   );
 };

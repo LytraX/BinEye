@@ -377,7 +377,6 @@ function ReportMonitorComponent(props: BmNodeProps<ReportNode>) {
       width={size.width}
       connectionDefinitions={definitions}
       anchorRefs={anchors}
-      menu
     >
       <ReportMonitorView
         node={node}

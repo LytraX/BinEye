@@ -43,7 +43,7 @@ import {
 import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
-import { categoryColor } from './node-look';
+import { inputHeader } from './input-header';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import { useCornerResize } from './use-corner-resize';
@@ -228,8 +228,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.input.title')}
-      accent={categoryColor('input')}
+      {...inputHeader(node)}
       width={shownWidth}
       sourceId={node.source}
       connectionDefinitions={connectionDefinitions}

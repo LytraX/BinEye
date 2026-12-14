@@ -7,6 +7,7 @@ import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
 import type { JunctionPort } from '@features/node-canvas/nodes/junction';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import { nodeAddress } from '@/words/stores/node-name';
 import { sheetEdges } from '../../hooks/sheet-values';
 import { isKind } from '../../node-types/models';
 import { rerouteModel } from '../../node-types/reroute/model';
@@ -16,6 +17,7 @@ import { calculatorPortHover } from '../port-hover';
 const NODE_GROUND = themeColor('tools.words.sheets.calculator.nodes.background');
 
 const MENU = {
+  address: nodeAddress,
   turn: (id: string) => useCalculatorStore.getState().turnReroute(id),
   reset: (id: string) =>
     useCalculatorStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),

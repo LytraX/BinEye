@@ -1,0 +1,76 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "numberA",
+      "displayName": "Number A",
+      "type": "number",
+      "int": "0x7",
+      "intResolution": 8,
+      "signMap": {},
+      "numberDefinitions": [
+        { "type": "integer", "bits": 8, "visible": true },
+        { "type": "color32", "bits": 32, "visible": true }
+      ]
+    },
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        {
+          "id": "key",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0x2a",
+          "intResolution": 8,
+          "signMap": {},
+          "converters": ["A16"],
+          "name": "Key (hex)"
+        },
+        { "id": "link", "type": "number", "x": 0, "y": 200, "refId": "numberA", "name": "A link" },
+        { "id": "on", "type": "switch", "x": 0, "y": 400, "on": true, "name": "Κλειδί 🔑" },
+        {
+          "id": "add",
+          "type": "operation",
+          "x": 400,
+          "y": 0,
+          "operation": "add",
+          "inputCount": 2,
+          "name": "Sum"
+        },
+        {
+          "id": "twin1",
+          "type": "monitor",
+          "x": 800,
+          "y": 0,
+          "monitorType": "number",
+          "converters": ["A2"],
+          "signed": true,
+          "name": "Result"
+        },
+        { "id": "twin2", "type": "monitor", "x": 800, "y": 300, "monitorType": "led", "name": "Result" },
+        {
+          "id": "broken",
+          "type": "monitor",
+          "x": 800,
+          "y": 600,
+          "monitorType": "bits",
+          "name": " two\nlines, and past the sixty-four characters that a name typed in the app may have "
+        },
+        { "id": "later", "type": "meter", "x": 1200, "y": 0, "name": "Speed", "unit": "B/s" },
+        { "id": "plain", "type": "switch", "x": 0, "y": 600, "on": false }
+      ],
+      "edges": [
+        { "from": { "node": "key", "port": "output" }, "to": { "node": "add", "port": "input-a" } },
+        { "from": { "node": "link", "port": "output" }, "to": { "node": "add", "port": "input-b" } },
+        { "from": { "node": "add", "port": "output" }, "to": { "node": "twin1", "port": "input" } }
+      ]
+    }
+  ]
+}

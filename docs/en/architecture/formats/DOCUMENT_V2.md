@@ -11,8 +11,9 @@ Fixtures: `src-shared/typescript/format/__fixtures__/v2/` (the expected v2 form 
 fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`,
 `__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye`,
 `__fixtures__/edge-cases/v2-unknown-operation.words.bineye`,
-`__fixtures__/edge-cases/v2-bit-range.words.bineye` and
-`__fixtures__/edge-cases/v2-composer-converter.words.bineye`.
+`__fixtures__/edge-cases/v2-bit-range.words.bineye`,
+`__fixtures__/edge-cases/v2-composer-converter.words.bineye` and
+`__fixtures__/edge-cases/v2-names.words.bineye`.
 
 ## Text form
 
@@ -131,6 +132,15 @@ is none. Other rows (for example `float`, or sizes above the resolution) are dro
 
 Every node has `id` (string), `type`, `x`, `y` (numbers: the top-left corner in world coordinates).
 There is no `connections` field: connections are [`edges`](#edges).
+
+**`name`** (string, optional, new in 4.3) is the name someone gave the node, on a node of any type,
+as in BitsMixer's documents. Edges go by id. The app gives one to a Number, a Switch and the
+monitors; it keeps the others' without showing them. It asks a typed name to be trimmed, NFC, 1 to 64
+characters, without control characters or line breaks, and not another node's of the sheet. A document
+that breaks that opens and is written as it is. A `name` that isn't a string is dropped. It is
+written last, and only when someone gave it, so a document without names is written as before. The
+version stays 2: **4.2.0 opens a document with names, with the same values, and drops them when it
+saves** (a node it keeps opaque keeps its name).
 
 | `type` | Own fields | Notes |
 | --- | --- | --- |
@@ -308,7 +318,7 @@ Optional fields that only add behaviour (`amount`, `targetBits`, `flags`, `wrap`
 it. A 2.0 build reads a Number or a Number Link with `converters` as the same node without formats
 (its reader keeps only `int`, `intResolution` and `signMap` on a Number, and only `refId` on a
 Link), and a save there writes it without them. An edge's `fromTwin` and `toTwin` are dropped the
-same way. A build that does not know the `operation` value
+same way, and so is a node's `name`. A build that does not know the `operation` value
 treats the node as unknown and keeps it whole, so a new operation can never be read as an old one.
 
 ## Errors

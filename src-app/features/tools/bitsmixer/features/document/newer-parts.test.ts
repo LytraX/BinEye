@@ -343,6 +343,31 @@ describe('fields this build doesn’t know', () => {
     });
   });
 
+  it('names on any kind are kept as they are, twins and ones that break a rule too', () => {
+    const port = { order: 0, valueType: 'bytes' };
+    const monitor = { type: 'monitor', kindVersion: 1, ...xy, ...size };
+    const manifest = sheetWith([
+      { id: 'n1', type: 'input', ...xy, source: 'src-2', name: 'Key' },
+      { ...monitor, id: 'n2', monitorType: 'hex', name: 'Key' },
+      { ...monitor, id: 'n3', monitorType: 'text', name: ` two\nlines ${'x'.repeat(70)}` },
+      { ...monitor, id: 'n4', monitorType: 'entropy', name: ' ' },
+      { id: 'n5', type: 'op', ...xy, op: HEX, opVersion: 1, params: {}, name: 'Sum' },
+      { id: 'n6', type: 'recorder', ...xy, name: 'Speed' },
+      { id: 'n7', type: 'chainInput', port: 'i1', ...xy, ...port, name: 'Key' },
+    ]);
+    const { nodes } = fromManifest(manifest).sheets[0];
+    expect(nodes.slice(3).map(nodeTitle)).toEqual([
+      'Key',
+      'Key',
+      expect.stringContaining('two\nlines'),
+      'Entropy view',
+      expect.not.stringContaining('Sum'),
+      'Speed',
+      expect.any(String),
+    ]);
+    expect(saved(manifest)).toEqual(JSON.parse(serializeManifest(manifest)));
+  });
+
   it('a name that isn’t a text is kept as it was', () => {
     const save = { id: 's', type: 'monitor', monitorType: 'save', kindVersion: 1, ...xy };
     const manifest = sheetWith([{ ...save, name: { en: 'Result' } }]);

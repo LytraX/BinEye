@@ -29,6 +29,14 @@ own; their changes are listed under the release they lead to. Versions follow
   toolbar opens the legend. Every port also has a second socket on the node's top or bottom edge, so
   a wire can run straight down: hover a node or drag a wire near it to see them. Earlier versions
   open such a document with the wires on the sides.
+- Words and BitsMixer: name your nodes. Double-click a node's title, or pick Rename… in its menu, to
+  call an input "Key" or a view "Decrypted": in Words a Number, a Switch and the monitors, in BitsMixer
+  the inputs, the views and Save to file. The name stands wherever the title did, the sidebar, a Check,
+  a Diff and a Report included, with the kind's icon beside it. Two nodes of a sheet can't have the same
+  name. A File node still shows its file's name until you give it another. Earlier versions of Words
+  open such a document and drop the names when they save it.
+- Words and BitsMixer: every node's menu has Copy ID, which copies its address in the document
+  (`sheet-1/n3`).
 - Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Save
   that say what they would undo or redo. A whole drag is one step, every edit can be undone, and a sheet
   closed by mistake comes back with its nodes and the links to it. Undoing goes to the sheet where it

@@ -15,6 +15,7 @@ export default {
     addSheet: 'Add',
     closeSheet: 'Close',
     renameSheet: 'Rename',
+    renameNode: 'Rename',
     reorderSheets: 'Reorder sheets',
     setResolution: 'Change resolution of',
     setSigns: 'Change sign in',

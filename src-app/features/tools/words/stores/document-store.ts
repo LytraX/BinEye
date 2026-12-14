@@ -139,6 +139,8 @@ interface DocumentActions {
   setNumberNodeValue: (sheetId: SheetId, nodeId: string, value: Partial<NumberValue>) => void;
   linkNumberNode: (sheetId: SheetId, nodeId: string, refId: SheetId) => void;
   unlinkNumberNode: (sheetId: SheetId, nodeId: string, value: NumberValue) => void;
+  /** Set a node's name; none takes it away */
+  setNodeName: (sheetId: SheetId, nodeId: string, name: string | undefined) => void;
   setNumberNodeFormats: (sheetId: SheetId, nodeId: string, converters: readonly string[]) => void;
   setMonitorFormats: (sheetId: SheetId, nodeId: string, converters: readonly string[]) => void;
   setMonitorSigned: (sheetId: SheetId, nodeId: string, signed: boolean) => void;
@@ -314,6 +316,8 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.linkNumberNode(sheet, nodeId, refId)),
       unlinkNumberNode: (sheetId, nodeId, value) =>
         calculator(sheetId, sheet => calculatorModel.unlinkNumberNode(sheet, nodeId, value)),
+      setNodeName: (sheetId, nodeId, name) =>
+        calculator(sheetId, sheet => calculatorModel.setNodeName(sheet, nodeId, name)),
       setNumberNodeFormats: (sheetId, nodeId, converters) =>
         calculator(sheetId, sheet =>
           calculatorModel.setNumberNodeFormats(sheet, nodeId, converters)

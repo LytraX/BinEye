@@ -45,6 +45,7 @@ import {
   unknown as zUnknown,
 } from 'zod/mini';
 import { SafeIntSchema } from '../common/int-schema';
+import { NAME_MAX } from '../../utils/names';
 import { SLOT_SYNTAXES } from '../../tools/bitsmixer/projection/text-slots';
 import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
 import {
@@ -99,7 +100,7 @@ const USER_CHAIN_ID = /^ch-[0-9a-f]{32}$/;
 export const CHAIN_DEF_VERSION = 1;
 export const CHAIN_HISTORY_LIMIT = 64;
 /** The most characters (code points) a chain's name has, counted trimmed as it's kept */
-export const CHAIN_NAME_MAX = 64;
+export const CHAIN_NAME_MAX = NAME_MAX;
 export const ChainIdSchema = string().check(
   refine(id => USER_CHAIN_ID.test(id) || OP_ID.test(id), 'expected a chain id')
 );

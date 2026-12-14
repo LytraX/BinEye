@@ -72,15 +72,13 @@ export function createCalculatorSheet(id: SheetId, displayName: string): Calcula
   };
 }
 
-/** The first free default name for a new sheet of a type: "Number A", "Number B", ... */
+/** The first default name for a new sheet of a type that no sheet has: "Number A", "Number B", ... */
 export function nextSheetName(data: DocumentData, type: SheetType): string {
   const prefix = match(type)
     .with(SheetTypes.Number, () => 'Number')
     .with(SheetTypes.Calculator, () => 'Calculator')
     .exhaustive();
-  const names = sheetList(data)
-    .filter(sheet => sheet.type === type)
-    .map(sheet => sheet.displayName);
+  const names = sheetList(data).map(sheet => sheet.displayName);
   let i = 1;
   let name: string;
 

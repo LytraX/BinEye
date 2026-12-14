@@ -21,6 +21,7 @@ import {
 } from '../../node-types/monitor-number/model';
 import { colorMonitorColor } from '../../node-types/monitor-color/model';
 import { isLedLit, ledChip, ledColorOf } from '../../node-types/monitor-led/model';
+import { nodeTitle } from '../../node-types/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
@@ -62,6 +63,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
   const updateLedMonitorColor = useCalculatorStore(state => state.updateLedMonitorColor);
   const kind = kindOf(node) as MonitorKind;
   const Icon = MONITOR_ICONS[kind];
+  const title = nodeTitle(node);
   const emptyState = monitorEmptyState(kind, value);
 
   const bitIntValue = useMemo(() => {
@@ -96,11 +98,11 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
         onDeletePress={onDelete}
       >
         <HeaderMark>
-          <HeaderIcon>
+          <HeaderIcon title={title === t(titleKey) ? undefined : t(titleKey)}>
             <Icon aria-hidden />
           </HeaderIcon>
         </HeaderMark>
-        {t(titleKey)}
+        {title}
       </NodeHeader>
 
       <NodeBody

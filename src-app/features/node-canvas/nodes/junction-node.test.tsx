@@ -21,7 +21,7 @@ function setup() {
     hoveredPointId: null,
     activePortKey: null,
     invalidPorts: new Set<string>(),
-    menu: { turn, reset },
+    menu: { turn, reset, address: id => `sheet-1/${id}` },
     onDelete,
     onAngleChange: jest.fn(),
     deleteLabel: 'Delete reroute',

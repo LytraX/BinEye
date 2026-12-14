@@ -100,11 +100,24 @@ describe('every action of the document store', () => {
   });
 });
 
+it('undoing a link gives the Number its name back', () => {
+  doc().setNodeName('ca', 'value', 'Key');
+  flushHistory();
+  const named = text();
+  doc().linkNumberNode('ca', 'value', 'nb');
+  flushHistory();
+  expect(text()).not.toContain('"Key"');
+  applyHistory('undo');
+  expect(text()).toBe(named);
+  expect(named).toContain('"Key"');
+});
+
 describe('a step’s name', () => {
   it.each<[string, () => void]>([
     ['Move ADD', () => doc().moveNode('ca', 'add', 9, 9)],
     ['Delete ADD', () => doc().removeNode('ca', 'add')],
     ['Edit Number', () => doc().setNumberNodeValue('ca', 'value', { int: 9n })],
+    ['Rename Key', () => doc().setNodeName('ca', 'value', 'Key')],
     ['Link "Number B"', () => doc().linkNumberNode('ca', 'value', 'nb')],
     [
       'Unlink Number',

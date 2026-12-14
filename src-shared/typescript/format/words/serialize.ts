@@ -118,9 +118,9 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
 
 function nodeToJson(node: NodeV2): NodeV2Json {
   // Opaque nodes (D7) are written back as read (they hold JSON values only)
-  return isKnownNode(node)
-    ? knownNodeToJson(node)
-    : (JSON.parse(JSON.stringify(node)) as NodeV2Json);
+  if (!isKnownNode(node)) return JSON.parse(JSON.stringify(node)) as NodeV2Json;
+  const json = knownNodeToJson(node);
+  return node.name === undefined ? json : { ...json, name: node.name };
 }
 
 function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {

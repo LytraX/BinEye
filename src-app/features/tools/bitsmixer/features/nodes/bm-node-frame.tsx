@@ -3,8 +3,9 @@
  * `NodeHeader`, `BaseNode`, the frame's styles), the header in the node's colour with the status
  * icon right of the title (4.4) and the progress bar along its bottom edge (4.5).
  *
- * A selected node has a quiet outline; an op, chain or monitor node has a menu (its header's More button,
- * a right-click on the header); a bypassed node is dimmed, its header muted, with what the node
+ * A selected node has a quiet outline; every node has a menu (its header's More button, a
+ * right-click on the header), and one with a name is named over its title (a double-click on the
+ * header, its menu's *Rename…*, F2); a bypassed node is dimmed, its header muted, with what the node
  * draws across itself (the pass-through line) under its rows.
  */
 import React, { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
@@ -14,8 +15,10 @@ import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
 import { CopyIndicator } from '@ui/copy-feedback';
+import { CutHint } from '@ui/controls/hint-tooltip';
 import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/node-header';
 import { HeaderMark } from '@features/node-canvas/nodes/header-mark';
+import { openNameEditor } from '@features/node-canvas/nodes/name-editor';
 import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
@@ -23,14 +26,19 @@ import type { NodeBodyOptions } from '@features/node-canvas/engine/node-canvas-e
 import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { canRename, editedName, nameNode } from '@/bitsmixer/stores/node-name';
+import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { hasTwinSockets } from '@/bitsmixer/stores/ports';
+import { unnamedTitle } from './node-look';
 import { nodePortHover } from './port-hover';
 import { NodeStatus } from './status/node-status';
 import { ProgressBar } from './status/progress-bar';
 import { SourceStatus } from './status/source-status';
 import {
   NodeMenu,
+  type NodeMenuItem,
   type ImageCopyActions,
   type NodeMenuAt,
   type SaveDestinationActions,
@@ -66,15 +74,15 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   connectionDefinitions: ConnectionPointDefinition[];
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
   layoutPorts?: NodeBodyOptions['layoutPorts'];
-  /** An op, chain or monitor node: its header has the node's menu */
-  menu?: boolean;
+  /** What its menu has besides what every node's has */
+  menuItems?: readonly NodeMenuItem[];
   imageCopy?: ImageCopyActions;
   saveDestination?: SaveDestinationActions;
   /** Bypassed: dimmed, the header muted */
   bypassed?: boolean;
   /** Drawn across the node under its rows (a bypassed node's pass-through line) */
   underlay?: ReactNode;
-  /** A double-click on the header (a chain instance opens; a Chain input's name is renamed) */
+  /** A double-click on the header of a node without a name (a chain instance opens) */
   onHeaderDoubleClick?: (e: React.MouseEvent) => void;
   actions?: NodeHeaderActions;
   statusRows?: readonly { id: string; label: string }[];
@@ -104,7 +112,7 @@ export function BmNodeFrame({
   connectionDefinitions,
   anchorRefs,
   layoutPorts,
-  menu = false,
+  menuItems,
   imageCopy,
   saveDestination,
   bypassed = false,
@@ -120,6 +128,17 @@ export function BmNodeFrame({
   const [repeatFor, setRepeatFor] = useState<{ ids: string[]; skipped: number } | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
+  const named = canRename(node);
+  const rename = () => {
+    if (!named) return;
+    openNameEditor(node.id, {
+      value: editedName(node),
+      placeholder: isNameable(node) ? unnamedTitle(node) : undefined,
+      onName: text => nameNode(node.id, text),
+    });
+  };
+  useRenameAsked(node.id, rename);
+  const onTitleOpen = named ? rename : onHeaderDoubleClick;
   // Its ports' strength: full where a wire is, faded where none is, read from the edges
   // here for every node kind (UI.md "Ports")
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
@@ -165,23 +184,20 @@ export function BmNodeFrame({
         data-bm-node-header={node.id}
         data-bm-header-actions={actions ? '' : undefined}
         onDoubleClick={
-          onHeaderDoubleClick
+          onTitleOpen
             ? e => {
                 // The header's status and actions handle their own clicks.
                 if ((e.target as Element).closest('button, [role="button"], [data-export="skip"]'))
                   return;
-                onHeaderDoubleClick(e);
+                e.stopPropagation();
+                onTitleOpen(e);
               }
             : undefined
         }
-        onContextMenu={
-          menu
-            ? e => {
-                e.preventDefault();
-                setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
-              }
-            : undefined
-        }
+        onContextMenu={e => {
+          e.preventDefault();
+          setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
+        }}
       >
         <NodeHeader
           nodeId={node.id}
@@ -191,22 +207,17 @@ export function BmNodeFrame({
           onDragStart={onDragStart}
           actions={{
             left: [
-              ...(menu
-                ? [
-                    {
-                      id: 'more',
-                      icon: (
-                        <CopyIndicator>
-                          <LuEllipsisVertical />
-                        </CopyIndicator>
-                      ),
-                      hint: t('tools.bitsmixer.nodes.header.more'),
-                      menuExpanded: menuAt !== null,
-                      onClick: (e: React.MouseEvent<HTMLButtonElement>) =>
-                        setMenuAt({ anchor: e.currentTarget }),
-                    },
-                  ]
-                : []),
+              {
+                id: 'more',
+                icon: (
+                  <CopyIndicator>
+                    <LuEllipsisVertical />
+                  </CopyIndicator>
+                ),
+                hint: t('tools.bitsmixer.nodes.header.more'),
+                menuExpanded: menuAt !== null,
+                onClick: e => setMenuAt({ anchor: e.currentTarget }),
+              },
               ...(actions?.left ?? []),
             ],
             right: [
@@ -225,24 +236,28 @@ export function BmNodeFrame({
           }}
         >
           {icon && <HeaderMark>{icon}</HeaderMark>}
-          <span ref={titleRef} className={styles.headerTitle} data-node-canvas-title>
+          <span
+            ref={titleRef}
+            className={cc([styles.headerTitle, named && styles.headerName])}
+            data-node-canvas-title
+          >
             {title}
+            {named && <CutHint text={() => title} />}
           </span>
           {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
           <NodeStatus nodeId={node.id} opId={opId} title={title} rows={statusRows} />
           <ProgressBar nodeId={node.id} />
         </NodeHeader>
       </div>
-      {menu && (
-        <NodeMenu
-          nodeId={node.id}
-          at={menuAt}
-          imageCopy={imageCopy}
-          saveDestination={saveDestination}
-          onClose={() => setMenuAt(null)}
-          onRepeat={(ids, skipped) => setRepeatFor(ids.includes(node.id) ? { ids, skipped } : null)}
-        />
-      )}
+      <NodeMenu
+        nodeId={node.id}
+        at={menuAt}
+        ownItems={menuItems}
+        imageCopy={imageCopy}
+        saveDestination={saveDestination}
+        onClose={() => setMenuAt(null)}
+        onRepeat={(ids, skipped) => setRepeatFor(ids.includes(node.id) ? { ids, skipped } : null)}
+      />
       {repeatFor && (
         <RepeatPopover
           nodeId={node.id}

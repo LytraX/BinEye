@@ -5,7 +5,7 @@
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { isDefaultInputTitle, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import type { ExpandEnv } from './collapse';
 import { converterDefaults } from './converters';
 import { converterOf, outputTypeOf, portsOf } from './ports';
@@ -28,6 +28,7 @@ export function expandEnvOf(
     newId,
     newSource,
     nodeTitle,
+    isDefaultName: isDefaultInputTitle,
     outputTypeOf,
     portTypeOf: (node, port) =>
       portsOf(node).find(p => p.id === port && p.direction === 'in')?.type,

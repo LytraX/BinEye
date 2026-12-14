@@ -97,6 +97,8 @@ export type CalculatorNode = {
   id: CalculatorNodeId;
   x: number;
   y: number;
+  /** The name a person gave it; absent means none (`node-names.ts`) */
+  name?: string;
 } & (
   | {
       /** A Number: its own value */

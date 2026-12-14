@@ -1,9 +1,12 @@
+import type { ReactElement } from 'react';
 import type { TranslationKey } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 
 export interface JunctionMenuActions {
   turn: (nodeId: string) => void;
   reset: (nodeId: string) => void;
+  /** What *Copy ID* copies: the sheet's id and the node's */
+  address: (nodeId: string) => string;
 }
 
 export function junctionMenuItems(
@@ -11,6 +14,7 @@ export function junctionMenuItems(
   nodeId: string,
   actions: JunctionMenuActions,
   turnKeys: string[] | null,
+  copyId: ReactElement,
   deleteLabel: string,
   onDelete: () => void,
   close: () => void
@@ -34,6 +38,7 @@ export function junctionMenuItems(
       }}
     />,
     <ContextMenu.Divider key="divider" />,
+    copyId,
     <ContextMenu.Item
       key="delete"
       label={deleteLabel}

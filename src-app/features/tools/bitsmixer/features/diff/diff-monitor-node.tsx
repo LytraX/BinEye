@@ -1155,7 +1155,6 @@ function DiffMonitorComponent(props: BmNodeProps<DiffMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchors}
-      menu
     >
       <DiffMonitorView
         node={node}

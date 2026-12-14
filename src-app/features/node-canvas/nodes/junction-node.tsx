@@ -6,7 +6,9 @@ import { NodeShell } from './node-shell';
 import { BaseNode } from './base-node';
 import { JUNCTION_SIZE, junctionPortDefs, snapJunctionAngle, type JunctionPort } from './junction';
 import { JUNCTION_MIN_SEPARATION, type JunctionDirections } from '@shared/format/common/junction';
+import { CopyIndicator } from '@ui/copy-feedback';
 import { junctionMenuItems, type JunctionMenuActions } from './junction-menu';
+import { useCopyIdItem } from './copy-id-item';
 import type { CanvasNode } from './types';
 import { normalizeAngle } from '@shared/format/common/junction';
 import styles from './junction-node.module.scss';
@@ -70,6 +72,11 @@ export function JunctionDot({
 }: JunctionDotProps) {
   const { t } = useTranslation();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const copyId = useCopyIdItem(
+    node.id,
+    () => menu.address(node.id),
+    () => setMenuAt(null)
+  );
   const dotRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<{ port: JunctionPort; angle: number } | null>(null);
   const activeDrag = useRef<AbortController | null>(null);
@@ -199,6 +206,10 @@ export function JunctionDot({
         >
           {null}
         </BaseNode>
+        {/* The dot has no More button: a copy's check shows in it */}
+        <span className={styles.copied} data-node-copied data-export="skip">
+          <CopyIndicator>{null}</CopyIndicator>
+        </span>
         {draft && (
           <div className={styles.guide} data-junction-guide data-export="skip" aria-hidden="true">
             {Array.from({ length: 8 }, (_, i) => (
@@ -232,6 +243,7 @@ export function JunctionDot({
             node.id,
             menu,
             turnKeys ?? null,
+            copyId,
             deleteLabel ?? t('ui.junction.delete'),
             onDelete,
             () => setMenuAt(null)

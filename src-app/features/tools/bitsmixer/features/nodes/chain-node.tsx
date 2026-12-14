@@ -177,7 +177,6 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       minWidth={OP_NODE_MIN_WIDTH}
       anchorRefs={anchorRefs}
       connectionDefinitions={connectionDefinitions}
-      menu
       // Bypassed (its definition's pair): drawn as a bypassed op is, the pair's line across
       bypassed={isBypassed(node)}
       underlay={(() => {

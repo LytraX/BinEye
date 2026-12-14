@@ -664,7 +664,6 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
-      menu
     >
       <TextMonitorView
         node={node}

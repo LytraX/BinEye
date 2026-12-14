@@ -1,13 +1,16 @@
 import React, { useMemo, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { LuToggleLeft } from 'react-icons/lu';
 import Switch, { switchClasses } from '@mui/joy/Switch';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { switchModel } from '../../node-types/switch/model';
+import { nodeTitle } from '../../node-types/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
+import { InputKind } from '../base/input-kind';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
@@ -30,7 +33,6 @@ const SWITCH_SX = {
 const SwitchNodeComponent: React.FC<KindNodeProps> = ({
   node,
   colorToken,
-  titleKey,
   zIndex,
   onMoreMenu,
   onDelete,
@@ -89,7 +91,8 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        {t(titleKey)}
+        <InputKind node={node} icon={LuToggleLeft} />
+        {nodeTitle(node)}
       </NodeHeader>
 
       <NodeBody

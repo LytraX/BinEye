@@ -22,7 +22,7 @@ import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixe
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { NodeActionButton } from './node-action-button';
-import { categoryColor } from './node-look';
+import { inputHeader } from './input-header';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
@@ -116,8 +116,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.file.title')}
-      accent={categoryColor('input')}
+      {...inputHeader(node)}
       minWidth={FILE_NODE_MIN_WIDTH}
       sourceId={node.source}
       connectionDefinitions={connectionDefinitions}

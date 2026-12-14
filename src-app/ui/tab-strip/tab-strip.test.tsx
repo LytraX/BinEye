@@ -201,7 +201,9 @@ it('leaves focus alone if a tab is removed after a cancelled close request', () 
 });
 
 it('supports colors, status, slots, data attributes, add and rename', () => {
-  const onRename = jest.fn();
+  const onRename = jest.fn((_id: string, title: string) =>
+    title === 'Taken' ? 'Another sheet has that name.' : null
+  );
   const onAdd = jest.fn();
   const onClose = jest.fn();
   const { container } = render(
@@ -255,7 +257,11 @@ it('supports colors, status, slots, data attributes, add and rename', () => {
   expect(edit.onConfirm?.('  ')).toEqual({ valid: false, error: 'Give the sheet a name.' });
   edit.onConfirm?.(' Number ');
   expect(onRename).not.toHaveBeenCalled();
-  edit.onConfirm?.(' Number 2 ');
+  expect(edit.onConfirm?.('Taken')).toEqual({
+    valid: false,
+    error: 'Another sheet has that name.',
+  });
+  expect(edit.onConfirm?.(' Number 2 ')).toBeUndefined();
   expect(onRename).toHaveBeenCalledWith('a', 'Number 2');
   act(() => edit.onClose?.());
 });

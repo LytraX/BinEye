@@ -68,7 +68,7 @@ both ways). For data from a system with the other byte order: network protocols,
 
   **Empty state:** without an input value, the monitors' "No input value" (`monitorEmpty.noValue`)
   instead of the rows.
-- **More menu:** Copy All Values, Remove (the node shows values, as a monitor does). It is the
+- **More menu:** Copy All Values, Copy ID, Remove (the node shows values, as a monitor does). It is the
   monitors' `MonitorNodeMoreMenu`, reused: it shows Copy All Values for any kind with `copyText`
   (disabled without a value) and the formats picker only on a Number monitor.
 - **Copy text:** the width (`endianness.bits`), then the two rows, each on one line whatever the

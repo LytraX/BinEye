@@ -679,6 +679,33 @@ describe('Expand', () => {
     expect(number).toMatchObject({ text: '2', bits: 8, signed: false });
   });
 
+  it('gives the node that holds a default its port’s name, unless nobody gave the port one', () => {
+    const port = (id: string, name: string, valueType: string, form: string, value: string) =>
+      boundary(id, 'chainInput', 0, 200 * Number(id.slice(1)), {
+        port: `i${id.slice(1)}`,
+        valueType,
+        default: { form, value },
+        ...({ name } as object),
+      });
+    const nodes = [
+      port('c1', 'Key', 'bytes', 'hex', '00'),
+      port('c2', 'Input 2', 'bytes', 'hex', '01'),
+      port('c3', 'Salt', 'text', 'text', 'x'),
+      port('c4', 'Number', 'bytes', 'hex', '02'),
+      port('c5', 'a\nb', 'bytes', 'hex', '03'),
+      ...[1, 2, 3, 4, 5].map(k => op(`rev${k}`, 'bytes.order.reverse', 400, 200 * k)),
+    ];
+    const definition = chainOf(
+      nodes,
+      [1, 2, 3, 4, 5].map(k => wire(`c${k}`, `rev${k}`))
+    );
+    const taken = { ...input('other', 0, 0, 'abc'), name: 'Key' } as BmUiNode;
+    const { sheet } = expanded({ nodes: [taken, instanceOf(definition)], edges: [] }, 'n5');
+    expect(
+      sheet.nodes.flatMap(n => (n.kind === 'input' ? [(n as { name?: string }).name] : []))
+    ).toEqual(['Key', 'Key 2', undefined, 'Salt', undefined, undefined]);
+  });
+
   it('keeps a text default’s value: an Input holding it in the encoding its wires encode it in', () => {
     const definition = chainOf(
       [

@@ -17,6 +17,8 @@
  * A monitor's menu has *Open in a window* (*Show in the window* while it's open), where the host has
  * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
+ *
+ * Every node's menu ends with *Copy ID*, under *Rename…* where the node has a name.
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -30,6 +32,8 @@ import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
+import { canRename, nodeAddress } from '@/bitsmixer/stores/node-name';
+import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
 import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
@@ -55,6 +59,11 @@ export function isCollapseKey(e: KeyboardEvent): boolean {
 export interface NodeMenuAt {
   /** The More button, or a point (a right-click) */
   anchor: HTMLElement | { x: number; y: number };
+}
+
+export interface NodeMenuItem {
+  label: string;
+  onAction: () => void;
 }
 
 interface MenuAction {
@@ -110,9 +119,12 @@ export function NodeMenu({
   onRepeat,
   imageCopy,
   saveDestination,
+  ownItems = [],
 }: {
   nodeId: string;
   at: NodeMenuAt | null;
+  /** What only this node's kind does (the Tree builder's paste), before its id */
+  ownItems?: readonly NodeMenuItem[];
   onClose: () => void;
   /** *Repeat…* for these nodes (and that many skipped): open its popover by this node */
   onRepeat?: (ids: string[], skipped: number) => void;
@@ -126,24 +138,26 @@ export function NodeMenu({
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
   const windowLabel = useInWindowLabel();
+  const copyId = useCopyIdItem(nodeId, () => nodeAddress(nodeId), onClose);
   if (!at || !node) return null;
   const anchorEl = isHTMLElement(at.anchor) ? at.anchor : virtualAnchor(at.anchor);
 
-  // A Chain input or output: its port's name, renamed in place (F2 too)
-  if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
-    return (
-      <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
-        <ContextMenu.Item
-          label={t('tools.bitsmixer.chainEdit.port.rename')}
-          keys={['F2']}
-          onAction={() => {
-            onClose();
-            requestRename(nodeId);
-          }}
-        />
-      </ContextMenu>
-    );
-  }
+  const identity = [
+    ...(canRename(node)
+      ? [
+          <ContextMenu.Item
+            key="rename"
+            label={t('ui.names.rename')}
+            keys={['F2']}
+            onAction={() => {
+              onClose();
+              requestRename(nodeId);
+            }}
+          />,
+        ]
+      : []),
+    copyId,
+  ];
   if (node.kind === 'monitor.save' && saveDestination) {
     const { choice, reason, choose, forget } = saveDestination;
     return (
@@ -174,14 +188,8 @@ export function NodeMenu({
             }}
           />
         )}
-        <ContextMenu.Item
-          label={t('tools.bitsmixer.nodes.save.rename')}
-          keys={['F2']}
-          onAction={() => {
-            onClose();
-            requestRename(nodeId);
-          }}
-        />
+        <ContextMenu.Divider show={!!choice || !!forget} />
+        {identity}
       </ContextMenu>
     );
   }
@@ -248,10 +256,29 @@ export function NodeMenu({
             }}
           />
         )}
+        <ContextMenu.Divider />
+        {identity}
       </ContextMenu>
     );
   }
-  if (node.kind !== 'op' && node.kind !== 'chain') return null;
+  if (node.kind !== 'op' && node.kind !== 'chain') {
+    return (
+      <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {ownItems.map(({ label, onAction }) => (
+          <ContextMenu.Item
+            key={label}
+            label={label}
+            onAction={() => {
+              onClose();
+              onAction();
+            }}
+          />
+        ))}
+        <ContextMenu.Divider show={ownItems.length > 0} />
+        {identity}
+      </ContextMenu>
+    );
+  }
 
   // A node of a selection of several: the selection into one chain
   const several = selected.length > 1 && selected.includes(nodeId);
@@ -395,6 +422,8 @@ export function NodeMenu({
         <ContextMenu.Divider />
         {bypassItem}
         {repeatItem}
+        <ContextMenu.Divider />
+        {identity}
       </ContextMenu>
     );
   }
@@ -421,6 +450,8 @@ export function NodeMenu({
           }}
         />
       )}
+      <ContextMenu.Divider />
+      {identity}
     </ContextMenu>
   );
 }

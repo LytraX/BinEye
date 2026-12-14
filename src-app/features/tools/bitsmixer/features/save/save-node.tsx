@@ -1,17 +1,8 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
-import { useEditPopper } from '@ui/edit-popper';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { MONITOR_IN, type SaveMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
@@ -26,7 +17,6 @@ import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onEvent } from '@/bitsmixer/features/document/vscode-host';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { useMonitorSaveBlocked } from './monitor-save-button';
@@ -91,7 +81,6 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const [detailAt, setDetailAt] = useState<HTMLButtonElement | null>(null);
   const row = useRef<HTMLDivElement>(null);
   const anchorRefs = useMemo(() => new Map([[MONITOR_IN, row]]), []);
-  const { openEditPopper, closeEditPopper } = useEditPopper();
 
   useEffect(() => {
     if (docBusy || !doc) return;
@@ -106,23 +95,6 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
       window.removeEventListener('focus', refresh);
     };
   }, [model, docBusy, doc]);
-
-  const rename = useCallback(() => {
-    const title = document.querySelector(
-      `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
-    );
-    if (!(title instanceof HTMLElement)) return;
-    openEditPopper({
-      anchorEl: title,
-      defaultValue: node.name ?? '',
-      onConfirm: value => {
-        useSheetStore.getState().setSaveTitle(node.id, value);
-        closeEditPopper();
-      },
-      onClose: closeEditPopper,
-    });
-  }, [node.id, node.name, openEditPopper, closeEditPopper]);
-  useRenameAsked(node.id, rename);
 
   const barLabel = ready ? null : (busyReason ?? t(`${K}.state.${state.kind}`));
   const status =
@@ -149,11 +121,6 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
       width={CHECK_MONITOR_MIN_SIZE.width}
       connectionDefinitions={INPUT}
       anchorRefs={anchorRefs}
-      onHeaderDoubleClick={e => {
-        e.stopPropagation();
-        rename();
-      }}
-      menu
       saveDestination={{
         choice: download ? null : ready ? 'another' : 'new',
         reason:

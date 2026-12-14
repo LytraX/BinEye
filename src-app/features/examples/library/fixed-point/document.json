@@ -23,9 +23,8 @@
           "signMap": {
             "0:32": true
           },
-          "converters": [
-            "A16"
-          ]
+          "converters": ["A16"],
+          "name": "Fixed-point number"
         },
         {
           "id": "parts",
@@ -53,7 +52,8 @@
           "y": 560,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Whole part"
         },
         {
           "id": "fraction-shown",
@@ -62,7 +62,8 @@
           "y": 690,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Fraction"
         },
         {
           "id": "scale",
@@ -73,9 +74,8 @@
           "int": "0x40f0000000000000",
           "intResolution": 64,
           "signMap": {},
-          "converters": [
-            "F"
-          ]
+          "converters": ["F"],
+          "name": "Scale"
         },
         {
           "id": "as-float",
@@ -99,10 +99,9 @@
           "x": 1400,
           "y": 60,
           "monitorType": "number",
-          "converters": [
-            "F"
-          ],
-          "signed": false
+          "converters": ["F"],
+          "signed": false,
+          "name": "Value"
         },
         {
           "id": "scaled",

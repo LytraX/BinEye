@@ -41,8 +41,13 @@ function newerVersion(saved: number | undefined, own: number | undefined): numbe
   return Math.max(saved, own);
 }
 
-/** The sheet's node as the manifest's */
+/** The sheet's node as the manifest's, its name when it has one */
 export function nodeToDoc(n: BmUiNode): NodeDoc {
+  const doc = fieldsToDoc(n);
+  return 'name' in n && n.name !== undefined ? { ...doc, name: n.name } : doc;
+}
+
+function fieldsToDoc(n: BmUiNode): NodeDoc {
   switch (n.kind) {
     case 'chain': {
       // Its repeat is the sheet's (setRepeat), as an op's is; bypass is on its document node
@@ -231,7 +236,6 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         kindVersion: 1,
         x: n.x,
         y: n.y,
-        ...(n.name !== undefined ? { name: n.name } : {}),
       };
     case 'monitor.report': {
       const { id, x, y, width, height, text, syntax, slots, mode, images } = n;

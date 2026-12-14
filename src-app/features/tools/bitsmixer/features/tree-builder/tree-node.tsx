@@ -10,7 +10,7 @@ import {
   type Ref,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuEllipsisVertical, LuListTree } from 'react-icons/lu';
+import { LuListTree } from 'react-icons/lu';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TreeNode as TreeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import {
@@ -29,6 +29,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { useRowAnchors, visibleRowAnchors } from '@features/node-canvas/geometry/row-anchors';
 import { useRowDrag, type RowDragBox } from '@features/node-canvas/geometry/use-row-drag';
 import { ContextMenu } from '@ui/menu';
+import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -98,7 +99,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     if (editing) setEditing(null);
   }, [editing]);
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
-  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [paste, setPaste] = useState<HTMLElement | null>(null);
   const draggingWire = useSheetStore(
     s => s.connectionState?.type === 'transmitter' && s.connectionState.nodeId !== node.id
@@ -320,22 +320,16 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
         id,
         label: t(K + '.showErrorRow', { path }),
       }))}
-      actions={{
-        left: readOnly
+      menuItems={
+        readOnly
           ? []
           : [
               {
-                id: 'more',
-                icon: <LuEllipsisVertical />,
-                hint: t('tools.bitsmixer.nodes.header.more'),
-                menuExpanded: !!menu || !!paste,
-                onClick: event => {
-                  setPaste(null);
-                  setMenu(menu ? null : event.currentTarget);
-                },
+                label: t(`${K}.paste.title`),
+                onAction: () => setPaste(nodeMenuControl(node.id)),
               },
-            ],
-      }}
+            ]
+      }
     >
       <div className={styles.body} style={{ height: corner.height }} data-bm-tree-node={node.id}>
         <div className={styles.rowFrame}>
@@ -433,11 +427,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           onMouseDown={corner.onResizeDown}
         />
       </div>
-      {menu && (
-        <ContextMenu anchorEl={menu} open onClose={() => setMenu(null)}>
-          <ContextMenu.Item label={t(`${K}.paste.title`)} onAction={() => setPaste(menu)} />
-        </ContextMenu>
-      )}
       {paste && (
         <ContextMenu anchorEl={paste} open onClose={() => setPaste(null)}>
           <ContextMenu.Surface flush>

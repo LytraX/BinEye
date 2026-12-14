@@ -419,7 +419,6 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
-      menu
     >
       <EntropyMonitorView
         node={node}

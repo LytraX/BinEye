@@ -1,19 +1,23 @@
 import React from 'react';
 import { useTranslation } from '@i18n';
 import { UnknownNode as CanvasUnknownNode } from '@features/node-canvas/nodes/unknown-node';
-import { kindName } from '../../node-types/models';
+import { useCalculatorNodeMoreMenu } from '@/words/stores/calculator-store';
+import { nodeTitle } from '../../node-types/node-titles';
 import { NodeProps } from '../../types/nodes';
 
 /**
  * A calculator node of a kind this version doesn't know: the document store keeps it as it was
- * read (D7); the node canvas's frame shows its kind name (`composer`, `monitor.graph`)
+ * read (D7); the node canvas's frame shows its name, or its kind's (`composer`, `monitor.graph`)
  */
-const UnknownNodeComponent: React.FC<NodeProps> = props => {
+const UnknownNodeComponent: React.FC<NodeProps> = ({ onMoreMenu, ...props }) => {
   const { t } = useTranslation();
+  const { node: menuNode } = useCalculatorNodeMoreMenu();
   return (
     <CanvasUnknownNode
       {...props}
-      kindName={kindName(props.node)}
+      kindName={nodeTitle(props.node)}
+      onMore={e => onMoreMenu?.(e, props.node.id)}
+      moreOpen={menuNode?.id === props.node.id}
       text={t('tools.words.nodes.unknownKind')}
     />
   );

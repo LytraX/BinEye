@@ -16,6 +16,7 @@ import {
 } from '@features/node-canvas/engine/engine-context';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
+import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import {
   nodeInvalidPorts,
@@ -43,9 +44,15 @@ import { handleConnectionDrop, hoveredPortOf, withHoveredPort } from './connecti
 import { useDropAdd } from './use-drop-add';
 import styles from './calculator-sheet.module.scss';
 
+/** The menu of a kind without one of its own, and of a kind this version doesn't know */
+const PLAIN_MENU = MonitorNodeMoreMenu;
+
 /** The more menus of the kinds, each mounted once */
 const MORE_MENUS = [
-  ...new Set(nodeDefinitions().flatMap(definition => definition.view.moreMenu ?? [])),
+  ...new Set([
+    PLAIN_MENU,
+    ...nodeDefinitions().flatMap(definition => definition.view.moreMenu ?? []),
+  ]),
 ];
 
 /**
@@ -55,7 +62,8 @@ const MORE_MENUS = [
 function NodeMoreMenus({ values }: { values: SheetValues }) {
   const menuNode = useCalculatorStore(state => state.moreMenu.node);
   const definition = menuNode && definitionOf(menuNode);
-  const activeMenu: React.ComponentType<MoreMenuProps> | null = definition?.view.moreMenu ?? null;
+  const activeMenu: React.ComponentType<MoreMenuProps> | null =
+    menuNode && (definition?.view.moreMenu ?? PLAIN_MENU);
 
   let copyText: string | null | undefined;
   if (definition?.copyText && menuNode) {
@@ -253,7 +261,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
     const definition = definitionOf(node);
     if (definition) {
-      const { component: NodeComponent, titleKey, moreMenu } = definition.view;
+      const { component: NodeComponent, titleKey } = definition.view;
       return (
         <NodeComponent
           key={node.id}
@@ -261,13 +269,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           node={node}
           titleKey={titleKey}
           colorToken={nodeColorToken(node)}
-          onMoreMenu={moreMenu ? handleNodeMoreMenu : undefined}
+          onMoreMenu={handleNodeMoreMenu}
         />
       );
     }
 
     // A kind this version doesn't know (type or subtype), kept from the document (D7)
-    return <UnknownNode key={node.id} {...commonProps} node={node} />;
+    return (
+      <UnknownNode key={node.id} {...commonProps} node={node} onMoreMenu={handleNodeMoreMenu} />
+    );
   };
 
   const normalLineColor = themeColor('tools.words.sheets.calculator.lines.normal');

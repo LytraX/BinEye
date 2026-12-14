@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSheetClosePrompt } from '@ui/tab-strip';
 import { isVSCode } from '@utils/system';
+import { nameTaken } from '@shared/utils/names';
 import {
   removeSheet,
   renameSheet,
@@ -70,9 +71,12 @@ export function useSurfaceHandler() {
     promptClose(message, proceed);
   };
 
-  /** The strip checks the name (trimmed, not empty, changed) and its popper */
+  /** A name another sheet has is refused; the strip checks the rest (trimmed, not empty, changed) */
   const handleSheetRename = (sheetId: string, displayName: string) => {
+    const others = sheets.filter(sheet => sheet.id !== sheetId).map(sheet => sheet.displayName);
+    if (nameTaken(displayName, others)) return t('ui.names.sheetTaken', { name: displayName });
     renameSheet(sheetId, displayName);
+    return null;
   };
 
   return {

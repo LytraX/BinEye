@@ -14,6 +14,7 @@ import {
 import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isReferencedNumberNode, isValueNumberNode } from '../../node-types/number/model';
+import { useIdentityItems } from '../base/identity-items';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
@@ -41,6 +42,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   // The node's formats, a Number's or a Number Link's own
   const numberNode = isValueNumberNode(node) || isReference ? node : null;
   const refId = isReference && node ? node.refId : null;
+  const identity = useIdentityItems(node ?? null, hideMoreMenu);
   const isOpened = Boolean(anchorEl) && active;
 
   const handleCopyValue = () => {
@@ -136,6 +138,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
         show={isReference}
         onAction={handleUnlinkNumber}
       />
+      {identity}
       <ContextMenu.Item label={t('ui.remove')} onAction={handleRemoveNode} />
     </ContextMenu>
   );

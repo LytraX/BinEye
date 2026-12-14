@@ -121,6 +121,7 @@ const CHANGES: Record<
     ['c input-2', 'c input-3'],
   ],
   setNumberNodeValue: [s => actions.setNumberNodeValue(s, 'n', { int: 2n })],
+  setNodeName: [s => actions.setNodeName(s, 'n', 'Key')],
   linkNumberNode: [s => actions.linkNumberNode(s, 'link', 'sheetB')],
   unlinkNumberNode: [
     s => actions.unlinkNumberNode(s, 'link', { int: 3n, intResolution: 8, signMap: {} }),

@@ -348,8 +348,9 @@ A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md
 canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's sheet colour
 (`tools.bitsmixer.sheet.accent`). The active tab also has a rounded top accent in that colour.
 
-- A click shows a sheet; a double-click renames it in the edit popper (an empty name is refused);
-  the `+` adds an empty sheet after the others and shows it.
+- A click shows a sheet; a double-click renames it in the edit popper. An empty name is refused, and
+  so is another sheet's (the popper stays open and says whose it is); a file that has two sheets of
+  one name opens and saves as it is. The `+` adds an empty sheet after the others and shows it.
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
 - The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
@@ -685,10 +686,13 @@ the key on the web: nothing collapses while typing):
 - the selected nodes move into a new definition at their places; File nodes stay outside, and so do
   a definition's own Chain inputs and outputs;
 - one Chain input per outside port wired in (one source into three selected inputs is one Chain
-  input fanning out), typed as the wire, named after the source's port (its op's label, a chain's
-  port, a pin's name, else the node's title; a name taken on that side gets a number: "Input 2");
+  input fanning out), typed as the wire, named after the source's port (a named input's name, its
+  op's label, a chain's port, a pin's name, else the node's title; a name taken on that side gets a
+  number: "Input 2");
   a wire into a parameter's port is a Chain input wired to that port inside;
-- one Chain output per selected port wired out, named after it;
+- one Chain output per selected port wired out, named after the first named view that shows its
+  value whole (Hex, Text, Tree, Entropy or Image, through reroutes too; a Check, Diff or Report shows
+  several), else after the port;
 - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
   keeps its socket;
 - when nothing crosses the selection, each bytes, Number or List input becomes a Chain input of
@@ -737,6 +741,9 @@ same places). It never changes a value:
   is an ordinary Decode text or Encode text node on the path, with the same parameters (the
   instance's own chip one node for all its receivers);
 - the definition's Inputs keep their sources whole (form, a text's encoding, view, name);
+- the definition's nodes keep their names, numbered when the sheet has them ("Key 2"), and the node
+  that holds a Chain input's default takes the port's name, unless the app gave the port that name
+  ("Input 2", "Number");
 - promoted values (and forms) are written into their targets, a wire into a promoted parameter into
   each target's port;
 - an unwired Chain input with a default becomes the node that holds it: an Input (bytes; a text
@@ -1769,6 +1776,33 @@ and the progress bar along the header's bottom edge. The colours are the theme's
 `tools.bitsmixer` section: a colour per op category (`categories.*`), the sources' and the
 monitors', the canvas, the nodes' background and lines, the hex view's tones.
 
+### Names
+
+A node's **name** is the document's optional `name` (DOCUMENT.md, "Names"). The inputs (File, Input,
+Number, List), every view and Save to file can have one; an op's, a chain's and a reroute's can't
+(`isNameable`, `projection/node-names.ts`; a Chain input or output has its own, below). It replaces
+the title wherever the node is named: the header, the sidebar and its window, the Check's and the
+Diff's inputs, the Report's slot list, a port's hover, undo's words and a saved file's suggested name
+(`nodeTitle`, `features/nodes/node-look.ts`).
+
+- **Renamed in place** (`features/node-canvas/nodes/name-editor.ts`, both tools'): a double-click on
+  the title, _Rename…_ in the node's menu, or F2 with the node selected. It opens the edit popper
+  the sheet tabs use, with the name, or empty with the kind's title as its placeholder. An empty
+  name removes it. The title still drags the node, and a name is one undo step.
+- **The rules** (`src-shared/typescript/utils/names.ts`): trimmed, NFC, 1 to 64 characters, no
+  control characters or line breaks, and no other node's of the sheet. A name that breaks one is
+  refused in words and the editor stays open. Only a changed name is checked: a document's own
+  duplicates and broken names open, show and save as they are. Where the app gives names it adds a
+  number (`numberedName`: "Key", "Key 2").
+- **The kind stays visible:** a view's header keeps its icon, and a named input's header gets its
+  kind's (the hover says the kind in words).
+- **A File node without a name** shows its file's name as the title, and its editor opens empty with
+  the file's name as the placeholder. Named, the file's name is in its body only.
+- **A long name** is cut in the title and whole on hover; it never widens the node.
+- **Copy ID**, in every node's menu and a reroute's, copies the node's address, `sheet-1/n3`; in an
+  opened chain the chain's id stands for the sheet's. The button that opened the menu becomes a
+  check.
+
 ### The op node
 
 One kind for every op, drawn from its spec (`bitsmixer-nodes.md` 2.2 and 4.1); nothing in it is
@@ -2405,7 +2439,8 @@ The hex monitor shows any node's value; editing it is editing the source it come
 A node of a kind this build doesn't know, or of a kind it knows at a newer `kindVersion`
 (DOCUMENT.md, "Versioning"), is drawn as the library's `UnknownNode` at its place: moved and
 deleted, never run, written back unchanged. Its title is the op's, the chain's or the kind's name in
-words when this build has one, and its text says it needs a newer BinEye.
+words when this build has one, and its text says it needs a newer BinEye. With a name of its own, the
+title is the name and the text says the kind. Its menu has _Copy ID_.
 
 ### The corner resize (task 156)
 

@@ -1,11 +1,12 @@
 /**
  * The nodes' titles, as their headers read: the kinds' (their definitions' `titleKey`), and a
- * node's own name (an operation's mnemonic, a Number Link's sheet). Plain TypeScript, so what only
+ * node's own (its name, an operation's mnemonic, a Number Link's sheet). Plain TypeScript, so what only
  * needs a node's name (a port's hover) doesn't load the kinds' components.
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { givenName } from '@shared/tools/words/domain/node-names';
 import { isKind, kindName, kindOf, type NodeKind } from './models';
 import { isReferencedNumberNode } from './number/model';
 import { operationLabelKey } from './operation/model';
@@ -29,11 +30,17 @@ export const NODE_TITLE_KEYS = {
   reroute: 'tools.words.nodes.reroute',
 } as const satisfies Record<NodeKind, TranslationKey>;
 
-/**
- * A node's title. `linkedSheet` is the name of the number sheet a Number Link reads; without one
- * (the sheet is gone) the link says what it is. An unknown kind's is its name in the document.
- */
+/** A node's title: the name it was given, or what it says it is (`unnamedTitle`) */
 export function nodeTitle(node: CalculatorNode, linkedSheet?: string): string {
+  return givenName(node) ?? unnamedTitle(node, linkedSheet);
+}
+
+/**
+ * The title of a node without a name. `linkedSheet` is the name of the number sheet a Number Link
+ * reads; without one (the sheet is gone) the link says what it is. An unknown kind's is its name in
+ * the document.
+ */
+export function unnamedTitle(node: CalculatorNode, linkedSheet?: string): string {
   if (isKind(node, 'operation')) return i18n.t(operationLabelKey(node.operation));
   if (isReferencedNumberNode(node)) {
     return linkedSheet === undefined ? i18n.t('tools.words.nodes.numberLink') : `"${linkedSheet}"`;

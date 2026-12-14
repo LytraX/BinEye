@@ -178,6 +178,22 @@ the op's (below).
   The app reads and writes every sheet; a sheet closed is gone from the next write. Each sheet's
   unknown fields are kept from the sheet of the same id. A document from before task 119 has one
   sheet and opens as it did; it needs no migration.
+- **Names** (`name` on a node, optional): the name someone gave the node, beside its id, as in
+  `{ "id": "n3", "type": "input", "name": "Key", … }`. Wires and everything else in a document go by
+  id; a name is for people and scripts. The app gives one to the inputs (`source`, `input`,
+  `numberInput`, `listInput`) and the monitors, _Save to file_ included; a reader takes it on a node
+  of any kind, and the app keeps it there without showing it on an op, a chain's instance or a
+  reroute.
+  - Written only when someone gave it: never one the app made up, such as a File node's file name.
+  - The app's rules: trimmed, NFC, 1 to 64 characters, no control characters or line breaks, and one
+    of its kind on a sheet. A document that breaks them (two nodes of one name, a line break) opens
+    and saves as it is; the rules are asked of a name someone types. A `name` that isn't a text is
+    an unknown field: kept, not shown.
+  - It's never in a chain's hash, so a name makes no new version of a chain. A Chain input's or
+    output's `name` is the port's (below), checked against the ports of its side.
+  - `displayName` is a sheet's name; no two sheets get the same one in the app, and a document that
+    has two opens and saves as it is.
+  - An earlier build keeps `name` as a field it doesn't know. UI.md, "Names", has the app's side.
 - **`activeSheet`** (task 119, optional): the id of the sheet shown when the document opens.
 
   ```jsonc
