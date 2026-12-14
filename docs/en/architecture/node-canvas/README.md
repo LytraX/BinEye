@@ -372,7 +372,8 @@ A node component renders the chrome around its body:
 - `NodeProps<N>` is what a sheet passes a node component: the node, the canvas's handlers and
   state (hovered and active port, invalid ports, Space), and the header's actions.
 - `UnknownNode` is the frame of a node whose kind the tool doesn't know: its `kindName` in the
-  header, `text` in the body, no ports, movable and deletable.
+  header, `text` in the body, no ports, movable and deletable. Its menu is the tool's: `onMore` from the
+  More button, `onHeaderContextMenu` from a right-click where the tool's other nodes have one.
 
 ### The graph
 

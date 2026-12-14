@@ -20,6 +20,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-markdown';
 import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { SLOT_SYNTAXES, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -33,6 +34,7 @@ import { CornerHandle, type MonitorViewProps } from '../nodes/monitor-view';
 import { portGlyph } from '../nodes/node-ports';
 import { useCornerResize } from '../nodes/use-corner-resize';
 import { MonitorSaveButton } from '../save/monitor-save-button';
+import { suggestedName } from '../save/save-value';
 import { saveMonitorText, settleSave, useMonitorTexts } from '../save/save-monitor';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { jumpToReportSlot, ReportEditor } from './report-editor';
@@ -202,16 +204,19 @@ export function ReportMonitorView({
     const { node, values, stored, views } = latestExport.current;
     return renderReport(node, values, stored, undefined, views);
   }, []);
+  const given = givenName(node);
+  const saveName = (extension: string) => suggestedName(given, t(`${K}.title`), extension);
+  const htmlName = saveName('.html');
   const htmlSave = useMemo(
     () => ({
-      name: t(`${K}.title`) + '.html',
+      name: htmlName,
       pieces: async function* () {
         yield new TextEncoder().encode(
           reportHtml(await colouredReportParts(exportParts), exportSignature('bitsmixer'))
         );
       },
     }),
-    [exportParts, t]
+    [exportParts, htmlName]
   );
   const waiting =
     staleViews ||
@@ -290,7 +295,7 @@ export function ReportMonitorView({
                 save: () =>
                   settleSave(
                     saveMonitorText(
-                      monitorText(t(`${K}.title`) + '.md', () =>
+                      monitorText(saveName('.md'), () =>
                         reportMarkdownExport(exportParts(), exportSignature('bitsmixer'))
                       )
                     )

@@ -240,9 +240,12 @@ describe('the Diff monitor’s node', () => {
 
   it('keeps nothing to save while it has no diff, and lets go of it when it goes', () => {
     const id = addDiff();
-    const { unmount } = renderDiff(id);
+    const { unmount, update } = renderDiff(id);
     expect(useMonitorTexts.getState().texts[id]).toMatchObject({ pieces: null });
     expect(useMonitorTexts.getState().texts[id]?.name).toMatch(/\.diff$/);
+    act(() => useSheetStore.getState().setNodeName(id, 'Before and after'));
+    update();
+    expect(useMonitorTexts.getState().texts[id]?.name).toBe('Before and after.diff');
     unmount();
     expect(useMonitorTexts.getState().texts[id]).toBeUndefined();
   });

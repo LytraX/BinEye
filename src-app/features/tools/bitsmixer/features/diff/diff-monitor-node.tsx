@@ -27,6 +27,7 @@ import {
   replacedText,
   type TextEncoding,
 } from '@shared/tools/bitsmixer/encodings/encodings';
+import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   DIFF_A,
@@ -813,7 +814,7 @@ export function DiffMonitorView({
     read: pieces ? () => joinText(pieces(), COPY_MAX, () => new RowValueError('tooLarge')) : null,
   });
   const saveName = suggestedName(
-    null,
+    givenName(node),
     `${names.a} - ${names.b}`,
     shownMode === 'bytes' ? '.txt' : '.diff'
   );

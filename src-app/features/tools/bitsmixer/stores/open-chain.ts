@@ -77,6 +77,8 @@ import {
 } from './sheets-store';
 import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
+import { nameTaken, numberedName } from '@shared/utils/names';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
 import { catalogueOf, useChainsStore, versionOf } from './chains';
@@ -1046,7 +1048,11 @@ setBoundaryMaker((kind, nodes) => {
       -1,
       ...nodes.flatMap(n => (n.kind === kind ? [(n.raw as { order: number }).order] : []))
     ) + 1;
-  const name = input ? `${NEW_INPUT_NAME} ${port.slice(1)}` : `Output ${port.slice(1)}`;
+  // Numbered as its port is, or the first number free when another port was given that name
+  const base = input ? NEW_INPUT_NAME : 'Output';
+  const taken = portNames(nodes, kind);
+  const own = `${base} ${port.slice(1)}`;
+  const name = nameTaken(own, taken) ? numberedName(base, [...taken, base]) : own;
   return {
     id: '',
     x: 0,

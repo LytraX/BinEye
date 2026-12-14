@@ -1,4 +1,5 @@
 import '@i18n';
+import { createPortal } from 'react-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
@@ -89,5 +90,23 @@ describe('Words NodeHeader', () => {
     expect(useCalculatorStore.getState().sheetId).toBe('calculatorA');
     act(() => editor().onClose?.());
     expect(editor().open).toBe(false);
+  });
+
+  it('a double-click in a popover of the header names nothing', () => {
+    useDocumentStore.getState().load(parseFixture('edge-cases/v2-names.words.bineye'));
+    useCalculatorStore.getState().setSheet('calculatorA');
+    render(
+      <div id="calc-node-plain">
+        <NodeHeader {...headerProps('plain')}>
+          Title
+          {createPortal(<p>What it says</p>, document.body)}
+        </NodeHeader>
+      </div>
+    );
+    fireEvent.doubleClick(screen.getByText('What it says'));
+    expect(useEditPopperStore.getState().open).toBe(false);
+    fireEvent.doubleClick(screen.getByText('Title'));
+    expect(useEditPopperStore.getState().open).toBe(true);
+    act(() => useEditPopperStore.getState().onClose?.());
   });
 });

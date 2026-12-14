@@ -198,6 +198,23 @@ describe('a chain’s ports and the nodes’ names', () => {
     goTo(0);
   });
 
+  it('a new port gets no name another of its side has', () => {
+    const { op } = tagSheet();
+    collapse([op]);
+    const named = (id: string) => editedName(node(id) as never);
+    const first = named(add({ kind: 'chainInput' }));
+    expect(first).toMatch(/^Input \d+$/);
+    const next = `Input ${Number(first.slice(6)) + 1}`;
+    const key = sheet().nodes.find(n => n.kind === 'chainInput');
+    expect(nameNode(key?.id ?? '', next)).toBeNull();
+    // Another number, and a name the app gave still
+    const second = named(add({ kind: 'chainInput' }));
+    expect(second).toMatch(/^Input \d+$/);
+    expect(new Set(ports('chainInput')).size).toBe(4);
+    expect(named(add({ kind: 'chainOutput' }))).toMatch(/^Output \d+$/);
+    goTo(0);
+  });
+
   it('Expand brings the named nodes back, with a number where the sheet has the name by now', () => {
     const { key, message, op, view } = tagSheet();
     // It opens what it made

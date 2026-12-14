@@ -72,6 +72,11 @@ function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
         {...props}
         kindName={nodeTitle(props.node)}
         onMore={e => setMenuAt({ anchor: e.currentTarget })}
+        onHeaderContextMenu={e => {
+          if (!e.currentTarget.contains(e.target as Node)) return;
+          e.preventDefault();
+          setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
+        }}
         moreOpen={menuAt !== null}
         text={
           treeProblem

@@ -33,7 +33,12 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
   const { t } = useTranslation();
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   return (
-    <div onDoubleClick={() => renameNode(props.nodeId)}>
+    <div
+      onDoubleClick={e => {
+        // Not one in a popover of the header: a portal's events come to its parent too
+        if (e.currentTarget.contains(e.target as Node)) renameNode(props.nodeId);
+      }}
+    >
       <CanvasNodeHeader
         {...props}
         actions={{

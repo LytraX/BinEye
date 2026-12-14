@@ -20,6 +20,8 @@ export interface UnknownNodeProps extends NodeProps {
   text: string;
   /** Opens the node's menu, from its header's More button */
   onMore?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  /** A right-click on its header, where the tool's nodes open their menu with one */
+  onHeaderContextMenu?: (e: React.MouseEvent) => void;
   /** Whether that menu is open */
   moreOpen?: boolean;
 }
@@ -34,6 +36,7 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
   kindName,
   text,
   onMore,
+  onHeaderContextMenu,
   moreOpen = false,
   zIndex,
   onDelete,
@@ -53,45 +56,47 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
 
   return (
     <NodeShell node={node} zIndex={zIndex} onClick={onClick} style={style}>
-      <NodeHeader
-        nodeId={node.id}
-        backgroundColor="var(--node-accent-color)"
-        textColor="var(--node-text-color)"
-        spacePressed={baseProps.spacePressed}
-        onDragStart={baseProps.onDragStart}
-        actions={{
-          left: onMore
-            ? [
-                {
-                  id: 'more',
-                  icon: (
-                    <CopyIndicator>
-                      <LuEllipsisVertical />
-                    </CopyIndicator>
-                  ),
-                  hint: t('ui.more'),
-                  menuExpanded: moreOpen,
-                  onClick: onMore,
-                },
-              ]
-            : [],
-          right: onDelete
-            ? [
-                {
-                  id: 'close',
-                  icon: <LuX />,
-                  hint: t('ui.close'),
-                  onClick: e => onDelete(e, node.id),
-                },
-              ]
-            : [],
-        }}
-      >
-        <span className={styles.title}>
-          {kindName}
-          <CutHint text={() => kindName} />
-        </span>
-      </NodeHeader>
+      <div onContextMenu={onHeaderContextMenu}>
+        <NodeHeader
+          nodeId={node.id}
+          backgroundColor="var(--node-accent-color)"
+          textColor="var(--node-text-color)"
+          spacePressed={baseProps.spacePressed}
+          onDragStart={baseProps.onDragStart}
+          actions={{
+            left: onMore
+              ? [
+                  {
+                    id: 'more',
+                    icon: (
+                      <CopyIndicator>
+                        <LuEllipsisVertical />
+                      </CopyIndicator>
+                    ),
+                    hint: t('ui.more'),
+                    menuExpanded: moreOpen,
+                    onClick: onMore,
+                  },
+                ]
+              : [],
+            right: onDelete
+              ? [
+                  {
+                    id: 'close',
+                    icon: <LuX />,
+                    hint: t('ui.close'),
+                    onClick: e => onDelete(e, node.id),
+                  },
+                ]
+              : [],
+          }}
+        >
+          <span className={styles.title}>
+            {kindName}
+            <CutHint text={() => kindName} />
+          </span>
+        </NodeHeader>
+      </div>
       <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={NO_PORTS}>
         <div className={nodesStyles.container}>
           <div className={styles.body}>{text}</div>

@@ -40,6 +40,8 @@ export function EditPopper() {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
+    // The input method's own: its Enter takes a word, its Escape drops one
+    if (event.nativeEvent.isComposing) return;
     resetError();
 
     if (event.key === 'Enter') {

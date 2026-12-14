@@ -608,7 +608,10 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       }
       onMouseDown={handleContainerMouseDown}
       onMouseMove={handleMouseMove}
-      onContextMenu={e => e.preventDefault()}
+      onContextMenu={e => {
+        // A popover of a node's is a portal elsewhere: its text keeps the browser's menu
+        if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
+      }}
     >
       {/* World layer: the engine writes its pan/zoom transform */}
       <div ref={worldRef} className={styles.world} data-node-canvas-world="">

@@ -33,6 +33,7 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   copyInChunks,
@@ -436,6 +437,15 @@ function startRun(total: number | null, stop: AbortController, win: Window) {
 }
 
 /**
+ * The name a save suggests first: the view's own. One input of several saved by itself (`input`, a
+ * Report's slot) is one part of what the view shows, so it's named by its own node
+ */
+function ownName(monitor: string, input?: BmEdge['to']): string | undefined {
+  const view = input ? undefined : useSheetStore.getState().nodes.find(n => n.id === monitor);
+  return view && givenName(view);
+}
+
+/**
  * Saves the monitor's value as a file the user chooses; the path where the host gives one. The
  * file holds one value: the key the value had at its first window. An edit that changes it (its
  * key, or a window ending stale) fails the save, and the file is removed as any failed save's.
@@ -494,7 +504,8 @@ async function prepareMonitorSave(
   };
   const size = head.size;
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
-  const name = suggestedName(title, v.upstream, extensionOf(head.bytes, whole));
+  const own = title ?? ownName(monitor, input);
+  const name = suggestedName(own, v.upstream, extensionOf(head.bytes, whole));
   return { client, settledWindow, same, size, bytes: head.bytes, name };
 }
 

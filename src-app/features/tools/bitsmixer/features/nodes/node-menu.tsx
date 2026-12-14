@@ -18,7 +18,8 @@
  * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
  *
- * Every node's menu ends with *Copy ID*, under *Rename…* where the node has a name.
+ * Every node's menu ends with *Copy ID*, under *Rename…* where the node has a name that can be
+ * changed (not in a built-in chain's definition).
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -143,7 +144,7 @@ export function NodeMenu({
   const anchorEl = isHTMLElement(at.anchor) ? at.anchor : virtualAnchor(at.anchor);
 
   const identity = [
-    ...(canRename(node)
+    ...(canRename(node) && !readOnly
       ? [
           <ContextMenu.Item
             key="rename"

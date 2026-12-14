@@ -29,6 +29,7 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { canRename, editedName, nameNode } from '@/bitsmixer/stores/node-name';
+import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { hasTwinSockets } from '@/bitsmixer/stores/ports';
 import { unnamedTitle } from './node-look';
@@ -131,6 +132,10 @@ export function BmNodeFrame({
   const named = canRename(node);
   const rename = () => {
     if (!named) return;
+    if (shownReadOnly()) {
+      refuse();
+      return;
+    }
     openNameEditor(node.id, {
       value: editedName(node),
       placeholder: isNameable(node) ? unnamedTitle(node) : undefined,
@@ -186,6 +191,8 @@ export function BmNodeFrame({
         onDoubleClick={
           onTitleOpen
             ? e => {
+                // A popover's of the header: its events come here too, as its portal's parent
+                if (!e.currentTarget.contains(e.target as Node)) return;
                 // The header's status and actions handle their own clicks.
                 if ((e.target as Element).closest('button, [role="button"], [data-export="skip"]'))
                   return;
@@ -195,6 +202,8 @@ export function BmNodeFrame({
             : undefined
         }
         onContextMenu={e => {
+          // In a popover, the browser's own menu copies the text selected there
+          if (!e.currentTarget.contains(e.target as Node)) return;
           e.preventDefault();
           setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
         }}

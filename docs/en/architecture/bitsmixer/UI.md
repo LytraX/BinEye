@@ -1784,18 +1784,24 @@ A node's **name** is the document's optional `name` (DOCUMENT.md, "Names"). The 
 Number, List), every view and Save to file can have one; an op's, a chain's and a reroute's can't
 (`isNameable`, `projection/node-names.ts`; a Chain input or output has its own, below). It replaces
 the title wherever the node is named: the header, the sidebar and its window, the Check's and the
-Diff's inputs, the Report's slot list, a port's hover, undo's words and a saved file's suggested name
-(`nodeTitle`, `features/nodes/node-look.ts`).
+Diff's inputs, the Report's slot list, a port's hover and undo's words (`nodeTitle`,
+`features/nodes/node-look.ts`). A view's is also the first name suggested for its saved data ("Saving a
+monitor's data").
 
 - **Renamed in place** (`features/node-canvas/nodes/name-editor.ts`, both tools'): a double-click on
   the title, _Rename…_ in the node's menu, or F2 with the node selected. It opens the edit popper
   the sheet tabs use, with the name, or empty with the kind's title as its placeholder. An empty
-  name removes it. The title still drags the node, and a name is one undo step.
+  name removes it. The title still drags the node, and a name is one undo step. Enter and Escape are
+  the input method's while it composes a word. A double-click or a right-click in a popover of the
+  header is the popover's: its text has the browser's own menu.
+- **In a chain nobody can change** (a built-in one), the menu has no _Rename…_, and F2 and the
+  double-click open nothing: the bar's line flashes, as for every refused edit.
 - **The rules** (`src-shared/typescript/utils/names.ts`): trimmed, NFC, 1 to 64 characters, no
   control characters or line breaks, and no other node's of the sheet. A name that breaks one is
   refused in words and the editor stays open. Only a changed name is checked: a document's own
   duplicates and broken names open, show and save as they are. Where the app gives names it adds a
-  number (`numberedName`: "Key", "Key 2").
+  number (`numberedName`: "Key", "Key 2"). A new Chain input or output is numbered as its port is
+  ("Input 3"), or with the first number free on its side when another port was given that name.
 - **The kind stays visible:** a view's header keeps its icon, and a named input's header gets its
   kind's (the hover says the kind in words).
 - **A File node without a name** shows its file's name as the title, and its editor opens empty with
@@ -4632,12 +4638,14 @@ The Save actions show why they are unavailable when the input has no value, fail
   web the copy into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
   300 MiB", its Cancel aborting the copy, which commits nothing. The notice shows only the current
   save's state: a save that starts puts an earlier one's words away.
-- **The suggested name:** the monitor's name when it has one (monitors have none yet), else the
-  title of the node the value comes from, through any Reroutes ("Generate QR", a File's file
-  name), with an extension from the first
-  1 MiB: an image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as
-  JSON does (and parses, when the value is no larger), `.txt` for other valid UTF-8 without C0
-  controls besides tab, CR and LF, else `.bin`.
+- **The suggested name:** the view's own name when it has one ("Names"), else the title of the node
+  the value comes from, through any Reroutes ("Generate QR", a File's file name). A Diff's text
+  without a name is called by its two sides ("Key - Message.diff"), a Report's files by its title
+  ("Report.html"). The value in a Report's slot is saved under its own node's title, never the
+  Report's name. The extension is from the first 1 MiB: an
+  image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as JSON does
+  (and parses, when the value is no larger), `.txt` for other valid UTF-8 without C0 controls
+  besides tab, CR and LF, else `.bin`.
 - **Greyed with the reason:** "No value" (nothing wired, or a missing input upstream), "The value
   failed", "Cancelled".
 - **A save that doesn't finish** (a failure, or its Cancel) removes the file it was writing: the
