@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter } from '@utils/filesystem';
@@ -14,6 +15,8 @@ import {
   useViewStateStore,
 } from '@/words/stores';
 import { BINEYE_FILE_FILTER, openPickedDocument } from '@features/tools/open-document';
+import { useCloseDocument } from '@features/tools/use-close-document';
+import type { SheetType } from '@shared/tools/words/domain/sheet';
 import { usePrompts } from '@/words/ui/use-prompts';
 
 export function useMainToolbarHandler() {
@@ -22,29 +25,19 @@ export function useMainToolbarHandler() {
   const isUnsaved = useIsUnsaved();
   const documentFile = useDocumentFile();
   const { askForUnsavedFile } = usePrompts();
+  /** The save under way, its dialog included */
+  const saving = useRef<Promise<void>>(Promise.resolve());
 
-  const handleNewPress = async () => {
-    // Read at click time: the last render can be older than the store
-    if (useViewStateStore.getState().isUnsaved) {
-      const discard = await askForUnsavedFile();
-      if (!discard) {
-        return;
-      }
-    }
+  // Read at click time: the last render can be older than the store
+  const confirmLeave = async () =>
+    !useViewStateStore.getState().isUnsaved || (await askForUnsavedFile());
 
-    newDocument();
+  const handleNewPress = async (type?: SheetType) => {
+    if (await confirmLeave()) newDocument(type);
   };
 
   const handleOpenPress = async () => {
-    // Read at click time: the last render can be older than the store
-    if (useViewStateStore.getState().isUnsaved) {
-      const discard = await askForUnsavedFile();
-      if (!discard) {
-        return;
-      }
-    }
-
-    await openPickedDocument(navigate);
+    if (await confirmLeave()) await openPickedDocument(navigate);
   };
 
   const doSaveFile = async (askForFile = false) => {
@@ -83,27 +76,20 @@ export function useMainToolbarHandler() {
     }
   };
 
-  const handleSavePress = async () => {
-    await doSaveFile(false);
+  const handleSavePress = () => {
+    saving.current = doSaveFile(false);
   };
 
-  const handleSaveAsPress = async () => {
-    await doSaveFile(true);
+  const handleSaveAsPress = () => {
+    saving.current = doSaveFile(true);
   };
 
-  const handleClosePress = async () => {
-    // Read at click time: the last render can be older than the store
-    if (useViewStateStore.getState().isUnsaved) {
-      const discard = await askForUnsavedFile();
-      if (!discard) {
-        return;
-      }
-    }
-
-    // The start screen is what's there without a document
-    void navigate('/');
-    closeDocument();
-  };
+  // A save that ended after the document went would name its file for the next one
+  const handleClosePress = useCloseDocument({
+    settled: () => saving.current,
+    confirm: confirmLeave,
+    close: closeDocument,
+  });
 
   return {
     documentFile,

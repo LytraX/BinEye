@@ -29,6 +29,8 @@ export interface MenuItemProps {
    * item is a plain text entry
    */
   symbol?: ReactNode;
+  /** A small icon before the label, in a column as wide as it (16 px) */
+  icon?: ReactNode;
   /**
    * A quiet second column after the label (BitsMixer's Query entries, the expression and
    * its count); absent, the item is as it always was
@@ -52,6 +54,8 @@ export interface MenuItemProps {
    */
   keys?: string[];
   disabled?: boolean;
+  /** `data-*` attributes for the item */
+  data?: Record<`data-${string}`, string>;
   show?: boolean;
   children?: ReactNode;
   context?: MenuContextType;

@@ -217,7 +217,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 
 import { docErrorText } from './document-errors';
 import { Documents } from './document';
-import { BM_SESSION_KEY } from './session-record';
+import { BM_SESSION_KEY, bmSessionHasDocument, readBmSession } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
 const A = 'C:\\Cases\\A.bitsmixer.bineye';
@@ -653,6 +653,58 @@ describe('Save As: the working copy follows the new file', () => {
 });
 
 export type { ManifestDoc };
+
+describe('a new document in the place of the open one', () => {
+  const record = () => readBmSession(hostStorage);
+
+  it('the file didn’t reopen, its edits discarded: the record and the working copy go', async () => {
+    aWithUnsavedWork();
+    disk.files.delete(A);
+    session(A, true);
+    const d = await started();
+    expect(useDocStore.getState().reopen?.hasWork).toBe(true);
+    expect(d.unsavedChanges()).toBe(true);
+    await d.newDocument();
+    expect(work(A)).toBeUndefined();
+    expect(useDocStore.getState().reopen).toBeNull();
+    expect(bmSessionHasDocument(record())).toBe(false);
+    await started();
+    expect(useDocStore.getState()).toMatchObject({ reopen: null, path: null, dirty: false });
+  });
+
+  it('the file didn’t reopen, and a working copy nobody could read: it’s kept', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    aWithUnsavedWork();
+    disk.files.delete(A);
+    disk.work.set(nameOf(DOC_ID, A), '');
+    session(A, true);
+    const d = await started();
+    expect(useDocStore.getState().reopen?.hasWork).toBe(false);
+    expect(d.unsavedChanges()).toBe(false);
+    await d.newDocument();
+    expect(work(A)).toBe('');
+    expect(bmSessionHasDocument(record())).toBe(false);
+    expect(warn.mock.calls).toEqual([['bitsmixer: the working copy', expect.any(Error)]]);
+    warn.mockRestore();
+  });
+
+  it('a save under way is written whole first', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    const saved = d.save();
+    let settled = false;
+    const wait = d.settled().then(() => (settled = true));
+    const gone = d.newDocument();
+    expect(settled).toBe(false);
+    await wait;
+    await saved;
+    await gone;
+    expect(textOf(disk.files.get(A))).toBe('A unsaved work');
+    expect(bmSessionHasDocument(record())).toBe(false);
+    expect(useDocStore.getState().path).toBeNull();
+  });
+});
 
 describe('a second instance whose session another one has open', () => {
   it.each([

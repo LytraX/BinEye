@@ -1,4 +1,149 @@
-// The file row's message line (file-toolbar.tsx): an error in red, a note in the secondary text
+// The file row: text on the bar. Its width decides what it shows, not the window's: a side panel
+// takes room too
+.row {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 34px;
+  min-width: 0;
+  padding-inline: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+}
+
+.tip {
+  display: inline-flex;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin-inline: 6px;
+  background-color: color-mix(in srgb, var(--joy-palette-text-secondary) 28%, transparent);
+}
+
+// Open and Save are their words alone; every icon stands in for its word where they don't fit
+.icon {
+  display: inline-flex;
+
+  > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.spare {
+  display: none;
+}
+
+// The document: the last to give way, its name cut with "…" before the close button is reached
+.document {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: 4px;
+}
+
+// The mark's place is always there, so the name stays where it is at the first change
+.unsaved {
+  flex: none;
+  width: 14px;
+
+  > span {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--joy-palette-text-secondary);
+  }
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--joy-palette-text-secondary);
+  font-size: var(--joy-fontSize-sm);
+  // Room for a descender: the box cuts what it doesn't hold. Even, as the buttons' text is, so the
+  // two sit on one line
+  line-height: 20px;
+}
+
+.close {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  margin-inline-start: 4px;
+  padding: 0;
+  color: var(--joy-palette-text-tertiary);
+
+  > svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// What's left beside the document. A mark is there whole or not at all: the first item fills the
+// line's height with no width, so a mark that doesn't fit beside it wraps under it, out of sight
+.marks {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: 12px;
+  min-width: 0;
+  height: 24px;
+  margin-inline: 8px 4px;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    width: 0;
+    height: 24px;
+    margin-inline-end: -12px;
+  }
+}
+
+@container (max-width: 520px) {
+  .word {
+    display: none;
+  }
+
+  .spare {
+    display: inline-flex;
+  }
+}
+
+@container (max-width: 400px) {
+  .actions {
+    --flat-button-inset: 5px;
+    gap: 1px;
+  }
+
+  .divider {
+    margin-inline: 3px;
+  }
+
+  .document,
+  .marks {
+    margin-inline: 0;
+  }
+}
+
+// The row's message line: an error in red, a note in the secondary text
 .error,
 .info {
   display: flex;

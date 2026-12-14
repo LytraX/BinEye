@@ -1,64 +1,123 @@
 /**
- * The file row: New, Open, Save, ... on the left, the document's name at the right
- * (a star while it has changes, its path on hover), and room for a tool's own marks before the name
- * and its own lines under the row. Words' main toolbar and BitsMixer's document bar are this row.
+ * The file row of both tools: New, Open and Save, undo and redo, then the document's name with its
+ * mark while it has changes and its close button, and a tool's own marks at the right edge. Words'
+ * main toolbar and BitsMixer's document bar are this row: they say what each part does and when
+ * it's enabled; the parts, their words and their look are here.
  *
- * The separators between the buttons are set here, one colour in every state. Joy's ButtonGroup
- * takes them from the theme's outlined border (#32383E) and gives a disabled button the outlined
- * disabled one (#171A1C); an enabled neighbour is drawn over it, so the dark one showed only
- * between two disabled buttons: in BitsMixer while a save runs or while the host doesn't match the
- * page (everything off), never in Words. The dark one is the row's colour now, in both tools.
+ * In a narrow row (its own width, in the styles) New, Open and Save are their icons, with the word
+ * on hover. What's obvious has no hover: the arrows, the close button, a button with its word.
  */
-import React from 'react';
-import {
-  Box,
-  Button,
-  ButtonGroup,
-  IconButton,
-  LinearProgress,
-  Tooltip,
-  Typography,
-} from '@mui/joy';
+import { useRef, useState, type ReactNode } from 'react';
+import { IconButton, LinearProgress, Tooltip } from '@mui/joy';
+import { LuFolderOpen, LuPlus, LuSave, LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import { FlatButton } from '@ui/controls/flat-button/flat-button';
+import { SplitButton, type SplitButtonItem } from '@ui/controls/flat-button/split-button';
 import styles from './file-toolbar.module.scss';
 
-/** The separators' colour, in every state of every button: the theme's dark outline */
-const SEPARATOR = 'var(--joy-palette-neutral-outlinedDisabledBorder)';
+type DataAttributes = Record<`data-${string}`, string>;
 
-export interface FileToolbarButton {
-  key: string;
-  label: string;
+export interface FileToolbarAction {
   onClick: () => void;
-  icon?: React.ReactNode;
-  hint?: string;
   disabled?: boolean;
   /** `data-*` attributes for the button (the e2e checks find them) */
-  data?: Record<`data-${string}`, string>;
+  data?: DataAttributes;
+}
+
+/** An icon that always has its hover (undo, redo) */
+export interface FileToolbarIcon extends FileToolbarAction {
+  label: string;
+  hint: string;
+  icon: ReactNode;
 }
 
 export interface FileToolbarProps {
-  buttons: FileToolbarButton[];
-  /** The document's name; nothing at the right without one */
-  name?: string | null;
-  /** The document has changes: a star after its name */
-  dirty?: boolean;
+  /** `kinds`: the documents its menu offers; no menu without them */
+  newFile: FileToolbarAction & { kinds?: SplitButtonItem[] };
+  open: FileToolbarAction;
+  save: FileToolbarAction;
+  saveAs: FileToolbarAction;
+  undo: FileToolbarIcon;
+  redo: FileToolbarIcon;
+  close: FileToolbarAction;
+  /** The document's name */
+  name: string;
+  /** The document has changes: a mark before its name */
+  dirty: boolean;
   /** The name's hover: its path, or why it has none */
-  nameHint?: React.ReactNode;
+  nameHint: ReactNode;
   /** `data-*` attributes for the name */
-  nameData?: Record<`data-${string}`, string>;
-  /** A tool's marks before the name (BitsMixer: busy, saved in the browser) */
-  marks?: React.ReactNode;
+  nameData?: DataAttributes;
+  /** A tool's marks at the right edge (BitsMixer: busy, saved in the browser) */
+  marks?: ReactNode;
   /** Lines under the row (a progress bar, a message) */
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
   /** `data-*` attributes for the row's root */
-  data?: Record<`data-${string}`, string>;
+  data?: DataAttributes;
+}
+
+/** New, Open or Save: its word, or its icon where the row has no room for the words */
+function WordButton({
+  word,
+  icon,
+  iconToo = false,
+  onClick,
+  disabled,
+  data,
+}: FileToolbarAction & {
+  word: string;
+  icon: ReactNode;
+  /** The icon stands beside the word as well */
+  iconToo?: boolean;
+}) {
+  const wordRef = useRef<HTMLSpanElement | null>(null);
+  const [hinted, setHinted] = useState(false);
+  return (
+    <Tooltip
+      title={word}
+      variant="plain"
+      open={hinted}
+      // The word itself is on the button while the row is wide enough
+      onOpen={() => setHinted(wordRef.current?.getClientRects().length === 0)}
+      onClose={() => setHinted(false)}
+    >
+      <span className={styles.tip}>
+        <FlatButton aria-label={word} disabled={disabled} onClick={onClick} {...data}>
+          <span className={iconToo ? styles.icon : `${styles.icon} ${styles.spare}`} aria-hidden>
+            {icon}
+          </span>
+          <span ref={wordRef} className={styles.word}>
+            {word}
+          </span>
+        </FlatButton>
+      </span>
+    </Tooltip>
+  );
+}
+
+function HintedIcon({ label, hint, icon, onClick, disabled, data }: FileToolbarIcon) {
+  return (
+    <Tooltip title={hint} variant="plain">
+      <span className={styles.tip}>
+        <FlatButton aria-label={label} disabled={disabled} onClick={onClick} {...data}>
+          {icon}
+        </FlatButton>
+      </span>
+    </Tooltip>
+  );
 }
 
 export function FileToolbar({
-  buttons,
+  newFile: { kinds, ...newFile },
+  open,
+  save,
+  saveAs,
+  undo,
+  redo,
+  close,
   name,
-  dirty = false,
+  dirty,
   nameHint,
   nameData,
   marks,
@@ -66,53 +125,52 @@ export function FileToolbar({
   className,
   data,
 }: FileToolbarProps) {
+  const { t } = useTranslation();
+  const newButton = <WordButton word={t('ui.new')} icon={<LuPlus />} iconToo {...newFile} />;
   return (
     <div className={className} {...data}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <ButtonGroup
-          variant="plain"
-          size="sm"
-          sx={{
-            m: '1px',
-            '--joy-fontWeight-lg': 'normal',
-            '--ButtonGroup-radius': 0,
-            '--ButtonGroup-separatorColor': SEPARATOR,
-            '& .MuiButton-root:disabled': { '--ButtonGroup-separatorColor': SEPARATOR },
-          }}
-        >
-          {buttons.map(b =>
-            b.icon ? (
-              <Tooltip key={b.key} title={b.hint ?? b.label} variant="plain">
-                <span style={{ display: 'inline-flex' }}>
-                  <IconButton
-                    disabled={b.disabled}
-                    onClick={b.onClick}
-                    aria-label={b.label}
-                    {...b.data}
-                  >
-                    {b.icon}
-                  </IconButton>
-                </span>
-              </Tooltip>
-            ) : (
-              <Button key={b.key} disabled={b.disabled} onClick={b.onClick} {...b.data}>
-                {b.label}
-              </Button>
-            )
+      <div className={styles.row}>
+        <div className={styles.actions}>
+          {kinds ? (
+            <SplitButton menuLabel={t('ui.fileToolbar.newMenu')} items={kinds}>
+              {newButton}
+            </SplitButton>
+          ) : (
+            newButton
           )}
-        </ButtonGroup>
-        <Box sx={{ mr: 1, display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-          {marks}
-          {name != null && (
-            <Tooltip variant="plain" title={nameHint ?? name}>
-              <Typography level="title-sm" sx={{ color: 'text.tertiary' }} noWrap {...nameData}>
-                {name}
-                {dirty ? '*' : ''}
-              </Typography>
-            </Tooltip>
-          )}
-        </Box>
-      </Box>
+          <WordButton word={t('ui.open')} icon={<LuFolderOpen />} {...open} />
+          <SplitButton
+            menuLabel={t('ui.fileToolbar.saveMenu')}
+            items={[{ key: 'saveAs', label: t('ui.saveAs'), ...saveAs }]}
+          >
+            <WordButton word={t('ui.save')} icon={<LuSave />} {...save} />
+          </SplitButton>
+          <span className={styles.divider} />
+          <HintedIcon {...undo} />
+          <HintedIcon {...redo} />
+          <span className={styles.divider} />
+        </div>
+        <div className={styles.document}>
+          <span className={styles.unsaved}>
+            {dirty && <span role="img" aria-label={t('ui.fileToolbar.unsaved')} />}
+          </span>
+          <Tooltip variant="plain" title={nameHint}>
+            <span className={styles.name} {...nameData}>
+              {name}
+            </span>
+          </Tooltip>
+          <FlatButton
+            className={styles.close}
+            aria-label={t('ui.close')}
+            disabled={close.disabled}
+            onClick={close.onClick}
+            {...close.data}
+          >
+            <LuX aria-hidden />
+          </FlatButton>
+        </div>
+        <div className={styles.marks}>{marks}</div>
+      </div>
       {children}
     </div>
   );

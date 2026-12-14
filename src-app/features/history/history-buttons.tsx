@@ -1,7 +1,7 @@
 /** Undo's and redo's buttons in a tool's file row (`ui/file-toolbar`), with the step in the hover */
 import i18n from 'i18next';
 import { LuRedo2, LuUndo2 } from 'react-icons/lu';
-import type { FileToolbarButton } from '@ui/file-toolbar/file-toolbar';
+import type { FileToolbarIcon } from '@ui/file-toolbar/file-toolbar';
 import type { HistoryDirection } from './history';
 import { historyKeys } from './history-controls';
 
@@ -26,12 +26,11 @@ export function historyButton({
   /** Said after the hover's text */
   note?: string;
   disabled?: boolean;
-  data?: FileToolbarButton['data'];
+  data?: FileToolbarIcon['data'];
   run: (direction: HistoryDirection) => void;
-}): FileToolbarButton {
+}): FileToolbarIcon {
   const label = historyLabel(direction, step);
   return {
-    key: direction,
     label,
     hint:
       i18n.t('ui.history.hint', { label, keys: historyKeys(direction) }) + (note ? ' ' + note : ''),

@@ -1,14 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import { isVSCode } from '@utils/system';
-import { FileToolbar, type FileToolbarButton } from '@ui/file-toolbar/file-toolbar';
+import { SheetTypes } from '@shared/tools/words/domain/sheet';
+import { FileToolbar } from '@ui/file-toolbar/file-toolbar';
 import { historyButton } from '@features/history/history-buttons';
+import { accentStyle, toolIcon } from '@features/welcome/kind-appearance';
 import { runHistory } from '@/words/features/history-controls';
 import { historyActionLabel, useHistoryStore, useViewStateStore } from '@/words/stores';
 import { useViewChangesStore } from '@/words/stores/view-changes-store';
 import { useMainToolbarHandler } from './use-main-toolbar-handler';
+import styles from './main-toolbar.module.scss';
 
-/** Words' file row (the app's file row, `ui/file-toolbar`): Save, Save As and Close only with a
- * document; VS Code owns the file, so there is no row there */
+/** The documents the New menu offers, by their first sheet, as the start screen does */
+const WORDS_KINDS = [SheetTypes.Number, SheetTypes.Calculator] as const;
+
+/** Words' file row (the app's file row, `ui/file-toolbar`); VS Code owns the file, so there is no
+ * row there */
 export function MainToolbar() {
   const { t } = useTranslation();
   const {
@@ -27,37 +33,38 @@ export function MainToolbar() {
   const undo = useHistoryStore(s => s.undo && historyActionLabel(s.undo.name));
   const redo = useHistoryStore(s => s.redo && historyActionLabel(s.redo.name));
 
-  if (isVSCode) {
-    return null;
-  }
-
-  const buttons: FileToolbarButton[] = [
-    { key: 'new', label: t('ui.new'), onClick: handleNewPress },
-    { key: 'open', label: t('ui.open'), onClick: handleOpenPress },
-  ];
-  if (documentFile) {
-    buttons.push(
-      // A view change (a pan, a zoom) offers Save without marking the document, and a document with
-      // no file yet can always be given one
-      {
-        key: 'save',
-        label: t('ui.save'),
-        onClick: handleSavePress,
-        disabled: !isUnsaved && !viewChanged && !isNew,
-      },
-      { key: 'saveAs', label: t('ui.saveAs'), onClick: handleSaveAsPress },
-      { key: 'close', label: t('ui.close'), onClick: handleClosePress },
-      historyButton({ direction: 'undo', step: undo, run: runHistory }),
-      historyButton({ direction: 'redo', step: redo, run: runHistory })
-    );
-  }
+  // Words has a document whenever it's shown (ensureDocument)
+  if (isVSCode || !documentFile) return null;
 
   return (
     <FileToolbar
-      buttons={buttons}
-      name={documentFile?.name}
+      newFile={{
+        onClick: () => void handleNewPress(),
+        kinds: WORDS_KINDS.map(kind => {
+          const Icon = toolIcon.words;
+          return {
+            key: kind,
+            label: t(`startScreen.kinds.${kind}.title`),
+            icon: (
+              <span className={styles.kind} style={accentStyle(kind)} aria-hidden>
+                <Icon />
+              </span>
+            ),
+            onClick: () => void handleNewPress(kind),
+          };
+        }),
+      }}
+      open={{ onClick: () => void handleOpenPress() }}
+      // A view change (a pan, a zoom) offers Save without marking the document, and a document with
+      // no file yet can always be given one
+      save={{ onClick: handleSavePress, disabled: !isUnsaved && !viewChanged && !isNew }}
+      saveAs={{ onClick: handleSaveAsPress }}
+      undo={historyButton({ direction: 'undo', step: undo, run: runHistory })}
+      redo={historyButton({ direction: 'redo', step: redo, run: runHistory })}
+      close={{ onClick: () => void handleClosePress() }}
+      name={documentFile.name}
       dirty={isUnsaved}
-      nameHint={documentFile?.path || t('messages.document.store.unstoredDocument')}
+      nameHint={documentFile.path || t('messages.document.store.unstoredDocument')}
     />
   );
 }

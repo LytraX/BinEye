@@ -29,7 +29,7 @@ own; their changes are listed under the release they lead to. Versions follow
   toolbar opens the legend. Every port also has a second socket on the node's top or bottom edge, so
   a wire can run straight down: hover a node or drag a wire near it to see them. Earlier versions
   open such a document with the wires on the sides.
-- Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Close
+- Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Save
   that say what they would undo or redo. A whole drag is one step, every edit can be undone, and a sheet
   closed by mistake comes back with its nodes and the links to it. Undoing goes to the sheet where it
   happened, and undone back to what was saved, the document no longer counts as changed.
@@ -281,6 +281,12 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - Words opens with a new document and a number sheet, where it asked you to create or open one. Close
   goes to the start screen.
+- Words and BitsMixer have a new file row. The document's name is beside the buttons, with a dot
+  before it while it has unsaved changes and an × after it that closes it. Save As is in the menu of
+  Save's arrow, and in Words New's arrow starts a document with a number or a calculator sheet. In a
+  narrow window New, Open and Save become icons and the row stays one line.
+- BitsMixer can close its document: the × asks about unsaved changes, then goes to the start screen,
+  and the next start doesn't reopen it.
 - A new document you haven't changed counts as nothing to save: BinEye doesn't ask before it replaces
   one, and the next start shows the start screen instead of it.
 - Words: the calculator's nodes have BitsMixer's colours where they do the same thing, and the

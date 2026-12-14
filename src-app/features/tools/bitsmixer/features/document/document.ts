@@ -257,6 +257,13 @@ export class Documents {
   private webSourceStamp?: string;
   /** The session whose file didn't reopen at start: kept until the user decides (doc-store) */
   private reopenSession: Session | null = null;
+  /**
+   * The session's record is another window's (lastInUse), until this one writes its own: a new
+   * document in the place of one nobody touched leaves the record to it
+   */
+  private sessionIsOthers = false;
+  /** The last Save or Save As, its dialog included; never rejects */
+  private saving: Promise<void> = Promise.resolve();
   /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
   private deadSpace: { dead: number; size: number; due: boolean } | null = null;
 
@@ -338,6 +345,7 @@ export class Documents {
       this.slotDirty = d.dirty;
       void web.setSlotDirty(this.webSlot(), d.dirty);
     }
+    this.sessionIsOthers = false;
     try {
       hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
     } catch (error) {
@@ -1426,6 +1434,7 @@ export class Documents {
    */
   private async lastInUse(error: unknown, file: InUseFile): Promise<void> {
     await this.reset(createManifest(), false);
+    this.sessionIsOthers = true;
     useDocStore.getState().set({
       message: {
         kind: 'info',
@@ -1625,9 +1634,12 @@ export class Documents {
   private async dropReopen(asked: boolean): Promise<void> {
     const session = this.reopenSession;
     if (!session) return;
+    // The question is about edits the sheet knows of. A working copy that couldn't be read wasn't
+    // in it, so it stays: its file's next open looks for it again
+    const answered = asked && useDocStore.getState().reopen?.hasWork === true;
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
-    if (this.host === 'desktop' && asked) {
+    if (this.host === 'desktop' && answered) {
       await docFile(globalThis, {
         op: 'workRemove',
         doc: session.docId,
@@ -1685,7 +1697,7 @@ export class Documents {
       await this.persistNow();
       await this.dropReopen(true);
       await this.leaveWork(true);
-      await this.reset(createManifest());
+      await this.reset(createManifest(), !this.sessionIsOthers);
     });
   }
 
@@ -2057,8 +2069,19 @@ export class Documents {
     return names.filter(n => n.startsWith('sources/') && !live.has(n));
   }
 
+  /** Resolves once a save under way has ended, whether it wrote the file or not */
+  settled(): Promise<void> {
+    return this.saving;
+  }
+
+  private runSave(fn: () => Promise<void>): Promise<void> {
+    const saved = this.run(fn);
+    this.saving = saved.catch(() => undefined);
+    return saved;
+  }
+
   save(): Promise<void> {
-    return this.run(async () => {
+    return this.runSave(async () => {
       // VS Code saves through its own commands (answerVscode)
       if (this.reopenSession || this.retired || this.host === 'vscode') return;
       this.guard('save');
@@ -2074,7 +2097,7 @@ export class Documents {
   }
 
   saveAs(): Promise<void> {
-    return this.run(async () => {
+    return this.runSave(async () => {
       if (this.reopenSession || this.retired || this.host === 'vscode') return;
       this.guard('save');
       await this.persistNow();

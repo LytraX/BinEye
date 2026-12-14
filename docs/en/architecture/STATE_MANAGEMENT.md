@@ -145,7 +145,7 @@ ends `isNew`. BitsMixer's documents follow the same rule, in their session recor
 **Words always has a document.** Each time the tool is shown, `ensureDocument` makes a new one with a
 number sheet when there is none. It never replaces one, and a document whose sheets were all closed
 is still one. So a reload, Back and Forward and the sidebar's buttons keep the document that was
-there. Close goes to the [start screen](START_SCREEN.md). VS Code's documents come from the editor,
+there. Close goes to the [start screen](START_SCREEN.md#close). VS Code's documents come from the editor,
 and none is made there.
 
 The session (in VS Code, the view state) is restored when `persistence.ts` loads, before the

@@ -31,6 +31,12 @@ export default {
   none: 'None',
   // At the end of an exported file, before the app's linked name
   madeWith: 'Made with',
+  // The file row (ui/file-toolbar)
+  fileToolbar: {
+    newMenu: 'New document of a kind',
+    saveMenu: 'More ways to save',
+    unsaved: 'Unsaved changes',
+  },
   // Undo and redo in the tools with a history (features/history)
   history: {
     undo: 'Undo',

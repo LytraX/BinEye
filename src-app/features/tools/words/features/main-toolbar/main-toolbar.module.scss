@@ -1,0 +1,20 @@
+// A kind of document in the New menu: the tool's icon after the kind's colour, as the start screen's
+// button has them. Words' two kinds have one icon, so the colour is what tells them apart
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background-color: var(--kind-accent);
+  }
+
+  > svg {
+    width: 18px;
+    height: 18px;
+  }
+}

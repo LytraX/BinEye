@@ -1,0 +1,92 @@
+// A bar's button: text or an icon on the bar, with no box of its own. A soft fill under the pointer
+// and with the keyboard's focus, the colours of the tab strip's. A bar short of room narrows its
+// buttons with `--flat-button-inset`
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  appearance: none;
+  height: 26px;
+  min-width: calc(16px + 2 * var(--flat-button-inset, 8px));
+  margin: 0;
+  padding: 0 var(--flat-button-inset, 8px);
+  border: 0;
+  border-radius: 5px;
+  background-color: transparent;
+  color: var(--joy-palette-neutral-plainColor);
+  font-family: inherit;
+  font-size: var(--joy-fontSize-sm);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+
+  > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+// Two buttons that read as one: the fill is the pair's while the pointer is on either, and the
+// half under it takes the colour of any button under the pointer, the stronger of the two here
+.split {
+  display: inline-flex;
+  flex: none;
+  border-radius: 5px;
+  transition: background-color 0.12s;
+
+  &:hover,
+  &.open {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+  }
+
+  &:hover .button:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+
+  .button:first-child {
+    padding-inline-end: 5px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+.arrow {
+  min-width: 0;
+  width: 18px;
+  padding: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+
+  > svg {
+    width: 12px;
+    height: 12px;
+    opacity: 0.75;
+  }
+}
+
+.open .arrow {
+  background-color: var(--joy-palette-neutral-plainHoverBg);
+  color: var(--joy-palette-text-primary);
+}

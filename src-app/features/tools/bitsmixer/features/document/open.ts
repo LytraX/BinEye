@@ -21,6 +21,7 @@ import { hasFilePickers } from './web-storage';
 
 provideUnsavedDocument(() => {
   if (!loadMarked('doc-restored')) return undefined;
+  if (useDocStore.getState().closing) return null;
   return documents.unsavedChanges() ? useDocStore.getState().name : null;
 });
 
