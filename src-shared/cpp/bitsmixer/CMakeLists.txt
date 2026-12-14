@@ -61,6 +61,10 @@ file(GLOB_RECURSE BM_OP_JSON CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/op.json")
 file(GLOB_RECURSE BM_OP_TEXTS CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/texts.en.json")
 file(GLOB BM_GENERATOR CONFIGURE_DEPENDS "${BM_REPO}/scripts/bitsmixer/gen-op-table.mjs"
      "${BM_REPO}/scripts/bitsmixer/lib/*.mjs")
+# The page's modules that the generators import (lib/engine-stamp.test.ts holds the list to the
+# imports, beside the engine's stamp)
+list(APPEND BM_GENERATOR "${BM_REPO}/src-shared/typescript/format/common/int-value.ts"
+     "${BM_REPO}/src-shared/typescript/tools/bitsmixer/op-folders.ts")
 
 # The ops in the table (an excluded op's sources aren't built), for the per-op targets
 set(BM_OP_IDS "")
@@ -92,7 +96,6 @@ add_custom_command(
   DEPENDS ${BM_OP_JSON} ${BM_OP_TEXTS} ${BM_GENERATOR} "${BM_GEN_DIR}/bm_ops_list.txt"
           "${CMAKE_CURRENT_LIST_DIR}/../bineye/detect/formats.inc"
           "${BM_OPS_DIR}/shared-params.json" ${BM_FORMAT_FILES}
-          "${BM_REPO}/scripts/bitsmixer/lib/formats.mjs"
   COMMENT "Generating the BitsMixer op table"
   VERBATIM)
 add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GEN_DIR}/bm_ops_table.cpp")
@@ -119,7 +122,7 @@ add_custom_command(
   COMMAND "${BM_NODE}" "${BM_REPO}/scripts/bitsmixer/gen-formats.mjs" --out
           "${BM_GEN_DIR}/bm_formats_gen.h"
   DEPENDS bm-format-check ${BM_FORMAT_FILES} ${BM_TEST_FORMAT_FILES}
-          "${BM_REPO}/scripts/bitsmixer/gen-formats.mjs" "${BM_REPO}/scripts/bitsmixer/lib/formats.mjs"
+          "${BM_REPO}/scripts/bitsmixer/gen-formats.mjs" ${BM_GENERATOR}
   COMMENT "Checking and embedding the format descriptions"
   VERBATIM)
 add_custom_target(bm_formats_generated DEPENDS "${BM_GEN_DIR}/bm_formats_gen.h")

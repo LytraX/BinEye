@@ -14,6 +14,7 @@ on:
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
+      - 'src-shared/formats/**'
       # The test fixture's chains, and the page's code that makes the chains' graph forms
       # (scripts/bitsmixer/lib/chain-plan.mjs) with every module it imports: a change there
       # changes what the chain vectors run. chain-plan.test.ts holds the lists to that closure
@@ -86,8 +87,8 @@ env:
   EMSDK_VERSION: 7.0.0
 
 jobs:
-  # The spec, the texts, the vectors files, the format, the versions, the licenses and the
-  # OpenSSL overlay
+  # The spec, the texts, the vectors files, the format, the licenses and the vcpkg overlays. The
+  # versions are checks.yml's, on every pull request
   spec:
     name: spec
     # Not on the weekly schedule: that one is the fuzz job's long run
@@ -99,8 +100,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Every commit and every tag: the version check compares with the last release's
-          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -141,10 +140,6 @@ jobs:
       # No task references in the comments (checks.yml runs it too, in npm run check)
       - name: Comments
         run: node scripts/check-comments.mjs
-
-      # Against the last release: the newest vX.Y.Z tag this commit descends from
-      - name: The version bump
-        run: node scripts/bitsmixer/check-version-bump.mjs
 
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"

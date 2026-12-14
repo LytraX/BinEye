@@ -1,12 +1,13 @@
 name: Checks
 
 # Type-check, lint and test (`npm run check`: the app, src-shared and the VS Code extension, and
-# no task references in the comments: scripts/check-comments.mjs) on every pull request into
-# master or a release branch, then build the web app and the extension so a broken install script
-# or bundling step shows up before a release. A PR run tests the merge of the PR into
-# its base, so there's no second run on the push after merging (it would cost minutes and test the
-# same tree). Release builds live in build.yml, deploys in deploy.yml. Where it runs: the runners
-# input of a manual run, else the repository variable RUNNERS, else github (docs/en/setup/runners.md).
+# no task references in the comments: scripts/check-comments.mjs) and check BitsMixer's versions
+# on every pull request into master or a release branch, then build the web app and the extension
+# so a broken install script or bundling step shows up before a release. A PR run tests the merge
+# of the PR into its base, so there's no second run on the push after merging (it would cost
+# minutes and test the same tree). Release builds live in build.yml, deploys in deploy.yml. Where
+# it runs: the runners input of a manual run, else the repository variable RUNNERS, else github
+# (docs/en/setup/runners.md).
 
 on:
   pull_request:
@@ -38,7 +39,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the BitsMixer compatibility test archives the older reader
+          # Every commit and every tag: the BitsMixer compatibility test archives the older reader,
+          # and its versions are compared with the last release's
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -62,6 +65,12 @@ jobs:
 
       - name: Type-check, lint and test
         run: npm run check
+
+      # The ops', the format descriptions' and the chains', against the last release: the newest
+      # vX.Y.Z tag this commit descends from. Here and not in bitsmixer-engine.yml: that one runs
+      # for some paths only, and a change outside them can be one of an op's or a chain's too
+      - name: BitsMixer's versions
+        run: node scripts/bitsmixer/check-version-bump.mjs
 
       # Into a temporary folder: only whether it builds matters here
       - name: Build the web app

@@ -158,6 +158,11 @@ describe('what changed as code', () => {
     });
   });
 
+  it('a changed format description runs the interpreter over it', () => {
+    put('src-shared/formats/tar.bmf', 'format "tar" { version 1; }\n');
+    expect(selection().plan).toEqual({ mode: 'ops', ops: ['format-views'] });
+  });
+
   it('a code change in a core script runs every target', () => {
     put('scripts/bitsmixer/lib/helper.mjs', '// Reads the ops\nexport const a = 2;\n');
     const s = selection();

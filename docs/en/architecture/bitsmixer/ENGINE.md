@@ -5097,12 +5097,17 @@ on Windows, macOS (the M4), Linux and in WebAssembly, so the ops are cacheable:
   zstd writes its size then. Both depend on the input only.
 
 **A library upgrade can change the compressed bytes.** `check-version-bump.mjs` treats a change of
-a library's version as a change to the ops whose `op.json` names it (`library.vcpkg`): when vcpkg's
-baseline (`vcpkg-configuration.json`) or an override (`vcpkg.json`'s `overrides`) changes, it reads
-each such port's version at the last release and now from a vcpkg clone (`--vcpkg`, or `VCPKG_ROOT`;
-only then needed, with both baselines' commits) and asks for a raised `version` from an op whose
-port's version moved. Every op with a library is held to it, the decompressors and OpenSSL's too: a
-raise there costs only a cache miss.
+a library's version as a change to the ops whose `op.json` names it (`library.vcpkg`). A port's
+version is our overlay's (`src-shared/cpp/vcpkg-ports/`), else an override's (`vcpkg.json`'s
+`overrides`), else the one of vcpkg's baseline (`vcpkg-configuration.json`); the check reads it at the
+last release and now (`lib/vcpkg-ports.mjs`), and asks for a raised `version` from an op whose port's
+version moved. An override that pins the version the baseline has moves nothing. When the baseline
+moved, the check reads both from a vcpkg clone (`--vcpkg`, or `VCPKG_ROOT`), and one the clone hasn't
+is fetched by itself from the repository that `vcpkg-configuration.json` names: that commit and the
+one file that's read, into a temporary folder that is removed. It stops with an error only when the
+fetch fails too. A port of ours changed at the same version (a patch) may change its ops' bytes or
+not: both versions pass ("How to add an op", "Versions"). Every op with a library is held to it, the
+decompressors and OpenSSL's too: a raise there costs only a cache miss.
 
 **Decompress, the same rules for every format** (`chain.h`):
 
@@ -8088,7 +8093,8 @@ tests read a PE of 65,535 sections (COFF's most), made there.
 `check-version-bump.mjs` holds it to the same three rules ("How to add an op", "Versions"):
 against the last release, a description that changed is one above its version there, one that didn't
 keeps it, and a new one is at 1. It changed when its tokens did, comments, spacing and the version
-itself aside (`lib/formats.mjs`, `bmfTokensButVersion`). The ops that name it keep their versions.
+itself aside (`lib/formats.mjs`, `bmfTokensButVersion`). The ops that name it keep their versions: an
+expected result of theirs that changed with it is a note on the check's line, not a reason to raise.
 
 ### The tests
 
@@ -9166,7 +9172,7 @@ The structured-data categories are:
      length), so its field also reads sizes (`1 GiB`, `1.5 MiB`, `-2 KiB`) and shows the value's
      largest exact IEC unit (UI.md, "Number fields that read sizes"). Only the page uses it: the
      engine's table ignores it, and the value, its range and its outputs are the same, so it never
-     needs a raised version (`check-version-bump.mjs` looks at code and vectors only). `op-spec.ts`
+     needs a raised version (the version check takes either one for a changed `op.json`). `op-spec.ts`
      (zod: `bytes` only; the rules: an `int`'s only), `lib/ops.mjs` (the same check, for every
      generator) and the page's specs read it; a shared parameter carries it in its definition
      (`mostOutput`). A count of items, characters or bits isn't bytes. Marked: Entropy's *Block
@@ -9262,7 +9268,7 @@ base, for a run by hand. The rules, and a failed line says the version the op mu
 - one that is **new** since the base is at 1.
 
 An op changed when its code or the expected result of one of its vectors did, or the version of the
-library its `op.json` names (`library.vcpkg`, task 140): a compressor's bytes can change with its
+library its `op.json` names (`library.vcpkg`): a compressor's bytes can change with its
 library. When the stored parameters change, raise `paramsVersion` (that needs a migration; the check
 doesn't look at it). Comments don't count: a `.cpp` or `.h` whose code is the
 base's, comments aside, hasn't changed (the check compares their tokens, strings and raw strings
@@ -9271,14 +9277,32 @@ expected result is an output too: one that changes while its graph and request s
 change of the op, as a vector's is; a new example, or one that runs another graph, isn't
 (`lib/changes.mjs`, `changedExampleResults`). One put down to another op of its graph that changed
 asks nothing of its own op, which keeps its version. An example whose graph runs an op that no longer
-exists says so: "…, which was removed". The shared library (`src-shared/cpp/bineye/`, every folder
-but `core/`, which every op uses and the core's own rules cover) is each op's code too: the files
+exists says so: "…, which was removed". A result that changed with a format description the op reads
+(`op.json`'s `formats`) is put down to the description in the same way. The shared library
+(`src-shared/cpp/bineye/`, every folder but `core/`) and the headers that the ops of a category share
+(`src-shared/ops/web/web.h`) are each op's code too: the files
 its `.cpp` includes, directly or through one another (each header with the `.cpp` beside it; a
 `.cpp` without a header of its own, such as `convert_toml.cpp`, with the header it includes that
-has no `.cpp`), are read for code changes as its own folder is (`includedSharedFiles`), so a change
+has no `.cpp`), are read for code changes as its own folder is (`includedFiles`), so a change
 to `record/edit.cpp` is a change of Set at path, Delete at path and the other ops that include it,
 and one to `format/interp.cpp` of every op that runs a description. A format description (`.bmf`) has
 its own version, by the same rules ("Format descriptions", "Versioning").
+
+An op **may have changed** when only these did:
+
+- the engine's core (`core/`, `bitsmixer/engine/`), as far as the op's code reaches it through its
+  includes;
+- its `op.json`, apart from the version and the texts (`aliases`, `notes`), and the definition of a
+  shared parameter it has (`shared-params.json`);
+- our port of its library, at the same version.
+
+Nearly every op is built on these, and most changes of them change no op's output, so no script can
+tell. The base's version and the base's + 1 both pass then, and the line names the files: "version 1:
+it may have changed (core/rope.cpp changed)". Who made the change knows whether the op gives out
+something else, and raises it if so. A changed expected result settles it: the raise is asked for.
+
+The check is a step of `checks.yml`, on every pull request, and takes about two seconds
+(`lib/op-changes.mjs` collects what changed, `lib/changes.mjs` judges it).
 
 ### An op's examples (`examples.json`)
 
@@ -9365,8 +9389,9 @@ never lists it.
   viewport, the ports' names and order), passes: its hash is the same. An inner op's raised
   version needs nothing more. The base is the last release, as for an op's version, and a document
   only ever holds a hash a release shipped, so the history holds released hashes only: the base's
-  and the ones in the base's own history. A hash the chain had between two releases fails the check,
-  as does any in the history of a chain new since the base. Both definitions, the base's and the
+  and the ones in the base's own history, all of them, for a document can hold any: one that is gone
+  from the history fails the check. A hash the chain had between two releases fails it too, as does
+  any in the history of a chain new since the base. Both definitions, the base's and the
   tree's, are parsed with the document's schema before they're hashed: a malformed one is a `FAIL`
   line naming the folder, the file and the field. The base's `chain.json` is read for its `hash`
   alone, so a field `chain.json` gains later never refuses an older base. A folder `loadChains`

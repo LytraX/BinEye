@@ -26,6 +26,8 @@ One job, `checks`, on `ubuntu-latest`:
    - `npm run typecheck`: `tsc --noEmit -p tsconfig.json`
    - `npm run lint`: `eslint ./src-app ./src-shared` (warnings don't fail the job, errors do)
    - `npm run test`: `jest`
+5. `node scripts/bitsmixer/check-version-bump.mjs`: the versions of BitsMixer's ops, format
+   descriptions and built-in chains, against the last release's tag (ENGINE.md, "Versions").
 
 A new push to the same branch or PR cancels the run still going for the older commit. The job is
 stopped after 15 minutes. The workflow only reads the repository; it gets no secrets.

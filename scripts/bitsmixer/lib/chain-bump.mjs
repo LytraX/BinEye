@@ -12,8 +12,8 @@
 //
 // The base is the last release, as for an op's version, and a document only ever holds a hash a
 // release shipped. So the history holds released hashes only: the base's hash and the ones in the
-// base's own history. A hash a chain had between two releases isn't one, and a chain new since the
-// base has none.
+// base's own history, all of them: a document can hold any. A hash a chain had between two releases
+// isn't one, and a chain new since the base has none.
 import path from 'node:path';
 import { git } from './changes.mjs';
 import { loadChains, REPO } from './ops.mjs';
@@ -87,17 +87,25 @@ export function chainBumps(base, chains, repo = REPO) {
     const baseHash = baseChain.value.hash;
     const released = new Set([...(baseChain.value.history ?? []), baseHash]);
     const unreleased = history.filter(h => !released.has(h));
-    const never = `its history holds ${unreleased.join(', ')}, which no release had`;
+    const lost = (baseChain.value.history ?? []).filter(h => !history.includes(h));
+    const historyFaults = [];
+    if (unreleased.length)
+      historyFaults.push(`its history holds ${unreleased.join(', ')}, which no release had`);
+    if (lost.length) historyFaults.push(`its history lost ${lost.join(', ')}, which a release had`);
     if (before === now) {
-      return unreleased.length
-        ? { id, ok: false, line: `${id}: FAIL: its definition is ${base}'s, but ${never}` }
+      return historyFaults.length
+        ? {
+            id,
+            ok: false,
+            line: `${id}: FAIL: its definition is ${base}'s, but ${historyFaults.join('; ')}`,
+          }
         : { id, ok: true, line: `${id}: unchanged definition (${c.chain.hash})` };
     }
     const reasons = [];
     if (c.chain.hash === baseHash) reasons.push(`chain.json's hash is still the base's`);
     if (c.chain.history?.[0] !== baseHash)
       reasons.push(`its history doesn't start with the base's hash ${baseHash}`);
-    if (unreleased.length) reasons.push(never);
+    reasons.push(...historyFaults);
     if (reasons.length)
       return {
         id,

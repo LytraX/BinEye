@@ -73,6 +73,14 @@ it('names files that are there, and every module the generators import', () => {
   const sources = new Set(sourceFiles(root));
   expect([...seen].some(f => f.startsWith(`${GENERATOR_DIR}/`))).toBe(true);
   expect([...seen].filter(f => !sources.has(f))).toEqual([]);
+
+  // The build makes the op table again when one of them changes: lib/ by its folder, the page's
+  // modules by name
+  const cmake = fs.readFileSync(path.join(root, 'src-shared/cpp/bitsmixer/CMakeLists.txt'), 'utf8');
+  expect(cmake).toContain(`"\${BM_REPO}/${GENERATOR_DIR}/*.mjs"`);
+  const modules = [...seen].filter(f => !f.startsWith('scripts/'));
+  expect(modules).not.toEqual([]);
+  expect(modules.filter(f => !cmake.includes(`"\${BM_REPO}/${f}"`))).toEqual([]);
 });
 
 it('says an engine without a stamp is stale (built before the stamp, or by hand)', () => {
