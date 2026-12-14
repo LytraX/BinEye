@@ -76,9 +76,19 @@ jobs:
       - name: BitsMixer's versions
         run: node scripts/bitsmixer/check-version-bump.mjs
 
-      # Into a temporary folder: only whether it builds matters here
+      # Into a temporary folder: only whether it builds matters here. Both builds write which
+      # modules their bundles hold, for the third-party notices
       - name: Build the web app
         run: npm run build -- --outDir "$RUNNER_TEMP/dist" --emptyOutDir
+        env:
+          BINEYE_BUNDLED_MODULES: ${{ runner.temp }}/bundled
 
       - name: Build the extension
         run: npm run build:vscode
+        env:
+          BINEYE_BUNDLED_MODULES: ${{ runner.temp }}/bundled
+
+      # THIRD-PARTY-NOTICES.txt against the bundles above and scripts/third-party; the vcpkg
+      # packages' own versions are compared in bitsmixer-engine.yml, where vcpkg is
+      - name: Third-party notices
+        run: node scripts/third-party-notices.mjs --check --modules "$RUNNER_TEMP/bundled"

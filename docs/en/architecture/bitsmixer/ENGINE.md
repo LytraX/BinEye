@@ -9247,7 +9247,9 @@ The structured-data categories are:
 8. **Run the checks** below.
 
 A library comes from vcpkg, in the `engine` feature of `vcpkg.json`, and its license must be on
-the allowlist.
+the allowlist. It goes into `THIRD-PARTY-NOTICES.txt` too: `node scripts/third-party-notices.mjs
+--update --vcpkg <vcpkg> --installed <build>/vcpkg_installed/<triplet>` takes the packages and their
+license texts into `scripts/third-party/`, and `node scripts/third-party-notices.mjs` writes the file.
 
 **The CyberChef rule** (`bitsmixer.md` 12): standards first. Never copy code, tests or texts from
 CyberChef or any other project.
@@ -9500,6 +9502,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
 | The web worker's self-test (WEB.md; never in CI) | `build-web-selftest.mjs --out <page dir> --build <wasm dir>`, then `web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome` (or `firefox`, `vscode`) |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |
+| Third-party notices | `node scripts/third-party-notices.mjs --check` (and `--native --vcpkg <vcpkg>`) |
 | Format | `node scripts/bitsmixer/check-format.mjs` (`--fix` rewrites) |
 
 What the test runner checks on every vector case:

@@ -1,0 +1,8 @@
+The files msvcp140.dll, vcruntime140.dll and vcruntime140_1.dll, and the others of the Microsoft
+Visual C++ runtime that the installer puts beside BinEye.exe, are Microsoft's. They are passed on
+unchanged, as the "Distributable Code" of the Microsoft Visual Studio license terms:
+https://visualstudio.microsoft.com/license-terms/
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+They aren't covered by BinEye's license, and their source code isn't available.

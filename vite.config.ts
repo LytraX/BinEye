@@ -12,6 +12,7 @@ import fs from 'fs';
 import pkg from './package.json';
 import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
+import { bundledModules } from './scripts/vite/vite-plugin-bundled-modules';
 import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
 import { startLoaderHtml } from './src-shared/typescript/ui/start-loader-html';
 import { ENGINE_CACHE } from './src-shared/typescript/tools/bitsmixer/web/engine-cache';
@@ -226,9 +227,13 @@ export default defineConfig(({ mode }) => {
             ],
           },
         }),
+      bundledModules(vscode ? 'vscode' : 'web', __dirname),
     ],
     // BitsMixer's engine worker is a module worker: it imports the engine's ES module glue
-    worker: { format: 'es' },
+    worker: {
+      format: 'es',
+      plugins: () => [bundledModules(`${vscode ? 'vscode' : 'web'}-worker`, __dirname)],
+    },
     build: {
       outDir: path.resolve(__dirname, vscode ? 'src-vscode/dist' : 'dist'),
       emptyOutDir: true,

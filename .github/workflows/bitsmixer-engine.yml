@@ -47,6 +47,8 @@ on:
       - 'src-shared/typescript/utils/hex.ts'
       - 'src-shared/typescript/utils/names.ts'
       - 'scripts/bitsmixer/**'
+      - 'scripts/third-party/**'
+      - 'scripts/third-party-notices.mjs'
       - 'scripts/ci/setup-ccache.sh'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
@@ -144,6 +146,11 @@ jobs:
 
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
+
+      # The vcpkg packages of the third-party notices (scripts/third-party/components.json): their
+      # versions and licenses as the ports at the baseline have them
+      - name: The third-party notices' vcpkg packages
+        run: node scripts/third-party-notices.mjs --native --vcpkg "$VCPKG_ROOT"
 
       # The overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, zstd without its legacy
       # decoders): vcpkg's ports at the baseline but for their one block. A baseline bump fails
