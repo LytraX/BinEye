@@ -5,9 +5,9 @@ import { fromManifest, toManifest } from './manifest-glue';
 
 const B64 = 'encode.base64.decode';
 
-function manifest(withSides: boolean, sideOut = 'bottom'): ManifestDoc {
-  const reroute = withSides
-    ? { id: 'r1', type: 'reroute', x: 150, y: 40, sideIn: 'top', sideOut, future: 7 }
+function manifest(turned: boolean): ManifestDoc {
+  const reroute = turned
+    ? { id: 'r1', type: 'reroute', x: 150, y: 40, angleIn: 270, angleOut: 90, future: 7 }
     : { id: 'r1', type: 'reroute', x: 150, y: 40 };
   const text = JSON.stringify({
     ...createManifest('doc-1'),
@@ -55,7 +55,7 @@ function manifest(withSides: boolean, sideOut = 'bottom'): ManifestDoc {
 }
 
 describe('the Reroute in the document', () => {
-  it('converts named sides to angles and defaults missing directions', () => {
+  it('reads the saved angles and defaults the missing ones', () => {
     const read = fromManifest(manifest(true)).sheets[0];
     expect(read.nodes[2]).toMatchObject({
       kind: 'reroute',
@@ -70,27 +70,11 @@ describe('the Reroute in the document', () => {
     expect((plain.nodes[2] as { extra?: unknown }).extra).toBeUndefined();
   });
 
-  it('keeps the input direction and separates legacy sockets on the same side', () => {
-    const read = fromManifest(manifest(true, 'top')).sheets[0];
-    expect(read.nodes[2]).toMatchObject({ kind: 'reroute', angleIn: 270, angleOut: 315 });
-  });
-
-  it('writes only nondefault angles and round trips the migrated manifest', () => {
-    const legacy = manifest(true);
-    const migrated = fromManifest(legacy);
-    const current = toManifest(legacy, migrated.sheets, migrated.activeSheet, migrated.sources);
-    expect(current.sheets[0].nodes[2]).toEqual({
-      id: 'r1',
-      type: 'reroute',
-      x: 150,
-      y: 40,
-      angleIn: 270,
-      angleOut: 90,
-      future: 7,
-    });
-    const read = fromManifest(parsed(JSON.parse(serializeManifest(current))));
+  it('writes only the angles that aren’t the defaults', () => {
+    const current = manifest(true);
+    const read = fromManifest(current);
     const saved = toManifest(current, read.sheets, read.activeSheet, read.sources);
-    expect(serializeManifest(saved)).toBe(serializeManifest(current));
+    expect(JSON.parse(serializeManifest(saved))).toEqual(JSON.parse(serializeManifest(current)));
 
     const m = manifest(false);
     const { sheets, activeSheet, sources } = fromManifest(m);
@@ -101,13 +85,10 @@ describe('the Reroute in the document', () => {
     const r = out.sheets[0].nodes.find(n => n.id === 'r1');
     expect(r).toMatchObject({ type: 'reroute', angleOut: 45 });
     expect(r).not.toHaveProperty('angleIn');
-    expect(r).not.toHaveProperty('sideOut');
   });
 
   it('an older BinEye: unknown kind, opaque frame, every field and wire kept, none shown', () => {
-    const legacy = manifest(true);
-    const migration = fromManifest(legacy);
-    const current = toManifest(legacy, migration.sheets, migration.activeSheet, migration.sources);
+    const current = manifest(true);
     const node = current.sheets[0].nodes[2];
     // an older build doesn't know the kind: it takes the opaque path
     const asOpaque = OpaqueNodeSchema.parse(node);

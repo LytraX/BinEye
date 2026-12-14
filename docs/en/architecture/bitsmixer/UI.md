@@ -2402,8 +2402,10 @@ The hex monitor shows any node's value; editing it is editing the source it come
 
 ### Opaque nodes
 
-A node of a kind this build doesn't know (a newer BinEye's) is drawn as the library's
-`UnknownNode` at its place: moved and deleted, never run, written back unchanged.
+A node of a kind this build doesn't know, or of a kind it knows at a newer `kindVersion`
+(DOCUMENT.md, "Versioning"), is drawn as the library's `UnknownNode` at its place: moved and
+deleted, never run, written back unchanged. Its title is the op's, the chain's or the kind's name in
+words when this build has one, and its text says it needs a newer BinEye.
 
 ### The corner resize (task 156)
 
@@ -3660,8 +3662,8 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
 The page projects the outline to `record.tree.build` using positional slots in outline order.
 The sheet keeps stable row IDs and port roles. Folding, selection, and scrolling are view state.
 A Tree can use Chain inputs. Its template stays internal. Saved Tree nodes store their editable
-rows under `outline` with `treeVersion: 1`. An earlier Tree shape or an outline that breaks a row
-rule opens as an opaque node with a rebuild note. The document preserves that node and its wire
+rows under `outline` with `treeVersion: 1`. An outline that breaks a row
+rule opens as an opaque node. The document preserves that node and its wire
 references on save.
 
 ## The Template node (task 186)
@@ -3705,8 +3707,7 @@ the new syntax takes, dropping no wire, is sent.
   right side shows the type, as an op's input does. A template without slots says how to write
   one in its syntax.
 - A slot's port id is `slot:<name>` (the label stays the name), so a slot may be named `out`,
-  `in` or as any other port of the op. A document saved with the bare name reads it as
-  `slot:<name>`.
+  `in` or as any other port of the op.
 - A wire belongs to the slot's name, not its place. Editing the template elsewhere, moving a slot
   or renaming one slot in place (the same slots but one, the old name gone, the new one new) keeps
   every wire and the slot's rules. Typing commits by the editor's rules: one undo step a pause in
@@ -4014,8 +4015,6 @@ from their specs. What's new on the page:
   GCM's that a counter block or nonce must never repeat under one key; ML-KEM decapsulate's that a
   wrong ciphertext gives a pseudo-random secret (implicit rejection), not an error; the keys' that a
   password goes through PBKDF2, scrypt or HKDF first.
-- **AES-CBC decrypt went:** a sheet with it opens with AES decrypt in CBC mode in its place, its
-  wires and values kept (DOCUMENT.md, "Ops that went").
 
 ## Archives: List archive and Extract file (task 141)
 

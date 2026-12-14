@@ -142,7 +142,8 @@ export function converterRules(specOf: OpLookup) {
 
   /**
    * The edge with its converter's parameter set: kept on the edge while any differs from the
-   * defaults, left out once they're all the defaults again
+   * defaults, left out once they're all the defaults again, unless a newer op version has to be
+   * kept with it
    */
   function withConverterParam<E extends BmEdge>(
     edge: E,
@@ -155,9 +156,13 @@ export function converterRules(specOf: OpLookup) {
     for (const k of Object.keys(kept)) {
       if (JSON.stringify(kept[k]) === JSON.stringify(defaults[k])) delete kept[k];
     }
-    const { converter: _old, ...rest } = edge;
-    void _old;
-    return (Object.keys(kept).length ? { ...rest, converter: { op, params: kept } } : rest) as E;
+    const { converter: old, ...rest } = edge;
+    const opVersion = old?.op === op ? old.opVersion : undefined;
+    if (!Object.keys(kept).length && opVersion === undefined) return rest as E;
+    return {
+      ...rest,
+      converter: { op, params: kept, ...(opVersion !== undefined ? { opVersion } : {}) },
+    } as E;
   }
   return { converterDefaults, activeConverter, withConverterParam };
 }

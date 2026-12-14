@@ -26,7 +26,7 @@ import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuSearch, LuX } from 'react-icons/lu';
 import { Button, Checkbox, Modal, ModalClose, ModalDialog, Typography } from '@mui/joy';
-import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { cardCategory, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
@@ -588,8 +588,8 @@ export function LibraryPlace() {
                     <ChainRow
                       card={{ ...e.chain.card, name: title }}
                       category={
-                        e.chain.card.category
-                          ? t(`tools.bitsmixer.picker.categories.${e.chain.card.category}`)
+                        cardCategory(e.chain.card)
+                          ? t(`tools.bitsmixer.picker.categories.${cardCategory(e.chain.card)}`)
                           : null
                       }
                       description

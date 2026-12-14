@@ -1,5 +1,6 @@
 import type { BmRepeat } from '../client/types';
 import type { RepeatMode } from './sheet';
+import { extraOf } from './extra-fields';
 
 /** The engine's default pass limit (2.7: 64 rounds) */
 export const REPEAT_MAX = 64;
@@ -27,6 +28,8 @@ export type SizeUnit = (typeof SIZE_UNITS)[number];
 export type SizeForm = 'dec' | 'hex' | SizeUnit;
 const SIZE_FORMS: readonly string[] = ['dec', 'hex', ...SIZE_UNITS];
 
+const FIELDS = ['until', 'max', 'text', 'pass', 'maxSize', 'sizeForm'];
+
 /** A mode read from a document or a hand edit: each field checked, the default where it's wrong */
 export function readRepeat(raw: unknown): RepeatMode | undefined {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
@@ -41,6 +44,7 @@ export function readRepeat(raw: unknown): RepeatMode | undefined {
     r.maxSize <= REPEAT_SIZE_LIMIT
       ? r.maxSize
       : undefined;
+  const extra = extraOf(r, FIELDS);
   return {
     until,
     max: count(r.max) ?? REPEAT_MAX,
@@ -51,15 +55,18 @@ export function readRepeat(raw: unknown): RepeatMode | undefined {
     ...(maxSize !== undefined && typeof r.sizeForm === 'string' && SIZE_FORMS.includes(r.sizeForm)
       ? { sizeForm: r.sizeForm as SizeForm }
       : {}),
+    ...(extra ? { extra } : {}),
   };
 }
 
 /**
  * The manifest's form of a mode: the engine's, and how the size limit is shown (`sizeForm`, the
- * page's alone: the engine never gets it, so changing it runs nothing)
+ * page's alone: the engine never gets it, so changing it runs nothing), with the fields this build
+ * doesn't know
  */
 export function manifestRepeat(m: RepeatMode): BmRepeat & { sizeForm?: SizeForm } {
   return {
+    ...m.extra,
     ...engineRepeat(m),
     ...(m.maxSize !== undefined && m.sizeForm !== undefined ? { sizeForm: m.sizeForm } : {}),
   };

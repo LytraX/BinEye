@@ -942,7 +942,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (!editable('setSaveTitle', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'monitor.save' ? { ...n, title: title.trim() } : n
+        n.kind === 'monitor.save' ? { ...n, name: title.trim() || undefined } : n
       ),
     }));
   },

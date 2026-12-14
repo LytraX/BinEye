@@ -142,6 +142,13 @@ export function projectDefinition(
     }
     nodes[id] = boundary;
   }
+  // A shown parameter of a node this build can't use still names a node of the graph: the engine
+  // refuses a target that isn't there, and the whole chain with it. An op id no engine has gives
+  // an opaque node there too
+  const opaque = new Set(sheet.nodes.flatMap(n => (n.kind === 'opaque' ? [n.id] : [])));
+  for (const { targets } of definition.params)
+    for (const { node } of targets)
+      if (opaque.has(node)) nodes[node] = { type: 'op', op: 'opaque', params: {} };
   const chain: BmChain = {
     id: definition.id,
     nodes,

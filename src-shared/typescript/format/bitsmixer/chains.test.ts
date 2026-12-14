@@ -306,6 +306,8 @@ describe('chain hash', () => {
       },
     ],
     ['bumping an inner op version', c => changeNode(c, 'op', { opVersion: 2 })],
+    ['naming an op', c => changeNode(c, 'op', { name: 'Decoded key' })],
+    ['naming an Input', c => changeNode(c, 'constant', { name: 'Key' })],
     [
       'reordering nodes and wires',
       c => {
@@ -319,6 +321,22 @@ describe('chain hash', () => {
     const after = definition();
     change(after);
     expect(hashChain(after)).toBe(before.hash);
+  });
+
+  it('keeps the hash when a node of any kind is named, one this build doesn’t know too', () => {
+    const chain = definition();
+    const others = [
+      { id: 'h', ...xy, type: 'monitor', monitorType: 'hex', width: 560, height: 320 },
+      { id: 'g', ...xy, type: 'monitor', monitorType: 'graph', series: [1] },
+      { id: 'r', ...xy, type: 'recorder', rate: 2 },
+      { ...instance(definition(2), 'c') },
+    ];
+    chain.sheet.nodes.push(...(others as ChainDoc['sheet']['nodes']));
+    const before = hashChain(chain);
+    for (const node of others) changeNode(chain, node.id, { name: `Node ${node.id}` });
+    expect(hashChain(chain)).toBe(before);
+    changeNode(chain, 'r', { rate: 3 });
+    expect(hashChain(chain)).not.toBe(before);
   });
 
   it('keeps the hash when adding and removing two reroutes before a receiver converter', () => {

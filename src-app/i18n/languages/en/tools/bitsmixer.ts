@@ -499,9 +499,9 @@ export default {
       noValueState: 'No value ({{state}})',
     },
     opaque: {
-      hint: 'This version of BinEye doesn’t know this node ({{type}}): it’s kept as it is',
+      hint: 'This version of BinEye doesn’t know this node ({{type}}). It needs a newer BinEye, and is kept as it is.',
       newer:
-        'This node ({{type}}) is from a newer BinEye (its version {{version}}): it’s kept as it is',
+        'This node ({{title}}) was made by a newer BinEye and needs it to work. It’s kept as it is.',
     },
     hex: {
       title: 'Hex view',
@@ -1210,7 +1210,6 @@ export default {
       beforeSource: '{{label}} before source',
       escapedSource: 'Add a space between the dollar sign and the source chip.',
       afterSource: '{{label}} after source',
-      earlierShape: 'This Tree uses an earlier layout. Add a new Tree to make it again.',
       brokenOutline: '{{rule}} Add a new Tree to make it again.',
       outlineProblems: {
         rowFormat: 'The outline has invalid row fields.',
@@ -2057,6 +2056,8 @@ export default {
         "{{name}}'s definition can't be read ({{detail}}). It's kept as it is, and computes nothing.",
       newerVersion:
         "{{name}} was made by a newer BinEye. It's kept as it is, and computes nothing here.",
+      newerInstance:
+        "This node of {{name}} was made by a newer BinEye. It's kept as it is, and computes nothing here.",
       file: "{{name}} contains a File node ({{node}}). It's kept as it is, and computes nothing.",
       inline:
         "{{name}} contains a constant ({{source}}) that isn't inline. It's kept as it is, and computes nothing.",

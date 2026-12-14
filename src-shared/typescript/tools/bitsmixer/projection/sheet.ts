@@ -44,8 +44,14 @@ export interface OpNode {
   x: number;
   y: number;
   kind: 'op';
-  /** The op's id (`cipher.aes.cbc-decrypt`) */
+  /** The op's id (`cipher.aes.decrypt`) */
   op: string;
+  /**
+   * The op's version the document has, kept through a save by a build whose op is older (or that
+   * hasn't the op): the op runs here all the same, and a newer build still knows how the node was
+   * made. Absent on a node made here
+   */
+  opVersion?: number;
   /** Every parameter's value, defaults filled in */
   params: Record<string, BmParam>;
   /**
@@ -95,6 +101,8 @@ export interface RepeatMode {
    * unit; absent, its largest unit. The page's alone: the engine never gets it
    */
   sizeForm?: SizeForm;
+  /** Fields this build doesn't know, written back as they were */
+  extra?: Record<string, unknown>;
 }
 
 export interface FileNode {
@@ -227,6 +235,8 @@ export interface TreePin {
   type: PinType;
   /** When the path finds several values, give the first ("use the first") */
   first?: boolean;
+  /** Fields this build doesn't know, written back as they were */
+  extra?: Record<string, unknown>;
 }
 
 /**
@@ -439,7 +449,7 @@ export interface SaveMonitorNode {
   x: number;
   y: number;
   kind: 'monitor.save';
-  title?: string;
+  name?: string;
   extra?: Record<string, unknown>;
 }
 
@@ -454,6 +464,8 @@ export interface WireConverter {
   op: ConverterOp | string;
   /** The parameters that aren't the defaults */
   params: Record<string, BmParam>;
+  /** Its op's version in the document, when it's newer than this build's: kept, as a node's is */
+  opVersion?: number;
   /**
    * A converter this build can't run (another op, or fields it doesn't know): its saved form,
    * written back as it was. Its wire isn't the engine's, and shows no chip
@@ -463,9 +475,15 @@ export interface WireConverter {
 
 /**
  * A sheet's wire: the canvas's edge, the twin sockets it uses (`fromTwin`, `toTwin`; absent, the
- * side sockets), and its converter's parameters when they aren't the defaults
+ * side sockets), its converter's parameters when they aren't the defaults, and the fields this
+ * build doesn't know (`extra`), written back as they were
  */
-export type BmEdge = Edge & { fromTwin?: true; toTwin?: true; converter?: WireConverter };
+export type BmEdge = Edge & {
+  fromTwin?: true;
+  toTwin?: true;
+  converter?: WireConverter;
+  extra?: Record<string, unknown>;
+};
 
 export interface BmSheet {
   chains?: SheetChains;

@@ -860,14 +860,9 @@ describe('the Diff monitor in a document', () => {
     expect(nodeFromDoc(doc2 as never)).toEqual(set);
   });
 
-  it('ignores line endings unless told to compare them, an older field read as the default', () => {
+  it('ignores line endings unless told to compare them', () => {
     expect(diffParams(node()).ignoreLineEndings).toBe(true);
     expect(diffParams(node({ compareLineEndings: true })).ignoreLineEndings).toBe(false);
-    for (const old of [true, false]) {
-      const doc = { ...(nodeToDoc(node()) as object), ignoreLineEndings: old };
-      expect(nodeSchemaOf(doc)?.safeParse(doc).success).toBe(true);
-      expect(nodeFromDoc(doc as never)).toEqual(node());
-    }
   });
 
   it('reads an unknown mode as chosen for it, and keeps a newer kind opaque', () => {

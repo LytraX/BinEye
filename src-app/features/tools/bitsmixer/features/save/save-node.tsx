@@ -61,8 +61,8 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const docBusy = useDocStore(s => s.busy);
   const { doc, path, slot, file } = documents.saveNodeScope();
   const model = useMemo(
-    () => new SaveNodeModel(saveNodeHost(node.id, node.title, { doc, path, slot, file })),
-    [node.id, node.title, doc, path, slot, file]
+    () => new SaveNodeModel(saveNodeHost(node.id, node.name, { doc, path, slot, file })),
+    [node.id, node.name, doc, path, slot, file]
   );
   const state = useSyncExternalStore(model.subscribe, model.snapshot);
   const blocked = useMonitorSaveBlocked(node.id);
@@ -114,14 +114,14 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
     if (!(title instanceof HTMLElement)) return;
     openEditPopper({
       anchorEl: title,
-      defaultValue: node.title ?? '',
+      defaultValue: node.name ?? '',
       onConfirm: value => {
         useSheetStore.getState().setSaveTitle(node.id, value);
         closeEditPopper();
       },
       onClose: closeEditPopper,
     });
-  }, [node.id, node.title, openEditPopper, closeEditPopper]);
+  }, [node.id, node.name, openEditPopper, closeEditPopper]);
   useRenameAsked(node.id, rename);
 
   const barLabel = ready ? null : (busyReason ?? t(`${K}.state.${state.kind}`));

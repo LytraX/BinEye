@@ -204,8 +204,7 @@ it('maps a Template’s wires inside a Chain', () => {
         },
       ],
       edges: [
-        // Saved with the slot's bare name, as a document from before slot ports had their own ids
-        { from: { node: 'input', port: 'out' }, to: { node: id, port: 'b' } },
+        { from: { node: 'input', port: 'out' }, to: { node: id, port: 'slot:b' } },
         { from: { node: id, port: 'out' }, to: { node: 'output', port: 'in' } },
       ],
     },

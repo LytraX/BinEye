@@ -18,6 +18,7 @@ import {
   CHAIN_HISTORY_LIMIT,
   ChainNodeSchema,
   isBuiltInChainId,
+  isNewerChainPart,
   type ChainDoc,
   type ChainNodeDoc,
 } from '../../format/bitsmixer/schema';
@@ -103,6 +104,14 @@ export function chainRefOf(node: unknown): ChainRef | undefined {
   const n = node as Partial<ChainNodeDoc> | null;
   if (n?.type === 'chain' && typeof n.chain === 'string' && typeof n.hash === 'string')
     return { id: n.chain, hash: n.hash };
+}
+
+/**
+ * The version a node moves with when its chain is edited. A newer BinEye's instance moves with
+ * none: it's kept whole, and the version it names stays in the document for it
+ */
+function movingRefOf(node: Record<string, unknown>): ChainRef | undefined {
+  return isNewerChainPart(node) ? undefined : chainRefOf(node);
 }
 
 export interface EdgeEnds {
@@ -283,7 +292,7 @@ export function commitDefinition(
   const lostWires: { definition: ChainDoc; wire: EdgeEnds }[] = [];
   const namesReplaced = (v: ChainDoc) =>
     v.sheet.nodes.some(n => {
-      const r = chainRefOf(n);
+      const r = movingRefOf(n);
       return !!r && replaced.has(versionKey(r));
     });
   // No version holds itself (the format refuses cycles), so each step replaces one version and
@@ -293,7 +302,7 @@ export function commitDefinition(
     if (!holder) break;
     const removedAt = new Map<string, Set<string>>();
     const nodes = holder.sheet.nodes.map(n => {
-      const r = chainRefOf(n);
+      const r = movingRefOf(n);
       const to = r && replaced.get(versionKey(r));
       if (!to) return n;
       removedAt.set(n.id, to.removed);

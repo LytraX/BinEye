@@ -225,8 +225,7 @@ the op's (below).
   for its default; only the Template node has one (its width, and its text editor's height). A
   build that doesn't know them keeps them as unknown members and writes them back.
 - **A Template's wires** end at the port `slot:<name>`, the slot's name after the prefix, so a
-  slot may be named as any port of the op. A wire saved with the bare name reads as
-  `slot:<name>`.
+  slot may be named as any port of the op.
 - **`bypass`** (task 122, optional, on an `op` node): `true` when the node is bypassed
   (`bitsmixer-nodes.md` 2.10): it doesn't run, its main input passes to its main output, and its
   parameters are kept as they are for when it's turned on.
@@ -267,12 +266,12 @@ the op's (below).
     `"TiB"`, `"PiB"`); absent, its largest unit. It's the page's alone: the engine never gets it,
     so changing it runs nothing. It isn't in `forms`: that map's schema takes only its forms
     (`"hex"`, `"text"`, and since task 150 `"bin"` and `"oct"`), so a unit there would make an
-    older build refuse the document. A build from 123 fix
-    1 or 2 drops it on save (it reads `repeat` field by field), and the limit itself is kept.
+    older build refuse the document.
   - **Written** with every field when on; off is the field's absence, so a document without repeat
     is written as before 123.
   - **Read:** an object turns repeat on, each field checked and its default taken where it's wrong
-    (`until` fails, `max` 64, `text` false, `pass` last); anything that isn't an object reads as off.
+    (`until` fails, `max` 64, `text` false, `pass` last); anything that isn't an object reads as off. Its
+    fields this build doesn't know are kept.
     The schema doesn't check it, so a wrong value never fails a document.
   - **An op that can't repeat** (no pair, or not pure), repeated by a hand edit or a later spec: the
     document opens, the node marked by the engine's `repeatNoPair` with *Turn off* (UI.md,
@@ -315,9 +314,6 @@ the op's (below).
   version stays 1 (the old choices give the same outputs). A build before 133 reading a document
   with one: the node is kept, and the engine refuses the value as an unknown parameter value, the
   node's error, until it's set to one that build knows.
-- **Item at** is version 2 (task 133: a wired float is refused, whatever its fraction). A document
-  saved with version 1 opens as before; one saved with 2 in a build before 133 is an op of a newer
-  version there (opaque, D7).
 - **The Tree monitor** (task 120), `monitor` with `monitorType: "tree"`, its size and its pins in
   their order:
 
@@ -337,8 +333,8 @@ the op's (below).
     `type` (`text`, `number`, `bool`, `record` or `bytes`; task 131: `list<text>`, `list<number>`,
     `list<bool>` or `list<bytes>`, an array's items as a list) and `first` (several matches give the
     first; absent, they give no value). The port's id is never the path, so editing a path keeps
-    its wires (UI.md, "Pins"). `pins` is left out when there are none. A pin's own unknown fields
-    aren't kept.
+    its wires (UI.md, "Pins"). `pins` is left out when there are none. A pin's fields this
+    build doesn't know are kept.
   - **`kindVersion` 1, or 2 when a pin has a list type** (task 131), so a build before lists keeps
     that monitor as the opaque frame below instead of misreading its pins; 1 otherwise, so every
     other document reads as before.
@@ -413,9 +409,8 @@ the op's (below).
 
   - **`mode`** is `lines` or `bytes`; absent (or another value), the monitor chooses it (Lines when
     both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`compareLineEndings`**:
-    `true` when on; line endings are ignored unless `compareLineEndings` is. An
-    **`ignoreLineEndings`** written by a build before it (unreleased) is read and dropped: ignoring
-    is the default. Its wires go to its ports `a` and `b`, and from `same` and `changes`.
+    `true` when on; line endings are ignored unless `compareLineEndings` is.
+    Its wires go to its ports `a` and `b`, and from `same` and `changes`.
   - **The diff is never saved:** it's its hidden ops' (UI.md, "The Diff monitor").
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A
@@ -440,13 +435,10 @@ the op's (below).
 
   - `angleIn` and `angleOut` are clockwise degrees from the right. Each field is written only
     when it differs from its default of 180° (input left) or 0° (output right).
-  - Sheets with `sideIn` or `sideOut` map right, bottom, left and top to 0?, 90?, 180° and 270°.
-    A stored angle takes precedence for that socket. If the pair overlaps, the input keeps
-    its direction and the output moves to the nearest 45° separation, clockwise on a tie.
-    The next save writes angles.
+  - If the two directions overlap, the input keeps its own and the output moves to the nearest
+    45° separation, clockwise on a tie.
   - BinEye versions that predate the reroute kind show an opaque frame. Saving preserves its
-    fields and wires. Versions that support reroutes with named sides can retain angle fields
-    as extra data and display their own default sides. The document format remains version 1.
+    fields and wires. The document format remains version 1.
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as Words'
   documents hold one (task 150; the documents' common `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
   to ±(2^53 − 1), and past it `"0x"` and lowercase hex of its 64 bits (`intToHex`; a negative as its
@@ -561,10 +553,9 @@ the op's (below).
   - **Read back,** the parameters that equal the converter's defaults are dropped (the app keeps
     only what differs). A converter of an op this build doesn't know, or with a field it doesn't
     know, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
-    what it feeds waits as for an unplugged input, never a guess. Its `opVersion` isn't compared:
-    like an op node's, a converter saved at a higher version runs the op this build has, and is
-    written with this build's version at the next save. A version rises with any fix of an op, so
-    refusing a higher one would stop most converters of a newer BinEye's documents.
+    what it feeds waits as for an unplugged input, never a guess. A
+    converter saved at a higher `opVersion` than this build's runs the op this build has, as an op
+    node does, and keeps the higher one ("Versioning", below).
   - **When the types stop differing** (the wire's start now gives text into a text port), the
     converter is gone from the sheet, and the wire is written in `edges`.
   - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,
@@ -586,7 +577,9 @@ the op's (below).
   - **Why apart:** an older BinEye reads `edges` and `convertedEdges` into its own wires by their
     ports only and writes them back that way (f98a7e77 `manifest-glue.ts`, `sheetFromDoc` and
     `edgesToDoc`), so a field on an edge would be lost at its first save. An unknown field of the
-    sheet it keeps and writes back (`sheetToDoc` spreads the sheet read). There it draws every wire
+    sheet it keeps and writes back (`sheetToDoc` spreads the sheet read). (This build keeps a wire's
+    own unknown fields too, while the wire stays; a list on the sheet is still where a new one goes:
+    the writer's rules, below.) There it draws every wire
     on the side sockets and loses nothing.
   - **Read back,** an entry for a wire the sheet doesn't have is dropped: a wire deleted, or wired
     again from another source, by a BinEye that kept the field without knowing it. A wire that goes
@@ -662,7 +655,8 @@ references by port, promoted parameters by id, targets by node and parameter, an
 their canonical JSON. Each wire starts at the upstream port reached through the reroutes.
 A converter travels with the receiving segment. Nested instances contribute their chain ids
 and hashes. The hash excludes layout, node sizes, reroutes, twin sockets, the viewport,
-port and promoted parameter names and order, the card, lineage, `keptHere` and the inner op
+every node's `name` (of a kind this build doesn't know too), the order of the ports, the names and
+order of the promoted parameters, the card, lineage, `keptHere` and the inner op
 versions (including converters' versions).
 
 **Lineage.** `history` holds up to 64 hashes, newest first. When hashes differ, the document has
@@ -737,7 +731,8 @@ Messages below use “Example” as the definition name.
 
 | Check | Message |
 | --- | --- |
-| Newer `defVersion` | “Example was made by a newer BinEye. It's kept as it is, and computes nothing here.” |
+| Newer `defVersion`, or a port of a newer `kindVersion` | “Example was made by a newer BinEye. It's kept as it is, and computes nothing here.” |
+| An instance of a newer `kindVersion` | “This node of Example was made by a newer BinEye. It's kept as it is, and computes nothing here.” |
 | Invalid schema | “Example's definition can't be read (node n4, op: Invalid input). It's kept as it is, and computes nothing.” |
 | File node | “Example contains a File node (n4). It's kept as it is, and computes nothing.” |
 | Effect | “Example uses an effect (bridge.words.send). It's kept as it is, and computes nothing.” |
@@ -780,25 +775,37 @@ to the library (UI.md, "The picker's chains, the library's place, export and imp
   sheet's field and draws those wires on the side sockets.
 - **Unknown node kinds** (a `type` this build doesn't know, or a monitor's `monitorType`) are opaque
   frames (D7): only `id`, `type`, `x`, `y` are required; drawn as the library's unknown node; moved
-  and deleted, written back unchanged. An op node of an op the build doesn't know stays an op node
-  (the engine keeps it opaque).
+  and deleted, written back unchanged, the rest of the document open. An op node of an op the build
+  doesn't know stays an op node (the engine keeps it opaque).
+- **A newer `kindVersion`.** A node of a kind this build knows, saved with a `kindVersion` above the
+  ones it reads, is an opaque frame too, whatever the kind: an op, a chain's instance, a File, an
+  Input, a Number, a List, a Reroute, every view. Its frame names it in words, with the op's or
+  chain's name when it has one, and says it needs a newer BinEye. Its sources are kept, as long as it
+  names them where the kinds do today: in `source`, or in `images[].source`. An absent
+  `kindVersion` is 1. Inside a chain's definition a node kept so computes nothing and the rest of
+  the chain does; a port kept so leaves the whole definition unread (the table above), since
+  nothing could be wired to it.
+- **The op's version.** An op node keeps the `opVersion` it was saved with when it's higher than this
+  build's: a save writes the higher of the two, and an unknown op's as it was. The op runs all the
+  same, as this build has it, and nothing says so: a version rises with any fix of an op, so
+  refusing a higher one would stop most of a newer BinEye's documents. The same inside a chain's
+  definition and for a wire's converter. No hash holds an op's version.
 - **Unknown source kinds**, a newer `kindVersion`, or an unknown `mode` are opaque sources
   (bitsmixer-sources.md 1.4): only `id` and `kind` are required; shown `unsupported-here` ("This
   needs a newer BinEye"); written back unchanged.
-- **Unknown fields are kept everywhere** (unlike Words): every object is read loose and written
-  back with its fields. Before task 119 the app showed only the first sheet and wrote the others
-  back as read; since 119 it shows and writes them all (`activeSheet`, above).
+- **Unknown fields are kept** (unlike Words): every object is read loose and written
+  back with its fields: the document, its sheets, nodes and sources, a wire, a converter, a Tree
+  view's pin and `repeat` among them. A File node without a file yet keeps its own too. Not kept:
+  a field inside a wire's `from` or `to`, one of a `twinSockets` entry, and one of a Report's slot
+  (the slots are made again from its text). Before task 119 the app showed only the first sheet and
+  wrote the others back as read; since 119 it shows and writes them all (`activeSheet`, above).
+- **A chain's card:** a `category` or `colour` this build doesn't know reads as none (a chain
+  without a category, the colour of its category) and is kept on a save. The chain computes.
 - Invalid fields on a known node or source fail the document (`invalidValue`, naming it).
   Unreadable chain definitions and instances are kept opaque as described above.
-- **Ops that went** (task 139) are read as the op that replaced them, with the parameters that make
-  it do what the old one did (`manifest-glue.ts`, `REPLACED_OPS`), and saved as that op at its own
-  version. One so far: **AES-CBC decrypt** (`cipher.aes.cbc-decrypt`, versions 1 and 2) opens as
-  **AES decrypt** (`cipher.aes.decrypt`, version 1) with `mode: "cbc"`; its parameters (`key`,
-  `iv`, `padding`) and its ports (`in`, `out`, `key`, `iv`) are the same, so its wires stay and its
-  bytes are the same (AES decrypt's vectors hold NIST SP 800-38A F.2's and the old op's padding
-  cases). BitsMixer hadn't shipped, so only sheets made before task 139 have it. A build before 139
-  reading a document saved after has no `cipher.aes.decrypt`: an op it doesn't know (opaque, D7).
-  Jest: `manifest-glue.test.ts` (a sheet with the old op and a wired IV; 117's file).
+- **Ops that went.** An op that leaves a release can be read as the one that replaced it, with the
+  parameters that make it do the same (`document-sheet.ts`, `REPLACED_OPS`). No release has had to:
+  the table is empty.
 - The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.
 
 Jest: `format/bitsmixer/schema.test.ts` (every kind, the opaque ones, a round trip with unknown
@@ -810,9 +817,35 @@ task 152: the integers in readInt's forms, written back as numbers, and the refu
 and the app's
 `features/document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept),
 `features/document/manifest-reroute.test.ts` (task 160: the Reroute to the manifest and back, its
-sides written only off their defaults, and what an older BinEye does with the kind — its opaque
-frame keeps every field and wire) and
+angles written only off their defaults, and what an older BinEye does with the kind — its opaque
+frame keeps every field and wire),
+`features/document/newer-parts.test.ts` (a newer `kindVersion` of every kind beside a good node, on a
+sheet and in a chain; the ops' versions; the fields this build doesn't know; a card's) and
 `features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
+
+### The writer's rules
+
+What a later BinEye writes decides what an earlier one can do with it. The rules above protect a
+document only if the writer keeps to these.
+
+1. **Write the lowest version that can read the file.** A `version`, a `kindVersion` or a
+   `defVersion` rises only for a document, node or chain that uses what the older one can't read: a
+   Tree view is `kindVersion` 2 only when a pin has a list type.
+2. **A new field an older build may ignore without harm: just add it.** On a wire, put it in a list on
+   the sheet instead, as `twinSockets` is.
+3. **A new value or shape an older build would misread or refuse: a higher `kindVersion`** on that
+   node. The older build keeps that node as a frame and opens the rest.
+4. **A new parameter's default must do what the op did before it.** Write the parameter only when it
+   isn't the default, or an older build's engine refuses the node for nothing. (Today every
+   parameter is written: the first op to gain one after a release has to see to it.)
+5. **Never change what a stored value means.** Add a parameter, or a new op. An op's `version` is for
+   fixes.
+6. **An absent field means the same forever.** A new default is written into new nodes.
+7. **A chain with a port type, or a structure, that older builds can't read: `defVersion` 2,** so they
+   say "made by a newer BinEye" and not "can't be read".
+8. **A field added to a node counts in a chain's hash, `name` alone excepted,** so it makes another
+   version of every chain that has it. What is only for the eye goes in a list on the sheet. A node
+   names its sources in `source` or in `images[].source`, where an older build finds them.
 
 ### Detecting the type on Open
 
@@ -1149,7 +1182,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 ## Security (7.1, layer 1; 7.2)
 
 - **Save to file destinations** are stored on the device under the approvals owner and node id.
-  The manifest contains the node and its title. The destination path, handle and any write token
+  The manifest contains the node and its name. The destination path, handle and any write token
   stay out of the manifest. The host records a destination only from its own Save dialog. The
   user's Save As copies bindings to the new owner. Opening a document prunes bindings for nodes
   absent from that document. Deleting a node and then undoing within the session keeps its binding,

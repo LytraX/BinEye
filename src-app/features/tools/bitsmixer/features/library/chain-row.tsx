@@ -116,11 +116,7 @@ export function ChainRow({
   return (
     <span className={cc([styles.row, className])} data-bm-chain-row={card.name}>
       {bar && (
-        <span
-          className={styles.bar}
-          style={{ backgroundColor: chainColor(card as Parameters<typeof chainColor>[0]) }}
-          aria-hidden
-        />
+        <span className={styles.bar} style={{ backgroundColor: chainColor(card) }} aria-hidden />
       )}
       <span className={styles.text}>
         <span className={styles.title}>

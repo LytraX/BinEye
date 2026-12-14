@@ -2340,8 +2340,7 @@ writes it (`${name}`, `{name}`, `{{name}}`, `%name%`).
 
 **On the page** a slot's port is `slot:<name>`, so a slot can be named `out`, `in` or as any
 other port of the op; the engine's ports stay `slot1` to `slot256` by the names' order
-(`projection/template.ts`, `templateEnginePort`). A document saved with a bare name for the
-port reads it as `slot:<name>`.
+(`projection/template.ts`, `templateEnginePort`).
 
 **In steps:** about 64 KiB of the template's text or of a value a step. A step's work is the bytes
 read and written, and at least 64 for a piece, so a template of many short pieces takes few steps
@@ -3116,7 +3115,7 @@ always known. `paramsVersion` stays 1: no stored value was negative. The vectors
 slices (`op-oracle.py`'s `slice_`).
 
 - Item at's float with no fraction (`1.0`) was taken since task 131; it's refused now with the
-  rest, so Item at is version 2.
+  rest.
 - **A list of numbers wired in** follows the lifting rule: paired by position with the other lists,
   lengths matching (`graphs/wired-number.json`: a list of sizes into Pattern gives a pattern a size).
 - **A text parameter with a number port** (Range's From, To and Step): a wired number arrives as its
@@ -8366,7 +8365,10 @@ Out: **Distance**, a number.
 - **Op nodes** are stored as in `bitsmixer-nodes.md` 2.2: the op's id and `opVersion`, its
   parameters, `bypass`, and its own limits. An id the build doesn't know, or an `opVersion` newer
   than the build's, makes an **opaque** node (D7): kept as it is, giving no value
-  (`engine.errors.opUnknown`, naming the node).
+  (`engine.errors.opUnknown`, naming the node). The app sends a known op at this build's version,
+  whatever the document says, so a document's newer op runs here as this build has it
+  ([DOCUMENT.md](DOCUMENT.md), "Versioning"): only a host that passes a newer version on gets the
+  opaque node.
 - **Input nodes** hold a value the host gives (`InputValue`): bytes in memory, a local file read
   through the store, or any `ChunkSource`.
 - **Converter chips** (1.2) are op nodes marked `chip`, with a wire on each side. They can't be

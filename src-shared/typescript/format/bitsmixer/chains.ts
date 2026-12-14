@@ -13,6 +13,7 @@ import {
   type ChainDoc,
   type ChainInputNodeDoc,
   type ChainNodeDoc,
+  isNewerChainPart,
   type EdgeDoc,
   type ManifestDoc,
   type NodeDoc,
@@ -105,11 +106,14 @@ export function canonicalWires(sheet: ChainDoc['sheet']): Fields[] {
   return wires.sort((a, b) => compare(a.key, b.key)).map(({ wire }) => wire);
 }
 
-/** A node as the hash sees it: without its layout, and a port node without its name and order */
+/**
+ * A node as the hash sees it: without its layout, its name (whatever its kind) and a port node's
+ * order. A name only says what a node is for, so naming one makes no new version
+ */
 export function canonicalNode(node: ChainDoc['sheet']['nodes'][number]): Fields {
-  const layout = ['x', 'y', 'width', 'height'];
+  const layout = ['x', 'y', 'width', 'height', 'name'];
   if (node.type === 'op') layout.push('opVersion', 'advanced');
-  if (node.type === 'chainInput' || node.type === 'chainOutput') layout.push('name', 'order');
+  if (node.type === 'chainInput' || node.type === 'chainOutput') layout.push('order');
   return without(node, layout);
 }
 
@@ -172,6 +176,7 @@ export function chainLineage(
 type NoticeCode =
   | 'schema'
   | 'newerVersion'
+  | 'newerInstance'
   | 'file'
   | 'inline'
   | 'constant'
@@ -232,6 +237,11 @@ export function chainSourcesNamed(
   return nodes.flatMap(node => sourceReferences(node).map(ref => ({ ...ref, node: node.id })));
 }
 
+/** The sources named by the nodes this build reads: what an opaque node needs isn't known here */
+export function readSources(nodes: readonly ChainDoc['sheet']['nodes'][number][]) {
+  return chainSourcesNamed(nodes.filter(node => nodeSchemaOf(node) !== null));
+}
+
 function localChain(
   raw: unknown,
   options: ChainReadOptions
@@ -263,8 +273,11 @@ function localChain(
       return invalid('Save to file can only be used on a sheet');
     if (node.type === 'effect' || (node.type === 'op' && opIsEffect(node.op)))
       return notice('effect', name, { op: typeof node.op === 'string' ? node.op : 'effect' });
+    // A port is the chain's interface: without it, nothing can be wired to an instance
+    if (node.type !== 'chain' && isNewerChainPart(node))
+      return notice('newerVersion', name, { version: String(node.kindVersion) });
     const schema =
-      node.type === 'chain'
+      node.type === 'chain' && !isNewerChainPart(node)
         ? ChainNodeSchema
         : node.type === 'chainInput'
           ? ChainInputNodeSchema
@@ -364,7 +377,7 @@ function localChain(
     sourceIds.add(data.id);
     sources.push(data);
   }
-  for (const { node, source } of named) {
+  for (const { node, source } of readSources(nodes)) {
     if (!sourceIds.has(source)) return notice('missingSource', name, { node, source });
   }
   if (total > CHAIN_CONSTANTS_MAX_BYTES) return notice('constants', name, { bytes: total });
@@ -409,7 +422,10 @@ export interface ChainRead {
   /** Entries in manifest order, including any raw entries this reader cannot use. */
   entries: ChainEntry[];
   reference(ref: Ref): ChainEntry | undefined;
-  /** The hash may have changed. Resolve a node by its recorded or current reference. */
+  /**
+   * The hash may have changed. Resolve a node by its recorded or current reference. With a
+   * `reason`, the instance isn't one this build can use, even when its definition is found
+   */
   instance(node: unknown): { entry?: ChainEntry; reason?: ChainNotice };
 }
 
@@ -452,7 +468,8 @@ export function readChains(
     const path = new Set([...trail, local.id]);
     const nodes: ChainDoc['sheet']['nodes'] = [];
     for (const node of local.sheet.nodes) {
-      const ref = refOf(node);
+      // A newer BinEye's instance is kept whole: its hash too, whatever its definition's is now
+      const ref = isNewerChainPart(node) ? undefined : refOf(node);
       if (!ref) {
         nodes.push(node);
         continue;
@@ -523,10 +540,15 @@ export function readChains(
     entries,
     reference,
     instance(node) {
-      const parsed = ChainNodeSchema.safeParse(node);
-      const rawId = fields(node)?.chain;
-      const id = typeof rawId === 'string' ? rawId : 'Chain';
+      const raw = fields(node);
+      const id = typeof raw?.chain === 'string' ? raw.chain : 'Chain';
       const name = names.get(id) ?? id;
+      if (raw && isNewerChainPart(raw)) {
+        const ref = refOf(raw);
+        const entry = ref && reference(ref);
+        return { ...(entry ? { entry } : {}), reason: notice('newerInstance', name) };
+      }
+      const parsed = ChainNodeSchema.safeParse(node);
       if (!parsed.success)
         return { reason: notice('schema', name, { detail: issueText(parsed.error.issues) }) };
       const entry = reference(parsed.data);
@@ -559,8 +581,9 @@ export function resolveManifestChains(
     ...sheet,
     nodes: sheet.nodes.map(node => {
       if (node.type !== 'chain') return node;
-      const { entry } = read.instance(node);
-      if (!entry || !('definition' in entry) || entry.definition.hash === node.hash) return node;
+      const { entry, reason } = read.instance(node);
+      if (reason || !entry || !('definition' in entry) || entry.definition.hash === node.hash)
+        return node;
       return { ...node, hash: entry.definition.hash };
     }),
   }));

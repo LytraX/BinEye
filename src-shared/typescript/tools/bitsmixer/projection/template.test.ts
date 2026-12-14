@@ -9,7 +9,6 @@ import {
   templateEnginePort,
   templateNames,
   templatePortId,
-  templatePortRead,
   templateProblem,
   templateRename,
   templateRules,
@@ -176,9 +175,6 @@ describe('the Template node', () => {
     expect(templateSlotOf('slot:out')).toBe('out');
     expect(templateSlotOf('out')).toBeNull();
     expect(templatePortId('in')).toBe('slot:in');
-    // A wire saved with the bare name reads as the slot's port
-    expect(templatePortRead('name')).toBe('slot:name');
-    expect(templatePortRead('slot:name')).toBe('slot:name');
   });
 
   it('gives a node’s spec its slots as ports, the same object for the same template and syntax', () => {

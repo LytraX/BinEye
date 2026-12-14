@@ -17,7 +17,6 @@ import {
   ENCODE_TEXT,
   FORMAT_JSON,
 } from '@shared/tools/bitsmixer/projection/converters';
-import { specOf } from '@/bitsmixer/engine/ops';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { turnIntoNode } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
@@ -370,7 +369,7 @@ describe('the converter in the document', () => {
     });
   });
 
-  it('a converter saved at a higher version of its op runs the op this build has', () => {
+  it('a converter saved at a higher version of its op runs the op this build has, and keeps the version', () => {
     const params = { encoding: 'windows-1252', invalid: 'error', bom: 'use' };
     const m = sheetWith(
       [],
@@ -383,7 +382,7 @@ describe('the converter in the document', () => {
     const back = toManifest(m, read.sheets, read.activeSheet, read.sources).sheets[0];
     expect(back.convertedEdges?.[0].converter).toEqual({
       op: DECODE_TEXT,
-      opVersion: specOf(DECODE_TEXT)?.version,
+      opVersion: 99,
       params,
     });
   });
