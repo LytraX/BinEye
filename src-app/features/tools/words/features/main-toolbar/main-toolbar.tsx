@@ -63,6 +63,7 @@ export function MainToolbar() {
       redo={historyButton({ direction: 'redo', step: redo, run: runHistory })}
       close={{ onClick: () => void handleClosePress() }}
       name={documentFile.name}
+      path={documentFile.path}
       dirty={isUnsaved}
       nameHint={documentFile.path || t('messages.document.store.unstoredDocument')}
     />

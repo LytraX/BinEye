@@ -259,6 +259,7 @@ function DocRow() {
         onClick: run(close),
       }}
       name={name}
+      path={path}
       dirty={dirty}
       nameHint={path ?? (dirty && !web ? t('tools.bitsmixer.document.unsaved') : name)}
       nameData={{ 'data-bm-doc-name': '' }}

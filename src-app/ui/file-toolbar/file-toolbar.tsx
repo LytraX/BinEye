@@ -13,6 +13,7 @@ import { LuFolderOpen, LuPlus, LuSave, LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import { SplitButton, type SplitButtonItem } from '@ui/controls/flat-button/split-button';
+import { DocumentName } from './document-name';
 import styles from './file-toolbar.module.scss';
 
 type DataAttributes = Record<`data-${string}`, string>;
@@ -42,6 +43,8 @@ export interface FileToolbarProps {
   close: FileToolbarAction;
   /** The document's name */
   name: string;
+  /** Its file's full path, where there is one: the name's menu shows and copies it */
+  path?: string | null;
   /** The document has changes: a mark before its name */
   dirty: boolean;
   /** The name's hover: its path, or why it has none */
@@ -117,6 +120,7 @@ export function FileToolbar({
   redo,
   close,
   name,
+  path,
   dirty,
   nameHint,
   nameData,
@@ -154,11 +158,7 @@ export function FileToolbar({
           <span className={styles.unsaved}>
             {dirty && <span role="img" aria-label={t('ui.fileToolbar.unsaved')} />}
           </span>
-          <Tooltip variant="plain" title={nameHint}>
-            <span className={styles.name} {...nameData}>
-              {name}
-            </span>
-          </Tooltip>
+          <DocumentName name={name} path={path} hint={nameHint} data={nameData} />
           <FlatButton
             className={styles.close}
             aria-label={t('ui.close')}

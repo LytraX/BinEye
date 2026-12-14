@@ -5,6 +5,15 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { LuUndo2 } from 'react-icons/lu';
 import { FileToolbar } from './file-toolbar';
 
+const mockReveal = jest.fn<Promise<void>, [unknown, { path: string }]>();
+const mockHost = jest.fn<boolean, []>();
+jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
+  hasDesktopHost: () => mockHost(),
+  revealFile: (win: unknown, req: { path: string }) => mockReveal(win, req),
+}));
+const mockCopied = jest.fn<Promise<'copied'>, [string]>(() => Promise.resolve('copied'));
+jest.mock('@ui/clipboard', () => ({ writeTextClipboard: (text: string) => mockCopied(text) }));
+
 type Props = ComponentProps<typeof FileToolbar>;
 const run = {
   new: jest.fn(),
@@ -112,6 +121,52 @@ it('says that there are unsaved changes, and keeps the name as it is', () => {
   rerender(<FileToolbar {...props} nameData={{ 'data-n': '' }} dirty />);
   expect(screen.getByRole('img', { name: 'Unsaved changes' })).toBeInTheDocument();
   expect(name()).toHaveTextContent(/^a\.bineye$/);
+});
+
+describe('the menu of the name', () => {
+  const path = 'C:\\docs\\a.bineye';
+  const items = () => screen.getAllByRole('menuitem').map(e => e.textContent);
+  const open = () => fireEvent.contextMenu(button('a.bineye'), { clientX: 5, clientY: 5 });
+  const choose = async (name: string) => {
+    open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name }));
+      await Promise.resolve();
+    });
+  };
+
+  it('shows the file in its folder, and copies its name or its path', async () => {
+    mockHost.mockReturnValue(true);
+    mockReveal.mockResolvedValue(undefined);
+    render(<FileToolbar {...props} path={path} />);
+    open();
+    expect(items()).toEqual(['Show in folder', 'Copy file name', 'Copy full path']);
+    await choose('Show in folder');
+    expect(mockReveal.mock.calls.map(([, req]) => req)).toEqual([{ path }]);
+    await choose('Copy file name');
+    await choose('Copy full path');
+    expect(mockCopied.mock.calls).toEqual([['a.bineye'], [path]]);
+    expect(button('a.bineye')).toHaveAttribute('data-copy-complete');
+  });
+
+  it('has the name alone where there is no path, and no folder without the desktop', () => {
+    mockHost.mockReturnValue(true);
+    const { rerender } = render(<FileToolbar {...props} />);
+    open();
+    expect(items()).toEqual(['Copy file name']);
+    mockHost.mockReturnValue(false);
+    rerender(<FileToolbar {...props} path={path} />);
+    expect(items()).toEqual(['Copy file name', 'Copy full path']);
+  });
+
+  it('opens by the keyboard too, and not by a plain click', () => {
+    render(<FileToolbar {...props} />);
+    fireEvent.click(button('a.bineye'), { detail: 1 });
+    expect(screen.queryByRole('menu')).toBeNull();
+    act(() => button('a.bineye').focus());
+    fireEvent.keyDown(button('a.bineye'), { key: 'Enter' });
+    expect(screen.getByRole('menuitem', { name: 'Copy file name' })).toHaveFocus();
+  });
 });
 
 it('Close has its own state', () => {

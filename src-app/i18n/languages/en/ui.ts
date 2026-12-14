@@ -37,6 +37,11 @@ export default {
     newMenu: 'New document of a kind',
     saveMenu: 'More ways to save',
     unsaved: 'Unsaved changes',
+    // The menu of a right-click on the document's name
+    showInFolder: 'Show in folder',
+    copyName: 'Copy file name',
+    copyPath: 'Copy full path',
+    folderFailed: 'The folder didn’t open: {{message}}',
   },
   // Undo and redo in the tools with a history (features/history)
   history: {

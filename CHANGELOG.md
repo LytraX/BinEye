@@ -285,6 +285,8 @@ own; their changes are listed under the release they lead to. Versions follow
   before it while it has unsaved changes and an × after it that closes it. Save As is in the menu of
   Save's arrow, and in Words New's arrow starts a document with a number or a calculator sheet. In a
   narrow window New, Open and Save become icons and the row stays one line.
+- Words and BitsMixer: right-click the document's name to show its file in its folder, or to copy the
+  file's name or full path. In the browser only the name can be copied.
 - BitsMixer can close its document: the × asks about unsaved changes, then goes to the start screen,
   and the next start doesn't reopen it.
 - A new document you haven't changed counts as nothing to save: BinEye doesn't ask before it replaces

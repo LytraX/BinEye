@@ -78,6 +78,32 @@
   // Room for a descender: the box cuts what it doesn't hold. Even, as the buttons' text is, so the
   // two sit on one line
   line-height: 20px;
+  position: relative;
+  cursor: default;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+
+  &[data-copy-complete] {
+    color: transparent;
+
+    > .copied {
+      display: flex;
+    }
+  }
+}
+
+// In the name's place for a moment after one of its menu's copies
+.copied {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--joy-palette-text-primary);
 }
 
 .close {
