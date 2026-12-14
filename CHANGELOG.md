@@ -300,7 +300,6 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - The privacy policy is rewritten: it lists every request BinEye makes, on every platform, what each
   one says and how to turn it off, and how long our server keeps its log.
-
 - Words opens with a new document and a number sheet, where it asked you to create or open one. Close
   goes to the start screen.
 - Words and BitsMixer have a new file row. The document's name is beside the buttons, with a dot
