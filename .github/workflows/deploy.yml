@@ -153,10 +153,12 @@ jobs:
           cp -a docs/en/app "$site/docs/en/app"
           # The app's notice of a new version links What's new: the page has the version, if its
           # changelog does
-          if [ "$FINAL" = true ] && grep -q "^## $VERSION " CHANGELOG.md &&
-            ! grep -qF "id=\"$VERSION\"" docs/en/app/whats-new.html; then
-            echo "::error::docs/en/app/whats-new.html has no $VERSION: run npm run compose:docs"
-            exit 1
+          if [ "$FINAL" = true ] && ! grep -qF "id=\"$VERSION\"" docs/en/app/whats-new.html; then
+            if grep -q "^## $VERSION " CHANGELOG.md; then
+              echo "::error::docs/en/app/whats-new.html has no $VERSION: run npm run compose:docs"
+              exit 1
+            fi
+            echo "::warning::CHANGELOG.md has no dated heading for $VERSION, so What's new lacks it"
           fi
 
           d="$site/downloads/$VERSION"

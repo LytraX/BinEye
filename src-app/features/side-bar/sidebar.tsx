@@ -17,8 +17,8 @@ const TOOL_LINKS: Record<Tool, { Icon: typeof WordsIcon; name: string }> = {
 
 /**
  * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the settings'
- * gear, selected while the settings show, under the notice of a newer version when there is one. Opening the settings remembers the page it was opened
- * from, so Close comes back to it.
+ * gear, selected while the settings show, under the notice of a newer version when there is one.
+ * Opening the settings remembers the page it was opened from, so Close comes back to it.
  */
 export function SideBar() {
   const { t } = useTranslation();

@@ -187,6 +187,26 @@ describe('the user’s own check', () => {
     expect(checker.asked.getState().failure).toEqual(offline);
   });
 
+  it('forgets why it failed once a later check, or another window’s, read a version', async () => {
+    const { request, open } = app();
+    request.mockResolvedValueOnce(offline);
+    const [checker, other] = [open(), open()];
+    await checker.check();
+    expect(checker.asked.getState().failure).toEqual(offline);
+    checker.start();
+    checker.choose('yes');
+    await pass(RETRY_AFTER + LOOK_EVERY + 1000);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(checker.asked.getState().failure).toBeNull();
+
+    request.mockResolvedValueOnce(offline);
+    await checker.check();
+    expect(checker.asked.getState().failure).toEqual(offline);
+    await other.check();
+    await pass(LOOK_EVERY);
+    expect(checker.asked.getState().failure).toBeNull();
+  });
+
   it('counts a binding that rejects as an answer it can’t read', async () => {
     const { request, open } = app();
     request.mockRejectedValueOnce(new Error('gone'));

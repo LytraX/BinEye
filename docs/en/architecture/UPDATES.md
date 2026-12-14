@@ -39,7 +39,8 @@ code for it.
   The system's proxy applies. HTTPS only, the certificate checked.
 - **One GET.** `User-Agent: BinEye/<version>`, `Accept: application/json`, and what HTTP needs. No
   cookies kept or sent, nothing cached, no `Accept-Language` (macOS can't leave the header out: it
-  goes empty).
+  goes empty). When the server drops the connection without an answer, macOS sends it again by
+  itself, up to three times in all.
 - **No redirect is followed:** a 302 is an answer with the status 302.
 - **Limits:** 15 seconds for all of it, 64 KiB of answer.
 - **Off the UI thread,** on one worker. Askers meanwhile get the same answer. A quit cancels it.

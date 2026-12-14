@@ -65,6 +65,10 @@ export function createUpdateChecker({
   const choice = createChoiceStore(settings);
   const state = createUpdateStateStore(settings);
   const asked = create<AskedCheck>(() => ({ running: false, failure: null }));
+  // A version read since, by any check of any window, says more than an old failure
+  state.subscribe((next, previous) => {
+    if (next.latestAt !== previous.latestAt) asked.setState({ failure: null });
+  });
   // The request that is out, for a second asker to wait on
   let inFlight: Promise<UpdateCheckResult> | null = null;
   let looking = false;

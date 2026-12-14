@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Link } from '@mui/joy';
 import i18n from 'i18next';
@@ -16,6 +16,16 @@ export const openExternalLink = (href: string) => {
     showSnack(i18n.t('messages.link.open.error'), { variant: 'error' });
   });
 };
+
+/** On the desktop a link has no address for the web view to go to: it is a link by its role and keys */
+const desktopLink = (href: string) => ({
+  role: 'link',
+  tabIndex: 0,
+  onClick: () => openExternalLink(href),
+  onKeyDown: (event: KeyboardEvent) => {
+    if (event.key === 'Enter') openExternalLink(href);
+  },
+});
 
 /**
  * The link renderer for the Markdown embedded in the app (the welcome screen, the help pages).
@@ -36,7 +46,7 @@ export const markdownLinkRenderer = {
         key={`md-link-${href}`}
         href={supportsExternalUrlOpening ? undefined : href}
         target={supportsExternalUrlOpening ? undefined : '_blank'}
-        onClick={supportsExternalUrlOpening ? () => openExternalLink(href) : undefined}
+        {...(supportsExternalUrlOpening && desktopLink(href))}
         sx={{ fontSize: 'inherit' }}
       >
         {text}
