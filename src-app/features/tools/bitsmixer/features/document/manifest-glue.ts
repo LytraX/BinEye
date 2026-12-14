@@ -315,7 +315,8 @@ export interface ReadDocument {
 /**
  * A sheet's wires as the manifest's: a wire with a converter (Decode text, or Encode text
  * that isn't the UTF-8 pass-through) in `convertedEdges`, its op's version and every parameter;
- * plain wires in `edges`. This includes UTF-8 text into a bytes port.
+ * plain wires in `edges`. This includes UTF-8 text into a bytes port, unless its converter has what
+ * only a newer BinEye knows.
  */
 function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
   edges: EdgeDoc[];
@@ -335,7 +336,7 @@ function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
       continue;
     }
     const conv = converterOf(sheet, e);
-    if (!conv || passesThrough(conv)) {
+    if (!conv || (passesThrough(conv) && !conv.newer)) {
       edges.push(plain);
       continue;
     }
@@ -343,7 +344,7 @@ function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
       ...plain,
       converter: {
         op: conv.op,
-        opVersion: newerVersion(e.converter?.opVersion, specOf(conv.op)?.version) ?? 1,
+        opVersion: newerVersion(conv.opVersion, specOf(conv.op)?.version) ?? 1,
         params: { ...conv.params },
       },
     });

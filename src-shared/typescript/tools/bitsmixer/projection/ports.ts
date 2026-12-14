@@ -49,6 +49,8 @@ export interface BmPort {
 export interface NodeFlow {
   typing: Typing | null;
   outputs: Record<string, string>;
+  /** The outputs that give what an input gets, when this build can't tell what that is (`typeKnown`) */
+  unknown?: ReadonlySet<string>;
 }
 
 export type FlowSheet = Pick<BmSheet, 'nodes' | 'edges'>;
@@ -265,6 +267,7 @@ export function portRules(specOf: OpLookup) {
     if (node.kind === 'reroute') {
       const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
       fixed.outputs.out = e ? outputTypeOf(sheet, e.from, seen) : 'any';
+      if (e && !typeKnown(sheet, e.from, seen)) fixed.unknown = new Set(['out']);
       memo.set(nodeId, fixed);
       return fixed;
     }
@@ -273,6 +276,7 @@ export function portRules(specOf: OpLookup) {
       const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === MONITOR_IN);
       const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
       if (item) for (const p of node.pins) fixed.outputs[p.id] = item;
+      if (e && !typeKnown(sheet, e.from, seen)) fixed.unknown = new Set(node.pins.map(p => p.id));
     }
     if (node.kind === 'chain') {
       const flow = chainFlow(sheet, node, fixed, seen);
@@ -290,8 +294,13 @@ export function portRules(specOf: OpLookup) {
     }
     const spec = nodeSpec(opSpec, node.params);
     const inputs: Record<string, string> = {};
+    const unsure = new Set<string>();
     for (const e of sheet.edges) {
       if (e.to.node !== nodeId) continue;
+      if (!typeKnown(sheet, e.from, seen)) {
+        unsure.add(e.to.port);
+        continue;
+      }
       const carried = outputTypeOf(sheet, e.from, seen);
       // A wire's converter: its port gets the converted type
       const port = portsOf(node).find(p => p.id === e.to.port && p.direction === 'in');
@@ -303,6 +312,9 @@ export function portRules(specOf: OpLookup) {
     // Bypassed: the pair's output is what its input gets, a list or not
     const pair = passingPair(node);
     if (pair && inputs[pair.from] !== undefined) flow.outputs[pair.to] = inputs[pair.from];
+    const unknown = spec.outputs.filter(o => o.typeOf && unsure.has(o.typeOf)).map(o => o.id);
+    if (pair && unsure.has(pair.from)) unknown.push(pair.to);
+    if (unknown.length) flow.unknown = new Set(unknown);
     memo.set(nodeId, flow);
     return flow;
   }
@@ -322,8 +334,13 @@ export function portRules(specOf: OpLookup) {
     const ports = portsOf(node);
     const inputs: Record<string, string> = {};
     const liftedPorts: string[] = [];
+    const unsure = new Set<string>();
     for (const e of sheet.edges) {
       if (e.to.node !== node.id) continue;
+      if (!typeKnown(sheet, e.from, seen)) {
+        unsure.add(e.to.port);
+        continue;
+      }
       const carried = outputTypeOf(sheet, e.from, seen);
       const port = ports.find(p => p.id === e.to.port && p.direction === 'in');
       const op = converterOpFor(carried, port?.type, port?.accepts);
@@ -343,7 +360,11 @@ export function portRules(specOf: OpLookup) {
     }
     const pair = passingPair(node);
     if (pair && inputs[pair.from] !== undefined) outputs[pair.to] = inputs[pair.from];
-    return { typing: t, outputs: t.ok ? outputs : fixed.outputs };
+    return {
+      typing: t,
+      outputs: t.ok ? outputs : fixed.outputs,
+      ...(pair && unsure.has(pair.from) ? { unknown: new Set([pair.to]) } : {}),
+    };
   }
 
   /** The type an output port gives in this sheet (`flowOf`) */
@@ -352,16 +373,33 @@ export function portRules(specOf: OpLookup) {
   }
 
   /**
+   * Whether this build can tell the type an output gives: not an opaque node's, an op's it doesn't
+   * have, a port's a newer version added, nor what gives on the value of one (a reroute, First)
+   */
+  function typeKnown(sheet: FlowSheet, from: PortRef, seen?: Set<string>): boolean {
+    const { outputs, unknown } = flowOf(sheet, from.node, seen);
+    return from.port in outputs && !unknown?.has(from.port);
+  }
+
+  /**
+   * Whether a wire has an end whose type this build can't tell. Whether it needs a converter, and
+   * which, is then for the build that can: it stays as the document has it
+   */
+  function unknownEnd(sheet: FlowSheet, edge: BmEdge): boolean {
+    const to = sheet.nodes.find(n => n.id === edge.to.node);
+    return !to || !portOf(to, edge.to.port) || !typeKnown(sheet, edge.from);
+  }
+
+  /**
    * The converter a wire needs now (converters.ts): Decode text for bytes into a `text`
    * port, Encode text for text into a `bytes` port (a list of either per item); null when the types
    * don't differ that way
    */
   function neededConverter(sheet: FlowSheet, edge: BmEdge): ConverterOp | null {
-    const b = sheet.nodes.find(n => n.id === edge.to.node);
-    if (!b || !sheet.nodes.some(n => n.id === edge.from.node)) return null;
     // A newer BinEye's converter: none this build runs
-    if (edge.converter?.raw) return null;
-    const port = portOf(b, edge.to.port);
+    if (edge.converter?.raw || unknownEnd(sheet, edge)) return null;
+    const b = sheet.nodes.find(n => n.id === edge.to.node);
+    const port = b && portOf(b, edge.to.port);
     return converterOpFor(outputTypeOf(sheet, edge.from), port?.type, port?.accepts);
   }
 
@@ -460,6 +498,8 @@ export function portRules(specOf: OpLookup) {
     portsOf,
     flowOf,
     outputTypeOf,
+    typeKnown,
+    unknownEnd,
     neededConverter,
     converterOf,
     missingInput,

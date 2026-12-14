@@ -138,6 +138,7 @@ describe('the converter on a wire', () => {
       op: DECODE_TEXT,
       params: { encoding: 'utf-8', invalid: 'error', bom: 'use' },
       isDefault: true,
+      newer: false,
     });
     // Nothing is stored for a default chip
     expect(edgeInto(fix)?.converter).toBeUndefined();

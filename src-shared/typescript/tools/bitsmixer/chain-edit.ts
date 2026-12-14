@@ -16,7 +16,6 @@
  */
 import {
   CHAIN_HISTORY_LIMIT,
-  ChainNodeSchema,
   isBuiltInChainId,
   isNewerChainPart,
   type ChainDoc,
@@ -24,9 +23,13 @@ import {
 } from '../../format/bitsmixer/schema';
 import {
   chainHistory,
+  chainName,
+  entryKey,
   hashChain,
+  instanceReader,
   keptChainEntries,
   readChains,
+  refKey,
   type ChainEntry,
   type ChainNotice,
   type ChainRead,
@@ -598,19 +601,15 @@ export function chainReadOf(
     ...unreadable.map(raw => ({ raw, reason: UNREADABLE })),
   ];
   const byKey = new Map<string, ChainEntry>();
-  for (const e of entries) if ('definition' in e) byKey.set(versionKey(e.definition), e);
-  const reference = (ref: { chain: string; hash: string }) =>
-    byKey.get(versionKey({ id: ref.chain, hash: ref.hash }));
-  return {
-    entries,
-    reference,
-    instance(node) {
-      const parsed = ChainNodeSchema.safeParse(node);
-      if (!parsed.success) return {};
-      const entry = reference(parsed.data);
-      return entry ? { entry } : {};
-    },
-  };
+  const names = new Map<string, string>();
+  for (const e of entries) {
+    const key = entryKey(e.raw);
+    if (key !== undefined && !byKey.has(key)) byKey.set(key, e);
+    const { id } = (e.raw ?? {}) as { id?: unknown };
+    if (typeof id === 'string' && !names.has(id)) names.set(id, chainName(e.raw));
+  }
+  const reference: ChainRead['reference'] = ref => byKey.get(refKey(ref));
+  return { entries, reference, instance: instanceReader(reference, id => names.get(id)) };
 }
 
 /**

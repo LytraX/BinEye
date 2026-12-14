@@ -4,14 +4,13 @@ import {
   ChainOutputNodeSchema,
   TreeNodeSchema,
   isKnownNodeDoc,
-  type ConvertedEdgeDoc,
   type EdgeDoc,
   type NodeDoc,
   type SheetDoc,
 } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
 import { readJunctionDirections } from '../../../format/common/junction';
-import { converterRules, DECODE_TEXT, ENCODE_TEXT, FORMAT_JSON } from './converters';
+import { converterRules } from './converters';
 import { readRepeat } from './repeat-form';
 import { extraOf } from './extra-fields';
 import { lettersUsed, type CheckRow } from './check';
@@ -25,7 +24,7 @@ import {
   type ParamForm,
 } from './sheet';
 import type { BmParam } from '../client/types';
-import type { OpLookup } from './ports';
+import { portRules, type OpLookup } from './ports';
 
 const KNOWN: Record<string, string[]> = {
   op: [
@@ -482,34 +481,9 @@ function wireFromDoc(e: EdgeDoc, known: readonly string[]): BmEdge {
   };
 }
 
-// A converter's fields this build reads and writes. One with another is a newer BinEye's, kept as
-// read. Its version alone isn't a reason: as an op node, it runs the op this build has
-const CONVERTER_FIELDS = new Set(['op', 'opVersion', 'params']);
-
 export function documentSheetReader(specOf: OpLookup) {
-  const { withConverterParam } = converterRules(specOf);
-  function edgeFromConverted(e: ConvertedEdgeDoc, opaqueChainEnd: boolean): BmEdge {
-    const edge = wireFromDoc(e, ['from', 'to', 'converter']);
-    const c = e.converter;
-    const spec = specOf(c.op);
-    const known = Object.keys(c).every(key => CONVERTER_FIELDS.has(key));
-    if (
-      opaqueChainEnd ||
-      (c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT && c.op !== FORMAT_JSON) ||
-      !spec ||
-      !known
-    ) {
-      return { ...edge, converter: { op: c.op, params: {}, raw: c as Record<string, unknown> } };
-    }
-    let out: BmEdge =
-      c.opVersion > spec.version
-        ? { ...edge, converter: { op: c.op, params: {}, opVersion: c.opVersion } }
-        : edge;
-    for (const [k, v] of Object.entries(c.params ?? {})) {
-      out = withConverterParam(out, c.op, k, v as BmParam);
-    }
-    return out;
-  }
+  const { withReadConverter } = converterRules(specOf);
+  const { unknownEnd } = portRules(specOf);
 
   /** A manifest sheet as the app's */
   function sheetFromDoc(doc: SheetDoc, chains?: ChainRead, definition = false) {
@@ -518,43 +492,22 @@ export function documentSheetReader(specOf: OpLookup) {
         return { id: n.id, x: n.x, y: n.y, kind: n.type, raw: n } as BmUiNode;
       return nodeFromDoc(n, chains);
     });
-    const chainNodes = new Set(
-      nodes.filter(node => node.kind === 'opaque' && node.raw.type === 'chain').map(node => node.id)
-    );
-    const rerouteNodes = new Set(
-      doc.nodes.filter(node => node.type === 'reroute').map(node => node.id)
-    );
-    const rerouteStarts = new Map<string, string>();
-    if (chainNodes.size && doc.convertedEdges?.length) {
-      for (const edge of [...doc.edges, ...doc.convertedEdges]) {
-        if (
-          edge.to.port === 'in' &&
-          rerouteNodes.has(edge.to.node) &&
-          !rerouteStarts.has(edge.to.node)
-        )
-          rerouteStarts.set(edge.to.node, edge.from.node);
-      }
-    }
-    const startsAtChain = (node: string): boolean => {
-      const seen = new Set<string>();
-      while (!seen.has(node)) {
-        const start = rerouteStarts.get(node);
-        if (start === undefined) break;
-        seen.add(node);
-        node = start;
-      }
-      return chainNodes.has(node);
-    };
+    const plain = doc.edges.map(e => wireFromDoc(e, ['from', 'to']));
+    const converted = doc.convertedEdges ?? [];
+    const bare = converted.map(e => wireFromDoc(e, ['from', 'to', 'converter']));
+    const flow = { nodes, edges: [...plain, ...bare] };
+    // A converter this build can't run, or at an end it knows nothing of, is kept as read
+    const withConverters = bare.map((edge, at) => {
+      const raw = converted[at].converter as Record<string, unknown> & { op: string };
+      return (
+        (unknownEnd(flow, edge) ? null : withReadConverter(edge, raw)) ?? {
+          ...edge,
+          converter: { op: raw.op, params: {}, raw },
+        }
+      );
+    });
     const trees = new Set(nodes.filter(node => node.kind === 'tree').map(node => node.id));
-    const edges = withTwinSockets(
-      [
-        ...doc.edges.map(e => wireFromDoc(e, ['from', 'to'])),
-        ...(doc.convertedEdges ?? []).map(edge =>
-          edgeFromConverted(edge, chainNodes.has(edge.to.node) || startsAtChain(edge.from.node))
-        ),
-      ],
-      doc.twinSockets
-    ).map(edge => {
+    const edges = withTwinSockets([...plain, ...withConverters], doc.twinSockets).map(edge => {
       const { fromTwin, toTwin, ...wire } = edge;
       return {
         ...wire,

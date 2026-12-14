@@ -2200,6 +2200,8 @@ export default {
       encodeHint: 'Encode text: the text written as {{encoding}}. Click to choose the encoding',
       jsonHint: 'Format JSON writes the record as JSON text. Click to choose the formatting.',
       utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',
+      keptHint:
+        '{{op}} ({{label}}), kept as it is: it needs a newer BinEye, and this one doesn’t run it',
       turnIntoNode: 'Turn into a node',
       turnHint:
         'An ordinary {{op}} node with these settings, wired between the two ends, so its value can be wired elsewhere too',
@@ -2356,6 +2358,11 @@ export default {
       promoted:
         '{{node}}’s {{param}} is shown on this chain: stop showing it on the chain first, or leave {{node}} out',
       type: 'The wire from {{node}} carries no type a chain’s port takes',
+      // A newer BinEye's node: the type of what it gives is the one its readers want
+      readersDiffer:
+        '{{node}} needs a newer BinEye, and what reads its value wants different types ({{types}}): a chain’s port has one. Select {{node}} and all that reads it, or leave them out',
+      typeUnknown:
+        '{{node}} needs a newer BinEye, and nothing it’s wired to tells the type of its value, which a chain’s port needs',
       boolDefault:
         '{{port}} has a bool default and no wire, and no node holds a bool: wire it first, then expand',
       notInstance: 'Only a chain’s instance expands',

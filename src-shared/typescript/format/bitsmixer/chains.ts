@@ -209,7 +209,7 @@ export function issueText(issues: readonly { path: PropertyKey[]; message: strin
   return first ? `${first.path.map(String).join('.') || '(root)'}: ${first.message}` : '';
 }
 
-function chainName(raw: unknown): string {
+export function chainName(raw: unknown): string {
   const obj = fields(raw);
   const name = fields(obj?.card)?.name;
   if (typeof name === 'string' && name) return name;
@@ -390,11 +390,11 @@ function refOf(value: unknown): Ref | undefined {
     return { chain: node.chain, hash: node.hash };
 }
 
-function refKey({ chain, hash }: Ref): string {
+export function refKey({ chain, hash }: Ref): string {
   return JSON.stringify([chain, hash]);
 }
 
-function entryKey(raw: unknown): string | undefined {
+export function entryKey(raw: unknown): string | undefined {
   const entry = fields(raw);
   if (typeof entry?.id === 'string' && typeof entry.hash === 'string')
     return refKey({ chain: entry.id, hash: entry.hash });
@@ -427,6 +427,34 @@ export interface ChainRead {
    * `reason`, the instance isn't one this build can use, even when its definition is found
    */
   instance(node: unknown): { entry?: ChainEntry; reason?: ChainNotice };
+}
+
+/**
+ * How an instance finds its definition, whoever holds the versions (a document read, the page's
+ * store): a newer BinEye's is never one this build uses, though its definition is there.
+ * `nameOf` gives a chain's name by its id
+ */
+export function instanceReader(
+  reference: ChainRead['reference'],
+  nameOf: (id: string) => string | undefined
+): ChainRead['instance'] {
+  return node => {
+    const raw = fields(node);
+    const id = typeof raw?.chain === 'string' ? raw.chain : 'Chain';
+    const name = nameOf(id) ?? id;
+    if (raw && isNewerChainPart(raw)) {
+      const ref = refOf(raw);
+      const entry = ref && reference(ref);
+      return { ...(entry ? { entry } : {}), reason: notice('newerInstance', name) };
+    }
+    const parsed = ChainNodeSchema.safeParse(node);
+    if (!parsed.success)
+      return { reason: notice('schema', name, { detail: issueText(parsed.error.issues) }) };
+    const entry = reference(parsed.data);
+    if (!entry)
+      return { reason: notice('missing', name, { nested: name, hash: parsed.data.hash }) };
+    return 'reason' in entry ? { entry, reason: entry.reason } : { entry };
+  };
 }
 
 /** Validate each version independently. Rehash accepted dependencies before their callers. */
@@ -539,23 +567,7 @@ export function readChains(
   return {
     entries,
     reference,
-    instance(node) {
-      const raw = fields(node);
-      const id = typeof raw?.chain === 'string' ? raw.chain : 'Chain';
-      const name = names.get(id) ?? id;
-      if (raw && isNewerChainPart(raw)) {
-        const ref = refOf(raw);
-        const entry = ref && reference(ref);
-        return { ...(entry ? { entry } : {}), reason: notice('newerInstance', name) };
-      }
-      const parsed = ChainNodeSchema.safeParse(node);
-      if (!parsed.success)
-        return { reason: notice('schema', name, { detail: issueText(parsed.error.issues) }) };
-      const entry = reference(parsed.data);
-      if (!entry)
-        return { reason: notice('missing', name, { nested: name, hash: parsed.data.hash }) };
-      return 'reason' in entry ? { entry, reason: entry.reason } : { entry };
-    },
+    instance: instanceReader(reference, id => names.get(id)),
   };
 }
 

@@ -25,6 +25,7 @@ import { converterOf } from '@/bitsmixer/stores/ports';
 import {
   converterId,
   DECODE_TEXT,
+  ENCODE_TEXT,
   FORMAT_JSON,
   passesThrough,
   type ActiveConverter,
@@ -53,6 +54,25 @@ export function wireChipClass(state: { error?: boolean; open?: boolean } = {}): 
     state.error && styles.wireChipError,
     state.open && styles.wireChipOpen,
   ]);
+}
+
+/**
+ * The chip of a converter kept as the document has it, at an end a newer BinEye has to tell: it
+ * says what it is, and there's nothing to set here. None for an op that can't be a converter here
+ */
+export function KeptChip({ raw }: { raw: Record<string, unknown> }) {
+  const { t } = useTranslation();
+  const op = raw.op as ActiveConverter['op'];
+  if (op !== DECODE_TEXT && op !== ENCODE_TEXT && op !== FORMAT_JSON) return null;
+  const label = chipLabel({ op, params: (raw.params ?? {}) as ActiveConverter['params'] });
+  return (
+    <span className={cc([wireChipClass(), styles.wireChipKept])} data-bm-wire-chip="kept">
+      {label}
+      <HoverHint
+        hint={() => t('tools.bitsmixer.sheet.converter.keptHint', { op: opTitle(op), label })}
+      />
+    </span>
+  );
 }
 
 export function WireChip({ edge }: { edge: BmEdge }) {

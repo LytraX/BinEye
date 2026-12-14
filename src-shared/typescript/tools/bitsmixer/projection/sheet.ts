@@ -474,8 +474,8 @@ export interface WireConverter {
   /** Its op's version in the document, when it's newer than this build's: kept, as a node's is */
   opVersion?: number;
   /**
-   * A converter this build can't run (another op, or fields it doesn't know): its saved form,
-   * written back as it was. Its wire isn't the engine's, and shows no chip
+   * A converter this build can't run (another op, fields it doesn't know, or an end whose type it
+   * can't tell): its saved form, written back as it was. Its wire isn't the engine's
    */
   raw?: Record<string, unknown>;
 }

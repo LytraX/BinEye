@@ -154,3 +154,30 @@ describe('a Reroute in the sheet', () => {
     expect(sheet().edges.filter(e => e.from.node === r)).toHaveLength(2);
   });
 });
+
+describe('a reroute in a wire with a converter', () => {
+  it('leaves the converter on the part into its receiver, and gives it back when it goes', () => {
+    const f = add({ kind: 'file' });
+    const t = add({ kind: 'op', op: TON });
+    expect(link(f, 'out', t, 'in')).toBe(true);
+    const into = () => sheet().edges.find(e => e.to.node === t);
+    useSheetStore.getState().setConverterParam({ node: t, port: 'in' }, 'encoding', 'windows-1253');
+    const converter = { op: DECODE, params: { encoding: 'windows-1253' } };
+    expect(into()?.converter).toEqual(converter);
+
+    const r = useSheetStore.getState().splitEdge(portKey({ node: t, port: 'in' }), { x: 0, y: 0 });
+    expect(into()).toEqual({
+      from: { node: r, port: 'out' },
+      to: { node: t, port: 'in' },
+      converter,
+    });
+    expect(sheet().edges.find(e => e.to.node === r)).not.toHaveProperty('converter');
+
+    useSheetStore.getState().removeNode(r as string);
+    expect(into()).toEqual({
+      from: { node: f, port: 'out' },
+      to: { node: t, port: 'in' },
+      converter,
+    });
+  });
+});

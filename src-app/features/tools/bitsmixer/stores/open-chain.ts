@@ -414,6 +414,15 @@ function dropPortWires(version: ChainDoc, removed: ReadonlySet<string>): string[
   return words;
 }
 
+/**
+ * The version a sheet's node names when it's a chain's instance: one drawn opaque (a newer
+ * BinEye's, or its definition unreadable here) names it all the same
+ */
+function instanceRef(n: BmUiNode): ChainRef | undefined {
+  if (n.kind === 'chain') return n.definition;
+  return n.kind === 'opaque' ? chainRefOf(n.raw) : undefined;
+}
+
 /** Every chain instance of every sheet: the shown one, the held tabs, the held levels */
 function sheetRoots(): ChainRef[] {
   const open = useOpenChain.getState();
@@ -423,7 +432,7 @@ function sheetRoots(): ChainRef[] {
     ...Object.values(useSheetsStore.getState().held).map(h => h.nodes),
     ...open.above.map(h => h.nodes),
   ])
-    for (const n of nodes) if (n.kind === 'chain') roots.push(n.definition);
+    roots.push(...nodes.flatMap(n => instanceRef(n) ?? []));
   return roots;
 }
 
@@ -584,7 +593,10 @@ export function usesOf(ref: ChainRef): number {
     ...Object.values(useSheetsStore.getState().held).map(h => h.nodes),
   ];
   for (const nodes of tabs)
-    for (const n of nodes) if (n.kind === 'chain' && versionKey(n.definition) === key) count++;
+    for (const n of nodes) {
+      const r = instanceRef(n);
+      if (r && versionKey(r) === key) count++;
+    }
   for (const v of useChainsStore.getState().versions) {
     if (versionKey(v) === key) continue;
     for (const n of v.sheet.nodes) {

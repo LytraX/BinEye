@@ -287,7 +287,8 @@ export function insertTextToNumber(
 
 /**
  * A wire's converter turned into a node (its chip's *Turn into a node*): an ordinary
- * Decode text or Encode text node with the converter's parameters, between the wire's two ends
+ * Decode text or Encode text node with the converter's parameters (and its op's version, when a
+ * newer BinEye wrote it), between the wire's two ends
  * (halfway, where it overlaps nothing), wired to both; the wire, and the chip with it, go. Removing
  * the node later leaves the two ends unconnected, never a wrong wire. The new node's id, or null
  */
@@ -324,7 +325,8 @@ export function turnIntoNode(
       }
     : undefined;
   const at = findFreeNear(size, existing, mid, { within });
-  const id = store.addNode({ kind: 'op', op: conv.op, params: { ...conv.params } }, at);
+  const { op, opVersion } = conv;
+  const id = store.addNode({ kind: 'op', op, params: { ...conv.params }, opVersion }, at);
   const s = useSheetStore.getState();
   s.disconnect(live.to);
   if (

@@ -14,7 +14,7 @@ import type {
   SheetDoc,
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
-import type { ChainRead } from '@shared/format/bitsmixer/chains';
+import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chains';
 import { withLastPorts } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
@@ -104,6 +104,12 @@ export function definitionBody(
       ? definition.pair
       : null;
   const named = new Set(nodes.flatMap(nodeSources));
+  // A source that no node named in what this build can read: a newer BinEye's node may, so it stays
+  // while one is here
+  if (nodes.some(n => n.kind === 'opaque')) {
+    const read = new Set(chainSourcesNamed(definition.sheet.nodes).map(ref => ref.source));
+    for (const { id } of definition.sources) if (!read.has(id)) named.add(id);
+  }
   const own = sources
     .filter(s => named.has(local(s.id)))
     .map(s => ({ ...s, id: local(s.id) }) as InlineDataDoc);

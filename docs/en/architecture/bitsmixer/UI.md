@@ -712,7 +712,9 @@ the key on the web: nothing collapses while typing):
 - **refused in words** in the toolbar's message (and the bar's flash inside a definition), nothing
   changed: a wire that leaves the selection and comes back through an outside node (both named), a
   selection of only File nodes, monitors or reroutes, a node whose parameter the definition shows
-  on its chain, a wire of no type a port takes, and what 1.4 refuses (`chainRefusal`: a constant past
+  on its chain, a wire of no type a port takes, a wire from a newer BinEye's node whose readers want
+  different types, or none of which tells one (a port beside such a node takes the type its readers
+  want), and what 1.4 refuses (`chainRefusal`: a constant past
   64 KiB, 1 MiB together, 16 deep, an effect).
 
 **Collapse all into a chain** uses the same operation on a tab's nodes, with File nodes outside.
@@ -744,8 +746,8 @@ same places). It never changes a value:
 - the definition's nodes keep their names, numbered when the sheet has them ("Key 2"), and the node
   that holds a Chain input's default takes the port's name, unless the app gave the port that name
   ("Input 2", "Number");
-- promoted values (and forms) are written into their targets, a wire into a promoted parameter into
-  each target's port;
+- promoted values (and forms) are written into their targets, a newer BinEye's op too, a wire into a
+  promoted parameter into each target's port;
 - an unwired Chain input with a default becomes the node that holds it: an Input (bytes; a text
   default an Input holding the text, in the encoding its inner wires all encode it in without a BOM,
   else as UTF-8 decoded back by a Decode text node), a Number input (an integer in decimal, the
@@ -755,7 +757,7 @@ same places). It never changes a value:
 - each conversion is one node: the instance's own chip one node for all its receivers, a Chain
   output's inner chip one node for all the receivers of the instance's port, and a conversion made
   a node runs only there, never also as a receiver's chip;
-- a converter this build can't run (a newer BinEye's) stays on the new wire as it is when it's its
+- a converter this build can't read (a newer BinEye's) stays on the new wire as it is when it's its
   path's one conversion; otherwise Expand is refused in words, naming the wire's receiver;
 - inside a definition, a parameter it shows that targets the instance's own parameter targets what
   that one targets, under their new ids: the row stays, and its instances keep their values;
@@ -3949,14 +3951,21 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   into the port is the converter's value (`wiredSource`): the input row shows _text_ and the
   decoded size. Cancel and Run treat it as a node after the wire's start (`downstreamOf`).
 - **It belongs to the wire.** Its parameters are on the edge (`BmEdge.converter`), only while one
-  differs from the converter's defaults; it has no position, no node menu, no bypass, no delete:
-  removing the wire removes it. **When the types stop differing it goes** (a pass after every change
-  of the sheet's nodes or wires, `tidyConverters`, drops a converter whose wire no longer needs its
-  op); when they differ again it comes back with its defaults. The page's typing (`flowOf`) gives
-  the port the converted type, so the node after it types on.
+  differs from the converter's defaults, or it has a newer op's version; it has no position, no node
+  menu, no bypass, no delete: removing the wire removes it. **When the types stop differing it
+  goes** (a pass after every change of the sheet's nodes or wires, `tidyConverters`, drops a
+  converter whose wire no longer needs its op); when they differ again it comes back with its
+  defaults. A reroute made in the wire leaves it on the part into the receiver, and a reroute that
+  goes gives it back with that part. The page's typing (`flowOf`) gives the port the converted type,
+  so the node after it types on.
+- **Beside a newer BinEye's node** a converter is kept as the document has it (DOCUMENT.md, "The wire's
+  converter"): a dashed chip with the same short name and nothing to set, its hover saying it needs a
+  newer BinEye. A wire there without a converter gets no chip: which it needs isn't known here. A frame
+  whose ports this build doesn't know draws no wires, so no chips either; they're kept all the same.
 - **_Turn into a node_** (`insert-parse.ts`, `turnIntoNode`): an ordinary op node with the
-  converter's parameters, placed between the two ends where it overlaps nothing,
-  wired to both; the wire and its chip go. Removing the node later leaves the ends unconnected.
+  converter's parameters (and its op's version, when a newer BinEye wrote it), placed between the
+  two ends where it overlaps nothing, wired to both; the wire and its chip go. Removing the node
+  later leaves the ends unconnected.
 - **The setting:** _Converters_ (Insert converters on wires), a toggle after Drag Lock in the view
   bar (`ViewControls`' `toggles`), on by default, kept in `bm-settings` with Drag Lock
   ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md)). Off, a bytes wire on a text port is

@@ -7,12 +7,10 @@ import {
   canonicalChain,
   cardCategory,
   cardColour,
-  createManifest,
   hashChain,
-  parseManifest,
   serializeManifest,
 } from '@shared/format/bitsmixer';
-import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer';
+import type { ChainDoc } from '@shared/format/bitsmixer';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { commitDefinition } from '@shared/tools/bitsmixer/chain-edit';
@@ -21,96 +19,22 @@ import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { definitionBody, definitionSheet } from '@/bitsmixer/stores/chain-sheet';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { fromManifest, toManifest } from './manifest-glue';
+import { fromManifest } from './manifest-glue';
+import {
+  chainWith,
+  HEX,
+  instanceOf,
+  parsed,
+  saved,
+  sheetWith,
+  size,
+  wire,
+  xy,
+  type Fields,
+} from './newer-parts-test-utils';
 
-type Fields = Record<string, unknown>;
 const currentGraphOf = (sheet: BmSheet) =>
   projectGraph(sheet, id => (id ? { hex: '00' } : null), {}, {}, {}, {}, {});
-const xy = { x: 0, y: 0 };
-const size = { width: 560, height: 320 };
-const wire = (from: string, to: string, input = 'in') => ({
-  from: { node: from, port: 'out' },
-  to: { node: to, port: input },
-});
-const HEX = 'encode.hex.encode';
-const CHAIN_ID = `ch-${'1'.repeat(32)}`;
-
-function parsed(value: unknown): ManifestDoc {
-  const read = parseManifest(JSON.stringify(value));
-  if (!read.success) throw new Error(JSON.stringify(read.error));
-  return read.manifest;
-}
-
-/** The document opened and saved, as JSON */
-function saved(manifest: ManifestDoc): Fields {
-  const read = fromManifest(manifest);
-  const out = toManifest(manifest, read.sheets, read.activeSheet, read.sources);
-  return JSON.parse(serializeManifest(out)) as Fields;
-}
-
-/** A sheet with a good chain of nodes (an Input into Hex encode into a Text view) and `nodes` */
-function sheetWith(nodes: Fields[], edges: unknown[] = [], chains?: unknown[]): ManifestDoc {
-  const base = createManifest('doc-newer');
-  return parsed({
-    ...base,
-    sheets: [
-      {
-        ...base.sheets[0],
-        nodes: [
-          { id: 'in', type: 'input', ...xy, source: 'src-1' },
-          { id: 'hex', type: 'op', ...xy, op: HEX, opVersion: 1, params: {} },
-          { id: 'view', type: 'monitor', monitorType: 'text', ...xy, ...size },
-          ...nodes,
-        ],
-        edges: [wire('in', 'hex'), wire('hex', 'view'), ...edges],
-      },
-    ],
-    sources: [
-      { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'abc' },
-      { id: 'src-2', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'x' },
-    ],
-    ...(chains ? { chains } : {}),
-  });
-}
-
-/** A chain: its input into Hex encode into its output, with `nodes` beside them */
-function chainWith(nodes: Fields[] = [], change: Partial<ChainDoc> = {}): ChainDoc {
-  const port = { ...xy, order: 0 };
-  const chain = {
-    id: CHAIN_ID,
-    defVersion: 1,
-    hash: '',
-    history: [],
-    card: { name: 'To hex' },
-    inputs: [{ port: 'i1', node: 'a' }],
-    outputs: [{ port: 'o1', node: 'b' }],
-    params: [],
-    pair: null,
-    sheet: {
-      nodes: [
-        { id: 'a', type: 'chainInput', port: 'i1', name: 'Bytes', valueType: 'bytes', ...port },
-        { id: 'hex', type: 'op', ...xy, op: HEX, opVersion: 1, params: {} },
-        { id: 'b', type: 'chainOutput', port: 'o1', name: 'Hex', valueType: 'bytes', ...port },
-        ...nodes,
-      ],
-      edges: [wire('a', 'hex'), wire('hex', 'b')],
-    },
-    sources: [],
-    view: { zoom: 1, pan: xy },
-    ...change,
-  } as unknown as ChainDoc;
-  return { ...chain, hash: hashChain(chain) };
-}
-
-const instanceOf = (chain: ChainDoc, more: Fields = {}): Fields => ({
-  id: 'use',
-  type: 'chain',
-  ...xy,
-  chain: chain.id,
-  hash: chain.hash,
-  params: {},
-  ...more,
-});
 
 describe('a node of a known kind at a newer kindVersion', () => {
   // Fields no build has written: what a newer kind holds can't be known

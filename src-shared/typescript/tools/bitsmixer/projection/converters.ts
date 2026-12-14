@@ -37,6 +37,9 @@ const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
   [FORMAT_JSON]: { style: 'minified' },
 };
 
+/** A converter's fields this build reads and writes */
+const CONVERTER_FIELDS = new Set(['op', 'opVersion', 'params']);
+
 /**
  * The converter a wire needs between what it carries and the type its port takes, or null: Decode
  * text for bytes into a `text` port, Encode text for text into a `bytes` port (a list of either,
@@ -75,6 +78,10 @@ export interface ActiveConverter {
   params: Record<string, BmParam>;
   /** Whether every parameter is its default (nothing is saved for it) */
   isDefault: boolean;
+  /** Its op's version in the document, when it's newer than this build's */
+  opVersion?: number;
+  /** It has what only a newer build knows, its op's version or a parameter: saved, defaults or not */
+  newer: boolean;
 }
 
 /**
@@ -103,16 +110,24 @@ export function converterReceiver(id: string): PortRef | null {
 
 /**
  * The edges with each converter that no longer applies gone: its wire's types stopped differing,
- * or now need the other op. The same array when nothing goes. `needs` is the op each wire needs now
+ * or now need the other op. The same array when nothing goes. `needs` is the op each wire needs now;
+ * `known` gives a wire that was kept as read for one of its ends (`unknownEnd`) this build's
+ * converter, once both its ends are known
  */
 export function tidyConverters<E extends BmEdge>(
   edges: readonly E[],
-  needs: (edge: E) => ConverterOp | null
+  needs: (edge: E) => ConverterOp | null,
+  known: (edge: E) => E = e => e
 ): E[] {
   let changed = false;
   const next = edges.map(e => {
     // A newer BinEye's converter stays as it was read
-    if (!e.converter || e.converter.raw) return e;
+    if (e.converter?.raw) {
+      const own = known(e);
+      changed ||= own !== e;
+      return own;
+    }
+    if (!e.converter) return e;
     if (needs(e) === e.converter.op) return e;
     changed = true;
     const { converter: _gone, ...rest } = e;
@@ -137,7 +152,33 @@ export function converterRules(specOf: OpLookup) {
     const isDefault = Object.keys(params).every(
       k => JSON.stringify(params[k]) === JSON.stringify(defaults[k])
     );
-    return { op, params, isDefault };
+    const opVersion = edge.converter?.op === op ? edge.converter.opVersion : undefined;
+    const newer = opVersion !== undefined || Object.keys(params).some(k => !(k in defaults));
+    return { op, params, isDefault, newer, ...(opVersion !== undefined ? { opVersion } : {}) };
+  }
+
+  /**
+   * A wire with the converter a document has on it, as this build runs it: the parameters that
+   * aren't the defaults, its op's version when it's a newer one. Null when this build can't run it
+   * (another op, or fields it doesn't know). A newer version alone isn't a reason: as an op node,
+   * it runs the op this build has
+   */
+  function withReadConverter<E extends BmEdge>(
+    edge: E,
+    c: { op?: unknown; opVersion?: unknown; params?: unknown }
+  ): E | null {
+    const op = c.op as ConverterOp;
+    const spec = op in OWN_DEFAULTS ? specOf(op) : undefined;
+    if (!spec || !Object.keys(c).every(key => CONVERTER_FIELDS.has(key))) return null;
+    const { converter: _raw, ...rest } = edge;
+    void _raw;
+    let out =
+      typeof c.opVersion === 'number' && c.opVersion > spec.version
+        ? { ...rest, converter: { op, params: {}, opVersion: c.opVersion } }
+        : rest;
+    for (const [k, v] of Object.entries(c.params ?? {}))
+      out = withConverterParam(out as E, op, k, v as BmParam);
+    return out as E;
   }
 
   /**
@@ -164,5 +205,5 @@ export function converterRules(specOf: OpLookup) {
       converter: { op, params: kept, ...(opVersion !== undefined ? { opVersion } : {}) },
     } as E;
   }
-  return { converterDefaults, activeConverter, withConverterParam };
+  return { converterDefaults, activeConverter, withReadConverter, withConverterParam };
 }

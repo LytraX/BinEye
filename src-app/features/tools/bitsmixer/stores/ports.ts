@@ -33,7 +33,7 @@ import { chainPortLabel, chainTitle } from './chain-interface';
 import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 
 const rules = portRules(specOf);
-export const { flowOf, outputTypeOf, neededConverter, converterOf } = rules;
+export const { flowOf, outputTypeOf, typeKnown, unknownEnd, neededConverter, converterOf } = rules;
 
 /** Tree records and reroutes draw only their side sockets. */
 export function hasTwinSockets(kind: BmUiNode['kind']): boolean {

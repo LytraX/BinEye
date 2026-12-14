@@ -14,8 +14,7 @@ import { definitionSheet } from './chain-sheet';
 import { newDefinition } from './chain-actions';
 import { newNodeOf } from './sheet-store';
 import { sourceValue, useSourceStore } from './source-store';
-import { outputTypeOf } from './ports';
-import { expandEnvOf } from './expand-env';
+import { expandEnvOf, knownTypeOf, portTypeOf } from './expand-env';
 import {
   collapseAllIds,
   collapseSelection,
@@ -83,7 +82,9 @@ function wire(from: string, to: string, port = 'in', out = 'out', extra = {}): B
 }
 
 const env = (sheet: CollapseSheet, id = 'n99', chain = chainId) => ({
-  outputTypeOf,
+  outputTypeOf: knownTypeOf,
+  portTypeOf,
+  typeWords: (type: string) => type,
   portLabel: (n: BmUiNode) => nodeTitle(n),
   nodeTitle,
   instanceId: id,

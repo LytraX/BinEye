@@ -56,14 +56,21 @@ import {
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
 import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
+import {
+  canConnect,
+  converterOf,
+  neededConverter,
+  outputTypeOf,
+  portOf,
+  unknownEnd,
+} from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import {
   convertedType,
   passesThrough,
   tidyConverters,
 } from '@shared/tools/bitsmixer/projection/converters';
-import { withConverterParam } from './converters';
+import { withConverterParam, withReadConverter } from './converters';
 import { useSourceStore } from './source-store';
 import {
   BmSheet,
@@ -149,7 +156,8 @@ export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boo
 /** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
 export type NewNode =
   // `params`: set over the op's defaults (the picker's Math entries, ADD for Arithmetic)
-  | { kind: 'op'; op: string; params?: Record<string, BmParam> }
+  // `opVersion`: a newer one than this build's, kept with the node
+  | { kind: 'op'; op: string; params?: Record<string, BmParam>; opVersion?: number }
   | { kind: 'file' }
   // `mode`: how a new Input is edited (Text unless said: a wire picked onto a bytes port gives Hex)
   | { kind: 'input'; mode?: 'hex' | 'text' }
@@ -448,9 +456,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
         selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
       };
     });
-    if (gone && (gone.kind === 'file' || gone.kind === 'input' || gone.kind === 'input.list'))
-      dropUnread(gone.source);
-    if (gone?.kind === 'monitor.report') for (const image of gone.images) dropUnread(image.source);
+    if (gone) for (const source of nodeSources(gone)) dropUnread(source);
   },
 
   moveNode(id, x, y) {
@@ -1243,7 +1249,11 @@ export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
  */
 useSheetStore.subscribe((state, prev) => {
   if (state.nodes === prev.nodes && state.edges === prev.edges) return;
-  const edges = tidyConverters(state.edges, e => neededConverter(state, e));
+  const edges = tidyConverters(
+    state.edges,
+    e => neededConverter(state, e),
+    e => (unknownEnd(state, e) ? null : withReadConverter(e, e.converter?.raw ?? {})) ?? e
+  );
   if (edges !== state.edges) useSheetStore.setState({ edges });
 });
 
@@ -1430,6 +1440,7 @@ export function newNodeOf(
       kind: 'op',
       op: node.op,
       params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
+      ...(node.opVersion !== undefined ? { opVersion: node.opVersion } : {}),
     };
   } else if (node.kind === 'file') {
     created = { id, x: at.x, y: at.y, kind: 'file', source: null };

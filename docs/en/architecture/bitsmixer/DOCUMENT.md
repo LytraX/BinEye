@@ -560,7 +560,8 @@ the op's (below).
   - **Which wires:** every Decode text converter (bytes into a text port), its defaults included,
     and an Encode text converter that isn't the pass-through (another encoding, or a BOM). Text
     into a bytes port at UTF-8 without a BOM is a plain edge in `edges`, as it was before task 136,
-    and nothing is written for it; a document from before reads as that chip.
+    and nothing is written for it; a document from before reads as that chip. One saved with a
+    higher `opVersion`, or with a parameter this build doesn't know, is written all the same.
   - **Why apart:** an older BinEye keeps an unknown field and writes it back (the rule below), and
     reads `edges` as plain wires. In `edges`, a converted wire would be misread: text written in
     UTF-8 where it was Windows-1252, or bytes into a text port, which its engine refuses. Apart, it
@@ -569,9 +570,15 @@ the op's (below).
   - **Read back,** the parameters that equal the converter's defaults are dropped (the app keeps
     only what differs). A converter of an op this build doesn't know, or with a field it doesn't
     know, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
-    what it feeds waits as for an unplugged input, never a guess. A
-    converter saved at a higher `opVersion` than this build's runs the op this build has, as an op
-    node does, and keeps the higher one ("Versioning", below).
+    what it feeds waits as for an unplugged input, never a guess. So is any converter of a wire with
+    an end whose type this build can't tell (`projection/ports.ts`, `unknownEnd`): an opaque node's
+    port, an unknown op's, a port this build's op doesn't have, or an output that gives on what one
+    of them gives, through a reroute, First or a bypassed pair. A wire there without a converter
+    stays without one. Its converter is this build's again once the wire's value comes from a node
+    it knows. A converter saved at a higher `opVersion` than this build's runs the op this build
+    has, as an op node does, and keeps the higher one ("Versioning", below), on the wire and on the
+    node that _Turn into a node_ or Expand makes of it; a parameter it doesn't know goes the same
+    way.
   - **When the types stop differing** (the wire's start now gives text into a text port), the
     converter is gone from the sheet, and the wire is written in `edges`.
   - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,
@@ -797,10 +804,23 @@ to the library (UI.md, "The picker's chains, the library's place, export and imp
   ones it reads, is an opaque frame too, whatever the kind: an op, a chain's instance, a File, an
   Input, a Number, a List, a Reroute, every view. Its frame names it in words, with the op's or
   chain's name when it has one, and says it needs a newer BinEye. Its sources are kept, as long as it
-  names them where the kinds do today: in `source`, or in `images[].source`. An absent
+  names them where the kinds do today: in `source`, or in `images[].source`, and go with it when it's
+  deleted. An absent
   `kindVersion` is 1. Inside a chain's definition a node kept so computes nothing and the rest of
   the chain does; a port kept so leaves the whole definition unread (the table above), since
   nothing could be wired to it.
+- **What stays with an opaque node while the rest is edited:** the node itself, the wires at its ends
+  with their converters (above), its sources, and the version of a chain it names, which no edit of
+  that chain moves. A chain collapsed around it, or expanded, takes it as it is, under a new id there
+  with its place, and its sources under new ids. Two things are written into it: Expand gives it the
+  instance's values of the parameters the chain shows of it (`params`, `forms`), as it gives a known
+  op, and a move on the canvas its `x` and `y`. A chain's port beside it has no type to take from it:
+  it takes the one its readers want, and Collapse is refused when they want several, or none tells.
+  Not kept:
+  - a source it names in another field: Collapse leaves that source with the sheet, and Expand gives it
+    another id. An edit inside a chain keeps it;
+  - the entry of a chain changed outside BinEye, as it was before the change, when only a newer
+    instance names it by the hash it had: an edit of the document writes the chain at its own hash.
 - **The op's version.** An op node keeps the `opVersion` it was saved with when it's higher than this
   build's: a save writes the higher of the two, and an unknown op's as it was. The op runs all the
   same, as this build has it, and nothing says so: a version rises with any fix of an op, so
@@ -836,7 +856,10 @@ and the app's
 angles written only off their defaults, and what an older BinEye does with the kind — its opaque
 frame keeps every field and wire),
 `features/document/newer-parts.test.ts` (a newer `kindVersion` of every kind beside a good node, on a
-sheet and in a chain; the ops' versions; the fields this build doesn't know; a card's) and
+sheet and in a chain; the ops' versions; the fields this build doesn't know; a card's),
+`features/document/newer-edits.test.ts` (the same parts in the stores, with the rest edited, a chain
+collapsed or expanded around them, and deleted), `features/document/newer-parts.model.test.ts` (every
+case in one document, through seeded random edits, what a save writes compared after each) and
 `features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
 
 ### The writer's rules
