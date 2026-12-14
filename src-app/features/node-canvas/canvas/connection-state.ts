@@ -1,4 +1,5 @@
 import type { PortType } from '../geometry/ports';
+import { samePort, type Edge } from '../graph/edges';
 
 /** The connection being dragged: from an output, an empty input, or a picked-up source */
 export interface ConnectionState {
@@ -12,4 +13,16 @@ export interface ConnectionState {
   originalReceiverPointId?: string;
   /** The picked-up wire was on its receiver's twin socket */
   originalReceiverTwin?: true;
+}
+
+/** Whether `edge` is the one being dragged off its receiver */
+export function isPickedUp({ from, to }: Edge, drag: ConnectionState | null): boolean {
+  if (!drag) return false;
+  const { originalReceiverNodeId: node, originalReceiverPointId: port } = drag;
+  return (
+    node !== undefined &&
+    port !== undefined &&
+    samePort(to, { node, port }) &&
+    samePort(from, { node: drag.nodeId, port: drag.pointId })
+  );
 }

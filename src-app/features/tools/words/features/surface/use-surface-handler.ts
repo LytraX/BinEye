@@ -58,7 +58,9 @@ export function useSurfaceHandler() {
     const sheet = selectSheet(document, id);
     if (!sheet) return;
     const hasContent =
-      sheet.type === 'number' ? numberSheetHasContent(sheet) : sheet.nodes.length > 0;
+      sheet.type === 'number'
+        ? numberSheetHasContent(sheet)
+        : sheet.nodes.length > 0 || sheet.extra !== undefined;
     const count = sheet.type === 'number' ? numberLinkCount(document, id) : 0;
     if (!hasContent && count === 0) {
       proceed();

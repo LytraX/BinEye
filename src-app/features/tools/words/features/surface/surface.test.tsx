@@ -72,6 +72,24 @@ it.each([
   expect(screen.queryByRole('tab', { name })).toBeNull();
 });
 
+it.each(['Empty number', 'Empty calculator'])(
+  'asks before closing %s with what a later build wrote in it',
+  name => {
+    openSheets();
+    const { sheets } = useDocumentStore.getState();
+    useDocumentStore.setState({
+      sheets: Object.fromEntries(
+        Object.entries(sheets).map(([id, sheet]) => [id, { ...sheet, extra: { frames: [1] } }])
+      ),
+    });
+    fireEvent.keyDown(screen.getByRole('tab', { name }), { key: 'Delete' });
+    expect(screen.getByRole('dialog', { name: 'Close the sheet' })).toHaveTextContent(
+      `Close ${name}? Its contents go with it.`
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  }
+);
+
 it.each(['Empty number', 'Empty calculator'])('closes %s immediately', name => {
   openSheets();
   fireEvent.keyDown(screen.getByRole('tab', { name }), { key: 'Delete' });

@@ -5,7 +5,8 @@
  *
  * Invariants kept by the operations:
  * - a receiver port has at most one edge (`connect` replaces it), so an edge is identified by its
- *   receiver;
+ *   receiver. Only a node that a later build wrote, kept as it was, can have several into one port:
+ *   no edit here makes a second one, and `edgeKeyOf` tells them apart;
  * - removing a node or some of its ports removes their edges, on both ends.
  *
  * A tool with twin sockets (`geometry/ports.ts` `twinPortId`) says on an edge which socket each end
@@ -79,9 +80,12 @@ function filterEdges(edges: readonly Edge[], keep: (edge: Edge) => boolean): Edg
   return kept.length === edges.length ? (edges as Edge[]) : kept;
 }
 
-/** Remove the edge of a receiver port */
-export function disconnectReceiver(edges: readonly Edge[], to: PortRef): Edge[] {
-  return filterEdges(edges, edge => !samePort(edge.to, to));
+/** Remove the edge of a receiver port; with `from`, only the one that comes from there */
+export function disconnectReceiver(edges: readonly Edge[], to: PortRef, from?: PortRef): Edge[] {
+  return filterEdges(
+    edges,
+    edge => !samePort(edge.to, to) || (from !== undefined && !samePort(edge.from, from))
+  );
 }
 
 /** Remove every edge from a transmitter port */
@@ -110,6 +114,8 @@ export function removePorts(
 export interface EdgeIndexes {
   /** The edge of each connected receiver port, by `portKey(to)` */
   byReceiver: ReadonlyMap<string, Edge>;
+  /** A key of each edge's own: its receiver's, with a number for a port's further edges */
+  keys: ReadonlyMap<Edge, string>;
   /** Every edge of each node, on either end, in edge order */
   byNode: ReadonlyMap<string, readonly Edge[]>;
   /** Ids of the nodes each node's outputs feed, one entry per edge, in edge order */
@@ -121,6 +127,8 @@ const indexCache = new WeakMap<readonly Edge[], EdgeIndexes>();
 
 function buildIndexes(edges: readonly Edge[]): EdgeIndexes {
   const byReceiver = new Map<string, Edge>();
+  const keys = new Map<Edge, string>();
+  const further = new Map<string, number>();
   const byNode = new Map<string, Edge[]>();
   const downstream = new Map<string, string[]>();
   const push = <T>(map: Map<string, T[]>, key: string, value: T) => {
@@ -130,13 +138,21 @@ function buildIndexes(edges: readonly Edge[]): EdgeIndexes {
   };
 
   for (const edge of edges) {
-    byReceiver.set(portKey(edge.to), edge);
+    const receiver = portKey(edge.to);
+    if (byReceiver.has(receiver)) {
+      const place = (further.get(receiver) ?? 1) + 1;
+      further.set(receiver, place);
+      keys.set(edge, `${receiver}::${place}`);
+    } else {
+      byReceiver.set(receiver, edge);
+      keys.set(edge, receiver);
+    }
     push(byNode, edge.from.node, edge);
     if (edge.to.node !== edge.from.node) push(byNode, edge.to.node, edge);
     push(downstream, edge.from.node, edge.to.node);
   }
 
-  return { byReceiver, byNode, downstream };
+  return { byReceiver, keys, byNode, downstream };
 }
 
 /**
@@ -158,6 +174,11 @@ export function edgesByReceiver(edges: readonly Edge[]): ReadonlyMap<string, Edg
 
 export function edgesByNode(edges: readonly Edge[]): ReadonlyMap<string, readonly Edge[]> {
   return indexEdges(edges).byNode;
+}
+
+/** The key of one of `edges`: no two have the same one */
+export function edgeKeyOf(edges: readonly Edge[], edge: Edge): string {
+  return indexEdges(edges).keys.get(edge) ?? portKey(edge.to);
 }
 
 /** The edge feeding a receiver port, if any */

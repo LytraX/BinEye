@@ -12,11 +12,11 @@ import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffe
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { HintLayer, layers } from '@ui/layers';
 import { useNodeCanvasEngine } from '../engine/engine-context';
-import { Edge, EdgeSockets, edgeTo, portKey, PortRef } from '../graph/edges';
+import { Edge, edgeKeyOf, EdgeSockets, edgeTo, portKey, PortRef } from '../graph/edges';
 import { getDistance, PortType, socketOfPortId, twinPortId } from '../geometry/ports';
 import { ConnectionEdge, EdgeLabel } from '../ui/connection-edge';
 import type { CanvasNode } from '../nodes/types';
-import type { ConnectionState } from './connection-state';
+import { isPickedUp, type ConnectionState } from './connection-state';
 import styles from './node-canvas.module.scss';
 import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 import { dropToAddRelease } from './drop-to-add';
@@ -619,15 +619,9 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           {edges.map(edge => {
             const { from, to } = edge;
             // Hide the connection being dragged off its receiver
-            if (
-              connectionState?.originalReceiverNodeId === to.node &&
-              connectionState?.originalReceiverPointId === to.port
-            ) {
-              return null;
-            }
+            if (isPickedUp(edge, connectionState)) return null;
 
-            // A receiver has one edge, so its key identifies the edge
-            const edgeKey = portKey(to);
+            const edgeKey = edgeKeyOf(edges, edge);
             const { onEdgeMake } = props;
 
             return (
@@ -671,16 +665,10 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         {edgeLabel && (
           <div className={styles.edgeLabels}>
             {edges.map(edge => {
-              const { to } = edge;
-              if (
-                connectionState?.originalReceiverNodeId === to.node &&
-                connectionState?.originalReceiverPointId === to.port
-              ) {
-                return null;
-              }
+              if (isPickedUp(edge, connectionState)) return null;
               const label = edgeLabel(edge);
               if (label === null || label === undefined || label === false) return null;
-              const edgeKey = portKey(to);
+              const edgeKey = edgeKeyOf(edges, edge);
               return (
                 <EdgeLabel key={edgeKey} edgeKey={edgeKey} className={styles.edgeLabel}>
                   {label}

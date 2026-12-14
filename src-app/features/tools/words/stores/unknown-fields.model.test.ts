@@ -77,9 +77,17 @@ const EDGES = [
   wire('link', 'output', 'add', 'input-b'),
   wire('switch', 'output', 'shift', 'input-a'),
   wire('value', 'output', 'newer', 'anything'),
+  // Ports that take several
+  wire('switch', 'output', 'newer', 'anything'),
+  wire('dot2', JUNCTION_OUT, 'newer', 'anything'),
+  wire('add', 'output', 'future', 'content'),
+  wire('link', 'output', 'future', 'content'),
   wire('newer', 'something', 'resize', 'input-a'),
   wire('add', 'output', 'led', 'input'),
 ];
+
+/** The newer nodes, whose ports take several wires */
+const SEVERAL: ReadonlySet<string> = new Set(['newer', 'future']);
 
 /** A calculator with every kind an edit is for; with `kindVersion`, all of it is a newer build's */
 function calculator(id: string, name: string, kindVersion?: number): SheetJson {
@@ -179,16 +187,33 @@ function wrong(saved: DocumentJson): string | null {
   return null;
 }
 
+interface Edit {
+  /** It picked a light's colour */
+  coloured?: boolean;
+  /** It takes no wire away, so each is still there */
+  keepsWires?: boolean;
+}
+
 /** The wires, and the colours, that one edit changed and shouldn't have */
-function lost(before: DocumentJson, after: DocumentJson, coloured: boolean): string | null {
+function lost(
+  before: DocumentJson,
+  after: DocumentJson,
+  { coloured, keepsWires }: Edit = {}
+): string | null {
   for (const sheet of after.sheets) {
     const was = before.sheets.find(({ id }) => id === sheet.id);
     const had = (id: string) => was?.nodes?.some(node => node.id === id);
     const has = (id: string) => sheet.nodes?.some(node => node.id === id);
     for (const edge of was?.edges ?? []) {
-      const now = sheet.edges?.find(
+      const there = (sheet.edges ?? []).filter(
         ({ to }) => to.node === edge.to.node && to.port === edge.to.port
       );
+      // A newer node's port has several
+      const now =
+        there.find(wire => tagOf(wire) === tagOf(edge)) ??
+        there.find(({ from }) => from.node === edge.from.node && from.port === edge.from.port) ??
+        (SEVERAL.has(edge.to.node) ? undefined : there[0]);
+      if (keepsWires && !now) return `${sheet.id}: no wire ${JSON.stringify(edge)}`;
       if (!now) continue;
       const kept = now.from.node === edge.from.node && now.from.port === edge.from.port;
       // It comes from a reroute that is new in it, or goes on from before one that was taken out
@@ -230,7 +255,7 @@ function run(seed: number): void {
   const check = (problem: string | null) => {
     if (problem) throw new Error(`seed ${seed}, after ${done.join(', ')}: ${problem}`);
   };
-  check(wrong(savedNow()) ?? lost(DOCUMENT, savedNow(), false));
+  check(wrong(savedNow()) ?? lost(DOCUMENT, savedNow(), { keepsWires: true }));
 
   for (let event = 0; event < EVENTS; event++) {
     const before = savedNow();
@@ -257,8 +282,9 @@ function run(seed: number): void {
         const at = { x: 0, y: 0, angleIn: 180, angleOut: 0 };
         doc().splitEdge(id, to, { id: dot, type: 'reroute', ...at });
         check(wrong(savedNow()));
-        check(lost(before, savedNow(), false));
+        check(lost(before, savedNow(), { keepsWires: true }));
         if (below(3)) doc().removeNode(id, dot);
+        check(lost(before, savedNow(), { keepsWires: true }));
       }
     } else if (roll < 75 && order.length) {
       const id = order[below(order.length)];
@@ -286,7 +312,7 @@ function run(seed: number): void {
     }
     flushHistory();
     check(wrong(savedNow()));
-    if (!back) check(lost(before, savedNow(), coloured));
+    if (!back) check(lost(before, savedNow(), { coloured }));
   }
 
   undoAll('redo');
@@ -306,6 +332,7 @@ describe('what a later BinEye wrote, through edits', () => {
     expect(doc().sheetOrder).toHaveLength(4);
     expect(view().activeSheetId).toBe('na');
     expect(wrong(savedNow())).toBeNull();
+    expect(savedNow().sheets[2].edges).toHaveLength(EDGES.length);
     expect(contentText()).toContain('ultraviolet');
   });
 

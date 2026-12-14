@@ -543,7 +543,9 @@ the op's (below).
     encoding*'s list). An older BinEye refuses `"detect"` as an id it doesn't have.
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
 - **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
-  keeps its first edge.
+  keeps its first edge. A node of an unknown kind or a newer `kindVersion` keeps every edge into its
+  ports: how many they take is for the build that knows it. Those of a newer chain instance are drawn,
+  each a line of its own, and one can be taken off or split without the others.
 - **The wire's converter** (task 136; UI.md, "The converter on a wire"): a wire with a converter is
   written in the sheet's **`convertedEdges`**, not in `edges`, with its op, the op's version and
   every parameter:

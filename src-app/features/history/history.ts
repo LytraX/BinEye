@@ -32,7 +32,10 @@ type Described<Name, Where> = { name: Name } & Where;
 
 export interface HistoryTool<Now extends Seen<Content>, Content, Name, Where> {
   capture: () => Now;
+  /** No step leads from one to the other */
   same: (a: Content, b: Content) => boolean;
+  /** Whether the file has the content already, when that's stricter than `same` */
+  sameAsSaved?: (saved: Content, now: Content) => boolean;
   /** The steps kept; none at 0, when the host keeps a list of its own */
   limit: number;
   /** Writes that wait in the tool's fields are made, before a step closes */
@@ -347,7 +350,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
   }
 
   function dirty(): boolean {
-    return !saved || !observed || !tool.same(saved, observed.content);
+    return !saved || !observed || !(tool.sameAsSaved ?? tool.same)(saved, observed.content);
   }
 
   /** The lists hold one step only: from `before` to what the document is now */

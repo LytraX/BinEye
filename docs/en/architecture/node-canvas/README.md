@@ -379,13 +379,15 @@ A node component renders the chrome around its body:
 
 `graph/edges.ts` is plain TypeScript (no React, no store). Edges are document data
 (`{ from: PortRef, to: PortRef }`, a transmitter port to a receiver port); a receiver has at most
-one edge, so the receiver `PortRef` identifies its edge. Every operation returns a new array, or
+one edge, so the receiver `PortRef` identifies its edge. Only a node that a later build wrote can
+have several into one port, from its document: `edgeKeyOf(edges, edge)` is an edge's own key, the
+port's for the first one. Every operation returns a new array, or
 the same array when nothing changes, and never mutates:
 
 | Function | Does |
 | --- | --- |
 | `connect(edges, from, to)` | adds the edge, replacing the receiver's existing edge |
-| `disconnectReceiver(edges, to)` | removes the edge of a receiver |
+| `disconnectReceiver(edges, to, from?)` | removes the edge of a receiver; with `from`, only the one that comes from there |
 | `disconnectTransmitter(edges, from)` | removes every edge from a transmitter port |
 | `removeNode(edges, nodeId)` | removes every edge of a node, on both ends |
 | `removePorts(edges, nodeId, keepPort)` | removes the edges of the node's ports that `keepPort` rejects |

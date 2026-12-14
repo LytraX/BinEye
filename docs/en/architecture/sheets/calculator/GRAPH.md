@@ -19,7 +19,8 @@ interface Edge { from: PortRef; to: PortRef; fromTwin?: boolean; toTwin?: boolea
 
 - Nodes don't carry connections. Each connection is stored once, as an edge.
 - **Edges have no id.** A receiver port has at most one edge, so the receiver `PortRef`
-  identifies the edge (it is also the edge's React and engine key).
+  identifies the edge (it is also the edge's React and engine key). Only an unknown node keeps
+  several into one port, as its document had them; it has no ports here, so they aren't drawn.
 - The edge list is immutable: every change makes a new array, so consumers memoize on its
   identity.
 - A Number's value is plain data on the node (`int: bigint`, `intResolution`, `signMap` record); a

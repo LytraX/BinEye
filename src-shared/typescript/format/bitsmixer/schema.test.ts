@@ -191,6 +191,50 @@ describe('the BitsMixer manifest', () => {
     expect(r.manifest.sheets[0].edges).toHaveLength(3);
   });
 
+  test('a node of an unknown kind or a newer version keeps every edge into a port', () => {
+    const s = sample();
+    const sheet = (
+      s.sheets as { nodes: unknown[]; edges: unknown[]; convertedEdges?: unknown }[]
+    )[0];
+    const { edges } = sheet;
+    sheet.nodes.push(
+      { id: 'sum', type: 'sum', x: 0, y: 0 },
+      { id: 'newer', type: 'op', op: 'encode.hex.encode', x: 0, y: 0, kindVersion: 9 }
+    );
+    const wire = (from: string, to: string) => ({
+      from: { node: from, port: 'out' },
+      to: { node: to, port: 'in' },
+    });
+    const kept = ['sum', 'newer'].flatMap(id => [wire('n1', id), wire('n2', id)]);
+    const converted = ['sum', 'newer'].map(id => ({
+      ...wire('n1', id),
+      converter: { op: 'text.encoding.decode', opVersion: 1 },
+    }));
+    sheet.edges = [...edges, ...kept];
+    sheet.convertedEdges = converted;
+    const r = parseManifest(JSON.stringify(s));
+    if (!r.success) throw new Error('refused');
+    expect(JSON.parse(serializeManifest(r.manifest))).toMatchObject({
+      sheets: [{ edges: [...edges, ...kept], convertedEdges: converted }],
+    });
+  });
+
+  test('what a `__proto__` in the file has is not a field of the object', () => {
+    const s = sample();
+    const [sheet] = s.sheets as Record<string, unknown>[];
+    s.sheets = [{ ...sheet, mark: 0, pan: { x: 0, y: 0, mark: 1 } }];
+    const text = JSON.stringify(s)
+      .replace('"mark":0', '"__proto__":{"hideSpeedNotes":true},"mark":0')
+      .replace('"mark":1', '"__proto__":{"z":5},"mark":1');
+    const r = parseManifest(text);
+    if (!r.success) throw new Error('refused');
+    const [read] = r.manifest.sheets;
+    expect(read).toHaveProperty('mark', 0);
+    expect(read).not.toHaveProperty('hideSpeedNotes');
+    expect(read.pan).toHaveProperty('mark', 1);
+    expect(read.pan).not.toHaveProperty('z');
+  });
+
   test('jsonDepth skips strings', () => {
     expect(jsonDepth('{"a":"[[[[{{{{","b":[1,[2]]}')).toBe(3);
     expect(jsonDepth('"\\"[[["')).toBe(0);

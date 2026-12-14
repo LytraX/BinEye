@@ -49,24 +49,38 @@ export const VIEW_FIELDS: ReadonlySet<string> = new Set(['zoom', 'pan']);
  * The fields that differ, but for what a later build wrote (`extra`): nothing shows it, so a change
  * of it alone has no name and isn't a step
  */
-const changesOf = (a: object, b: object) => changedFields(a, b, 'extra');
+const changesOf: typeof changedFields = (a, b) => changedFields(a, b, 'extra');
 
-function sheetChanges(before: DocumentData, after: DocumentData, id: SheetId): string[] {
+function sheetChanges(
+  before: DocumentData,
+  after: DocumentData,
+  id: SheetId,
+  changes = changesOf
+): string[] {
   const a = before.sheets[id];
   const b = after.sheets[id];
   if (a === b) return [];
-  const fields = changesOf(a ?? {}, b ?? {});
+  const fields = changes(a ?? {}, b ?? {});
   return b?.type === 'calculator' ? fields.filter(field => !VIEW_FIELDS.has(field)) : fields;
 }
 
-/** The same sheets in the same order, whatever their calculators' pan and zoom */
-export function sameDocument(a: DocumentData, b: DocumentData): boolean {
+function sameSheets(a: DocumentData, b: DocumentData, changes: typeof changedFields): boolean {
   if (a.sheets === b.sheets && a.sheetOrder === b.sheetOrder) return true;
   return (
     a.sheetOrder.length === b.sheetOrder.length &&
     a.sheetOrder.every((id, i) => id === b.sheetOrder[i]) &&
-    a.sheetOrder.every(id => sheetChanges(a, b, id).length === 0)
+    a.sheetOrder.every(id => sheetChanges(a, b, id, changes).length === 0)
   );
+}
+
+/** The same sheets in the same order, whatever their calculators' pan and zoom */
+export function sameDocument(a: DocumentData, b: DocumentData): boolean {
+  return sameSheets(a, b, changedFields);
+}
+
+/** The same but for what a later build wrote: from one to the other there's no step */
+export function sameToTheReader(a: DocumentData, b: DocumentData): boolean {
+  return sameSheets(a, b, changesOf);
 }
 
 /** A number sheet's fields that have a name of their own; its value is its "Edit" */

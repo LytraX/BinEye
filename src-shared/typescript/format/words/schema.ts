@@ -13,8 +13,8 @@
  * - an operation's `flags` (kept as stored, also those this reader doesn't know);
  * - Number `converters` (kept on a Number and on a Number Link when stored);
  * - a Reroute's `angleIn`/`angleOut` (always present; the defaults when absent);
- * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only;
- *   `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise;
+ * - `edges`: edges to missing nodes are dropped, and a receiver port of a known node keeps its first
+ *   edge only; `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise;
  * - the fields this reader doesn't know, on the document, a sheet, a known node or an edge, go into
  *   that object's `extra`. A field it knows and leaves out above isn't one of them.
  *
@@ -79,8 +79,11 @@ function extensible<S extends $ZodShape>(
     whole,
     transform((value: Record<string, unknown>) => {
       const extra = extraOf(value, known);
+      // A `__proto__` in the file is the prototype of `value`: what it has isn't a field of the object
       return {
-        ...Object.fromEntries(known.filter(k => k in value).map(k => [k, value[k]])),
+        ...Object.fromEntries(
+          known.filter(k => Object.prototype.hasOwnProperty.call(value, k)).map(k => [k, value[k]])
+        ),
         ...(extra ? { extra } : {}),
       };
     })
@@ -680,15 +683,22 @@ export interface Edge extends EdgeSockets {
   extra?: ExtraFields;
 }
 
-/** Drop edges to missing nodes, and keep only the first edge of each receiver port */
-function normalizeEdges(nodes: readonly { id: string }[], edges: readonly Edge[]): Edge[] {
-  const ids = new Set(nodes.map(n => n.id));
+/**
+ * Drop edges to missing nodes, and keep only the first edge of each receiver port. A node of an
+ * unknown kind keeps them all: how many its ports take is for the build that knows it
+ */
+function normalizeEdges(
+  nodes: readonly { id: string; type: string }[],
+  edges: readonly Edge[]
+): Edge[] {
+  const known = new Map(nodes.map(n => [n.id, !hasUnknownKind(n)]));
   const receivers = new Set<string>();
   return edges.filter(edge => {
+    const knownReceiver = known.get(edge.to.node);
+    if (!known.has(edge.from.node) || knownReceiver === undefined) return false;
+    if (!knownReceiver) return true;
     const receiver = JSON.stringify([edge.to.node, edge.to.port]);
-    if (!ids.has(edge.from.node) || !ids.has(edge.to.node) || receivers.has(receiver)) {
-      return false;
-    }
+    if (receivers.has(receiver)) return false;
     receivers.add(receiver);
     return true;
   });

@@ -16,11 +16,12 @@ import {
 import { handleConnectionDrop } from '@/words/features/sheets/calculator-sheet/connection-drop';
 import { useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';
-import { describeChange, sameDocument } from './document/change';
+import { describeChange, sameDocument, sameToTheReader } from './document/change';
 import { numberLinkCount } from './document/sheets';
-import { applyHistory, flushHistory } from './history';
+import { applyHistory, flushHistory, historySnapshot, markHistorySaved } from './history';
 import './persistence';
 import { closeDocument, newDocument, openDocument } from './sheet-actions';
+import { useViewStateStore } from './view-state-store';
 
 type Fields = Record<string, unknown>;
 const at = { x: 0, y: 0 };
@@ -131,7 +132,10 @@ describe('what a later BinEye wrote', () => {
       edges: [{ ...edge, extra: { later: 2 } }],
     };
     const { sheetOrder, sheets } = before;
-    expect(sameDocument(before, { sheetOrder, sheets: { ...sheets, ca: changed } })).toBe(true);
+    const without = { sheetOrder, sheets: { ...sheets, ca: changed } };
+    expect(sameToTheReader(before, without)).toBe(true);
+    // But the file doesn't have it
+    expect(sameDocument(before, without)).toBe(false);
 
     // Beside an edit, the edit alone has the name
     const moved = {
@@ -141,6 +145,28 @@ describe('what a later BinEye wrote', () => {
     expect(
       describeChange(before, { sheetOrder, sheets: { ...sheets, ca: moved } }, 'ca')
     ).toMatchObject({ action: 'moveNode', nodes: ['n'] });
+  });
+
+  it('is not in the file when the save had the wire without it', () => {
+    const unsaved = () => useViewStateStore.getState().isUnsaved;
+    const [from, to] = [
+      { node: 'n', port: 'output' },
+      { node: 'led', port: 'input' },
+    ];
+    doc().disconnectReceiver('ca', to);
+    flushHistory();
+    doc().connect('ca', from, to);
+    flushHistory();
+    markHistorySaved(historySnapshot());
+    expect(unsaved()).toBe(false);
+    applyHistory('undo');
+    applyHistory('undo');
+    expect(sheet().edges).toEqual([{ from, to, ...later }]);
+    expect(unsaved()).toBe(true);
+    // A step from here on is judged the same way
+    applyHistory('redo');
+    applyHistory('redo');
+    expect(unsaved()).toBe(false);
   });
 
   it('goes with its document', () => {

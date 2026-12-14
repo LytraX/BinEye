@@ -19,7 +19,7 @@ import {
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { Edge, edgesByReceiver, portKey, samePort } from '@features/node-canvas/graph/edges';
+import { Edge, edgeKeyOf, edgesByReceiver, samePort } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
@@ -150,7 +150,7 @@ function dropConnection(
     }
     const tryDrop = (parser?: string) => {
       const current = useSheetStore.getState();
-      if (pickedUp) current.disconnect(pickedUp);
+      if (pickedUp) current.disconnect(pickedUp, from);
       if (current.connect(from, to, sockets)) return;
       const refusal = dropRefusal(useSheetStore.getState(), from, to);
       if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to, sockets)) return;
@@ -174,7 +174,7 @@ function dropConnection(
       }
     } else tryDrop();
   } else if (pickedUp) {
-    store.disconnect(pickedUp);
+    store.disconnect(pickedUp, from);
   }
 }
 
@@ -633,7 +633,8 @@ export function BitsMixerSheet() {
   );
   // A double-click or an Alt-click on a line makes a reroute in it, where the pointer was
   const handleEdgeMake = useCallback((edge: Edge, world: { x: number; y: number }) => {
-    useSheetStore.getState().splitEdge(portKey(edge.to), world);
+    const sheet = useSheetStore.getState();
+    sheet.splitEdge(edgeKeyOf(sheet.edges, edge), world);
   }, []);
 
   // A wire whose ends' types differ shows its converter's chip: Decode text for bytes

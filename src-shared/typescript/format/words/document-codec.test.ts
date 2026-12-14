@@ -1364,6 +1364,41 @@ describe('document codec: v2', () => {
     ]);
   });
 
+  it('keeps every edge into a port of an unknown node, and writes them back', () => {
+    const wire = (from: string, to: string, more = {}) => ({
+      from: { node: from, port: 'output' },
+      to: { node: to, port: 'input' },
+      ...more,
+    });
+    const nodes = [
+      NUM,
+      { ...NUM, id: 'num2' },
+      MON,
+      { id: 'sum', type: 'sum', x: 0, y: 0 },
+      { ...MON, id: 'newer', kindVersion: 9 },
+    ];
+    const kept = [
+      wire('num', 'sum', { order: 1 }),
+      wire('num2', 'sum', { order: 2 }),
+      wire('num2', 'newer'),
+      wire('num', 'newer'),
+      wire('num', 'mon'),
+    ];
+    const doc = read(v2Calculator(nodes, [...kept, wire('num2', 'mon'), wire('gone', 'sum')]));
+    const written = JSON.parse(serializeDocument(doc)) as { sheets: { edges: object[] }[] };
+    expect(written.sheets[0].edges).toEqual(kept);
+  });
+
+  it('what a `__proto__` in the file has is not a field of the node', () => {
+    const text = JSON.stringify(v2Calculator([{ ...NUM, mark: 0 }], []));
+    const doc = read(text.replace('"mark":0', '"__proto__":{"converters":5,"name":7},"mark":0'));
+    const [num] = (doc.sheets[0] as { nodes: object[] }).nodes;
+    expect(num).not.toHaveProperty('converters');
+    expect(num).not.toHaveProperty('name');
+    const written = JSON.parse(serializeDocument(doc)) as { sheets: { nodes: object[] }[] };
+    expect(written.sheets[0].nodes).toEqual([expect.objectContaining({ id: 'num', mark: 0 })]);
+  });
+
   it('a v2 number sheet needs its type', () => {
     expect(parseDocument(readFixture('edge-cases/version-2.words.bineye'))).toEqual({
       success: false,

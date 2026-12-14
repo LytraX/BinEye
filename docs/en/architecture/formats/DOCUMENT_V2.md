@@ -208,7 +208,7 @@ a node of a known kind [made by a newer BinEye](#a-nodes-kindversion):
 - only `id`, `type`, `x` and `y` are required (a node without them fails the document);
 - every other field is kept, and the node is written back unchanged, fields in their order (an
   unknown selector keeps its `selections`, for example);
-- edges that touch it are kept;
+- edges that touch it are kept, also several into one port;
 - a node of a *known* kind with invalid fields is not taken as opaque: it fails the document.
 
 #### A node's `kindVersion`
@@ -291,7 +291,7 @@ Operations, new in 4.1: a half adder has `input-a`, `input-b`, `output` (the sum
 a full adder adds `carry-in`; a multiplexer has `input-a` to `input-<f>` (its `inputCount` data
 inputs), `select` and `output`.
 
-- A receiver port has at most one edge.
+- A receiver port of a known node has at most one edge.
 - `fromTwin` and `toTwin` (new in 4.3) say that an end of the wire is on the port's second socket,
   on the bottom edge of the node it leaves or the top edge of the one it enters. They are written
   only when `true`, so a document without such a wire is written as before; any other value reads as
@@ -301,7 +301,9 @@ inputs), `select` and `output`.
 - The order of the edges is the order in which they are written; it has no other meaning.
 
 Reading normalizes: an edge whose `from` or `to` node doesn't exist is dropped, and when a receiver
-port has more than one edge, the first one is kept. Port ids are not checked against the node kind
+port of a known node has more than one edge, the first one is kept. An
+[unknown node](#unknown-node-kinds-d7) keeps them all: how many its ports take is for the build that
+knows it. Port ids are not checked against the node kind
 (unknown nodes have unknown ports).
 
 ## Integers
