@@ -31,7 +31,7 @@ import {
   say,
 } from './library-actions';
 import { exportChains } from './chain-files';
-import { ask } from './ask';
+import { ask } from '@shared/ui/dialog-system/ask';
 
 export const usePropertiesRequest = create<{ pending: boolean }>()(() => ({ pending: false }));
 

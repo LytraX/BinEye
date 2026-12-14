@@ -42,8 +42,9 @@ The × beside a document's name, in Words and BitsMixer, leaves the document for
 (`features/tools/use-close-document.ts`):
 
 1. It waits for a save under way, so nothing the save is writing is asked about or lost.
-2. The tool asks its own question when the document has unsaved changes. Cancel leaves everything as
-   it was.
+2. The tool asks its own question when the document has unsaved changes. Cancel, Escape and a click
+   outside leave everything as it was. When BitsMixer's engine didn't start, the last document wasn't
+   read, and the session's record says whether it has changes.
 3. The route changes to `/`, and only once the tool is hidden does its document go, so the tool never
    shows without one and the start screen never waits for it.
 

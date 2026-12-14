@@ -6,10 +6,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { unsavedBitsMixerDocument } from '@features/tools/bitsmixer/open-request';
 import { markLoad } from '@utils/load-marks';
+import { BM_SESSION_KEY } from './session-record';
+import { hostStorage } from '@utils/store/host-storage';
 import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import { DocBar } from './doc-bar';
 
 const mockDoc = {
+  restoreFailed: false,
   newDocument: jest.fn<Promise<void>, []>(),
   save: jest.fn<Promise<void>, []>(),
   saveAs: jest.fn<Promise<void>, []>(),
@@ -19,6 +22,9 @@ const mockDoc = {
 jest.mock('./document', () => ({
   documents: {
     host: 'web',
+    get restoreFailed() {
+      return mockDoc.restoreFailed;
+    },
     newDocument: () => mockDoc.newDocument(),
     save: () => mockDoc.save(),
     saveAs: () => mockDoc.saveAs(),
@@ -49,6 +55,8 @@ const place = () => screen.getByRole('status').textContent;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  markLoad('doc-restored');
+  mockDoc.restoreFailed = false;
   mockDoc.newDocument.mockResolvedValue(undefined);
   mockDoc.save.mockResolvedValue(undefined);
   mockDoc.saveAs.mockResolvedValue(undefined);
@@ -146,6 +154,32 @@ describe('Close', () => {
     expect(mockDoc.newDocument).toHaveBeenCalledTimes(1);
   });
 
+  it('asks again after a question left with Escape', async () => {
+    state({ dirty: true });
+    await press('Close');
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(place()).toBe('/tools/bitsmixer');
+    await press('Close');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await press('Discard');
+    expect(place()).toBe('/');
+  });
+
+  it('asks by the session’s record when its document couldn’t be read', async () => {
+    mockDoc.restoreFailed = true;
+    const record = { docId: 'd', name: 'kept.bitsmixer.bineye', dirty: true, work: true };
+    hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(record));
+    await press('Close');
+    expect(screen.getByRole('dialog')).toHaveTextContent('kept.bitsmixer.bineye');
+    await press('Cancel');
+    expect(mockDoc.newDocument).not.toHaveBeenCalled();
+    hostStorage.removeItem(BM_SESSION_KEY);
+  });
+
   it('asks before the edits of a file that didn’t reopen go', async () => {
     state({
       dirty: true,
@@ -175,7 +209,6 @@ describe('Close', () => {
   });
 
   it('a closed document is asked about no more while it goes', async () => {
-    markLoad('doc-restored');
     state({ dirty: true });
     let gone: () => void = () => undefined;
     mockDoc.newDocument.mockReturnValue(new Promise(resolve => (gone = resolve)));

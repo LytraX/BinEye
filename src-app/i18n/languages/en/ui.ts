@@ -22,6 +22,7 @@ export default {
   attach: 'Attach',
   detach: 'Detach',
   cancel: 'Cancel',
+  discard: 'Discard',
   confirm: 'Confirm',
   yes: 'Yes',
   no: 'No',

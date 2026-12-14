@@ -57,8 +57,12 @@ export function BitsMixer() {
       <div style={{ display: 'contents', visibility: waits || closing ? 'hidden' : undefined }}>
         <Surface />
       </div>
-      {waits && !failed && (
-        <StartLoader text={t('ui.start.engine')} progress={null} delayMs={LOADER_DELAY_MS} />
+      {(waits || closing) && !failed && (
+        <StartLoader
+          text={t(waits ? 'ui.start.engine' : 'ui.start.loading')}
+          progress={null}
+          delayMs={LOADER_DELAY_MS}
+        />
       )}
     </NodeCanvasEngineProvider>
   );

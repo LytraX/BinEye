@@ -11,6 +11,7 @@ import { runHistory } from './history-controls';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { showSnack } from '@shared/ui/snack';
+import { unsavedBitsMixerDocument } from '@features/tools/bitsmixer/open-request';
 import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
 import { useCloseDocument } from '@features/tools/use-close-document';
 import {
@@ -33,8 +34,10 @@ import styles from './doc-bar.module.scss';
 /** Asks before a change that leaves the open document's changes behind; true to go on */
 export function useConfirmLeave(): () => Promise<boolean> {
   const ask = useDiscardQuestion();
-  return () =>
-    documents.unsavedChanges() ? ask(useDocStore.getState().name) : Promise.resolve(true);
+  return () => {
+    const unsaved = unsavedBitsMixerDocument();
+    return unsaved === null ? Promise.resolve(true) : ask(unsaved);
+  };
 }
 
 /** The document goes, and a new one nobody touched takes its place: the app counts that as none */

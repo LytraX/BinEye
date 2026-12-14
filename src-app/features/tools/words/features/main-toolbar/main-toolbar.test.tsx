@@ -179,6 +179,20 @@ describe('Close', () => {
     expect(file()).toBeNull();
   });
 
+  it('asks again after a question left with Escape', async () => {
+    act(() => void addSheet('number'));
+    await press('Close');
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(place()).toBe('/tools/words');
+    await press('Close');
+    await press('Discard');
+    expect(place()).toBe('/');
+  });
+
   it('waits for a save: what it wrote isn’t asked about, and its file doesn’t come back', async () => {
     let wrote: (result: { success: true; fileHandle: typeof saved }) => void = () => undefined;
     jest.spyOn(fileSystem, 'saveFile').mockReturnValue(new Promise(resolve => (wrote = resolve)));

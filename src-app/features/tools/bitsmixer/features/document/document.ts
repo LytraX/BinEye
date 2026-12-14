@@ -262,6 +262,11 @@ export class Documents {
    * document in the place of one nobody touched leaves the record to it
    */
   private sessionIsOthers = false;
+  /**
+   * The session's document couldn't be read (the engine didn't start): what the sheet shows says
+   * nothing about its changes. Until a document is shown
+   */
+  private unread = false;
   /** The last Save or Save As, its dialog included; never rejects */
   private saving: Promise<void> = Promise.resolve();
   /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
@@ -504,6 +509,7 @@ export class Documents {
       try {
         await this.restore();
       } catch (error) {
+        this.unread = true;
         // The engine didn't start: the start's loader says so, with Retry, before the start ends
         if (
           error instanceof BmError &&
@@ -527,6 +533,11 @@ export class Documents {
     this.timer = null;
     this.cancelViewWrite();
     this.unregisterClose?.();
+  }
+
+  /** The session's document couldn't be read, and no other is shown yet */
+  get restoreFailed(): boolean {
+    return this.unread;
   }
 
   /** Whether another document in this page replaced this one */
@@ -800,6 +811,7 @@ export class Documents {
     this.loading++;
     try {
       this.manifest = m;
+      this.unread = false;
       const shown = viewFile ? this.restoreSessionView(m, viewFile) : m;
       this.openedChains = shown.chains;
       if (!this.keepHistory) void this.releaseHistoryArchive().catch(error => console.warn(error));

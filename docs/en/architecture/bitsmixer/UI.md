@@ -886,7 +886,7 @@ step with the same hash: a change to the document, no new version. It hides only
 Returning to that version in the same editing session restores its mark preference.
 
 **The update dialog** (`features/library/library-actions.ts` `openUpdateDialog`, its content
-`library-dialogs.tsx` `UpdateDiff`, in the app's dialog through `ask.ts`): two columns, this
+`library-dialogs.tsx` `UpdateDiff`, in the app's dialog through `@shared/ui/dialog-system/ask.ts`): two columns, this
 document's version and the source's (name and short hash), and only the sections that differ, from
 the pure comparison (`src-shared/typescript/tools/bitsmixer/chain-compare.ts`):
 

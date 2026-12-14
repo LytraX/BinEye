@@ -20,7 +20,7 @@ import { loadMarked } from '@utils/load-marks';
 import { hasFilePickers } from './web-storage';
 
 provideUnsavedDocument(() => {
-  if (!loadMarked('doc-restored')) return undefined;
+  if (!loadMarked('doc-restored') || documents.restoreFailed) return undefined;
   if (useDocStore.getState().closing) return null;
   return documents.unsavedChanges() ? useDocStore.getState().name : null;
 });
