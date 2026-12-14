@@ -59,7 +59,7 @@ function Check({ updates }: { updates: UpdateChecker }) {
           <QuietLine>{status}</QuietLine>
         </div>
         {offers && (
-          <Box sx={{ display: 'flex', gap: 2, fontSize: 'sm' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px', fontSize: 'sm' }}>
             {link(thisDownloadUrl(), t('ui.updates.download'))}
             {link(WHATS_NEW_URL, t('ui.updates.whatsNew'))}
           </Box>
