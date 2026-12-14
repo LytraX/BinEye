@@ -22,6 +22,8 @@
 	<string>@BINEYE_MACOS_DEPLOYMENT_TARGET@</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2025-2026 Christos Lytras</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

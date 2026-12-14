@@ -15,9 +15,8 @@ title: BinEye
 base: core24
 grade: stable
 confinement: strict
-# LICENSE.txt is proprietary: "Proprietary" is snapd's keyword for it (the metadata check is
-# case-sensitive - the lowercase id is rejected)
-license: Proprietary
+# LICENSE.txt's SPDX id, one that snapd knows (its metadata check is case-sensitive)
+license: AGPL-3.0-only
 website: https://bineye.lytrax.io
 source-code: https://github.com/clytras/BinEyeApp
 issues: https://github.com/clytras/BinEyeApp/issues

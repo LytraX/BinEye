@@ -1,0 +1,43 @@
+Notes on reading a binary file
+
+A long plain text for the report's blocks: paragraphs, a list and a quotation,
+with lines of different lengths.
+
+Before you start
+
+A file is a row of bytes. What they mean isn't in them: the reader brings that.
+Two programs can read the same four bytes as a number, a color or a piece of
+text, and both are right about what they see.
+
+What helps
+
+You may find these useful:
+- The first few bytes, which often name the format
+- The length of the file, compared with the numbers near its start
+- Runs of zeros, which are padding more often than data
+
+What doesn't
+
+You will lose time on these:
+- Guessing the order of the bytes before you have a number you know
+- Reading text where there is none
+
+A "good" first step
+
+TAKE A VALUE THAT YOU KNOW, SUCH AS A DATE, A WIDTH OR THE COUNT OF THE
+RECORDS, AND LOOK FOR IT IN BOTH ORDERS. ONE THAT IS FOUND TELLS YOU WHERE
+THE HEADER IS, HOW WIDE ITS FIELDS ARE AND WHICH WAY THEY GO. ONE THAT ISN'T
+FOUND TELLS YOU LITTLE: IT MAY BE PACKED WITH OTHERS INTO ONE WORD, OR STAND
+AS TEXT, OR BE COUNTED FROM THE END.
+
+Then
+
+Write down each field as you find it, with its offset, its width and what you
+think it holds. Mark what you only suppose. Open a second file of the same
+kind: a field that keeps its value in both is a constant, and one that follows
+the file's length is a size or an offset.
+
+When to stop
+
+The work is done when another file of the kind reads without a surprise. Until
+then every field is a guess, also the ones that look right.

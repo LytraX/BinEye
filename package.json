@@ -27,8 +27,8 @@
     "url": "git+https://github.com/clytras/BinEyeApp.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Christos Lytras",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "bugs": {
     "url": "https://github.com/clytras/BinEyeApp/issues"
