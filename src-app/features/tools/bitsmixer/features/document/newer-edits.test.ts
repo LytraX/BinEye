@@ -125,7 +125,10 @@ describe('a newer instance on a sheet', () => {
 
   it('counts as a use of its version', () => {
     open([newerInstance], [], [], [chain]);
-    expect(usesOf({ id: chain.id, hash: chain.hash })).toBe(1);
+    const ref = { id: chain.id, hash: chain.hash };
+    expect(usesOf(ref)).toBe(1);
+    // But not as one that an edit of the chain changes
+    expect(usesOf(ref, true)).toBe(0);
     expect(deleteRefusal(chain.id)).toMatchObject({ kind: 'used', count: 1 });
   });
 });
@@ -227,6 +230,66 @@ describe('a wire with a newer node at one end', () => {
       op: DECODE,
       params: { encoding: 'windows-1253' },
     });
+  });
+
+  /** The converters of the saved wires into a node */
+  const into = (document: ManifestDoc, id: string) =>
+    (sheetOf(savedFromStores(document)).convertedEdges ?? [])
+      .filter(e => (e.to as Fields).node === id)
+      .map(e => e.converter);
+
+  it('keeps its converter when the newer node goes into a chain, and comes back', async () => {
+    const document = open(nodes, plain.slice(0, 2), converted.slice(3));
+    expect(collapse(['new'])).toBe(true);
+    goTo(0);
+    await settled();
+    expect(into(document, 'text')).toEqual([decode()]);
+    expect(expand(sheet().nodes.find(n => n.kind === 'chain')?.id as string)).toBe(true);
+    await settled();
+    expect(into(document, 'text')).toEqual([decode()]);
+    expect(into(document, 'text2')).toEqual([decode()]);
+  });
+
+  it('keeps its converter when a bypass puts a newer node at its start', async () => {
+    const document = open(
+      [newer('new'), op('back', 'bytes.order.reverse'), op('text', ENCODE)],
+      [wire('new', 'back')],
+      [through(wire('back', 'text'), decode())]
+    );
+    sheet().setBypass(['back'], true);
+    await settled();
+    expect(into(document, 'text')).toEqual([decode()]);
+    sheet().setBypass(['back'], false);
+    await settled();
+    expect(into(document, 'text')).toEqual([decode()]);
+    expect(sheet().edges.find(e => e.to.node === 'text')?.converter?.raw).toBeUndefined();
+  });
+
+  it('becomes a node on Expand where its port takes any type', () => {
+    const port = { ...xy, order: 0 };
+    const chain = chainWith([], {
+      inputs: [],
+      sheet: {
+        nodes: [
+          newer('held'),
+          { id: 'b', type: 'chainOutput', port: 'o1', name: 'Text', valueType: 'text', ...port },
+        ],
+        edges: [],
+        convertedEdges: [through(wire('held', 'b'), decode())],
+      },
+    } as never);
+    const document = open(
+      [instanceOf(chain), { id: 'bend', type: 'reroute', ...xy }, op('text', ENCODE)],
+      [link('use', 'o1', 'bend', 'in'), link('use', 'o1', 'text', 'in')],
+      [],
+      [chain]
+    );
+    expect(expand('use')).toBe(true);
+    const made = sheet().nodes.find(n => n.kind === 'op' && n.op === DECODE);
+    expect(made).toMatchObject({ params: { encoding: 'windows-1253' } });
+    // Into the reroute, which would give the bytes on as they are; the text port's wire runs its own
+    expect(sheet().edges.find(e => e.to.node === 'bend')?.from.node).toBe(made?.id);
+    expect(into(document, 'bend')).toEqual([]);
   });
 });
 

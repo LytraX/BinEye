@@ -38,6 +38,7 @@ import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
   chainRefOf,
+  movingRefOf,
   chainRefusal,
   commitDefinition,
   commitRefusal,
@@ -584,9 +585,9 @@ function queueSettle(): void {
 
 /**
  * How many instances of a version the document has: on its tabs, and in the other versions'
- * definitions
+ * definitions. `moving`: only those an edit of the chain changes, so none of a newer BinEye's
  */
-export function usesOf(ref: ChainRef): number {
+export function usesOf(ref: ChainRef, moving = false): number {
   const key = versionKey(ref);
   const open = useOpenChain.getState();
   let count = 0;
@@ -596,13 +597,13 @@ export function usesOf(ref: ChainRef): number {
   ];
   for (const nodes of tabs)
     for (const n of nodes) {
-      const r = instanceRef(n);
+      const r = moving && n.kind === 'opaque' ? undefined : instanceRef(n);
       if (r && versionKey(r) === key) count++;
     }
   for (const v of useChainsStore.getState().versions) {
     if (versionKey(v) === key) continue;
     for (const n of v.sheet.nodes) {
-      const r = chainRefOf(n);
+      const r = (moving ? movingRefOf : chainRefOf)(n);
       if (r && versionKey(r) === key) count++;
     }
   }

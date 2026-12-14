@@ -113,7 +113,7 @@ export function chainRefOf(node: unknown): ChainRef | undefined {
  * The version a node moves with when its chain is edited. A newer BinEye's instance moves with
  * none: it's kept whole, and the version it names stays in the document for it
  */
-function movingRefOf(node: Record<string, unknown>): ChainRef | undefined {
+export function movingRefOf(node: Record<string, unknown>): ChainRef | undefined {
   return isNewerChainPart(node) ? undefined : chainRefOf(node);
 }
 

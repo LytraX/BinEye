@@ -357,6 +357,17 @@ export function collapseSelection(
     return [...types];
   };
 
+  /** The newer BinEye's node that an output of unknown type starts at, behind a reroute or a First */
+  const newerSource = (from: PortRef, seen = new Set<string>()): BmUiNode | undefined => {
+    const node = byId.get(from.node);
+    if (!node || node.kind === 'opaque' || seen.has(node.id)) return node;
+    seen.add(node.id);
+    const wire = sheet.edges.find(
+      e => e.to.node === node.id && env.outputTypeOf(sheet, e.from) === UNKNOWN
+    );
+    return wire ? newerSource(wire.from, seen) : node;
+  };
+
   // Chain inputs: one per outside port wired in, in the order the wires come
   const boundary = (
     kind: 'chainInput' | 'chainOutput',
@@ -371,7 +382,7 @@ export function collapseSelection(
       const wanted = typesRead(from, e => inside.has(e.to.node) === input);
       if (wanted.length !== 1) {
         const values = {
-          node: env.nodeTitle(owner),
+          node: env.nodeTitle(newerSource(from) ?? owner),
           types: wanted.map(t => env.typeWords(t)).join(', '),
         };
         return refusal(wanted.length ? 'readersDiffer' : 'typeUnknown', values);
@@ -485,8 +496,9 @@ export function collapseSelection(
       const from = { node: node.id, port: first };
       const made = boundary('chainOutput', from, node, outputOrder);
       if ('key' in made) {
+        const type = env.outputTypeOf(sheet, from);
         omitted.push(
-          `${env.nodeTitle(node)} · ${env.portLabel(node, first)} (${env.outputTypeOf(sheet, from)})`
+          `${env.nodeTitle(node)} · ${env.portLabel(node, first)}${type === UNKNOWN ? '' : ` (${type})`}`
         );
         continue;
       }
@@ -891,9 +903,19 @@ export function expandInstance(
   /** A wire between these types has an end this build can't tell: its chip is kept, not chosen */
   const unknownEnd = (type: string, takes: string | undefined) =>
     type === UNKNOWN || takes === undefined;
-  /** Whether a wire between these types runs `c` (nothing: no conversion) as its own chip */
-  const fits = (type: string, takes: string | undefined, c: Conversion | undefined) =>
-    c && unknownEnd(type, takes) ? true : converterOpFor(type, takes) === (c?.op ?? null);
+  /**
+   * Whether a wire between these types runs `c` (nothing: no conversion) as its own chip. From a
+   * start this build can't tell, a chip is run only into a port that takes what it gives: into one
+   * that takes any type, the value would come as it is
+   */
+  const fits = (type: string, takes: string | undefined, c: Conversion | undefined) => {
+    if (!c || !unknownEnd(type, takes)) return converterOpFor(type, takes) === (c?.op ?? null);
+    if (takes === undefined) return true;
+    return (
+      takes === (c.op === ENCODE_TEXT ? 'bytes' : 'text') ||
+      (c.op === FORMAT_JSON && takes === 'bytes')
+    );
+  };
   /** Whether the new wire's own chip runs exactly what the path ran */
   const oneChip = (r: Receiver) => {
     const steps = [...pendingOf(r.point), ...r.extra];

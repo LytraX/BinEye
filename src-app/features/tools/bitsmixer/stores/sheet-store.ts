@@ -62,6 +62,7 @@ import {
   neededConverter,
   outputTypeOf,
   portOf,
+  typeKnown,
   unknownEnd,
 } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
@@ -70,7 +71,7 @@ import {
   passesThrough,
   tidyConverters,
 } from '@shared/tools/bitsmixer/projection/converters';
-import { withConverterParam, withReadConverter } from './converters';
+import { withConverterParam, withKeptConverter, withReadConverter } from './converters';
 import { useSourceStore } from './source-store';
 import {
   BmSheet,
@@ -1252,7 +1253,8 @@ useSheetStore.subscribe((state, prev) => {
   const edges = tidyConverters(
     state.edges,
     e => neededConverter(state, e),
-    e => (unknownEnd(state, e) ? null : withReadConverter(e, e.converter?.raw ?? {})) ?? e
+    e => (unknownEnd(state, e) ? null : withReadConverter(e, e.converter?.raw ?? {})) ?? e,
+    e => (typeKnown(state, e.from) ? null : withKeptConverter(e))
   );
   if (edges !== state.edges) useSheetStore.setState({ edges });
 });

@@ -269,7 +269,7 @@ export function BreadcrumbBar() {
   const level = levels[levels.length - 1];
   if (!level) return null;
   const builtIn = isBuiltInChainId(level.chain.id);
-  const uses = level.instance ? usesOf(level.chain) : 0;
+  const uses = level.instance ? usesOf(level.chain, true) : 0;
   const offered = copyOffered();
   const copy = offered ? (
     <Button

@@ -574,11 +574,12 @@ the op's (below).
     an end whose type this build can't tell (`projection/ports.ts`, `unknownEnd`): an opaque node's
     port, an unknown op's, a port this build's op doesn't have, or an output that gives on what one
     of them gives, through a reroute, First or a bypassed pair. A wire there without a converter
-    stays without one. Its converter is this build's again once the wire's value comes from a node
-    it knows. A converter saved at a higher `opVersion` than this build's runs the op this build
-    has, as an op node does, and keeps the higher one ("Versioning", below), on the wire and on the
-    node that _Turn into a node_ or Expand makes of it; a parameter it doesn't know goes the same
-    way.
+    stays without one. Its converter is this build's again once the wire's value comes from a node it
+    knows. The other way too: when an edit puts such a node at a wire's start (a chain expanded, a
+    bypass), the converter it has is kept whole from then on. A converter saved at a higher
+    `opVersion` than this build's runs the op this build has, as an op node does, and keeps the higher
+    one ("Versioning", below), on the wire and on the node that _Turn into a node_ or Expand makes of
+    it; a parameter it doesn't know goes the same way.
   - **When the types stop differing** (the wire's start now gives text into a text port), the
     converter is gone from the sheet, and the wire is written in `edges`.
   - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,

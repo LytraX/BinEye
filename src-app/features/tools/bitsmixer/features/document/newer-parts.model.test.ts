@@ -29,6 +29,7 @@ import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { portKey } from '@features/node-canvas/graph/edges';
 import { lostChainValues, lostValues } from './lost-values';
 import {
   chainWith,
@@ -72,15 +73,21 @@ const newer = (id: string, fields: Fields): Fields => ({
   ...fields,
   id,
 });
-const through = <E extends object>(edge: E, opId: string, opVersion = 1, glow?: number) => ({
+const through = <E extends object>(
+  edge: E,
+  opId: string,
+  opVersion = 1,
+  glow?: number,
+  encoding = 'windows-1253'
+) => ({
   ...edge,
   converter: {
     op: opId,
     opVersion,
     params: {
       ...(opId === ENCODE
-        ? { encoding: 'windows-1253', unencodable: 'error', bom: false }
-        : { encoding: 'windows-1253', invalid: 'error', bom: 'use' }),
+        ? { encoding, unencodable: 'error', bom: false }
+        : { encoding, invalid: 'error', bom: 'use' }),
       ...(glow === undefined ? {} : { glow }),
     },
   },
@@ -222,10 +229,23 @@ const DOCUMENT: ManifestDoc = (() => {
           op('r', HEX),
           newer('m-list', { type: 'listInput', source: 'src-m' }),
           op('s', 'bridge.number.to-text'),
+          // Converters this build has itself, behind a reroute and behind an op that can be bypassed
+          newer('m-far', { type: 'recorder' }),
+          { id: 'm-bend', type: 'reroute', ...xy },
+          op('t', ENCODE),
+          op('back', 'bytes.order.reverse'),
+          op('u', ENCODE),
         ],
         {
-          edges: [wire('q', 'r'), wire('m-list', 's')],
+          edges: [
+            wire('q', 'r'),
+            wire('m-list', 's'),
+            wire('m-far', 'm-bend'),
+            wire('m-far', 'back'),
+          ],
           convertedEdges: [
+            through(wire('m-bend', 't'), DECODE, 1, undefined, 'iso-8859-7'),
+            through(wire('back', 'u'), DECODE, 1, undefined, 'iso-8859-5'),
             through(wire('p', 'm-any'), DECODE, 5, 4),
             through(wire('m-any', 'q'), DECODE, 6, 5),
           ],
@@ -374,10 +394,14 @@ const neighbours = (id: string) =>
     e.from.node === id ? [e.to.node] : e.to.node === id ? [e.from.node] : []
   );
 const nodeOf = (id: string) => sheet().nodes.find(n => n.id === id);
-/** The nodes an edit may take away or move into a chain: good ones, with nothing newer at them */
+/**
+ * The nodes an edit may take away or move into a chain: good ones, with nothing newer at them, and
+ * no converter on their wires, which would go with them
+ */
 const free = () =>
   sheet().nodes.filter(
     n =>
+      !sheet().edges.some(e => e.converter && [e.from.node, e.to.node].includes(n.id)) &&
       ![n.id, ...neighbours(n.id)].some(id => {
         const other = nodeOf(id);
         return !other || newerPart(other) || border(other) || givesOn(other);
@@ -464,8 +488,7 @@ const inside: Edit = rng => {
 };
 function collapseSome(rng: Rng): string | null {
   // Where the newer nodes may move, any of them too; elsewhere only what's apart from them
-  const moving = sheet().nodes.some(n => n.id === 'm-any' || n.id === 'm-list');
-  const nodes = moving ? sheet().nodes : free();
+  const nodes = moving() ? sheet().nodes : free();
   const some = nodes.filter(() => rng.int(2)).map(n => n.id);
   if (!some.length) return null;
   const done = collapse(some);
@@ -479,6 +502,26 @@ const expandOne: Edit = rng => {
   if (!instances.length) return null;
   const { id } = rng.pick(instances);
   return `${id}: ${expand(id)}`;
+};
+/** Where the newer nodes may move, so that the wires at them may change too */
+const moving = () => sheet().nodes.some(n => n.id.startsWith('m-'));
+const bypass: Edit = rng => {
+  const ops = sheet().nodes.filter(n => n.kind === 'op' && n.op === 'bytes.order.reverse');
+  if (!moving() || !ops.length) return null;
+  const { id } = rng.pick(ops);
+  sheet().setBypass([id], rng.int(2) === 0);
+  return id;
+};
+const bend: Edit = rng => {
+  if (!moving() || !sheet().edges.length || sheet().nodes.length > 40) return null;
+  return sheet().splitEdge(portKey(rng.pick(sheet().edges).to), place(rng));
+};
+const unbend: Edit = rng => {
+  const bends = sheet().nodes.filter(n => n.kind === 'reroute');
+  if (!moving() || !bends.length) return null;
+  const { id } = rng.pick(bends);
+  sheet().removeNode(id);
+  return id;
 };
 const renameOne: Edit = rng => {
   // A new name is a new version, and the one a newer instance names stays
@@ -526,6 +569,9 @@ const EDITS_OF: readonly (readonly [readonly [string, Edit], number])[] = [
   [['inside', inside], 3],
   [['collapse', collapseSome], 3],
   [['expand', expandOne], 3],
+  [['bypass', bypass], 1],
+  [['bend', bend], 1],
+  [['unbend', unbend], 1],
   [['renameChain', renameOne], 1],
   [['select', select], 4],
   [['close and back', closeAndBack], 1],
@@ -564,7 +610,7 @@ describe('the parts of a newer BinEye, while the rest is edited', () => {
     openInStores(DOCUMENT);
     expect(wrong(savedFromStores(DOCUMENT))).toBeNull();
     const opaque = allSheets().flatMap(s => s.nodes.filter(n => n.kind === 'opaque'));
-    expect(opaque.length).toBe(21);
+    expect(opaque.length).toBe(22);
   });
 
   it(`stay as they were read in ${SEQUENCES} seeded sequences of ${EDITS} edits`, async () => {

@@ -112,12 +112,14 @@ export function converterReceiver(id: string): PortRef | null {
  * The edges with each converter that no longer applies gone: its wire's types stopped differing,
  * or now need the other op. The same array when nothing goes. `needs` is the op each wire needs now;
  * `known` gives a wire that was kept as read for one of its ends (`unknownEnd`) this build's
- * converter, once both its ends are known
+ * converter, once both its ends are known; `kept` is the other way, for a wire whose start this
+ * build can't tell any more, or null
  */
 export function tidyConverters<E extends BmEdge>(
   edges: readonly E[],
   needs: (edge: E) => ConverterOp | null,
-  known: (edge: E) => E = e => e
+  known: (edge: E) => E = e => e,
+  kept: (edge: E) => E | null = () => null
 ): E[] {
   let changed = false;
   const next = edges.map(e => {
@@ -130,6 +132,8 @@ export function tidyConverters<E extends BmEdge>(
     if (!e.converter) return e;
     if (needs(e) === e.converter.op) return e;
     changed = true;
+    const asRead = kept(e);
+    if (asRead) return asRead;
     const { converter: _gone, ...rest } = e;
     void _gone;
     return rest as E;
@@ -182,6 +186,17 @@ export function converterRules(specOf: OpLookup) {
   }
 
   /**
+   * A wire with its converter as a document has it, whole: for one whose start this build can't
+   * tell. Null without a converter of this build's
+   */
+  function withKeptConverter<E extends BmEdge>(edge: E): E | null {
+    if (!edge.converter || edge.converter.raw) return null;
+    const op = edge.converter.op as ConverterOp;
+    const { params, opVersion = specOf(op)?.version ?? 1 } = activeConverter(edge, op);
+    return { ...edge, converter: { op, params: {}, raw: { op, opVersion, params } } };
+  }
+
+  /**
    * The edge with its converter's parameter set: kept on the edge while any differs from the
    * defaults, left out once they're all the defaults again, unless a newer op version has to be
    * kept with it
@@ -205,5 +220,11 @@ export function converterRules(specOf: OpLookup) {
       converter: { op, params: kept, ...(opVersion !== undefined ? { opVersion } : {}) },
     } as E;
   }
-  return { converterDefaults, activeConverter, withReadConverter, withConverterParam };
+  return {
+    converterDefaults,
+    activeConverter,
+    withReadConverter,
+    withKeptConverter,
+    withConverterParam,
+  };
 }
