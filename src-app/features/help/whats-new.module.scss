@@ -1,9 +1,8 @@
-// The text as wide as the other help pages, the versions at its right; a narrow page has no room
-// for them
+// The versions at the text's right; a narrow page has no room for them
 .page {
   display: flex;
   align-items: flex-start;
-  gap: 32px;
+  gap: clamp(24px, 4cqi, 56px);
 
   nav {
     position: sticky;
