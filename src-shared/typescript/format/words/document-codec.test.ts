@@ -304,16 +304,12 @@ describe('document codec: v2', () => {
       });
     });
 
-    it('drops entries it does not know and keeps the rest', () => {
-      expect(firstNode(read(v2Calculator([{ ...add, flags: ['carry', 'mood'] }])))).toEqual({
-        ...add,
-        flags: ['carry'],
-      });
-      // An entry can be dropped to nothing; the empty list stays as it was read
-      expect(firstNode(read(v2Calculator([{ ...add, flags: ['mood'] }])))).toEqual({
-        ...add,
-        flags: [],
-      });
+    it('keeps entries it does not know, in their place', () => {
+      for (const flags of [['mood', 'carry'], ['mood'], []]) {
+        const doc = read(v2Calculator([{ ...add, flags }]));
+        expect(firstNode(doc)).toEqual({ ...add, flags });
+        expect(JSON.parse(serializeDocument(doc)).sheets[0].nodes).toEqual([{ ...add, flags }]);
+      }
     });
 
     it('refuses a list that is not a list of strings', () => {
@@ -622,7 +618,7 @@ describe('document codec: v2', () => {
         ])
       );
       expect(firstNode(doc)).toMatchObject({
-        flags: ['inexact', 'divide-by-zero', 'overflow', 'underflow', 'invalid'],
+        flags: ['inexact', 'mystery', 'divide-by-zero', 'overflow', 'underflow', 'invalid'],
       });
       // the reader keeps the stored order; the app writes `OPERATION_FLAGS` order (setOperationFlags)
       expect([...OPERATION_FLAGS].slice(3)).toEqual([
@@ -902,11 +898,12 @@ describe('document codec: v2', () => {
       expect(written(bare)).toEqual(led);
     });
 
-    it('drops a colour it does not know: the LED opens, green, and the file is not refused', () => {
-      const doc = read(v2Calculator([{ ...led, ledColor: 'white' }]));
+    it('keeps a colour it does not know: the LED opens, and is written with it', () => {
+      const white = { ...led, ledColor: 'white' };
+      const doc = read(v2Calculator([white]));
       expect(isOpaqueNode(firstNode(doc))).toBe(false);
-      expect(firstNode(doc)).toEqual(led);
-      expect(written(doc)).toEqual(led);
+      expect(firstNode(doc)).toEqual(white);
+      expect(written(doc)).toEqual(white);
     });
 
     it('refuses a colour that is not a string, as a non-boolean `signed` is', () => {
@@ -1348,12 +1345,6 @@ describe('document codec: v2', () => {
     );
     const [rgba] = (doc.sheets[0] as { nodes: object[] }).nodes;
     expect(rgba).toEqual({ id: 'c', type: 'composer', x: 0, y: 0, composerType: 'color-rgba' });
-  });
-
-  it('a converter keeps no fields besides its subtype', () => {
-    const node = { id: 'v', type: 'converter', x: 0, y: 0, converterType: 'endianness' };
-    const doc = read(v2Calculator([{ ...node, bits: 32 }]));
-    expect((toDocumentJson(doc).sheets[0] as { nodes: object[] }).nodes).toEqual([node]);
   });
 
   it('drops edges to missing nodes and keeps the first edge of a receiver port', () => {

@@ -19,6 +19,7 @@ export {
   FLOAT_ROUNDINGS,
   hasUnknownKind,
   isKnownNode,
+  isOperationFlag,
   isOpaqueNode,
   KNOWN_NODE_TYPES,
   LED_COLORS,

@@ -81,6 +81,9 @@ Readers must not depend on key order.
 | `version` | `2` | see [Versions](#versions) |
 | `sheets` | array of number and calculator sheets | may be empty; a sheet with an unknown `type` fails the document (unknown *node* kinds don't, see [D7](#unknown-node-kinds-d7)) |
 
+Fields a reader doesn't know are kept, here and on every sheet, known node and edge: see
+[Unknown fields](#unknown-fields).
+
 ### Versions
 
 | `version` | Reader |
@@ -138,19 +141,19 @@ as in BitsMixer's documents. Edges go by id. The app gives one to a Number, a Sw
 monitors; it keeps the others' without showing them. It asks a typed name to be trimmed, NFC, 1 to 64
 characters, without control characters or line breaks, and not another node's of the sheet. A document
 that breaks that opens and is written as it is. A `name` that isn't a string is dropped. It is
-written last, and only when someone gave it, so a document without names is written as before. The
-version stays 2: **4.2.0 opens a document with names, with the same values, and drops them when it
-saves** (a node it keeps opaque keeps its name).
+written after the node's own fields, and only when someone gave it, so a document without names is
+written as before. The version stays 2: **4.2.0 opens a document with names, with the same values,
+and drops them when it saves** (a node it keeps opaque keeps its name).
 
 | `type` | Own fields | Notes |
 | --- | --- | --- |
-| `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap`; on both `converters?: string[]` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`). `converters` (new in 4.1) are the node's formats, a Number's or a Number Link's: the rows it shows under its decimal value, in their order, with the names a monitor stores (`A16`, `FLOAT`, ...). Absent means none (a new node has none), `[]` is the list cleared. A Link's `converters` are its own, not the linked sheet's `converters` (two Links to one sheet may show different formats), and linking or unlinking keeps them. No format text is stored: every row is printed from the value (a Link's: its sheet's) and read back into it. Entries are kept as written; one the app can't show (an unknown name) is skipped by the rows, not dropped. A `converters` that is not a list of strings refuses the document, as on a monitor |
-| `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?`, `format?`, `targetFormat?`, `rounding?`, `unsigned?` | `operation` names the calculation, one of the ids in [known subtypes](#unknown-node-kinds-d7); it is treated as the node's subtype. AND, OR, XOR, NAND, NOR, XNOR and `mux` carry `inputCount` (2–6): an input gate's number of inputs, a multiplexer's number of data inputs. `amount` is a shift, rotate or bit-test amount; a node without it takes the amount from its `input-b` port, and a reader never supplies a default. `targetBits` is the width a width-changing operation writes to, one of the stored widths (8 to 1024, as `intResolution`); a node without it has no value, and a reader never supplies a default. A `targetBits` that is not a stored width (`12`, `1`, `"16"`) refuses the document, as an invalid `intResolution` or `amount` does. `flags` is any of `carry`, `borrow`, `overflow`: the extra result ports the node exposes. The app writes them in that order, each once; a reader accepts any order and drops an entry it does not know, applying the rest. A flag an operation cannot raise is ignored. Absent means no flag ports. `wrap` marks an arithmetic node that wraps its result to the widest operand's width; absent or false means the node grows to the smallest width that holds the exact result, written only when true, and a reader drops it on operations other than `add`, `sub`, `mul`, `div`, `negate`, `absolute`. The float operations (`float-add` … `float-convert`, see [Float Operation Nodes](../sheets/calculator/nodes/FLOAT_OPERATION.md)) add four fields. `format` is the float format the node reads its operands in (and `int-to-float` writes in): `e4m3`, `e5m2`, `binary16`, `bfloat16`, `binary32`, `binary64`, `binary128` or `binary256`; absent means Auto, the format of the value at `input-a` (for `int-to-float`, the format of its integer's width). `targetFormat` is the format `float-convert` writes, from the same list; a node without it has no value, and a reader never supplies a default. `rounding` is `nearest-even` (the meaning when absent; never written), `toward-zero`, `up` or `down`, on the rounding operations (`float-add`, `float-sub`, `float-mul`, `float-div`, `float-sqrt`, `float-fma`, `int-to-float`, `float-convert`). `unsigned: true` makes `float-to-int`'s integer unsigned; absent or false means signed, and it is written only when true. `targetBits` also sets `float-to-int`'s width, with the same rules. A reader drops each field on operations it does not apply to. A `format`, `targetFormat` or `rounding` that is a string this reader does not know makes the node opaque (D7), as an unknown operation does; one that is not a string refuses the document. `flags` may also hold `invalid`, `divide-by-zero`, `underflow` and `inexact`, in that order after `carry`, `borrow`, `overflow` |
+| `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap`; on both `converters?: string[]` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are [left out](#known-fields-that-are-left-out). A Number without `int`/`intResolution` is refused (`notToolDocument`). `converters` (new in 4.1) are the node's formats, a Number's or a Number Link's: the rows it shows under its decimal value, in their order, with the names a monitor stores (`A16`, `FLOAT`, ...). Absent means none (a new node has none), `[]` is the list cleared. A Link's `converters` are its own, not the linked sheet's `converters` (two Links to one sheet may show different formats), and linking or unlinking keeps them. No format text is stored: every row is printed from the value (a Link's: its sheet's) and read back into it. Entries are kept as written; one the app can't show (an unknown name) is skipped by the rows, not dropped. A `converters` that is not a list of strings refuses the document, as on a monitor |
+| `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?`, `format?`, `targetFormat?`, `rounding?`, `unsigned?` | `operation` names the calculation, one of the ids in [known subtypes](#unknown-node-kinds-d7); it is treated as the node's subtype. AND, OR, XOR, NAND, NOR, XNOR and `mux` carry `inputCount` (2–6): an input gate's number of inputs, a multiplexer's number of data inputs. `amount` is a shift, rotate or bit-test amount; a node without it takes the amount from its `input-b` port, and a reader never supplies a default. `targetBits` is the width a width-changing operation writes to, one of the stored widths (8 to 1024, as `intResolution`); a node without it has no value, and a reader never supplies a default. A `targetBits` that is not a stored width (`12`, `1`, `"16"`) refuses the document, as an invalid `intResolution` or `amount` does. `flags` is any of `carry`, `borrow`, `overflow`: the extra result ports the node exposes. The app writes them in that order, each once; a reader accepts any order, and keeps an entry it does not know without applying it: the node raises the flags it knows, and an edit of them writes the others after them. A flag an operation cannot raise is ignored. Absent means no flag ports. `wrap` marks an arithmetic node that wraps its result to the widest operand's width; absent or false means the node grows to the smallest width that holds the exact result, written only when true, and a reader drops it on operations other than `add`, `sub`, `mul`, `div`, `negate`, `absolute`. The float operations (`float-add` … `float-convert`, see [Float Operation Nodes](../sheets/calculator/nodes/FLOAT_OPERATION.md)) add four fields. `format` is the float format the node reads its operands in (and `int-to-float` writes in): `e4m3`, `e5m2`, `binary16`, `bfloat16`, `binary32`, `binary64`, `binary128` or `binary256`; absent means Auto, the format of the value at `input-a` (for `int-to-float`, the format of its integer's width). `targetFormat` is the format `float-convert` writes, from the same list; a node without it has no value, and a reader never supplies a default. `rounding` is `nearest-even` (the meaning when absent; never written), `toward-zero`, `up` or `down`, on the rounding operations (`float-add`, `float-sub`, `float-mul`, `float-div`, `float-sqrt`, `float-fma`, `int-to-float`, `float-convert`). `unsigned: true` makes `float-to-int`'s integer unsigned; absent or false means signed, and it is written only when true. `targetBits` also sets `float-to-int`'s width, with the same rules. A reader drops each field on operations it does not apply to. A `format`, `targetFormat` or `rounding` that is a string this reader does not know makes the node opaque (D7), as an unknown operation does; one that is not a string refuses the document. `flags` may also hold `invalid`, `divide-by-zero`, `underflow` and `inexact`, in that order after `carry`, `borrow`, `overflow` |
 | `mapper` | `mapType`: `bits` \| `color32` | |
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
 | `composer` | `composerType`: `integer-words` \| `color-rgba`; `wordBits?`, `wordCount?` on Integer Words | see below |
 | `converter` | `converterType`: `endianness` | no fields of its own |
-| `monitor` | `monitorType`: `number` \| `color` \| `bits` \| `led`; `converters?: string[]`, `signed?: boolean`; `ledColor?: string` (`led` only) | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all). `ledColor` is an LED's light: `green`, `red`, `amber` or `blue`; absent means green, and the app writes it only for another colour. A colour the reader does not know (a later build's) is dropped and reads as green, since it is cosmetic; a `ledColor` that is not a string refuses the document. A reader drops it on other monitor types |
+| `monitor` | `monitorType`: `number` \| `color` \| `bits` \| `led`; `converters?: string[]`, `signed?: boolean`; `ledColor?: string` (`led` only) | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all). `ledColor` is an LED's light: `green`, `red`, `amber` or `blue`; absent means green, and the app writes it only for another colour. A colour the reader does not know (a later build's) is shown as green and kept until another one is picked; a `ledColor` that is not a string refuses the document. A reader drops it on other monitor types |
 | `switch` | `on: boolean` | A **Switch**: a Boolean input with no width of its own. `on` is required and never defaulted; a node without it is refused (`notToolDocument`), as a Number without `int` is. Its value is one bit, unsigned: 1 when `on`, 0 when not. No other field in this format holds a 1-bit width |
 | `reroute` | `angleIn?: number`, `angleOut?: number` | A **Reroute** ([Reroute](../sheets/calculator/nodes/REROUTE.md)): a dot a wire passes through, with the ports `in` and `out`. The angles are where its two sockets face, in degrees clockwise from the right. BitsMixer's documents have the same two fields, read by the same rules (`format/common/junction.ts`): an absent `angleIn` is 180 and an absent `angleOut` 0, an angle is brought into 0–359.99, and when the two are less than 45° apart the input keeps its direction and the output is put 45° beside it. Both are always written |
 
@@ -198,14 +201,23 @@ so edges name it: `{ "from": { "node": "range", "port": "<id>" }, ... }`.
 ### Unknown node kinds (D7)
 
 A node of a kind the reader doesn't know is kept as an opaque object. That is a node whose `type`
-it doesn't know, or a node of a known type whose subtype it doesn't know (for example
-`"monitorType": "graph"`, or an `"operation"` like `"mul-wide"` that no build has defined yet):
+it doesn't know, a node of a known type whose subtype it doesn't know (for example
+`"monitorType": "graph"`, or an `"operation"` like `"mul-wide"` that no build has defined yet), or
+a node of a known kind [made by a newer BinEye](#a-nodes-kindversion):
 
 - only `id`, `type`, `x` and `y` are required (a node without them fails the document);
 - every other field is kept, and the node is written back unchanged, fields in their order (an
   unknown selector keeps its `selections`, for example);
 - edges that touch it are kept;
 - a node of a *known* kind with invalid fields is not taken as opaque: it fails the document.
+
+#### A node's `kindVersion`
+
+`kindVersion` (number, optional, read since 4.3) says which version of its kind a node is, as in
+BitsMixer's documents and by the same rule (`format/common/kind-version.ts`): absent is 1, and any
+other value is a newer BinEye's. Such a node is opaque, whatever its other fields say, so a later
+build can change what a known kind means without an older one computing it the old way. This build
+never writes one; a `"kindVersion": 1` that a file has is kept as an unknown field.
 
 Known types and their subtypes:
 
@@ -284,7 +296,7 @@ inputs), `select` and `output`.
   on the bottom edge of the node it leaves or the top edge of the one it enters. They are written
   only when `true`, so a document without such a wire is written as before; any other value reads as
   absent. They are the wire's look only: a port is the same on both sockets. The document's version
-  stays 2. An earlier build drops them (4.2.0 opens such a document with the wires on the side
+  stays 2. 4.2.0 drops them (it opens such a document with the wires on the side
   sockets, the same values, and a save there writes everything else as it was).
 - The order of the edges is the order in which they are written; it has no other meaning.
 
@@ -312,14 +324,71 @@ user data.
 
 ## Unknown fields
 
-Unknown fields on known objects (document, sheets, known nodes, edges) are dropped, as before.
-Optional fields that only add behaviour (`amount`, `targetBits`, `flags`, `wrap`, a Number node's
-`converters`) are dropped by a build that does not know them, and the node keeps working without
-it. A 2.0 build reads a Number or a Number Link with `converters` as the same node without formats
-(its reader keeps only `int`, `intResolution` and `signMap` on a Number, and only `refId` on a
-Link), and a save there writes it without them. An edge's `fromTwin` and `toTwin` are dropped the
-same way, and so is a node's `name`. A build that does not know the `operation` value
-treats the node as unknown and keeps it whole, so a new operation can never be read as an old one.
+A field the reader doesn't know is a later build's: it is kept, and written back as it was read. Since
+4.3 that holds for
+
+- the document itself,
+- a sheet of either type,
+- a node of a known kind (an [unknown kind](#unknown-node-kinds-d7) is kept whole),
+- an edge.
+
+They are written after the fields this build knows, in the order the file had them. A document
+without any is written as before, byte for byte. Nothing in the app shows them.
+
+In memory they are one object, `extra`, on the thing they belong to, absent when there are none
+(`extensible` in `format/words/schema.ts`; BitsMixer's documents use the same `extraOf`,
+`format/common/extra-fields.ts`). The app doesn't read it, and carries it through the edits:
+
+- They stay with their thing when it is moved, renamed or edited, a Number linked or unlinked, sheets
+  reordered, and through undo, redo, the session and the text VS Code sends. What is deleted takes
+  its own with it, and an undo brings both back. A new thing has none.
+- **A reroute put in a wire** makes two of it: the last part, the one that reaches the wire's
+  receiver, keeps the fields. With the reroute taken out, the wire that left it keeps its own, and
+  the one that entered it goes with the reroute's. That is what BitsMixer does.
+- A wire drawn again after it was deleted is a new one.
+- A change of unknown fields alone is not an edit: it makes no step of undo.
+
+Two values inside known fields are kept the same way: an operation's `flags` entry and an LED's
+`ledColor` that the reader doesn't know.
+
+### Not kept
+
+A field the reader doesn't know is dropped inside a `numberDefinitions` row (the rows are made again
+from the resolution), an entry of `selections` or of `ranges`, `pan`, and an edge's `from` or `to`.
+A later build that has something to add there needs a field on the sheet, the node or the edge.
+Version 1 documents are read by their frozen schema, which drops what it doesn't know.
+
+### Known fields that are left out
+
+A field this build knows, in a place where it means nothing, isn't an unknown one. It is left out
+when read or written, as before:
+
+| Field | Left out on |
+| --- | --- |
+| `int`, `intResolution`, `signMap` | a Number Link (a Number with a `refId`) |
+| `name` | any node, when it isn't a string |
+| `wrap` | an operation other than `add`, `sub`, `mul`, `div`, `negate`, `absolute`; anywhere when `false` |
+| `format` | an operation that reads or writes no float format |
+| `targetFormat` | an operation other than `float-convert` |
+| `rounding` | an operation that doesn't round; anywhere when `nearest-even` |
+| `unsigned` | an operation other than `float-to-int`; anywhere when `false` |
+| `selections` | a selector other than Integer Words |
+| `ranges` | a selector other than Bit Range |
+| `wordBits`, `wordCount` | the Color RGBA composer |
+| `ledColor` | a monitor other than the LED |
+| `fromTwin`, `toTwin` | an edge, when it isn't `true` |
+
+Every other field a kind has is checked and kept as the tables above say. Both lists are held by
+`format/words/unknown-fields.test.ts`.
+
+### What older builds do
+
+**4.2.0 and older drop every field they don't know** when they save: a node's `name`, an edge's
+`fromTwin` and `toTwin`, and whatever a later build adds. Such a node keeps working without it there
+(`amount`, `targetBits`, `flags`, `wrap` and a Number's `converters` went the same way in their
+time). They also don't know `kindVersion`: 4.2.0 reads a newer node of a known kind as its own, and
+drops the field. A build that doesn't know an `operation` treats the node as unknown and keeps it
+whole, so a new operation is never read as an old one.
 
 ## Errors
 
@@ -375,6 +444,7 @@ writes against a frozen copy of 1.5.4's schema.
 | Codec: `parseDocument`, `serializeDocument`, `toDocumentJson`, `detectDocumentVersion`, `upgradeV1ToV2` | `src-shared/typescript/format/words/` (plain TypeScript and zod/mini, no app imports) |
 | v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/words/schema.ts` |
 | Integers: `readInt`, `maskInt`, `intToHex`; `IntSchema` (every document format's, task 152) | `src-shared/typescript/format/common/` (`int-value.ts`, `int-schema.ts`) |
+| Unknown fields and `kindVersion` (BitsMixer's documents too) | `src-shared/typescript/format/common/` (`extra-fields.ts`, `kind-version.ts`) |
 | v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
 | Error messages | `src-shared/typescript/tools/words/document-loader.ts` (`tryLoadDocumentData`) |
 | The document in the app | `src-app/features/tools/words/stores/document-store.ts` (see [State Management](../STATE_MANAGEMENT.md)) |
@@ -385,7 +455,7 @@ writes against a frozen copy of 1.5.4's schema.
 (`src-app/features/tools/words/stores/sheet-actions.ts`). The document store holds the document as
 the codec returns it: there is no conversion, and saving writes
 `useDocumentStore.getState().getDocument()` back through the codec. Unknown nodes are kept as their
-v2 objects, number values stay `bigint`, `edges`, Integer Words `selections` and Bit Range `ranges`
+v2 objects, the document's, sheets', nodes' and edges' `extra` stay on them, number values stay `bigint`, `edges`, Integer Words `selections` and Bit Range `ranges`
 stay as they are.
 
 - The active sheet stays when the document has it, otherwise the first sheet is active.

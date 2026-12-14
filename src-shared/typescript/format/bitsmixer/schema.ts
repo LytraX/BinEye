@@ -45,6 +45,7 @@ import {
   unknown as zUnknown,
 } from 'zod/mini';
 import { SafeIntSchema } from '../common/int-schema';
+import { firstVersion } from '../common/kind-version';
 import { NAME_MAX } from '../../utils/names';
 import { SLOT_SYNTAXES } from '../../tools/bitsmixer/projection/text-slots';
 import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
@@ -653,11 +654,6 @@ export type KnownNodeDoc =
   | zInfer<typeof SaveMonitorNodeSchema>
   | RerouteNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
-
-/** The kinds that write no `kindVersion`: absent is 1, and any other value is a newer BinEye's */
-function firstVersion(node: Record<string, unknown>): boolean {
-  return node.kindVersion === undefined || node.kindVersion === 1;
-}
 
 /**
  * The node kinds this build reads: a type, for monitors their monitorType, and a `kindVersion` it

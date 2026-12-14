@@ -205,6 +205,7 @@ export const useDocumentStore = create<DocumentStore>()(
         set(state => {
           state.sheets = castDraft(data.sheets);
           state.sheetOrder = data.sheetOrder;
+          state.extra = data.extra;
         });
       },
 
@@ -212,6 +213,7 @@ export const useDocumentStore = create<DocumentStore>()(
         set(state => {
           state.sheets = {};
           state.sheetOrder = [];
+          state.extra = undefined;
         });
       },
 

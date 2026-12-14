@@ -9,15 +9,19 @@
  * - Bit Range `ranges` (kept on Bit Range selectors when stored, absent on others);
  * - Integer Words composer `wordBits`/`wordCount` (kept on Integer Words composers when stored,
  *   absent on others);
- * - LED monitor `ledColor` (kept on LED monitors when it is a known colour, absent otherwise);
+ * - LED monitor `ledColor` (kept on LED monitors, also a colour this reader doesn't know);
+ * - an operation's `flags` (kept as stored, also those this reader doesn't know);
  * - Number `converters` (kept on a Number and on a Number Link when stored);
  * - a Reroute's `angleIn`/`angleOut` (always present; the defaults when absent);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only;
- *   `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise.
+ *   `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise;
+ * - the fields this reader doesn't know, on the document, a sheet, a known node or an edge, go into
+ *   that object's `extra`. A field it knows and leaves out above isn't one of them.
  *
  * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know (an
- * `operation` node's operation included), are kept whole as opaque objects (D7), as are `composer`
- * and `converter` nodes without their subtype field (see `NODE_SUBTYPES`).
+ * `operation` node's operation included), or with a newer `kindVersion`, are kept whole as opaque
+ * objects (D7), as are `composer` and `converter` nodes without their subtype field (see
+ * `NODE_SUBTYPES`).
  */
 import {
   catch as zCatch,
@@ -44,13 +48,44 @@ import {
   unknown,
   enum as zEnum,
   infer as zInfer,
+  type ZodMiniObject,
+  type ZodMiniPipe,
+  type ZodMiniTransform,
 } from 'zod/mini';
+import type { $strip, $ZodShape, $ZodType } from 'zod/v4/core';
 import { edgeSockets, type EdgeSockets } from '../common/edge-sockets';
+import { extraOf, type ExtraFields } from '../common/extra-fields';
 import { maskInt } from '../common/int-value';
 import { IntSchema } from '../common/int-schema';
 import { readJunctionDirections } from '../common/junction';
+import { firstVersion } from '../common/kind-version';
 
 export const DOCUMENT_V2_VERSION = 2;
+
+type Plain<S extends $ZodShape> = ZodMiniObject<S, $strip>;
+type Extended<S extends $ZodShape> = zInfer<Plain<S>> & { extra?: ExtraFields };
+
+/**
+ * An object of the document with the fields of `shape`; the others go into its `extra`. A field this
+ * reader knows but drops on some of the objects has to be in `shape`, or it would come back as an
+ * unknown one
+ */
+function extensible<S extends $ZodShape>(
+  shape: S
+): ZodMiniPipe<Plain<S>, ZodMiniTransform<Extended<S>, zInfer<Plain<S>>>> {
+  const known = Object.keys(shape);
+  const whole: $ZodType<Record<string, unknown>> = looseObject(shape);
+  return pipe(
+    whole,
+    transform((value: Record<string, unknown>) => {
+      const extra = extraOf(value, known);
+      return {
+        ...Object.fromEntries(known.filter(k => k in value).map(k => [k, value[k]])),
+        ...(extra ? { extra } : {}),
+      };
+    })
+  ) as never;
+}
 
 export const ResolutionSchema = union([
   literal(8),
@@ -98,7 +133,7 @@ export function normalizeNumberDefinitions(
 }
 
 export const NumberSheetV2Schema = pipe(
-  object({
+  extensible({
     id: string(),
     displayName: string(),
     type: literal('number'),
@@ -127,13 +162,19 @@ const NodeCommon = {
   name: zCatch(optional(string()), undefined),
 };
 
+/** A known node of this reader's version of its kind (a newer one is opaque) */
+function knownNode<S extends $ZodShape>(shape: S) {
+  return extensible({ ...NodeCommon, ...shape }).check(
+    refine(({ extra }) => firstVersion(extra ?? {}))
+  );
+}
+
 /**
  * A Number (`refId: null`, with a value) or a Number Link (`refId`: a number sheet id; value fields
  * are dropped). Both keep their formats, `converters`, when stored
  */
 const NumberNodeV2Schema = pipe(
-  object({
-    ...NodeCommon,
+  knownNode({
     type: literal('number'),
     refId: nullable(string()),
     int: optional(IntSchema),
@@ -142,13 +183,14 @@ const NumberNodeV2Schema = pipe(
     converters: optional(array(string())),
   }),
   transform(({ int, intResolution, signMap, converters, ...node }, ctx) => {
-    const { id, type, x, y, name } = node;
-    const formats = {
+    const { id, type, x, y, name, extra } = node;
+    const kept = {
       ...(name !== undefined ? { name } : {}),
       ...(converters ? { converters } : {}),
+      ...(extra ? { extra } : {}),
     };
     if (node.refId !== null) {
-      return { id, type, x, y, refId: node.refId, ...formats };
+      return { id, type, x, y, refId: node.refId, ...kept };
     }
     if (int === undefined || intResolution === undefined) {
       ctx.issues.push({
@@ -167,7 +209,7 @@ const NumberNodeV2Schema = pipe(
       int: maskInt(int, intResolution),
       intResolution,
       signMap: signMap ?? {},
-      ...formats,
+      ...kept,
     };
   })
 );
@@ -265,8 +307,8 @@ export const NODE_SUBTYPES = {
 
 /**
  * The extra result ports an `operation` node can expose (OPERATION.md, "Flags"; the float flags
- * from FLOAT_OPERATION.md, "Flags"). An unknown entry in a stored `flags` array is dropped and the
- * rest apply, so the read list is `string()` filtered, not an enum.
+ * from FLOAT_OPERATION.md, "Flags"). An unknown entry in a stored `flags` array (a later build's) is
+ * kept and raises nothing, so the read list is of strings, not of these.
  */
 export const OPERATION_FLAGS = [
   'carry',
@@ -280,14 +322,9 @@ export const OPERATION_FLAGS = [
 
 export type OperationFlag = (typeof OPERATION_FLAGS)[number];
 
-function isOperationFlag(value: string): value is OperationFlag {
+export function isOperationFlag(value: string): value is OperationFlag {
   return (OPERATION_FLAGS as readonly string[]).includes(value);
 }
-
-const OperationFlagsSchema = pipe(
-  array(string()),
-  transform((flags): OperationFlag[] => flags.filter(isOperationFlag))
-);
 
 /**
  * The operations the width switch applies to (OPERATION.md, "Width"). `mod`, `min` and `max` never
@@ -369,13 +406,12 @@ function hasUnknownFloatValue(node: Record<string, unknown>): boolean {
  * fields are each dropped on the operations they don't apply to (FLOAT_OPERATION.md, "Format")
  */
 const OperationNodeV2Schema = pipe(
-  object({
-    ...NodeCommon,
+  knownNode({
     type: literal('operation'),
     operation: zEnum(NODE_SUBTYPES.operation.known),
     inputCount: optional(number()),
     // The flag ports the node exposes; absent means no flags (OPERATION.md, "Format")
-    flags: optional(OperationFlagsSchema),
+    flags: optional(array(string())),
     wrap: optional(boolean()),
     // A shift, rotate or bit-test amount; absent means the amount port decides ("Amounts")
     amount: optional(int()),
@@ -412,8 +448,7 @@ const OperationNodeV2Schema = pipe(
   })
 );
 
-const MapperNodeV2Schema = object({
-  ...NodeCommon,
+const MapperNodeV2Schema = knownNode({
   type: literal('mapper'),
   mapType: zEnum(NODE_SUBTYPES.mapper.known),
 });
@@ -443,8 +478,7 @@ const BitRangesSchema = array(BitRangeSchema).check(
 );
 
 const SelectorNodeV2Schema = pipe(
-  object({
-    ...NodeCommon,
+  knownNode({
     type: literal('selector'),
     selectorType: zEnum(NODE_SUBTYPES.selector.known),
     selections: optional(array(SelectionSchema)),
@@ -474,8 +508,7 @@ export const COMPOSER_DEFAULT_WORD_BITS = 32;
 export const COMPOSER_DEFAULT_WORD_COUNT = 2;
 
 const ComposerNodeV2Schema = pipe(
-  object({
-    ...NodeCommon,
+  knownNode({
     type: literal('composer'),
     composerType: zEnum(NODE_SUBTYPES.composer.known),
     wordBits: optional(literal(COMPOSER_WORD_BITS)),
@@ -498,29 +531,22 @@ const ComposerNodeV2Schema = pipe(
   )
 );
 
-const ConverterNodeV2Schema = object({
-  ...NodeCommon,
+const ConverterNodeV2Schema = knownNode({
   type: literal('converter'),
   converterType: zEnum(NODE_SUBTYPES.converter.known),
 });
 
 /**
- * An LED monitor's light colours (MONITOR.md, "LED Monitor"); absent means green. The colour is
- * cosmetic, so an entry this reader doesn't know (a later build's) is dropped and reads as green,
- * as unknown `flags` entries are: a newer file still opens.
+ * An LED monitor's light colours (MONITOR.md, "LED Monitor"); absent means green. One this reader
+ * doesn't know (a later build's) is kept as stored and shown as green.
  */
 export const LED_COLORS = ['green', 'red', 'amber', 'blue'] as const;
 
 export type LedColor = (typeof LED_COLORS)[number];
 
-function isLedColor(value: string): value is LedColor {
-  return (LED_COLORS as readonly string[]).includes(value);
-}
-
-/** `ledColor` only on LED monitors, and only a colour this reader knows */
+/** `ledColor` only on LED monitors */
 const MonitorNodeV2Schema = pipe(
-  object({
-    ...NodeCommon,
+  knownNode({
     type: literal('monitor'),
     monitorType: zEnum(NODE_SUBTYPES.monitor.known),
     converters: optional(array(string())),
@@ -528,9 +554,7 @@ const MonitorNodeV2Schema = pipe(
     ledColor: optional(string()),
   }),
   transform(({ ledColor, ...node }) =>
-    node.monitorType === 'led' && ledColor !== undefined && isLedColor(ledColor)
-      ? { ...node, ledColor }
-      : node
+    node.monitorType === 'led' && ledColor !== undefined ? { ...node, ledColor } : node
   )
 );
 
@@ -538,8 +562,7 @@ const MonitorNodeV2Schema = pipe(
  * A Switch (OPERATION.md, "The Switch node"): a Boolean input. `on` is required and never
  * defaulted: a node without it fails the document, as a Number without `int` does.
  */
-const SwitchNodeV2Schema = object({
-  ...NodeCommon,
+const SwitchNodeV2Schema = knownNode({
   type: literal('switch'),
   on: boolean(),
 });
@@ -549,8 +572,7 @@ const SwitchNodeV2Schema = object({
  * them (`readJunctionDirections`)
  */
 const RerouteNodeV2Schema = pipe(
-  object({
-    ...NodeCommon,
+  knownNode({
     type: literal('reroute'),
     angleIn: optional(number()),
     angleOut: optional(number()),
@@ -586,13 +608,13 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
 ]);
 
 /**
- * Whether a node (as read, or as the app holds it) is of a kind this reader doesn't know: an
- * unknown `type`, a known type whose subtype field holds an unknown string (an unknown
+ * Whether a node (as read, or as the app holds it) is of a kind this reader doesn't know: a newer
+ * `kindVersion`, an unknown `type`, a known type whose subtype field holds an unknown string (an unknown
  * `operation` included), a `composer` or `converter` without its subtype field, or a known float
  * operation whose `format`, `targetFormat` or `rounding` is a string this reader doesn't know (D7)
  */
 export function hasUnknownKind(node: { type: string }): boolean {
-  if (!KNOWN_NODE_TYPES.includes(node.type)) {
+  if (!KNOWN_NODE_TYPES.includes(node.type) || !firstVersion(node)) {
     return true;
   }
   const subtypes:
@@ -635,18 +657,27 @@ export type PortRef = zInfer<typeof PortRefSchema>;
  * makes a document unreadable.
  */
 export const EdgeSchema = pipe(
-  object({
+  extensible({
     from: PortRefSchema,
     to: PortRefSchema,
     fromTwin: optional(unknown()),
     toTwin: optional(unknown()),
   }),
-  transform(({ from, to, ...sockets }): Edge => ({ from, to, ...edgeSockets(sockets) }))
+  transform(
+    ({ from, to, extra, ...sockets }): Edge => ({
+      from,
+      to,
+      ...edgeSockets(sockets),
+      ...(extra ? { extra } : {}),
+    })
+  )
 );
 
 export interface Edge extends EdgeSockets {
   from: PortRef;
   to: PortRef;
+  /** The fields this build doesn't know */
+  extra?: ExtraFields;
 }
 
 /** Drop edges to missing nodes, and keep only the first edge of each receiver port */
@@ -664,7 +695,7 @@ function normalizeEdges(nodes: readonly { id: string }[], edges: readonly Edge[]
 }
 
 export const CalculatorSheetV2Schema = pipe(
-  object({
+  extensible({
     id: string(),
     displayName: string(),
     type: literal('calculator'),
@@ -676,7 +707,7 @@ export const CalculatorSheetV2Schema = pipe(
   transform(sheet => ({ ...sheet, edges: normalizeEdges(sheet.nodes, sheet.edges) }))
 );
 
-export const DocumentV2Schema = object({
+export const DocumentV2Schema = extensible({
   tool: literal('words'),
   version: literal(DOCUMENT_V2_VERSION),
   sheets: array(discriminatedUnion('type', [NumberSheetV2Schema, CalculatorSheetV2Schema])),

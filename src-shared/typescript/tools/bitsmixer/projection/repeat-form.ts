@@ -1,6 +1,6 @@
 import type { BmRepeat } from '../client/types';
 import type { RepeatMode } from './sheet';
-import { extraOf } from './extra-fields';
+import { extraOf } from '../../../format/common/extra-fields';
 
 /** The engine's default pass limit (2.7: 64 rounds) */
 export const REPEAT_MAX = 64;

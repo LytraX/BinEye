@@ -8,7 +8,7 @@ import { useDocumentStore, type DocumentStore } from './document-store';
 import { createCalculatorSheet, createNumberSheet } from './document/sheets';
 
 type Action = {
-  [K in keyof DocumentStore]: DocumentStore[K] extends (...args: never[]) => unknown ? K : never;
+  [K in keyof DocumentStore]-?: DocumentStore[K] extends (...args: never[]) => unknown ? K : never;
 }[keyof DocumentStore];
 
 /** One change; `n` varies it: the same `n` twice in a row can change nothing the second time */

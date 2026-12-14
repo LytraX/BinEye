@@ -5,6 +5,7 @@ import { Option, Select } from '@mui/joy';
 import Checkbox from '@mui/joy/Checkbox';
 import {
   FLOAT_ROUNDINGS,
+  isOperationFlag,
   type OperationFlag,
   type Resolution,
   type StoredFloatFormat,
@@ -270,7 +271,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const canWrap = isWrappingOperation(node.operation);
   const wrapOn = node.wrap === true;
   const flags = raisableFlags(node.operation);
-  const storedFlags = node.flags ?? [];
+  const storedFlags = (node.flags ?? []).filter(isOperationFlag);
   const flagRows = canWrap ? wrapOn : flags.length > 0;
   const { control: amountControl, setAmount } = useAmountControl(node);
   const { control: targetControl, setTargetBits } = useTargetWidthControl(node);
