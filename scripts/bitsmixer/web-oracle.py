@@ -979,15 +979,16 @@ def encode_query_text(s, plus, name):
 
 
 def ipv6_zone(h):
-    """(the zone's "%", whether "%25" is written there) when the text before it is an IPv6 address"""
+    """(the zone's "%", whether "%25" is written there) when the text before it is an IPv6 address;
+    none when nothing is after the "%" or the "%25": an empty zone isn't one"""
     k = h.find("%")
-    if k < 0:
+    if k < 0 or h[k:] in ("%", "%25"):
         return None
     try:
         ipaddress.IPv6Address(h[:k])
     except ValueError:
         return None
-    return k, h[k:k + 3] == "%25" and k + 3 < len(h)
+    return k, h[k:k + 3] == "%25"
 
 
 def ip_literal(h):
@@ -1457,6 +1458,8 @@ def uri_parse_cases():
     add("IPv6 with a zone not written %25", "http://[fe80::1%eth0]/")
     for z in ZONES:
         add("IPv6 zone " + z, "http://[fe80::1" + z + "]/")
+    for z in EMPTY_ZONES:
+        add("an empty IPv6 zone " + z, "http://[fe80::1" + z + "]:80")
     add("a byte order mark before the URI", None, raw=b"\xef\xbb\xbfhttp://example.com/")
     add("a byte order mark and white space", None, raw=b"\xef\xbb\xbf  http://example.com/ ")
     add("a query value that isn't UTF-8 (Latin-1)", "http://h/?q=caf%E9")
@@ -1504,6 +1507,8 @@ def uri_parse_cases():
 
 
 ZONES = ["%12", "%ab", "%eth0", "%25eth0"]
+# No zone after the "%": both are the host whose text ends in one "%"
+EMPTY_ZONES = ["%", "%25"]
 
 
 def uri_compose_cases():
@@ -1581,6 +1586,13 @@ def uri_compose_cases():
         u, _ = parse_uri(("http://[fe80::1" + z + "]/").encode())
         out = add("Parse URI's record back: zone " + z, to_json(u))
         assert out == "http://[fe80::1%25" + z.lstrip("%").removeprefix("25") + "]/", out
+    for z in EMPTY_ZONES:
+        out = add("an empty IPv6 zone " + z, {"scheme": "http", "host": "fe80::1" + z, "ipv6": True, "port": 80, "path": ""})
+        assert out == "http://[fe80::1%25]:80", out
+        u, _ = parse_uri(("http://[fe80::1" + z + "]:80").encode())
+        out = add("Parse URI's record back: the empty zone " + z, to_json(u))
+        again, _ = parse_uri(out.encode())
+        assert to_json(again)["decoded"]["host"] == to_json(u)["decoded"]["host"] == "fe80::1%", out
     u, q = parse_uri(b"http://h/?q=caf%E9")
     out = add("a query that wasn't UTF-8: the record's query keeps its bytes", to_json(u))
     assert out == "http://h/?q=caf%E9", out

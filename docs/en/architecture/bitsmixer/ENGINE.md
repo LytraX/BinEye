@@ -4966,7 +4966,9 @@ last `@`, the user to its first `:`, the host, the port after the host's first `
   with no IDNA and no lowercasing. An IP literal's host is written without its brackets, its zone
   (RFC 6874's `%25`) kept as written. A `%` is a zone when the text before it is an IPv6 address,
   written `%25` or not (`fe80::1%12`, Windows' zone numbers, is zone 12, not an escape), and
-  `decoded.host` has the zone's `%` and the zone decoded (`fe80::1%12`, `fe80::1%eth0`).
+  `decoded.host` has the zone's `%` and the zone decoded (`fe80::1%12`, `fe80::1%eth0`). A `%` or a
+  `%25` with nothing after it is no zone: the two are one host, whose `decoded.host` ends in `%`
+  (so `fe80::1%25` isn't zone 25, which is written `fe80::1%2525`).
 - **Problems, not refusals**: a character a part doesn't allow (one note per part, the first named
   and the rest counted; a space, a backslash, `"`, `<`, `[` in a path, non-ASCII), a `%` without
   two hex digits (its byte offset), `@` inside the userinfo, an IPv6 literal that isn't one or a
@@ -4994,7 +4996,8 @@ The user keeps unreserved and sub-delims (so `:` and `@` are encoded), the passw
 the path pchar and `/`, the query and fragment pchar, `/` and `?`. A host flagged `ipv6` or
 `ipvFuture`, or holding `:`, is written in brackets. An IPv6 zone (a `%` after an IPv6 address)
 is written `%25` and the zone, its `%` written as `%25` unless it is already (`fe80::1%12` as
-`[fe80::1%2512]`, `fe80::1%25eth0` as it is), as Parse URI reads it back. An IPv6 address holds no
+`[fe80::1%2512]`, `fe80::1%25eth0` as it is), as Parse URI reads it back; an empty one, `fe80::1%` or
+`fe80::1%25`, is `[fe80::1%25]` (both ops ask `ipv6Zone`, `ops/web/web.h`). An IPv6 address holds no
 escape, so a character it would need one for (before any `%`) is refused (`ipLiteralChar`): an
 escape there would make the text before it read as an address and a zone. `decoded` and
 `problems` aren't read; a null part is absent.
@@ -5030,8 +5033,8 @@ hosts. Every composed text is read back by the oracle (cookies) or `urlsplit` (U
 | --- | ---: |
 | Parse cookies | 96: RFC 6265's examples, 19 dates (two-digit years, asctime, missing seconds, bad days, the wrong weekday), names, values and separators, every attribute, the forms, every attribute in lower case, capitals and mixed, white space around `=` and before `;`, a browser's 20-pair Cookie header, a login response's Set-Cookie list, the refusals |
 | Compose cookie | 79: round trips of 4.1 text (every spelling, other's places, a repeated Path), the login list and the 20 pairs back, Expires from offsets and the basic form, `form`, `spelling` and `at`, each refusal |
-| Parse URI | 108: RFC 3986's examples and 5.4's 43 references, IPv6 zones (`%12`, `%ab`, `eth0`, `%25eth0`), IPvFuture, a byte order mark, query pairs that aren't UTF-8, ports 0 and 65535, Unicode in a query, pairs, problems, the refusals |
-| Compose URI | 81: round trips (the zones too), a query from pairs and a changed pair, each part's encoding, each refusal |
+| Parse URI | 110: RFC 3986's examples and 5.4's 43 references, IPv6 zones (`%12`, `%ab`, `eth0`, `%25eth0`, the empty `%` and `%25`), IPvFuture, a byte order mark, query pairs that aren't UTF-8, ports 0 and 65535, Unicode in a query, pairs, problems, the refusals |
+| Compose URI | 85: round trips (the zones too), a query from pairs and a changed pair, each part's encoding, each refusal |
 
 The scenario `graphs/web.json`: a login response's Set-Cookie list into Parse cookies, its second
 cookie (Path record `$[1]`, standing for Item at: there's no list of records yet) and its
@@ -9546,9 +9549,10 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
     (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
     workflow: every op, for 10 s.
   - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
-- **In parallel:** up to 8 targets at once, or half the runner's cores if that's fewer
-  (`bineye-linux` sees 56 cores and 64 GB, but it's the user's workstation, so 8 is the cap), each
-  with `-rss_limit_mb=2048` and a deadline of its time plus 2 minutes.
+- **In parallel:** up to 12 targets at once, fewer when their children (`-fork=2` in the long run)
+  would take more than half the runner's cores, or more than half its free memory at 2 GiB each
+  (`bineye-linux`, the user's workstation, has run 7 at once). Each has `-rss_limit_mb=2048` and a
+  deadline of its time plus 2 minutes.
 - **The corpus is kept** per op between runs: on the self-hosted runner beside its vcpkg cache
   (`/home/runner/cache/bitsmixer-fuzz-corpus/<op>`), on GitHub's runners in the Actions cache. A run
   reads it with the op's seeds, its new inputs are merged in with `-merge=1`, and the oldest files
@@ -9559,10 +9563,22 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   its parameters. Each run has the engine's time limit, 1 s (task 136): parameters that are slow by
   design (scrypt's r and p, PBKDF2's iterations and lengths) end the run as `limitTime`, an expected
   refusal, rather than as libFuzzer's `-timeout`.
-- **A crash's input** (and the run's JSON) is uploaded as the artifact `bitsmixer-fuzz-crashes`.
-- **The weekly long run:** a `schedule` (Sundays) fuzzes every op for 10 minutes with `-fork=2`,
-  and a manual run with `minutes` does the same for that long. The schedule runs from
-  `master`, and no other job.
+- **A crash's input** (and the run's JSON, written after each target) is uploaded as the artifact
+  `bitsmixer-fuzz-crashes`, when a target failed and when the job was stopped, by its limit or by
+  hand: a stopped job isn't a failed one to `failure()`, so the step asks `cancelled()` too.
+- **The weekly long run:** a `schedule` (Sundays) fuzzes every op with `-fork=2` in **240 minutes in
+  all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300: the rest is for the build
+  (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.
+  - **Each op's share** (`scripts/bitsmixer/lib/fuzz-time.ts`): as many come after each other as the
+    ops divided by how many run at once, rounded up, and each such round gets an equal part of the
+    time, less 15 s for the op's start and its corpus merge (8 s on average in a long run, a minute
+    at most). With 265 ops, 7 at once: 38 rounds, so 363 s each. Ten minutes each would be 6 hours
+    20 minutes before any merge.
+  - The plan is printed before anything runs. Each op asks for its share again as it starts, from
+    the time that is left, so merges that took longer make the next ones shorter, never the run
+    longer. Too few minutes for 10 s each are refused, with how many it takes.
+  - More ops make each share smaller; the run still ends on time. A **manual run with `minutes`**
+    gives each op that long, whatever that comes to.
 
 **A repeating node** is a target beside the ops, `repeat` (`tests/fuzz_repeat.cpp`, task 123,
 above in "Repeat"). It runs with every op when the core changes, and alone when its harness changes;
@@ -9662,7 +9678,7 @@ changes, and alone when its harness changes; `--op container` runs it.
 
 Locally: `node scripts/bitsmixer/fuzz.mjs --plan --base <ref>` says what a PR into `<ref>` would
 fuzz; `--build <fuzz dir> --base <ref>` runs it, `--all` every op, `--op <id>` one, with
-`--corpus <dir>` to keep the corpus.
+`--corpus <dir>` to keep the corpus and `--total-minutes <n>` to give the whole run a time.
 
 ### Benchmarks
 

@@ -884,8 +884,11 @@ struct XmlWriteRun::Impl {
         }
         // A block scalar's indentation: a value's as the reader gives it, a name's from its lines
         if (!n.json) n.pieces = ScalarPieces(kind, isKey ? 0 : static_cast<uint32_t>(it.count));
-        n.at = offset + quotes;
+        // A damaged record can state a name that starts in the source and runs past it, or whose
+        // quote is all that is left of it: what isn't there is cut off, as the reader cuts a short
+        // one
         n.end = std::min(offset + length - quotes, r.trailer().itemsOffset);
+        n.at = std::min(offset + quotes, n.end);
         return true;
     }
 

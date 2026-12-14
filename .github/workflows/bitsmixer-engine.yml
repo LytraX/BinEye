@@ -446,13 +446,15 @@ jobs:
   # - a PR fuzzes only what changed against its base (the version bump's comparison): an op whose
   #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
   #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
-  # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork. A
-  #   manual run without `minutes` fuzzes what changed against its `base`;
+  # - the weekly schedule fuzzes every op with -fork, each for its share of 240 minutes, so the run
+  #   ends inside the job's 300 however many ops there are, with an hour for the build and the last
+  #   merges; a manual run with `minutes` gives each op that long, and one without fuzzes what
+  #   changed against its `base`;
   # - up to 12 targets at once, bounded by the job's available CPU and memory. Each target
   #   uses -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
   #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
-  # - a crash's input is uploaded as an artifact.
+  # - a crash's input is uploaded as an artifact, also when the job is stopped by its limit.
   fuzz:
     name: fuzz
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
@@ -487,10 +489,18 @@ jobs:
         id: plan
         env:
           LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          MINUTES: ${{ inputs.minutes }}
           BASE: ${{ github.base_ref || inputs.base }}
         run: |
           if [ -n "$LONG" ]; then
-            node scripts/bitsmixer/fuzz.mjs --plan --all --github-output
+            if [ -n "$MINUTES" ]; then
+              time=(--seconds $((MINUTES * 60)))
+            else
+              time=(--total-minutes 240)
+            fi
+            echo "time=${time[*]}" >> "$GITHUB_OUTPUT"
+            node scripts/bitsmixer/fuzz.mjs --plan --all "${time[@]}" --fork 2 \
+              --max-jobs 12 --worker-memory-mib 2048 --github-output
           else
             node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
           fi
@@ -548,7 +558,7 @@ jobs:
         if: steps.plan.outputs.mode != 'none'
         env:
           LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
-          MINUTES: ${{ inputs.minutes || '10' }}
+          TIME: ${{ steps.plan.outputs.time }}
           OPS: ${{ steps.plan.outputs.ops }}
           SECONDS_EACH: ${{ steps.plan.outputs.seconds }}
           CORPUS: ${{ steps.corpus.outputs.dir }}
@@ -557,7 +567,8 @@ jobs:
                   --max-jobs 12 --worker-memory-mib 2048
                   --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
           if [ -n "$LONG" ]; then
-            node scripts/bitsmixer/fuzz.mjs --all --seconds $((MINUTES * 60)) --fork 2 "${common[@]}"
+            read -ra time <<< "$TIME"
+            node scripts/bitsmixer/fuzz.mjs --all "${time[@]}" --fork 2 "${common[@]}"
           else
             # The plan's own choice
             node scripts/bitsmixer/fuzz.mjs --ops "$OPS" --seconds "$SECONDS_EACH" "${common[@]}"
@@ -570,8 +581,9 @@ jobs:
           path: ${{ steps.corpus.outputs.dir }}
           key: bitsmixer-fuzz-corpus-${{ github.run_id }}
 
+      # Not failure() alone: a job past its timeout-minutes is cancelled, and failure() is false then
       - name: Upload the crashes' inputs
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bitsmixer-fuzz-crashes

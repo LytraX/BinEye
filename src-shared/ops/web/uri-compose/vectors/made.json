@@ -758,6 +758,62 @@
       }
     },
     {
+      "name": "an empty IPv6 zone %",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%\", \"ipv6\": true, \"port\": 80, \"path\": \"\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25]:80"
+        }
+      }
+    },
+    {
+      "name": "Parse URI's record back: the empty zone %",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%\", \"ipv6\": true, \"port\": 80, \"path\": \"\", \"decoded\": {\"host\": \"fe80::1%\", \"path\": \"\"}, \"problems\": [\"the host's zone isn't written as RFC 6874 writes it: \\\"%25\\\" and then the zone\", \"the host has a \\\"%\\\" at byte 15 without two hex digits after it\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25]:80"
+        }
+      }
+    },
+    {
+      "name": "an empty IPv6 zone %25",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%25\", \"ipv6\": true, \"port\": 80, \"path\": \"\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25]:80"
+        }
+      }
+    },
+    {
+      "name": "Parse URI's record back: the empty zone %25",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%25\", \"ipv6\": true, \"port\": 80, \"path\": \"\", \"decoded\": {\"host\": \"fe80::1%\", \"path\": \"\"}, \"problems\": [\"the host's zone isn't written as RFC 6874 writes it: \\\"%25\\\" and then the zone\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25]:80"
+        }
+      }
+    },
+    {
       "name": "a query that wasn't UTF-8: the record's query keeps its bytes",
       "params": {},
       "in": {
