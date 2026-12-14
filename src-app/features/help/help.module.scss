@@ -1,6 +1,6 @@
-// The page matches the welcome screen (welcome.module.scss): same width, paddings and text color.
-// The help pages add headings, lists and code blocks, so `.content` styles the code readably in
-// both light and dark themes (Joy's palette variables follow the active color scheme).
+// The help pages are Markdown: `.content` styles its code blocks and tables (marked-react makes the
+// plain elements), readable in both light and dark themes (Joy's palette variables follow the active
+// color scheme).
 
 $breakpoint-mobile: 480px;
 $breakpoint-tablet: 768px;
@@ -33,7 +33,7 @@ $breakpoint-large: 1200px;
   overflow-y: auto;
 
   article {
-    max-width: 600px;
+    max-width: 760px;
     margin: 0 auto;
     padding: 20px;
     padding-bottom: var(--bottom-spacer);
@@ -60,6 +60,11 @@ $breakpoint-large: 1200px;
 .content {
   color: var(--joy-palette-text-tertiary);
 
+  // A link that is its own address
+  a {
+    overflow-wrap: anywhere;
+  }
+
   code {
     color: var(--joy-palette-text-primary);
     font-family: var(--joy-fontFamily-code, monospace);
@@ -68,6 +73,38 @@ $breakpoint-large: 1200px;
     border: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
     border-radius: 4px;
     padding: 0.1em 0.4em;
+    // A long name wraps on a narrow page, with its frame on each line
+    overflow-wrap: anywhere;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  table {
+    --line: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
+    width: 100%;
+    margin: 1.25em 0;
+    border: var(--line);
+    border-radius: 6px;
+    border-spacing: 0;
+    overflow: hidden;
+    line-height: 1.45;
+  }
+
+  th,
+  td {
+    padding: 8px 14px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+    color: var(--joy-palette-text-primary);
+    background: var(--joy-palette-background-level1);
+  }
+
+  td {
+    border-top: var(--line);
   }
 
   pre {
