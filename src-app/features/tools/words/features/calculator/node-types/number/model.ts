@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid';
+import { hasUnknownKind } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { NodeKindModel, NumberReferences } from '../types';
@@ -17,16 +18,21 @@ export interface NumberCreateOptions {
   refId: string | null;
 }
 
+/** Number or Number Link; a later build's version of them is neither (D7) */
+function isNumberNode(node: CalculatorNode | null | undefined): node is NumberNode {
+  return node?.type === CalculatorNodeTypes.Number && !hasUnknownKind(node);
+}
+
 export function isValueNumberNode(
   node: CalculatorNode | null | undefined
 ): node is ValueNumberNode {
-  return node?.type === CalculatorNodeTypes.Number && node.refId === null;
+  return isNumberNode(node) && node.refId === null;
 }
 
 export function isReferencedNumberNode(
   node: CalculatorNode | null | undefined
 ): node is LinkNumberNode {
-  return node?.type === CalculatorNodeTypes.Number && node.refId !== null;
+  return isNumberNode(node) && node.refId !== null;
 }
 
 /** Whether a sign map marks the word of `bits` at index 0 (the whole value) as signed */

@@ -641,7 +641,9 @@ inline bool ipv6Address(std::string_view s) {
 }
 
 // An IPv6 literal's zone (RFC 6874): the place of its first "%" when the text before it is an IPv6
-// address, and whether "%25" is written there (with a zone after it); a "%" elsewhere is an escape
+// address, and whether "%25" is written there; a "%" elsewhere is an escape. A "%" or a "%25" with
+// nothing after it is an empty zone, so no zone: both are the "%" a URI writes as "%25", and the
+// host is the same one read, composed and read again
 struct Zone {
     size_t at = std::string_view::npos;
     bool written = false;
@@ -650,8 +652,10 @@ inline Zone ipv6Zone(std::string_view host) {
     Zone z;
     const size_t pct = host.find('%');
     if (pct == host.npos || !ipv6Address(host.substr(0, pct))) return z;
+    const std::string_view rest = host.substr(pct);
+    if (rest == "%" || rest == "%25") return z;
     z.at = pct;
-    z.written = host.substr(pct, 3) == "%25" && pct + 3 < host.size();
+    z.written = rest.substr(0, 3) == "%25";
     return z;
 }
 

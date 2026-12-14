@@ -4,13 +4,15 @@
 // seeds and inputs stay small: -max_len). ENGINE.md, "The fuzz job".
 //
 //   node scripts/bitsmixer/fuzz.mjs --build <dir> [--base <ref> | --all | --op <id>]
-//        [--ops a,b] [--seconds 60] [--core-seconds 10] [--max-len 4096] [--jobs n] [--fork n]
+//        [--ops a,b] [--seconds 60] [--core-seconds 10] [--total-minutes n]
+//        [--max-len 4096] [--jobs n] [--fork n]
 //        [--max-jobs n] [--worker-memory-mib n]
 //        [--corpus <dir>] [--corpus-cap-mb 16] [--artifacts <dir>] [--json <file>]
 //   node scripts/bitsmixer/fuzz.mjs --plan --base <ref> [--github-output]
+//   node scripts/bitsmixer/fuzz.mjs --plan --all --total-minutes 240
 //
 // Which ops:
-// - --base <ref>: only what changed since it (lib/changes.mjs, as the version bump compares):
+// - --base <ref>: only what changed since it (lib/changes.mjs, as the version check compares):
 //   an op whose folder changed runs for --seconds; a change to the engine's core, the fuzz
 //   harness, the build or the vcpkg ports runs every op for --core-seconds; nothing changed,
 //   nothing runs;
@@ -31,13 +33,18 @@
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
+// --total-minutes: the whole run's time instead of each op's. Every op gets the same share, by how many
+// there are and how many run at once, less what its start and its corpus merge take
+// (lib/fuzz-time.ts). The plan says the share; a merge that takes longer shortens the next ones'.
+//
 // The default job count divides half the cores by the fork fanout and caps the result at 8.
 // Up to --jobs targets run at once, each with -rss_limit_mb=2048 and a deadline of its time plus
 // 2 minutes. --corpus keeps each op's corpus
 // between runs (<dir>/<op>): each run reads it, and its new inputs are merged in with -merge=1,
 // then the oldest files go until the op's corpus is under --corpus-cap-mb. A target fails on a
 // crash, a leak, an AddressSanitizer report, an exception that isn't a typed op error, or a run
-// past -timeout; its inputs go to --artifacts.
+// past -timeout; its inputs go to --artifacts. --json is written after each target, so a run that is
+// stopped leaves what it did.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -85,6 +92,7 @@ import {
   fuzzPlan,
   isCommit,
 } from './lib/changes.mjs';
+import { AROUND_SECONDS, LEAST_SECONDS, leastMinutes, roundsOf, shareOf } from './lib/fuzz-time.ts';
 import { generateSeedFiles } from './lib/seeds.mjs';
 import { cppName, loadOps, REPO } from './lib/ops.mjs';
 import { availableMemory, buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
@@ -94,6 +102,42 @@ const ops = loadOps();
 const seconds = Number(a.seconds ?? 60);
 const coreSeconds = Number(a['core-seconds'] ?? 10);
 const maxLen = Number(a['max-len'] ?? 4096);
+const totalMinutes = a['total-minutes'] === undefined ? null : Number(a['total-minutes']);
+if (totalMinutes !== null) {
+  if (!(totalMinutes > 0) || a['total-minutes'] === true)
+    throw new Error('--total-minutes needs the minutes of the whole run');
+  if (a.seconds !== undefined || a['core-seconds'] !== undefined)
+    throw new Error('--total-minutes gives each op its time: not with --seconds or --core-seconds');
+}
+
+// ---- how many at once ---------------------------------------------------------------------------
+
+const fork = Number(a.fork ?? 0);
+const cores = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
+const maxJobs = Number(a['max-jobs'] ?? 8);
+const workerMiB = Number(a['worker-memory-mib'] ?? 0);
+const fanout = Math.max(1, fork);
+// CI budgets for all forked children and leaves capacity for other jobs.
+const memoryJobs = workerMiB
+  ? Math.floor(availableMemory() / 2 / (workerMiB * 1024 ** 2) / fanout)
+  : Infinity;
+const coreJobs = Math.floor(cores / 2 / fanout);
+const jobs = Number(a.jobs ?? Math.max(1, Math.min(maxJobs, coreJobs, memoryJobs)));
+if (
+  !Number.isSafeInteger(jobs) ||
+  jobs < 1 ||
+  a.jobs === true ||
+  !Number.isSafeInteger(maxJobs) ||
+  maxJobs < 1 ||
+  a['max-jobs'] === true ||
+  !Number.isSafeInteger(fork) ||
+  fork < 0 ||
+  a.fork === true ||
+  !Number.isSafeInteger(workerMiB) ||
+  workerMiB < 0 ||
+  a['worker-memory-mib'] === true
+)
+  throw new Error('fuzz jobs, fork count and worker memory need explicit valid values');
 
 // ---- the plan -----------------------------------------------------------------------------------
 
@@ -224,6 +268,16 @@ function plan() {
 }
 
 const chosen = plan();
+const totalSeconds = totalMinutes === null ? null : totalMinutes * 60;
+if (totalSeconds !== null && chosen.ops.length) {
+  chosen.seconds = shareOf(chosen.ops.length, jobs, totalSeconds);
+  chosen.totalMinutes = totalMinutes;
+  if (chosen.seconds < LEAST_SECONDS)
+    throw new Error(
+      `${totalMinutes} minutes are too few for ${chosen.ops.length} op(s), ${jobs} at once: ` +
+        `at least ${leastMinutes(chosen.ops.length, jobs)}`
+    );
+}
 log(
   `fuzz plan: ${chosen.mode}` +
     (chosen.ops.length ? `, ${chosen.ops.length} op(s) for ${chosen.seconds} s each` : '') +
@@ -231,6 +285,11 @@ log(
       ? ` (${chosen.reasons.slice(0, 6).join(', ')}${chosen.reasons.length > 6 ? ', ...' : ''})`
       : '')
 );
+if (chosen.totalMinutes)
+  log(
+    `fuzz time: ${totalMinutes} min in all, ${jobs} at once: ${roundsOf(chosen.ops.length, jobs)} ` +
+      `round(s) of ${chosen.seconds} s and ${AROUND_SECONDS} s for each op's start and corpus merge`
+  );
 if (a.plan) {
   console.log(JSON.stringify(chosen, null, 2));
   if (a['github-output'] && process.env.GITHUB_OUTPUT) {
@@ -253,32 +312,6 @@ if (!a.build) {
 // ---- the runs -----------------------------------------------------------------------------------
 
 const build = path.resolve(a.build);
-const fork = Number(a.fork ?? 0);
-const cores = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
-const maxJobs = Number(a['max-jobs'] ?? 8);
-const workerMiB = Number(a['worker-memory-mib'] ?? 0);
-const fanout = Math.max(1, fork);
-// CI budgets for all forked children and leaves capacity for other jobs.
-const memoryJobs = workerMiB
-  ? Math.floor(availableMemory() / 2 / (workerMiB * 1024 ** 2) / fanout)
-  : Infinity;
-const coreJobs = Math.floor(cores / 2 / fanout);
-const jobs = Number(a.jobs ?? Math.max(1, Math.min(maxJobs, coreJobs, memoryJobs)));
-if (
-  !Number.isSafeInteger(jobs) ||
-  jobs < 1 ||
-  a.jobs === true ||
-  !Number.isSafeInteger(maxJobs) ||
-  maxJobs < 1 ||
-  a['max-jobs'] === true ||
-  !Number.isSafeInteger(fork) ||
-  fork < 0 ||
-  a.fork === true ||
-  !Number.isSafeInteger(workerMiB) ||
-  workerMiB < 0 ||
-  a['worker-memory-mib'] === true
-)
-  throw new Error('fuzz jobs, fork count and worker memory need explicit valid values');
 const corpusRoot = a.corpus ? path.resolve(a.corpus) : null;
 const capBytes = Number(a['corpus-cap-mb'] ?? 16) * 1024 * 1024;
 const artifacts = a.artifacts ? path.resolve(a.artifacts) : null;
@@ -361,7 +394,7 @@ function capCorpus(dir) {
   return { bytes: total, removed };
 }
 
-async function fuzzOne(id) {
+async function fuzzOne(id, seconds) {
   const op = ops.find(o => o.spec.id === id);
   const exe = exeOf(id);
   const t0 = Date.now();
@@ -1311,7 +1344,7 @@ async function fuzzOne(id) {
   const args = [
     fresh,
     ...(kept ? [kept] : []),
-    `-max_total_time=${chosen.seconds}`,
+    `-max_total_time=${seconds}`,
     `-max_len=${lenOf}`,
     '-timeout=10',
     '-rss_limit_mb=2048',
@@ -1319,11 +1352,11 @@ async function fuzzOne(id) {
     `-artifact_prefix=${work}${path.sep}`,
     ...(fork ? [`-fork=${fork}`, '-ignore_crashes=0'] : []),
   ];
-  const r = await runAsync(exe, args, { cwd: work, timeoutMs: (chosen.seconds + 120) * 1000 });
+  const r = await runAsync(exe, args, { cwd: work, timeoutMs: (seconds + 120) * 1000 });
   const stat = name => Number(r.text.match(new RegExp(`stat::${name}:\\s+(\\d+)`))?.[1] ?? NaN);
   const result = {
     op: id,
-    seconds: chosen.seconds,
+    seconds,
     seeds,
     status: r.status,
     timedOut: r.timedOut,
@@ -1367,11 +1400,30 @@ async function fuzzOne(id) {
 const t0 = Date.now();
 const queue = [...chosen.ops];
 const results = [];
+
+// The op's time: the plan's, or less when the ones before it took more than theirs
+function secondsNow() {
+  if (totalSeconds === null) return chosen.seconds;
+  const left = totalSeconds - (Date.now() - t0) / 1000;
+  const share = shareOf(queue.length + 1, jobs, left);
+  return Math.max(LEAST_SECONDS, Math.min(chosen.seconds, share));
+}
+
+function writeResults() {
+  if (!a.json) return;
+  fs.writeFileSync(
+    a.json,
+    `${JSON.stringify({ plan: chosen, jobs, cores, wallMs: Date.now() - t0, results }, null, 2)}\n`
+  );
+}
+
 async function worker() {
   for (let id = queue.shift(); id; id = queue.shift()) {
-    log(`${id}: ${chosen.seconds} s`);
-    const r = await fuzzOne(id);
+    const seconds = secondsNow();
+    log(`${id}: ${seconds} s`);
+    const r = await fuzzOne(id, seconds);
     results.push(r);
+    writeResults();
     if (r.status === 'missing') console.log(`${id}: no target ${exeOf(id)}`);
     else if (r.status === 0)
       console.log(
@@ -1391,10 +1443,5 @@ const failures = results.filter(r => r.status !== 0).length;
 log(
   `fuzz: ${results.length} op(s) in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${failures} failed`
 );
-if (a.json) {
-  fs.writeFileSync(
-    a.json,
-    `${JSON.stringify({ plan: chosen, jobs, cores, wallMs: Date.now() - t0, results }, null, 2)}\n`
-  );
-}
+writeResults();
 process.exit(failures ? 1 : 0);

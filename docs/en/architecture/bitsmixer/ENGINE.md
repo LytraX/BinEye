@@ -4966,7 +4966,9 @@ last `@`, the user to its first `:`, the host, the port after the host's first `
   with no IDNA and no lowercasing. An IP literal's host is written without its brackets, its zone
   (RFC 6874's `%25`) kept as written. A `%` is a zone when the text before it is an IPv6 address,
   written `%25` or not (`fe80::1%12`, Windows' zone numbers, is zone 12, not an escape), and
-  `decoded.host` has the zone's `%` and the zone decoded (`fe80::1%12`, `fe80::1%eth0`).
+  `decoded.host` has the zone's `%` and the zone decoded (`fe80::1%12`, `fe80::1%eth0`). A `%` or a
+  `%25` with nothing after it is no zone: the two are one host, whose `decoded.host` ends in `%`
+  (so `fe80::1%25` isn't zone 25, which is written `fe80::1%2525`).
 - **Problems, not refusals**: a character a part doesn't allow (one note per part, the first named
   and the rest counted; a space, a backslash, `"`, `<`, `[` in a path, non-ASCII), a `%` without
   two hex digits (its byte offset), `@` inside the userinfo, an IPv6 literal that isn't one or a
@@ -4994,7 +4996,8 @@ The user keeps unreserved and sub-delims (so `:` and `@` are encoded), the passw
 the path pchar and `/`, the query and fragment pchar, `/` and `?`. A host flagged `ipv6` or
 `ipvFuture`, or holding `:`, is written in brackets. An IPv6 zone (a `%` after an IPv6 address)
 is written `%25` and the zone, its `%` written as `%25` unless it is already (`fe80::1%12` as
-`[fe80::1%2512]`, `fe80::1%25eth0` as it is), as Parse URI reads it back. An IPv6 address holds no
+`[fe80::1%2512]`, `fe80::1%25eth0` as it is), as Parse URI reads it back; an empty one, `fe80::1%` or
+`fe80::1%25`, is `[fe80::1%25]` (both ops ask `ipv6Zone`, `ops/web/web.h`). An IPv6 address holds no
 escape, so a character it would need one for (before any `%`) is refused (`ipLiteralChar`): an
 escape there would make the text before it read as an address and a zone. `decoded` and
 `problems` aren't read; a null part is absent.
@@ -5030,8 +5033,8 @@ hosts. Every composed text is read back by the oracle (cookies) or `urlsplit` (U
 | --- | ---: |
 | Parse cookies | 96: RFC 6265's examples, 19 dates (two-digit years, asctime, missing seconds, bad days, the wrong weekday), names, values and separators, every attribute, the forms, every attribute in lower case, capitals and mixed, white space around `=` and before `;`, a browser's 20-pair Cookie header, a login response's Set-Cookie list, the refusals |
 | Compose cookie | 79: round trips of 4.1 text (every spelling, other's places, a repeated Path), the login list and the 20 pairs back, Expires from offsets and the basic form, `form`, `spelling` and `at`, each refusal |
-| Parse URI | 108: RFC 3986's examples and 5.4's 43 references, IPv6 zones (`%12`, `%ab`, `eth0`, `%25eth0`), IPvFuture, a byte order mark, query pairs that aren't UTF-8, ports 0 and 65535, Unicode in a query, pairs, problems, the refusals |
-| Compose URI | 81: round trips (the zones too), a query from pairs and a changed pair, each part's encoding, each refusal |
+| Parse URI | 110: RFC 3986's examples and 5.4's 43 references, IPv6 zones (`%12`, `%ab`, `eth0`, `%25eth0`, the empty `%` and `%25`), IPvFuture, a byte order mark, query pairs that aren't UTF-8, ports 0 and 65535, Unicode in a query, pairs, problems, the refusals |
+| Compose URI | 85: round trips (the zones too), a query from pairs and a changed pair, each part's encoding, each refusal |
 
 The scenario `graphs/web.json`: a login response's Set-Cookie list into Parse cookies, its second
 cookie (Path record `$[1]`, standing for Item at: there's no list of records yet) and its
@@ -5094,12 +5097,17 @@ on Windows, macOS (the M4), Linux and in WebAssembly, so the ops are cacheable:
   zstd writes its size then. Both depend on the input only.
 
 **A library upgrade can change the compressed bytes.** `check-version-bump.mjs` treats a change of
-a library's version as a change to the ops whose `op.json` names it (`library.vcpkg`): when vcpkg's
-baseline (`vcpkg-configuration.json`) or an override (`vcpkg.json`'s `overrides`) changes, it reads
-each such port's version at the base and now from a vcpkg clone (`--vcpkg`, or `VCPKG_ROOT`; only
-then needed) and fails an op whose port's version moved without its `version` raised. Every op
-with a library is held to it, the decompressors and OpenSSL's too: a bump there costs only a
-cache miss.
+a library's version as a change to the ops whose `op.json` names it (`library.vcpkg`). A port's
+version is our overlay's (`src-shared/cpp/vcpkg-ports/`), else an override's (`vcpkg.json`'s
+`overrides`), else the one of vcpkg's baseline (`vcpkg-configuration.json`); the check reads it at the
+last release and now (`lib/vcpkg-ports.mjs`), and asks for a raised `version` from an op whose port's
+version moved. An override that pins the version the baseline has moves nothing. When the baseline
+moved, the check reads both from a vcpkg clone (`--vcpkg`, or `VCPKG_ROOT`), and one the clone hasn't
+is fetched by itself from the repository that `vcpkg-configuration.json` names: that commit and the
+one file that's read, into a temporary folder that is removed. It stops with an error only when the
+fetch fails too. A port of ours changed at the same version (a patch) may change its ops' bytes or
+not: both versions pass ("How to add an op", "Versions"). Every op with a library is held to it, the
+decompressors and OpenSSL's too: a raise there costs only a cache miss.
 
 **Decompress, the same rules for every format** (`chain.h`):
 
@@ -8081,11 +8089,12 @@ tests read a PE of 65,535 sections (COFF's most), made there.
 4. Build: the build loads it, and fails on a description that doesn't.
 
 **Versioning.** A description's `version` is part of the cache key of every op that names it (as
-`id@version`, in `OpSpec::formats`; "The cache and its key"). Raise it whenever the description
-reads anything differently. `check-version-bump.mjs` compares each `.bmf` with the base's, comments
-and spacing aside (`lib/formats.mjs`, `bmfTokens`): a description that changed and kept its
-version fails the check ("FAIL: version 1 wasn't raised, but its description changed"). The ops
-that name it need no bump of their own for it.
+`id@version`, in `OpSpec::formats`; "The cache and its key"). It counts releases, as an op's does, and
+`check-version-bump.mjs` holds it to the same three rules ("How to add an op", "Versions"):
+against the last release, a description that changed is one above its version there, one that didn't
+keeps it, and a new one is at 1. It changed when its tokens did, comments, spacing and the version
+itself aside (`lib/formats.mjs`, `bmfTokensButVersion`). The ops that name it keep their versions: an
+expected result of theirs that changed with it is a note on the check's line, not a reason to raise.
 
 ### The tests
 
@@ -8584,7 +8593,7 @@ when the spill reaches its cap. A pinned window's chunks stay in memory.
 
 **The key** of an op node's output is BLAKE3 of:
 
-- the op's id and `version`;
+- the op's id and `version` (what it counts is below);
 - the versions of the format descriptions its `op.json` names (`formats`, "Format descriptions");
 - its parameters, normalised: defaults filled in, enums as their value ids, parameters hidden by
   `visibleWhen` dropped, so two nodes that do the same thing share a key;
@@ -8601,6 +8610,12 @@ the engine.
 What holds, and the scenarios count it (runs and hits, never timings): an edit reruns only the nodes
 whose key changed; identical work in two branches runs once (the second node shares the first's
 run, or hits its value); an undo is a hit.
+
+**A version counts releases**, an op's and a description's ("How to add an op", "Versions"), so two
+development builds can give different results under the same version, and the same key. Results are
+therefore never kept longer than the running engine: the pool and its spill file end with it. If
+they are ever saved to disk or shared between engines, the key must also hold the engine's build
+stamp (`bm-engine-worker.stamp.json`'s `sources`; UI.md, "The build").
 
 ## Bypass and limits
 
@@ -9157,7 +9172,7 @@ The structured-data categories are:
      length), so its field also reads sizes (`1 GiB`, `1.5 MiB`, `-2 KiB`) and shows the value's
      largest exact IEC unit (UI.md, "Number fields that read sizes"). Only the page uses it: the
      engine's table ignores it, and the value, its range and its outputs are the same, so it never
-     needs a version bump (`check-version-bump.mjs` looks at code and vectors only). `op-spec.ts`
+     needs a raised version (the version check takes either one for a changed `op.json`). `op-spec.ts`
      (zod: `bytes` only; the rules: an `int`'s only), `lib/ops.mjs` (the same check, for every
      generator) and the page's specs read it; a shared parameter carries it in its definition
      (`mostOutput`). A count of items, characters or bits isn't bytes. Marked: Entropy's *Block
@@ -9238,27 +9253,58 @@ the allowlist.
 CyberChef or any other project.
 
 **The versions start at 1 in 4.3.0**, the first release with BitsMixer: each op's `version` and
-`paramsVersion` were set back to 1 before it. A version named in an op's section of this document
+`paramsVersion`, and each format description's version, were set back to 1 before it. A version named in an op's section of this document
 is the one it had while it was built.
 
-**Version bumps:** when an op's code or the expected result of one of its vectors changes, raise
-`version`, because cached results are keyed by it. So does a change of the version of the library
-its `op.json` names (`library.vcpkg`, task 140): a compressor's bytes can change with its library,
-and `check-version-bump.mjs` holds every op with a library to it. When the stored parameters change, raise
-`paramsVersion` (that needs a migration). Comments don't count: a `.cpp` or `.h` whose code is the
+**Versions:** an op's `version` counts releases, not the changes made between two of them.
+`check-version-bump.mjs` compares the tree with the last release, the newest `vX.Y.Z` tag that `HEAD`
+descends from (a pre-release's tag isn't one; `lib/changes.mjs`, `lastRelease`), and prints which one
+it used. It needs the tags: without one it stops and says to fetch them. `--base <ref>` names another
+base, for a run by hand. The rules, and a failed line says the version the op must have:
+
+- an op that **changed** since the base is at exactly the base's version + 1, however many times it
+  changed: released at 5, it is at 6 until the next release;
+- one that **didn't change** has the base's version;
+- one that is **new** since the base is at 1.
+
+An op changed when its code or the expected result of one of its vectors did, or the version of the
+library its `op.json` names (`library.vcpkg`): a compressor's bytes can change with its
+library. When the stored parameters change, raise `paramsVersion` (that needs a migration; the check
+doesn't look at it). Comments don't count: a `.cpp` or `.h` whose code is the
 base's, comments aside, hasn't changed (the check compares their tokens, strings and raw strings
-whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bump. An example's
-expected result is an output too: one that changes while its graph and request stay the same
-needs a bump, as a vector's does; a new example, or one that runs another graph, needs none
-(`lib/changes.mjs`, `changedExampleResults`). An example whose graph runs an op that no longer
-exists says so: "…, which was removed". The shared library (`src-shared/cpp/bineye/`, every folder
-but `core/`, which every op uses and the core's own rules cover) is each op's code too: the files
-its `.cpp` includes, directly or through one another (each header with the `.cpp` beside it; a
-`.cpp` without a header of its own, such as `convert_toml.cpp`, with the header it includes that
-has no `.cpp`), are read for code changes as its own folder is (`includedSharedFiles`), so a change
-to `record/edit.cpp` asks Set at path, Delete at path and the other ops that include it for a
-bump, and a change to `format/interp.cpp` every op that runs a description. A format description
-(`.bmf`) has its own version instead ("Format descriptions", "Versioning").
+whole, through `scripts/utils/comments.ts`), so a comment-only edit isn't a change. An example's
+expected result is an output too: one that changes while its graph and request stay the same is a
+change of the op, as a vector's is; a new example, or one that runs another graph, isn't
+(`lib/changes.mjs`, `changedExampleResults`). One put down to another op of its graph that changed
+asks nothing of its own op, which keeps its version. An example whose graph runs an op that no longer
+exists says so: "…, which was removed". A result that changed with a format description the op reads
+(`op.json`'s `formats`) is put down to the description in the same way. The shared library
+(`src-shared/cpp/bineye/`, every folder but `core/`) and the headers that the ops of a category share
+(`src-shared/ops/web/web.h`) are each op's code too: the files
+its `.cpp` includes, directly or through one another (each header with the `.cpp` beside it, and with
+every `.cpp` of its folder that includes it first, as `date/epoch.cpp` does `date.h`: **a `.cpp`
+includes the header that declares it first**, and a test fails at a shared file that no op reaches),
+are read for code changes as its own folder is (`includedFiles`), so a change
+to `record/edit.cpp` is a change of Set at path, Delete at path and the other ops that include it,
+and one to `format/interp.cpp` of every op that runs a description. libarchive's sources are the code
+of the ops that read an archive through them. A format description (`.bmf`) has
+its own version, by the same rules ("Format descriptions", "Versioning").
+
+An op **may have changed** when only these did:
+
+- the engine's core (`core/`, `bitsmixer/engine/`), as far as the op's code reaches it through its
+  includes;
+- its `op.json`, apart from the version and the texts (`aliases`, `notes`), and the definition of a
+  shared parameter it has (`shared-params.json`);
+- our port of its library, at the same version.
+
+Nearly every op is built on these, and most changes of them change no op's output, so no script can
+tell. The base's version and the base's + 1 both pass then, and the line names the files: "version 1:
+it may have changed (core/rope.cpp changed)". Who made the change knows whether the op gives out
+something else, and raises it if so. A changed expected result settles it: the raise is asked for.
+
+The check is a step of `checks.yml`, on every pull request, and takes about two seconds
+(`lib/op-changes.mjs` collects what changed, `lib/changes.mjs` judges it).
 
 ### An op's examples (`examples.json`)
 
@@ -9321,8 +9367,9 @@ never lists it.
    definition after the chains inside it. Each definition is parsed with the document's schema
    first. A folder that can't be hashed (a file that isn't JSON, no id, a folder with `op.json`
    too, a malformed definition, a cycle, a chain inside it that can't be hashed) is one `FAIL` line
-   naming the folder and the file, and the exit status is 1. `history` starts empty; a later change of the definition puts the
-   base's hash first in it (the version check, below).
+   naming the folder and the file, and the exit status is 1. `history` starts empty; the first
+   change of the definition after a release puts that release's hash first in it (the version check,
+   below).
 5. **`vectors/*.json`:** the op vectors' shape, with `source`: `in` by Chain input `port`, `params`
    by promoted id, `out` by Chain output `port`, or `error` with the inner op's key.
 
@@ -9341,10 +9388,12 @@ never lists it.
   number. One whose definition's hash changed against the base must have the base's hash first in
   its `history` (and a new hash in `chain.json`), so a document holding the base's version is told
   "newer in BinEye". A new chain, or a change to the card, the texts or the layout (positions, the
-  viewport, the ports' names and order), passes: its hash is the same. An inner op's bump needs
-  nothing more. The base is the pull request's, as for an op's bump, so a definition changed in
-  two pull requests before a release has both hashes in its history. That costs history slots
-  only: a document only ever holds a hash a release shipped. Both definitions, the base's and the
+  viewport, the ports' names and order), passes: its hash is the same. An inner op's raised
+  version needs nothing more. The base is the last release, as for an op's version, and a document
+  only ever holds a hash a release shipped, so the history holds released hashes only: the base's
+  and the ones in the base's own history, all of them, for a document can hold any: one that is gone
+  from the history fails the check. A hash the chain had between two releases fails it too, as does
+  any in the history of a chain new since the base. Both definitions, the base's and the
   tree's, are parsed with the document's schema before they're hashed: a malformed one is a `FAIL`
   line naming the folder, the file and the field. The base's `chain.json` is read for its `hash`
   alone, so a field `chain.json` gains later never refuses an older base. A folder `loadChains`
@@ -9440,7 +9489,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The archive ops' vectors (task 141) | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |
 | The archive ops' speed (task 141, never in CI) | the runner's `--bench-archive <out.json> [--bench-mib <n>]` |
 | 7z's and RAR's vectors (task 147) | `python -I scripts/bitsmixer/archive-7z-rar-oracle.py` (checks that the vectors and `graphs/archive-7z-rar.json` are what it writes from `scripts/bitsmixer/archive-tools/7z-rar.json`; `--write` writes them; `--make <libarchive's test folder>` makes the archives with 7-Zip on Windows and records its listings and extractions) |
-| The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
+| The versions | `node scripts/bitsmixer/check-version-bump.mjs` (against the last release's tag) |
 | Every public op's examples and captions | `node scripts/bitsmixer/check-op-docs.mjs` (in `npm run check`) |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -9515,7 +9564,7 @@ every op on every push grew with each op added: 78.5 of the job's 83 minutes in 
 
 - **On a PR** (task 150), only the ops whose folder's built files changed are measured
   (`--base`): its `.cpp`, `.h`, `op.json` or `texts.en.json`, not its vectors. The base is the
-  version bump's: the PR's base, or the manual run's (`lib/changes.mjs`'s `changedFiles` and
+  PR's, or the manual run's (`lib/changes.mjs`'s `changedFiles` and
   `opFolder`). An `op.json` whose `version` alone was raised isn't a change: the version check
   asks for that raise when a shared file the op includes changes, and it adds nothing of the op's
   own. Shared code that changed outside an op's folder isn't chased: the whole engine's size covers
@@ -9539,16 +9588,17 @@ every op on every push grew with each op added: 78.5 of the job's 83 minutes in 
 target per op for 60 s, one after another, grows past any job's timeout as ops are added (48 ops
 would take about 50 minutes), and every other Linux job waits behind it on `bineye-linux`.
 
-- **What changed** is compared as the version bump compares (`scripts/bitsmixer/lib/changes.mjs`,
+- **What changed** is compared as the version check compares (`scripts/bitsmixer/lib/changes.mjs`,
   which both use): against the PR's base, or the manual run's, with the working tree's files.
   - An op whose folder changed: that op, for 60 s.
   - The engine's core, the fuzz harness (`tests/fuzz_op.cpp`, `fuzz.mjs`, `lib/`), the build
     (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
     workflow: every op, for 10 s.
   - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
-- **In parallel:** up to 8 targets at once, or half the runner's cores if that's fewer
-  (`bineye-linux` sees 56 cores and 64 GB, but it's the user's workstation, so 8 is the cap), each
-  with `-rss_limit_mb=2048` and a deadline of its time plus 2 minutes.
+- **In parallel:** up to 12 targets at once, fewer when their children (`-fork=2` in the long run)
+  would take more than half the runner's cores, or more than half its free memory at 2 GiB each
+  (`bineye-linux`, the user's workstation, has run 7 at once). Each has `-rss_limit_mb=2048` and a
+  deadline of its time plus 2 minutes.
 - **The corpus is kept** per op between runs: on the self-hosted runner beside its vcpkg cache
   (`/home/runner/cache/bitsmixer-fuzz-corpus/<op>`), on GitHub's runners in the Actions cache. A run
   reads it with the op's seeds, its new inputs are merged in with `-merge=1`, and the oldest files
@@ -9559,10 +9609,22 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   its parameters. Each run has the engine's time limit, 1 s (task 136): parameters that are slow by
   design (scrypt's r and p, PBKDF2's iterations and lengths) end the run as `limitTime`, an expected
   refusal, rather than as libFuzzer's `-timeout`.
-- **A crash's input** (and the run's JSON) is uploaded as the artifact `bitsmixer-fuzz-crashes`.
-- **The weekly long run:** a `schedule` (Sundays) fuzzes every op for 10 minutes with `-fork=2`,
-  and a manual run with `minutes` does the same for that long. The schedule runs from
-  `master`, and no other job.
+- **A crash's input** (and the run's JSON, written after each target) is uploaded as the artifact
+  `bitsmixer-fuzz-crashes`, when a target failed and when the job was stopped, by its limit or by
+  hand: a stopped job isn't a failed one to `failure()`, so the step asks `cancelled()` too.
+- **The weekly long run:** a `schedule` (Sundays) fuzzes every op with `-fork=2` in **240 minutes in
+  all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300: the rest is for the build
+  (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.
+  - **Each op's share** (`scripts/bitsmixer/lib/fuzz-time.ts`): as many come after each other as the
+    ops divided by how many run at once, rounded up, and each such round gets an equal part of the
+    time, less 15 s for the op's start and its corpus merge (8 s on average in a long run, a minute
+    at most). With 265 ops, 7 at once: 38 rounds, so 363 s each. Ten minutes each would be 6 hours
+    20 minutes before any merge.
+  - The plan is printed before anything runs. Each op asks for its share again as it starts, from
+    the time that is left, so merges that took longer make the next ones shorter, never the run
+    longer. Too few minutes for 10 s each are refused, with how many it takes.
+  - More ops make each share smaller; the run still ends on time. A **manual run with `minutes`**
+    gives each op that long, whatever that comes to.
 
 **A repeating node** is a target beside the ops, `repeat` (`tests/fuzz_repeat.cpp`, task 123,
 above in "Repeat"). It runs with every op when the core changes, and alone when its harness changes;
@@ -9662,7 +9724,7 @@ changes, and alone when its harness changes; `--op container` runs it.
 
 Locally: `node scripts/bitsmixer/fuzz.mjs --plan --base <ref>` says what a PR into `<ref>` would
 fuzz; `--build <fuzz dir> --base <ref>` runs it, `--all` every op, `--op <id>` one, with
-`--corpus <dir>` to keep the corpus.
+`--corpus <dir>` to keep the corpus and `--total-minutes <n>` to give the whole run a time.
 
 ### Benchmarks
 

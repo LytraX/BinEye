@@ -44,6 +44,7 @@ def load(name):
 
 jo = load("json-oracle.py")
 no = load("number-oracle.py")
+op_version = load("lib/op_version.py").op_version
 SOURCE = ("Made for task 131; records from json-oracle.py, each value from Python's json scanner "
           "and the number reader of number-oracle.py (scripts/bitsmixer/values-oracle.py)")
 
@@ -256,8 +257,8 @@ class Cells(html.parser.HTMLParser):
             self.cells[-1] += data
 
 
-def node(op, version, **params):
-    n = {"type": "op", "op": op, "opVersion": version}
+def node(op, **params):
+    n = {"type": "op", "op": op, "opVersion": op_version(op)}
     if params:
         n["params"] = params
     return n
@@ -276,8 +277,8 @@ def graph():
         "toml": {"type": "input", "value": {"text": TOML, "valueType": "text"}},
         "prices": {"type": "input", "value": {"text": PRICES, "valueType": "text"}},
         "html": {"type": "input", "value": {"text": HTML, "valueType": "text"}},
-        "py": node("parse.yaml.parse", 2), "pt": node("parse.toml.parse", 2),
-        "px": node("parse.xml.parse", 2), "ph": node("parse.html.parse", 1),
+        "py": node("parse.yaml.parse"), "pt": node("parse.toml.parse"),
+        "px": node("parse.xml.parse"), "ph": node("parse.html.parse"),
     }
     wires = [{"from": "yaml.out", "to": "py.in"}, {"from": "toml.out", "to": "pt.in"},
              {"from": "prices.out", "to": "px.in"}, {"from": "html.out", "to": "ph.in"}]
@@ -285,7 +286,7 @@ def graph():
 
     def query(id_, src, expr, kind, expect_list=None, skip=False, outcome="value", **reader):
         params = {"expression": expr, **params_of(kind, skip, reader)}
-        nodes[id_] = node("record.path.query", 6, **params)
+        nodes[id_] = node("record.path.query", **params)
         wires.append({"from": src, "to": f"{id_}.in"})
         e = {"outcome": outcome}
         if expect_list is not None:

@@ -1,5 +1,6 @@
 /**
- * Writing v2 documents. Only the current version is written; there are no downgrade writers.
+ * Writing v2 documents. Only the current version is written; there are no downgrade writers. The
+ * fields this build doesn't know (`extra`) come after its own, on each object.
  */
 import { intToHex } from '../common/int-value';
 import { edgeSockets } from '../common/edge-sockets';
@@ -27,6 +28,7 @@ function numberSheetToJson(sheet: NumberSheetV2): SheetV2Json {
     signMap: { ...sheet.signMap },
     numberDefinitions: normalizeNumberDefinitions(sheet.intResolution, sheet.numberDefinitions),
     ...(sheet.converters ? { converters: [...sheet.converters] } : {}),
+    ...sheet.extra,
   };
 }
 
@@ -120,7 +122,7 @@ function nodeToJson(node: NodeV2): NodeV2Json {
   // Opaque nodes (D7) are written back as read (they hold JSON values only)
   if (!isKnownNode(node)) return JSON.parse(JSON.stringify(node)) as NodeV2Json;
   const json = knownNodeToJson(node);
-  return node.name === undefined ? json : { ...json, name: node.name };
+  return { ...json, ...(node.name === undefined ? {} : { name: node.name }), ...node.extra };
 }
 
 function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {
@@ -135,7 +137,9 @@ function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {
       from: { ...edge.from },
       to: { ...edge.to },
       ...edgeSockets(edge),
+      ...edge.extra,
     })),
+    ...sheet.extra,
   };
 }
 
@@ -147,6 +151,7 @@ export function toDocumentJson(document: DocumentV2): DocumentV2Json {
     sheets: document.sheets.map(sheet =>
       sheet.type === 'number' ? numberSheetToJson(sheet) : calculatorSheetToJson(sheet)
     ),
+    ...document.extra,
   };
 }
 

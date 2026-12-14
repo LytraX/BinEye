@@ -18,12 +18,15 @@ import { specOf } from '@/bitsmixer/engine/ops';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { definitionBody, definitionSheet } from '@/bitsmixer/stores/chain-sheet';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { edgeKeyOf } from '@features/node-canvas/graph/edges';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { fromManifest } from './manifest-glue';
 import {
   chainWith,
   HEX,
   instanceOf,
+  openInStores,
   parsed,
   saved,
   sheetWith,
@@ -127,6 +130,29 @@ describe('a chain instance at a newer kindVersion', () => {
       chainOutputs: { o1: 'bytes' },
     });
     expect(saved(manifest)).toEqual(JSON.parse(serializeManifest(manifest)));
+  });
+
+  it('keeps every wire into a port of it, and one can be split or taken off by itself', () => {
+    const newer = instanceOf(chain, { id: 'new', kindVersion: 2 });
+    const wires = [wire('in', 'new', 'i1'), wire('hex', 'new', 'i1')];
+    const manifest = sheetWith([newer], wires, [chain]);
+    expect(saved(manifest)).toEqual(JSON.parse(serializeManifest(manifest)));
+    const into = () =>
+      useSheetStore
+        .getState()
+        .edges.filter(e => e.to.node === 'new')
+        .map(e => e.from.node);
+
+    openInStores(manifest);
+    expect(into()).toEqual(['in', 'hex']);
+    const shown = useSheetStore.getState();
+    const dot = shown.splitEdge(edgeKeyOf(shown.edges, shown.edges[3]), { x: 0, y: 0 });
+    expect(into()).toEqual(['in', dot]);
+
+    openInStores(manifest);
+    const store = useSheetStore.getState();
+    store.disconnect({ node: 'new', port: 'i1' }, { node: 'in', port: 'out' });
+    expect(into()).toEqual(['hex']);
   });
 
   it('keeps the version it names in the document, when nothing else uses it', () => {

@@ -21,8 +21,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   GENERATOR_DIR,
-  GENERATOR_FILE,
   SOURCE_DIRS,
+  SOURCE_FILES,
   STAMP_FILE,
   staleReason,
 } from './lib/engine-stamp.ts';
@@ -81,7 +81,7 @@ export function staleEngineMessage(built, repo = REPO) {
   const dir = slash(path.relative(repo, built.dir)) || '.';
   return [
     `BitsMixer: the WebAssembly engine in ${dir} isn't built from the current engine sources ` +
-      `(src-shared/cpp/, src-shared/ops/, the op table's generator): ${reason}.`,
+      `(src-shared/cpp/, src-shared/ops/, src-shared/formats/, their generators, vcpkg's manifest): ${reason}.`,
     'A build that shipped it would fail in BitsMixer (an unknown command, a missing op). Rebuild it:',
     `  node scripts/bitsmixer/build-engine.mjs --build ${dir} --wasm --target bm-engine-worker`,
     '  (Emscripten in EMSDK, vcpkg in VCPKG_ROOT), or point BINEYE_BM_WASM at an engine built from',
@@ -113,7 +113,7 @@ export function bitsmixer({ vscode }) {
         {
           stamp: path.join(dir, STAMP_FILE),
           sourceDirs: [...SOURCE_DIRS, GENERATOR_DIR].map(d => path.join(REPO, d)),
-          sourceFiles: [path.join(REPO, GENERATOR_FILE)],
+          sourceFiles: SOURCE_FILES.map(f => path.join(REPO, f)),
           staleAtStart: built !== null && staleEngineMessage(built) !== null,
           check: () => {
             const now = engineBuild();

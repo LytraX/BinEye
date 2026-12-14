@@ -379,13 +379,15 @@ A node component renders the chrome around its body:
 
 `graph/edges.ts` is plain TypeScript (no React, no store). Edges are document data
 (`{ from: PortRef, to: PortRef }`, a transmitter port to a receiver port); a receiver has at most
-one edge, so the receiver `PortRef` identifies its edge. Every operation returns a new array, or
+one edge, so the receiver `PortRef` identifies its edge. Only a node that a later build wrote can
+have several into one port, from its document: `edgeKeyOf(edges, edge)` is an edge's own key, the
+port's for the first one. Every operation returns a new array, or
 the same array when nothing changes, and never mutates:
 
 | Function | Does |
 | --- | --- |
 | `connect(edges, from, to)` | adds the edge, replacing the receiver's existing edge |
-| `disconnectReceiver(edges, to)` | removes the edge of a receiver |
+| `disconnectReceiver(edges, to, from?)` | removes the edge of a receiver; with `from`, only the one that comes from there |
 | `disconnectTransmitter(edges, from)` | removes every edge from a transmitter port |
 | `removeNode(edges, nodeId)` | removes every edge of a node, on both ends |
 | `removePorts(edges, nodeId, keepPort)` | removes the edges of the node's ports that `keepPort` rejects |
@@ -685,8 +687,8 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   marked row containing the anchor in the node body. It falls back to the anchor itself.
 - **Dragging.** The hit test finds twins like any port. The tool hears the port (`portKey`) with
   `twin` (`onHoveredPortChange(key, twin)`), so its rules and refused marks are the same on both
-  sockets. `ConnectionDrop` carries the `sockets` the wire was drawn from and dropped on, and the
-  picked-up wire's (`pickedUpSockets`), so the tool can put it back; `DropOnEmpty.port.twin` says the
+  sockets. `ConnectionDrop` carries the `sockets` the wire was drawn from and dropped on. The tool puts
+  a picked-up wire that nothing took back as the edge it was, never as a new one; `DropOnEmpty.port.twin` says the
   drag started at a twin. A picked-up wire dropped on its input's other socket is a drop on that
   input like any other; a release that never moved clear of the press keeps the wire as it is.
 - **The curve rule.** `getCurvedPath` takes `twin` on an end: that end's handle runs along its

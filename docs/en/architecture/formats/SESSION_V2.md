@@ -66,7 +66,8 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
 | `scroll.vertical` | number or `null` | vertical scroll of the sheet, as a ratio from 0 to 1 of its scroll range |
 | `flags` | string array | the only flag is `scroll-lock-horizontal`; the app ignores others |
 
-Unknown fields are ignored when read and not written back.
+Unknown fields of the session and its `view` are ignored when read and not written back. The
+`document`'s are kept, as in a file ([Document v2](DOCUMENT_V2.md#unknown-fields)).
 
 ## Writing
 

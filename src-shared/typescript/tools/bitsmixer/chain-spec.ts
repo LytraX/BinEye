@@ -39,9 +39,9 @@ export const chainFileSchema = z.strictObject({
   /** This version's hash: SHA-256 of the definition's canonical form */
   hash: z.string().regex(HASH),
   /**
-   * The base's hash at each change of the definition, newest first. The version check compares a
-   * push with the commit before it, so each pushed change adds one; a document only ever holds a
-   * hash a release shipped, so the others cost history slots only
+   * The hashes that releases shipped before this one, newest first. A document only ever holds one
+   * of those, so a hash the definition had between two releases isn't here: the first change after a
+   * release adds that release's hash, and none is taken away (the version check, chain-bump.mjs)
    */
   history: z.array(z.string().regex(HASH)).max(64),
 });

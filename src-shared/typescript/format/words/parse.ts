@@ -5,6 +5,7 @@ import type { $ZodIssue } from 'zod/v4/core';
 import { DocumentV1Schema, DOCUMENT_V1_VERSION } from '../__frozen__/document-v1';
 import { upgradeV1ToV2 } from './upgrade-v1';
 import { INVALID_VALUE_ISSUE } from '../common/int-schema';
+import { withoutPrototypes } from '../common/own-fields';
 import { DocumentV2, DocumentV2Schema, DOCUMENT_V2_VERSION } from './schema';
 
 export const CURRENT_DOCUMENT_VERSION = DOCUMENT_V2_VERSION;
@@ -109,6 +110,7 @@ export function parseDocument(input: unknown): ParseDocumentResult {
     }
   }
 
+  json = withoutPrototypes(json);
   const version = detectDocumentVersion(json);
 
   if (version === null) {

@@ -543,7 +543,9 @@ the op's (below).
     encoding*'s list). An older BinEye refuses `"detect"` as an id it doesn't have.
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
 - **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
-  keeps its first edge.
+  keeps its first edge. A node of an unknown kind or a newer `kindVersion` keeps every edge into its
+  ports: how many they take is for the build that knows it. Those of a newer chain instance are drawn,
+  each a line of its own, and one can be taken off or split without the others.
 - **The wire's converter** (task 136; UI.md, "The converter on a wire"): a wire with a converter is
   written in the sheet's **`convertedEdges`**, not in `edges`, with its op, the op's version and
   every parameter:
@@ -830,7 +832,7 @@ to the library (UI.md, "The picker's chains, the library's place, export and imp
 - **Unknown source kinds**, a newer `kindVersion`, or an unknown `mode` are opaque sources
   (bitsmixer-sources.md 1.4): only `id` and `kind` are required; shown `unsupported-here` ("This
   needs a newer BinEye"); written back unchanged.
-- **Unknown fields are kept** (unlike Words): every object is read loose and written
+- **Unknown fields are kept**, as in Words' documents: every object is read loose and written
   back with its fields: the document, its sheets, nodes and sources, a wire, a converter, a Tree
   view's pin and `repeat` among them. A File node without a file yet keeps its own too. Not kept:
   a field inside a wire's `from` or `to`, one of a `twinSockets` entry, and one of a Report's slot

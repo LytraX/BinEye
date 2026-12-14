@@ -958,7 +958,7 @@ export function raisableFlags(operation: BitOperation): readonly OperationFlag[]
  */
 export function flagsFor(node: {
   operation: BitOperation;
-  flags?: readonly OperationFlag[] | undefined;
+  flags?: readonly string[] | undefined;
   wrap?: boolean | undefined;
 }): OperationFlag[] {
   const stored = node.flags;

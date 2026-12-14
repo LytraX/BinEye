@@ -2,9 +2,10 @@
  * Reading BitsMixer's manifest (schema.ts; DOCUMENT.md, "The manifest"). Reading checks the
  * text's depth before parsing it (the engine caps its size), refuses a newer version, keeps unknown
  * nodes and sources opaque, and normalizes the edges as Words does (an edge to a missing node is
- * dropped; a receiver keeps its first edge). Writing is serialize.ts, a new document
+ * dropped; a receiver of a known node keeps its first edge). Writing is serialize.ts, a new document
  * new-document.ts.
  */
+import { withoutPrototypes } from '../common/own-fields';
 import {
   EdgeDoc,
   ID_PATTERN,
@@ -17,6 +18,7 @@ import {
   SheetDoc,
   SheetSchema,
   SourceDoc,
+  isKnownNodeDoc,
   nodeSchemaOf,
   sourceSchemaOf,
 } from './schema';
@@ -70,22 +72,26 @@ export function jsonDepth(text: string): number {
 }
 
 /**
- * Edges to missing nodes dropped; a receiver port keeps its first edge (as Words reads them). The
- * wires with a converter come after the plain ones, in the same rule: a receiver an older
- * BinEye wired again keeps that wire
+ * Edges to missing nodes dropped; a receiver port keeps its first edge (as Words reads them), but
+ * for a node of an unknown kind or a newer version, which keeps them all: how many its ports take
+ * is for the build that knows it. The wires with a converter come after the plain ones, in the same
+ * rule: a receiver an older BinEye wired again keeps that wire
  */
 function normalizeEdges<E extends EdgeDoc>(
   edges: E[],
   nodes: NodeDoc[],
   taken = new Set<string>()
 ): E[] {
-  const ids = new Set(nodes.map(n => n.id));
+  const known = new Map(nodes.map(n => [n.id, isKnownNodeDoc(n)]));
   const out: E[] = [];
   for (const e of edges) {
-    if (!ids.has(e.from.node) || !ids.has(e.to.node)) continue;
-    const key = `${e.to.node}\n${e.to.port}`;
-    if (taken.has(key)) continue;
-    taken.add(key);
+    const knownReceiver = known.get(e.to.node);
+    if (!known.has(e.from.node) || knownReceiver === undefined) continue;
+    if (knownReceiver) {
+      const key = `${e.to.node}\n${e.to.port}`;
+      if (taken.has(key)) continue;
+      taken.add(key);
+    }
     out.push(e);
   }
   return out;
@@ -103,6 +109,7 @@ export function parseManifest(input: unknown, options: ChainReadOptions = {}): P
       return fail({ code: 'invalidJson' });
     }
   }
+  json = withoutPrototypes(json);
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
     return fail({ code: 'invalidStructure' });
   }

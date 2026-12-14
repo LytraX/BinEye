@@ -10,6 +10,7 @@
   or pick Rename… in its menu. Two nodes of a sheet can't have the same name, nor two sheets of a
   document. Earlier versions open such a document and drop the names when they save it. Every node's
   menu also has Copy ID, its address in the document.
+- **Documents from later versions** of BinEye keep what this one doesn't know when you edit and save them.
 - **Wires can run up and down:** every port of the calculator has a second socket on its node's top
   or bottom edge, shown when you hover the node or drag a wire near it. Earlier versions open such a
   document with the wires on the sides.

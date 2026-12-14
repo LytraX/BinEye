@@ -12,7 +12,7 @@ import type { ChainRead } from '../../../format/bitsmixer/chains';
 import { readJunctionDirections } from '../../../format/common/junction';
 import { converterRules } from './converters';
 import { readRepeat } from './repeat-form';
-import { extraOf } from './extra-fields';
+import { extraOf } from '../../../format/common/extra-fields';
 import { lettersUsed, type CheckRow } from './check';
 import {
   ENTROPY_BLOCK_DEFAULT,

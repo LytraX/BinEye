@@ -36,6 +36,8 @@ own; their changes are listed under the release they lead to. Versions follow
   the name its data is saved under. Two nodes of a sheet can't have the same name, nor two sheets of
   a document. A File node still shows its file's name until you give it another. Earlier versions of
   Words open such a document and drop the names when they save it.
+- Words: a document made with a later version of BinEye keeps what this one doesn't know when you edit
+  and save it, as BitsMixer's documents do.
 - Words and BitsMixer: every node's menu has Copy ID, which copies its address in the document
   (`sheet-1/n3`).
 - Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Save

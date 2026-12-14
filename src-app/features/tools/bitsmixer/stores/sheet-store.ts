@@ -125,11 +125,7 @@ import {
   junctionCornerAt,
   splitEdgeAt,
 } from '@features/node-canvas/graph/junction';
-import {
-  portKey as canvasPortKey,
-  socketsOf,
-  type EdgeSockets,
-} from '@features/node-canvas/graph/edges';
+import { edgeKeyOf, socketsOf, type EdgeSockets } from '@features/node-canvas/graph/edges';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type {
   ChainDoc,
@@ -339,7 +335,8 @@ export interface SheetState extends BmSheet {
   setRerouteDirections(id: string, directions: Partial<JunctionDirections>): void;
   /**
    * Make a reroute in a wire: a double-click or an Alt-click on a line. The dot's
-   * input lands at `at`, the wire runs into it and out again, and the dot is selected
+   * input lands at `at`, the wire runs into it and out again, and the dot is selected.
+   * `edgeKey` is the line's (`edgeKeyOf`)
    */
   splitEdge(edgeKey: string, at: { x: number; y: number }): string | null;
   /**
@@ -357,7 +354,8 @@ export interface SheetState extends BmSheet {
    * default); true when it did. The same wire on other sockets moves to them
    */
   connect(from: PortRef, to: PortRef, sockets?: EdgeSockets): boolean;
-  disconnect(to: PortRef): void;
+  /** Takes out the wire into `to`; with `from`, only the one that comes from there */
+  disconnect(to: PortRef, from?: PortRef): void;
   setViewport(viewport: Viewport): void;
   setConnectionState(state: ConnectionState | null): void;
   setHoveredPortKey(key: string | null, twin?: boolean): void;
@@ -783,7 +781,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
         port: row + ':' + (edit.action === 'wireTreeCell' ? edit.cell : 'value'),
       };
       if (wire.pickedUp && !samePort(wire.pickedUp, to))
-        edges = disconnectReceiver(edges, wire.pickedUp);
+        edges = disconnectReceiver(edges, wire.pickedUp, wire.from);
       nodes = firstWireTyped({ ...state, nodes, edges }, wire.from, to) ?? nodes;
       if (!canConnect({ ...state, nodes, edges }, wire.from, to)) return;
       edges = connectEdge(edges, wire.from, to, socketsOf({ fromTwin: wire.sockets?.fromTwin }));
@@ -1045,7 +1043,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
    */
   splitEdge(edgeKey: string, at: { x: number; y: number }): string | null {
     if (!editable('splitEdge')) return null;
-    const edge = get().edges.find(e => canvasPortKey(e.to) === edgeKey);
+    const { edges } = get();
+    const edge = edges.find(e => edgeKeyOf(edges, e) === edgeKey);
     if (!edge) return null;
     const id = `n${get().nextId}`;
     set(s => ({
@@ -1197,10 +1196,10 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     return true;
   },
 
-  disconnect(to) {
+  disconnect(to, from) {
     if (!editable('disconnect')) return;
     set(s => {
-      const edges = disconnectReceiver(s.edges, to);
+      const edges = disconnectReceiver(s.edges, to, from);
       return { edges, nodes: tidyChecks(s.nodes, edges) };
     });
   },

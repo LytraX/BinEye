@@ -2,13 +2,12 @@ import type {
   BitRange,
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
-  LedColor,
-  OperationFlag,
   Resolution,
   Selection,
   StoredFloatFormat,
   StoredFloatRounding,
 } from '@shared/format/words';
+import type { ExtraFields } from '@shared/format/common/extra-fields';
 import type { JunctionDirections } from '@shared/format/common/junction';
 import { BitIntResolution, BitOperation } from '@shared/domain/blocks';
 
@@ -99,6 +98,8 @@ export type CalculatorNode = {
   y: number;
   /** The name a person gave it; absent means none (`node-names.ts`) */
   name?: string;
+  /** The document's fields for it that this build doesn't know, kept for the next save */
+  extra?: ExtraFields;
 } & (
   | {
       /** A Number: its own value */
@@ -121,8 +122,11 @@ export type CalculatorNode = {
       type: typeof CalculatorNodeTypes.Operation;
       operation: BitOperation;
       inputCount?: number; // Dynamic input count for operations like AND, OR (min: 2, max: 6)
-      /** The flag ports the node exposes; absent or empty means none (OPERATION.md, "Flags") */
-      flags?: OperationFlag[];
+      /**
+       * The flag ports the node exposes; absent or empty means none (OPERATION.md, "Flags"). A
+       * later build's flag may be among them: `flagsFor` gives those this one shows
+       */
+      flags?: string[];
       /** Wrap the arithmetic result to the widest operand's width; absent or false means Grow */
       wrap?: boolean;
       /**
@@ -188,8 +192,8 @@ export type CalculatorNode = {
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Color>
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Bits>
   | (MonitorNode<typeof CalculatorNodeMonitorTypes.Led> & {
-      /** The light's colour; green when absent */
-      ledColor?: LedColor;
+      /** The light's colour; green when absent, or a later build's (`ledColorOf`) */
+      ledColor?: string;
     })
   | {
       /** A Switch: a Boolean input, one unsigned bit (OPERATION.md, "The Switch node") */

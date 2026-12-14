@@ -4,6 +4,7 @@ import {
   disconnectReceiver,
   disconnectTransmitter,
   Edge,
+  edgeKeyOf,
   edgesByNode,
   edgesByReceiver,
   getNodeLoops,
@@ -42,6 +43,28 @@ describe('portKey', () => {
     expect(portKey(ref('a:output'))).toBe('a::output');
     expect(portKey(ref('a:output'))).not.toBe(portKey(ref('a:input')));
     expect(portKey(ref('a:output'))).not.toBe(portKey(ref('b:output')));
+  });
+});
+
+describe('several edges into one port, from a document', () => {
+  const edges = [
+    edge('a:output', 'x:input'),
+    edge('b:output', 'x:input'),
+    edge('b:output', 'x:input'),
+    edge('a:output', 'y:input'),
+  ];
+
+  it('have a key each, and the first one is the port’s', () => {
+    const keys = edges.map(e => edgeKeyOf(edges, e));
+    expect(new Set(keys).size).toBe(edges.length);
+    expect(keys[0]).toBe(portKey(ref('x:input')));
+    expect(keys[3]).toBe(portKey(ref('y:input')));
+    expect(sourceOf(edges, ref('x:input'))).toEqual(ref('a:output'));
+  });
+
+  it('one is removed by its source, the others stay', () => {
+    expect(disconnectReceiver(edges, ref('x:input'), ref('a:output'))).toEqual(edges.slice(1));
+    expect(disconnectReceiver(edges, ref('x:input'))).toEqual(edges.slice(3));
   });
 });
 

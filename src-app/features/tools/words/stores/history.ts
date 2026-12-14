@@ -21,7 +21,12 @@ import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
 import { closedSheetView, closedViewport, keepClosedView } from './closed-views';
 import { selectNumberSheet, useDocumentStore, type DocumentData } from './document-store';
-import { describeChange, sameDocument, type ChangeAction } from './document/change';
+import {
+  describeChange,
+  sameDocument,
+  sameToTheReader,
+  type ChangeAction,
+} from './document/change';
 import { hasWord } from './document/number-sheet';
 import { flushPendingViews } from './pending-views';
 import { useViewStateStore } from './view-state-store';
@@ -77,7 +82,8 @@ function titleOf(node: CalculatorNode, document: DocumentData): string {
 
 const core = createHistory<Seen, DocumentData, StepName, Where>({
   capture,
-  same: sameDocument,
+  same: sameToTheReader,
+  sameAsSaved: sameDocument,
   limit: isVSCode ? 0 : HISTORY_LIMIT,
   describe,
   // A field's typing that writes as it goes: what it changes isn't known yet

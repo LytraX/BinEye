@@ -11,6 +11,7 @@
 // "AV1 Codec ISO Media File Format Binding" (av1C), VP9's "VP Codec ISO Media File Format
 // Binding" (vpcC). iTunes' own items (aART, trkn, disk, gnre, covr, ----) and Nero's chpl aren't in
 // a public specification: ENGINE.md says how they're read.
+#include "media/internal.h"
 #include "media/mp4.h"
 
 #include <algorithm>

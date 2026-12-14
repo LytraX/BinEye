@@ -143,9 +143,10 @@ wires kept).
     `noValue` for it.
 - **Colour:** per node, `green` (the default), `red`, `amber` or `blue`, stored as `ledColor`
   ([Document v2](../../../formats/DOCUMENT_V2.md#nodes)); a new LED stores none and is green, and
-  picking green drops the field. A colour this build does not know reads as green. The colours are
-  theme tokens (`tools.words.sheets.calculator.nodes.led.<colour>`, with `led.off` for the dark lens
-  and `led.rim` for its edge).
+  picking green drops the field. A colour this build does not know shows as green and
+  is kept until another is picked. The colours are theme tokens
+  (`tools.words.sheets.calculator.nodes.led.<colour>`, with `led.off` for the dark lens and
+  `led.rim` for its edge).
 - **Colour picker:** a row under the light in the operations' option-column style: the word
   "Color", then the Joy `Select` the Integer Words Composer uses, borderless, a swatch beside each
   name. It is an action control, marked `data-export="skip"`. The store action is

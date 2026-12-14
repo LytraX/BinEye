@@ -2132,6 +2132,95 @@
       }
     },
     {
+      "name": "an empty IPv6 zone %",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%]:80"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%"],
+              ["ipv6", true],
+              [
+                "port",
+                {
+                  "number": "80"
+                }
+              ],
+              ["path", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%"],
+                    ["path", ""]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone",
+                  "the host has a \"%\" at byte 15 without two hex digits after it"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "an empty IPv6 zone %25",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%25]:80"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%25"],
+              ["ipv6", true],
+              [
+                "port",
+                {
+                  "number": "80"
+                }
+              ],
+              ["path", ""],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%"],
+                    ["path", ""]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
       "name": "a byte order mark before the URI",
       "params": {},
       "in": {

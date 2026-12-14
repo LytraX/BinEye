@@ -240,13 +240,16 @@ function sameDefinitions(a: readonly NumberDefinition[], b: readonly NumberDefin
 
 const EMPTY_NUMBER_SHEET = createNumberSheet('', '');
 
-/** A nonzero value or custom number settings would be lost on close. */
+/**
+ * A nonzero value, custom number settings or what a later build wrote would be lost on close
+ */
 export function numberSheetHasContent(sheet: NumberSheetV2): boolean {
   return (
     sheet.int !== EMPTY_NUMBER_SHEET.int ||
     sheet.intResolution !== EMPTY_NUMBER_SHEET.intResolution ||
     Object.values(sheet.signMap).some(Boolean) ||
     sheet.converters !== undefined ||
+    sheet.extra !== undefined ||
     !sameDefinitions(sheet.numberDefinitions, EMPTY_NUMBER_SHEET.numberDefinitions)
   );
 }

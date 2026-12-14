@@ -10,9 +10,10 @@
 // Both definitions are parsed with the document's schema before they're hashed: a malformed one,
 // the base's or the tree's, is a FAIL verdict naming the folder, the file and the field.
 //
-// The rule runs per push, as an op's version bump does: a chain changed twice between releases has
-// both pushed hashes in its history. That costs history slots only, since a document only ever
-// holds a hash a release shipped.
+// The base is the last release, as for an op's version, and a document only ever holds a hash a
+// release shipped. So the history holds released hashes only: the base's hash and the ones in the
+// base's own history, all of them: a document can hold any. A hash a chain had between two releases
+// isn't one, and a chain new since the base has none.
 import path from 'node:path';
 import { git } from './changes.mjs';
 import { loadChains, REPO } from './ops.mjs';
@@ -60,7 +61,16 @@ export function chainBumps(base, chains, repo = REPO) {
     const show = file => git(['show', `${base}:${rel}/${file}`], repo);
     const was = show('chain.json');
     const wasDef = show('definition.json');
-    if (!was.ok || !wasDef.ok) return { id, ok: true, line: `${id}: new since ${base}` };
+    const history = Array.isArray(c.chain.history) ? c.chain.history : [];
+    if (!was.ok || !wasDef.ok) {
+      return history.length
+        ? {
+            id,
+            ok: false,
+            line: `${id}: FAIL: new since ${base}, but its history holds ${history.join(', ')}: no release had it, so the history must be empty`,
+          }
+        : { id, ok: true, line: `${id}: new since ${base}` };
+    }
     const fail = why => ({ id, ok: false, line: `${id}: FAIL: ${rel}: ${why}` });
     const baseChain = json(was.out);
     if ('problem' in baseChain) return fail(`the base's chain.json: ${baseChain.problem}`);
@@ -74,13 +84,28 @@ export function chainBumps(base, chains, repo = REPO) {
     if ('problem' in nowRead) return fail(nowRead.problem);
     const before = hashChain(wasRead.entry);
     const now = hashChain(nowRead.entry);
-    if (before === now)
-      return { id, ok: true, line: `${id}: unchanged definition (${c.chain.hash})` };
-    const reasons = [];
     const baseHash = baseChain.value.hash;
+    const released = new Set([...(baseChain.value.history ?? []), baseHash]);
+    const unreleased = history.filter(h => !released.has(h));
+    const lost = (baseChain.value.history ?? []).filter(h => !history.includes(h));
+    const historyFaults = [];
+    if (unreleased.length)
+      historyFaults.push(`its history holds ${unreleased.join(', ')}, which no release had`);
+    if (lost.length) historyFaults.push(`its history lost ${lost.join(', ')}, which a release had`);
+    if (before === now) {
+      return historyFaults.length
+        ? {
+            id,
+            ok: false,
+            line: `${id}: FAIL: its definition is ${base}'s, but ${historyFaults.join('; ')}`,
+          }
+        : { id, ok: true, line: `${id}: unchanged definition (${c.chain.hash})` };
+    }
+    const reasons = [];
     if (c.chain.hash === baseHash) reasons.push(`chain.json's hash is still the base's`);
     if (c.chain.history?.[0] !== baseHash)
       reasons.push(`its history doesn't start with the base's hash ${baseHash}`);
+    reasons.push(...historyFaults);
     if (reasons.length)
       return {
         id,

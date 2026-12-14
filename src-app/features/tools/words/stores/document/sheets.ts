@@ -12,6 +12,7 @@ import {
   isKnownNode,
   SheetV2,
 } from '@shared/format/words';
+import type { ExtraFields } from '@shared/format/common/extra-fields';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { numberToAZBase } from '@utils/string';
 
@@ -19,6 +20,8 @@ import { numberToAZBase } from '@utils/string';
 export interface DocumentData {
   sheets: Record<SheetId, SheetV2>;
   sheetOrder: SheetId[];
+  /** The document's own fields that this build doesn't know. No edit changes them */
+  extra?: ExtraFields;
 }
 
 export function emptyDocument(): DocumentData {
@@ -29,14 +32,16 @@ export function fromDocument(document: DocumentV2): DocumentData {
   return {
     sheets: Object.fromEntries(document.sheets.map(sheet => [sheet.id, sheet])),
     sheetOrder: document.sheets.map(sheet => sheet.id),
+    ...(document.extra ? { extra: document.extra } : {}),
   };
 }
 
-export function toDocument({ sheets, sheetOrder }: DocumentData): DocumentV2 {
+export function toDocument({ sheets, sheetOrder, extra }: DocumentData): DocumentV2 {
   return {
     tool: 'words',
     version: DOCUMENT_V2_VERSION,
     sheets: sheetOrder.map(id => sheets[id]),
+    ...(extra ? { extra } : {}),
   };
 }
 

@@ -6,7 +6,7 @@
  * Kind modules may import this module, but must not read from it while they load (only inside
  * functions): it imports them.
  */
-import { NODE_SUBTYPES } from '@shared/format/words';
+import { hasUnknownKind, NODE_SUBTYPES } from '@shared/format/words';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NodeKindModel } from './types';
 import { numberModel } from './number/model';
@@ -74,10 +74,11 @@ export function kindName(node: { type: string }): string {
 }
 
 /**
- * The kind of a node (`kindName`), or `null` for a kind this version doesn't know: an unknown
- * type or subtype, kept opaque from the document (D7)
+ * The kind of a node (`kindName`), or `null` for one kept opaque from the document (D7): an unknown
+ * type or subtype, or a later version of a known kind
  */
 export function kindOf(node: { type: string }): NodeKind | null {
+  if (hasUnknownKind(node)) return null;
   const kind = kindName(node);
   return Object.prototype.hasOwnProperty.call(NODE_MODELS, kind) ? (kind as NodeKind) : null;
 }

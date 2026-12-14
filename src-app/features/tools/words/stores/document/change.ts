@@ -45,22 +45,42 @@ export interface DocumentChange {
 /** A calculator's pan and zoom are where its reader looks, not what it holds */
 export const VIEW_FIELDS: ReadonlySet<string> = new Set(['zoom', 'pan']);
 
-function sheetChanges(before: DocumentData, after: DocumentData, id: SheetId): string[] {
+/**
+ * The fields that differ, but for what a later build wrote (`extra`): nothing shows it, so a change
+ * of it alone has no name and isn't a step
+ */
+const changesOf: typeof changedFields = (a, b) => changedFields(a, b, 'extra');
+
+function sheetChanges(
+  before: DocumentData,
+  after: DocumentData,
+  id: SheetId,
+  changes = changesOf
+): string[] {
   const a = before.sheets[id];
   const b = after.sheets[id];
   if (a === b) return [];
-  const fields = changedFields(a ?? {}, b ?? {});
+  const fields = changes(a ?? {}, b ?? {});
   return b?.type === 'calculator' ? fields.filter(field => !VIEW_FIELDS.has(field)) : fields;
 }
 
-/** The same sheets in the same order, whatever their calculators' pan and zoom */
-export function sameDocument(a: DocumentData, b: DocumentData): boolean {
+function sameSheets(a: DocumentData, b: DocumentData, changes: typeof changedFields): boolean {
   if (a.sheets === b.sheets && a.sheetOrder === b.sheetOrder) return true;
   return (
     a.sheetOrder.length === b.sheetOrder.length &&
     a.sheetOrder.every((id, i) => id === b.sheetOrder[i]) &&
-    a.sheetOrder.every(id => sheetChanges(a, b, id).length === 0)
+    a.sheetOrder.every(id => sheetChanges(a, b, id, changes).length === 0)
   );
+}
+
+/** The same sheets in the same order, whatever their calculators' pan and zoom */
+export function sameDocument(a: DocumentData, b: DocumentData): boolean {
+  return sameSheets(a, b, changedFields);
+}
+
+/** The same but for what a later build wrote: from one to the other there's no step */
+export function sameToTheReader(a: DocumentData, b: DocumentData): boolean {
+  return sameSheets(a, b, changesOf);
 }
 
 /** A number sheet's fields that have a name of their own; its value is its "Edit" */
@@ -91,7 +111,7 @@ function fieldAction(fields: string[], names: [string, ChangeAction][]): ChangeA
 }
 
 function nodeAction(before: NodeV2, after: NodeV2): ChangeAction {
-  const fields = changedFields(before, after);
+  const fields = changesOf(before, after);
   if (fields.every(field => field === 'x' || field === 'y')) return 'moveNode';
   if (fields.includes('refId'))
     return 'refId' in after && after.refId !== null ? 'linkNumber' : 'unlinkNumber';
@@ -101,7 +121,7 @@ function nodeAction(before: NodeV2, after: NodeV2): ChangeAction {
 function edgesOnlyIn(edges: readonly Edge[], others: readonly Edge[]): Edge[] {
   const known = new Set(others);
   return edges.filter(
-    edge => !known.has(edge) && !others.some(other => changedFields(edge, other).length === 0)
+    edge => !known.has(edge) && !others.some(other => changesOf(edge, other).length === 0)
   );
 }
 
@@ -118,7 +138,7 @@ function calculatorChange(
     removed: before.nodes.filter(node => !next.has(node.id)),
     edited: after.nodes.flatMap(node => {
       const was = previous.get(node.id);
-      return was && was !== node && changedFields(was, node).length ? [{ was, node }] : [];
+      return was && was !== node && changesOf(was, node).length ? [{ was, node }] : [];
     }),
     wired: edgesOnlyIn(after.edges, before.edges),
     unwired: edgesOnlyIn(before.edges, after.edges),

@@ -74,6 +74,8 @@ see its README). Any change to what BinEye reads or writes fails one of them:
 | Test | Pins |
 | --- | --- |
 | `src-shared/typescript/format/words/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types and subtypes; version and value errors; edge normalization; detection |
+| `src-shared/typescript/format/words/unknown-fields.test.ts` | A later build's fields on every object and node kind, written back; the known fields left out; a newer `kindVersion` of each kind |
+| `src-app/features/tools/words/stores/unknown-fields.test.ts`, `unknown-fields.model.test.ts` | The same fields through each edit of the app, and through seeded random orders of them (`WORDS_NEWER_SEQUENCES` runs more) |
 | `src-shared/typescript/format/words/document-reading.test.ts` | What `tryLoadDocumentData` returns for every fixture (all entry points) |
 | `src-app/features/tools/words/stores/sheets-store.document.test.ts` | Loading into the stores (the document store, the view state, the bits and calculator stores), saving v2, load → save → load, and load → save giving the v2 fixture |
 | `src-shared/typescript/format/session/session-codec.test.ts` | The session codec: every legacy session fixture converts to its session v2 fixture (`__fixtures__/session-v2/`); v2 parse → serialize → parse; detection; view rules; read errors |

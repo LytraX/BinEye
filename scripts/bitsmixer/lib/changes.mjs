@@ -9,12 +9,39 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { bmfHeader, bmfTokensButVersion } from './formats.mjs';
 import { REPO } from './ops.mjs';
 import { sameCode, syntaxOf } from '../../utils/comments.ts';
 
 export function git(args, repo = REPO) {
   const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 64 << 20 });
   return { ok: r.status === 0, out: r.stdout ?? '' };
+}
+
+/**
+ * The texts of `files` at `ref`, by path (null: it has no such file), from one git process: a
+ * process a file is slow where there are hundreds
+ */
+export function textsAt(ref, files, repo = REPO) {
+  const texts = new Map();
+  if (!files.length) return texts;
+  const r = spawnSync('git', ['cat-file', '--batch'], {
+    cwd: repo,
+    input: files.map(f => `${ref}:${f}\n`).join(''),
+    maxBuffer: 1 << 30,
+  });
+  if (r.status !== 0) throw new Error(`git cat-file at ${ref}: ${r.error ?? r.stderr}`);
+  let at = 0;
+  for (const f of files) {
+    const end = r.stdout.indexOf(10, at);
+    const blob = / blob (\d+)$/.exec(r.stdout.toString('utf8', at, end));
+    at = end + 1;
+    if (blob) {
+      texts.set(f, r.stdout.toString('utf8', at, at + Number(blob[1])));
+      at += Number(blob[1]) + 1;
+    } else texts.set(f, null);
+  }
+  return texts;
 }
 
 /** True if `ref` names a commit here */
@@ -34,19 +61,19 @@ export function changedFiles(base, paths = [], repo = REPO) {
 
 /** Of `files` (changed since `base`), those whose code changed: see the header */
 function withCodeChanges(base, files, repo) {
+  const isCode = f => ['c', 'ts'].includes(syntaxOf(f));
+  const before = textsAt(base, files.filter(isCode), repo);
   return files.filter(f => {
-    const syntax = syntaxOf(f);
-    if (syntax !== 'c' && syntax !== 'ts') return true;
-    const was = git(['show', `${base}:${f}`], repo);
+    if (!isCode(f)) return true;
     const file = path.join(repo, f);
     const now = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-    return !sameCode(was.ok ? was.out : null, now, syntax, f);
+    return !sameCode(before.get(f), now, syntaxOf(f), f);
   });
 }
 
-/** The files under `paths` whose code changed since `base` (a file added or removed has) */
-export function changedCode(base, paths = [], repo = REPO) {
-  return withCodeChanges(base, changedFiles(base, paths, repo), repo);
+/** The files under `paths`, of those `wanted`, whose code changed since `base` (one added or removed has) */
+export function changedCode(base, paths = [], repo = REPO, wanted = () => true) {
+  return withCodeChanges(base, changedFiles(base, paths, repo).filter(wanted), repo);
 }
 
 /** An op's folder, repo-relative with forward slashes */
@@ -58,86 +85,121 @@ export function opFolder(op, repo = REPO) {
 export const RECORD_LIB = 'src-shared/cpp/bineye/record/';
 /** The shared engine code (record/, format/, text/ …): each folder a library an op may include */
 export const SHARED_LIB = 'src-shared/cpp/bineye/';
-/** The engine's core: its changes are every op's, so an op's include of it isn't followed */
-const CORE = 'core';
+/** The engine itself (engine/ …), which an op's code includes as "engine/x.h" */
+export const ENGINE_LIB = 'src-shared/cpp/bitsmixer/';
+/** The ops' folders: a header of a category (web/web.h) is the code of the ops that include it */
+const OPS = 'src-shared/ops/';
+
+/** The engine's core: nearly every op is built on it, so an op's include of it is told apart */
+function isCore(rel) {
+  return rel.startsWith(`${SHARED_LIB}core/`) || rel.startsWith(ENGINE_LIB);
+}
 
 const INCLUDE = /^[ \t]*#[ \t]*include[ \t]*"([^"]+)"/gm;
 
-/**
- * The shared engine files an op's code includes (repo-relative, sorted), directly or through
- * another of them: each header with the .cpp beside it, and the .inc files they include, in every
- * folder of src-shared/cpp/bineye/ but the core. Read from the tree's files, so a change to any of
- * them is the op's change, as its own code's is. An include outside them (the engine's core,
- * engine/) isn't followed: the core's changes are every op's
- */
-export function includedSharedFiles(op, repo = REPO) {
-  const found = new Set();
-  const read = rel => {
-    const file = path.join(repo, rel);
-    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+const folderOf = rel => rel.slice(0, rel.lastIndexOf('/') + 1);
+const cppOf = header => `${header.slice(0, -2)}.cpp`;
+
+/** The tree's code and its includes, each file read once: share one over many ops */
+export function codeReader(repo = REPO) {
+  const includes = new Map();
+  const there = new Map();
+  const cpps = new Map();
+  const exists = rel => {
+    if (!there.has(rel)) there.set(rel, fs.existsSync(path.join(repo, rel)));
+    return there.get(rel);
   };
-  const folders = new Set();
-  // An include names a library file as "<folder>/x.h" from anywhere, or as "x.h" from inside its
-  // own folder
-  const visit = (text, folder) => {
-    for (const m of text.matchAll(INCLUDE)) {
-      const name = m[1];
-      let rel = null;
-      const slash = name.indexOf('/');
-      if (slash > 0 && name.lastIndexOf('/') === slash && name.slice(0, slash) !== CORE)
-        rel = SHARED_LIB + name;
-      else if (folder && slash < 0) rel = SHARED_LIB + folder + '/' + name;
-      if (!rel || found.has(rel)) continue;
-      const own = read(rel);
-      if (own === null) continue;
-      const at = rel.slice(SHARED_LIB.length, rel.lastIndexOf('/'));
-      found.add(rel);
-      folders.add(at);
-      visit(own, at);
-      if (rel.endsWith('.h')) {
-        const cpp = rel.slice(0, -2) + '.cpp';
-        const body = found.has(cpp) ? null : read(cpp);
-        if (body !== null) {
-          found.add(cpp);
-          visit(body, at);
-        }
+  return {
+    exists,
+    /**
+     * The files that `rel` includes: each name is of a file beside it or from its folder
+     * ("../web.h"), else of one from the shared code or the engine ("record/x.h", "engine/op.h")
+     */
+    includes(rel) {
+      if (!includes.has(rel)) {
+        const text = fs.readFileSync(path.join(repo, rel), 'utf8');
+        const found = [...text.matchAll(INCLUDE)].flatMap(m => {
+          const names = [folderOf(rel), SHARED_LIB, ENGINE_LIB].map(d => path.posix.join(d, m[1]));
+          return names.find(exists) ?? [];
+        });
+        includes.set(rel, found);
+      }
+      return includes.get(rel);
+    },
+    /** The folder's .cpp files */
+    cppsIn(folder) {
+      if (!cpps.has(folder)) {
+        const names = fs.readdirSync(path.join(repo, folder)).filter(f => f.endsWith('.cpp'));
+        cpps.set(
+          folder,
+          names.map(f => folder + f)
+        );
+      }
+      return cpps.get(folder);
+    },
+  };
+}
+
+/**
+ * The files that `files` include and `follow` takes, directly or through another of them, each
+ * header with the .cpp beside it. A header's code can be in other .cpp files too (date.h's in
+ * epoch.cpp): a .cpp includes the header that declares it first, and joins when that header did
+ */
+function includedBy(files, follow, code) {
+  const found = new Set();
+  const visit = rel => {
+    for (const inc of code.includes(rel)) {
+      if (found.has(inc) || !follow(inc)) continue;
+      found.add(inc);
+      visit(inc);
+      const cpp = inc.endsWith('.h') ? cppOf(inc) : null;
+      if (cpp && !found.has(cpp) && code.exists(cpp)) {
+        found.add(cpp);
+        visit(cpp);
       }
     }
   };
-  const dir = path.join(repo, opFolder(op, repo));
-  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
-    if (/\.(cpp|h|inc)$/.test(f)) visit(fs.readFileSync(path.join(dir, f), 'utf8'), null);
-  }
-  // A library .cpp without a header of its own (convert_toml.cpp) is the code of a header it
-  // includes that has no .cpp of its own (convert_internal.h): it joins when that header did
+  files.forEach(visit);
   for (let grew = true; grew; ) {
     grew = false;
-    for (const folder of [...folders]) {
-      const lib = path.join(repo, SHARED_LIB, folder);
-      const orphans = fs
-        .readdirSync(lib)
-        .filter(f => f.endsWith('.cpp') && !fs.existsSync(path.join(lib, f.slice(0, -4) + '.h')))
-        .map(f => `${SHARED_LIB}${folder}/${f}`);
-      for (const rel of orphans) {
-        if (found.has(rel)) continue;
-        const text = read(rel);
-        const joins = [...text.matchAll(INCLUDE)].some(m => {
-          const h = m[1].includes('/') ? SHARED_LIB + m[1] : `${SHARED_LIB}${folder}/${m[1]}`;
-          return (
-            h.endsWith('.h') &&
-            found.has(h) &&
-            !fs.existsSync(path.join(repo, h.slice(0, -2) + '.cpp'))
-          );
-        });
-        if (joins) {
-          found.add(rel);
-          visit(text, folder);
-          grew = true;
-        }
+    for (const folder of new Set([...found].map(folderOf))) {
+      if (folder.startsWith(OPS)) continue;
+      for (const rel of code.cppsIn(folder)) {
+        if (found.has(rel) || !found.has(code.includes(rel)[0])) continue;
+        found.add(rel);
+        visit(rel);
+        grew = true;
       }
     }
   }
-  return [...found].sort();
+  return found;
+}
+
+/**
+ * The files an op's code includes beside its own folder's (repo-relative, sorted), read from the
+ * tree's files:
+ *
+ * - `own`, whose changes are the op's as its own code's are: the shared engine files (record/,
+ *   format/, text/ …) and the headers its category shares (src-shared/ops/web/web.h), with all
+ *   that these include;
+ * - `core`, the rest: the engine's core (core/, engine/), and what is reached through it alone.
+ *   Nearly every op's code reaches much of it, so a change there may be the op's or not
+ */
+export function includedFiles(op, repo = REPO, code = codeReader(repo)) {
+  const folder = `${opFolder(op, repo)}/`;
+  const dir = path.join(repo, folder);
+  const files = (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+    .filter(f => /\.(cpp|h|inc)$/.test(f))
+    .map(f => folder + f);
+  const outside = found => [...found].filter(f => !f.startsWith(folder)).sort();
+  const own = includedBy(files, f => !isCore(f), code);
+  const all = includedBy(files, () => true, code);
+  return { own: outside(own), core: outside(all).filter(f => !own.has(f)) };
+}
+
+/** The files among them whose changes are the op's */
+export function includedSharedFiles(op, repo = REPO, code = undefined) {
+  return includedFiles(op, repo, code).own;
 }
 
 /** The record library's part of them (the files the record ops share) */
@@ -145,11 +207,11 @@ export function includedRecordFiles(op, repo = REPO) {
   return includedSharedFiles(op, repo).filter(f => f.startsWith(RECORD_LIB));
 }
 
-/** An op.json's text without its version, or null when it isn't JSON */
-function opJsonButVersion(text) {
+/** An op.json's text without its version and `without`, or null when it isn't JSON */
+export function opJsonButVersion(text, without = []) {
   try {
     const spec = JSON.parse(text);
-    if (spec && typeof spec === 'object') delete spec.version;
+    if (spec && typeof spec === 'object') for (const k of ['version', ...without]) delete spec[k];
     return canonicalJson(spec);
   } catch {
     return null;
@@ -196,14 +258,15 @@ export function changedOps(base, ops, repo = REPO) {
 export function sharedChanges(base, ops, repo = REPO) {
   const files = changedCode(base, [SHARED_LIB], repo).sort();
   if (!files.length) return { files, ops: 0 };
-  if (files.some(f => f.startsWith(`${SHARED_LIB}${CORE}/`))) return { files, ops: ops.length };
+  if (files.some(isCore)) return { files, ops: ops.length };
   const changed = new Set(files);
-  const including = ops.filter(op => includedSharedFiles(op, repo).some(f => changed.has(f)));
+  const code = codeReader(repo);
+  const including = ops.filter(op => includedSharedFiles(op, repo, code).some(f => changed.has(f)));
   return { files, ops: including.length };
 }
 
 /** JSON text of a value with every object's members by name, so a reordering isn't a change */
-function canonicalJson(v) {
+export function canonicalJson(v) {
   const sorted = x =>
     x && typeof x === 'object'
       ? Array.isArray(x)
@@ -262,62 +325,171 @@ export function changedExampleResults(beforeText, nowText) {
 }
 
 /**
+ * The last release: the newest vX.Y.Z tag that HEAD descends from, by its numbers. A pre-release's
+ * tag (v4.3.0-beta.1) and any other tag (ext-v1.0.4) isn't one. Throws when there is none
+ */
+export function lastRelease(repo = REPO) {
+  const numbers = tag => /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag)?.slice(1).map(Number);
+  const tags = git(['tag', '--merged', 'HEAD'], repo)
+    .out.split(/\r?\n/)
+    .filter(numbers)
+    .sort((a, b) => {
+      const [x, y] = [numbers(a), numbers(b)];
+      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+    });
+  if (!tags.length) {
+    throw new Error(
+      'no release tag (vX.Y.Z) among the ancestors of HEAD: fetch the tags (git fetch --tags; a shallow clone needs --unshallow too), or name a base with --base <ref>'
+    );
+  }
+  return tags[0];
+}
+
+/** A list for one line: its first three, and how many more there are */
+function shortList(names) {
+  const more = names.length - 3;
+  return names.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : '');
+}
+
+/**
+ * The verdict on one version, an op's or a format description's: a version counts releases, so
+ * against the last one it is the base's + 1 when the thing changed, however many times it did, the
+ * base's when it didn't, and 1 when the base hasn't it. `base` is its version at the base (null:
+ * new), `reasons` what changed, `same` what is said of one that didn't change, `noted` is added to
+ * the line. Where only `maybe` changed, files that may have changed it or not, both the base's
+ * version and the next one pass. Returns { id, ok, line }; a failed one's line says the version it
+ * must have
+ */
+function versionVerdict({ id, base, version, reasons, maybe = [], same, noted = '', baseName }) {
+  const why = reasons.join('; ');
+  const may = base !== null && !reasons.length && maybe.length > 0;
+  const changed = `it may have changed (${shortList(maybe)} changed)`;
+  const must = base === null ? 1 : reasons.length ? base + 1 : base;
+  if (version === must || (may && version === base + 1)) {
+    const raised = version === base ? version : `${base} -> ${version}`;
+    if (base === null) return { id, ok: true, line: `${id}: new since ${baseName} (version 1)` };
+    if (may) return { id, ok: true, line: `${id}: version ${raised}: ${changed}${noted}` };
+    return reasons.length
+      ? { id, ok: true, line: `${id}: version ${raised} (${why})${noted}` }
+      : { id, ok: true, line: `${id}: ${same} (version ${version})${noted}` };
+  }
+  const because =
+    base === null
+      ? `it's new since ${baseName}`
+      : `it's ${base} in ${baseName}, ` +
+        (reasons.length ? `and ${why}` : may ? `and ${changed}` : `with ${same}`);
+  return {
+    id,
+    ok: false,
+    line: `${id}: FAIL: version ${version} must be ${must}${may ? ` or ${base + 1}` : ''}: ${because}${noted}`,
+  };
+}
+
+/**
  * The version check's verdict on each op. `entries`: { id, base (its version at the base, null when
- * it is new), version, reasons (its code, vectors or library changes), examples (its changed example
- * results, changedExampleResults) }.
+ * it is new), version, reasons (its code's and libraries' changes), results (its vectors' changed
+ * expectations), examples (its changed example results, changedExampleResults), maybe (the changed
+ * files that nearly every op is built on), formats (the format descriptions it reads that changed) }.
  *
- * An op changed since the base when it is new, its version was raised, or it has a reason. An
- * example's changed result is its own op's reason only when no other op its graph runs changed:
- * otherwise it is put down to those ops (a parser before the op or a formatter after it), which the
- * check holds to their own rules, and the line names them. Returns { id, ok, line } per entry,
- * `baseName` naming the base in a new op's line
+ * An op changed since the base when it is new, its version was raised, or it has a reason. A changed
+ * result is one, but for two cases, where it is put down to what is held to the same rules by itself
+ * and the line names it, and the op hasn't changed for it:
+ * - a description the op reads changed: that one's version is in the op's cache key;
+ * - an example's graph runs another op that changed (a parser before the op or a formatter after it),
+ *   or one that reads such a description.
+ * Returns versionVerdict's { id, ok, line } per entry, `baseName` naming the base
  */
 export function opVersionVerdicts(entries, baseName = 'the base') {
+  const formatsOf = new Map(entries.map(e => [e.id, e.formats ?? []]));
   const changed = new Set(
-    entries.filter(e => e.base === null || e.version > e.base || e.reasons.length).map(e => e.id)
+    entries
+      .filter(
+        e =>
+          e.base === null ||
+          e.version > e.base ||
+          e.reasons.length ||
+          (e.results?.length && !e.formats?.length)
+      )
+      .map(e => e.id)
   );
-  const known = new Set(entries.map(e => e.id));
+  const unsure = new Set(entries.filter(e => e.maybe?.length).map(e => e.id));
+  const described = ids =>
+    `the format description${ids.length > 1 ? 's' : ''} ${ids.join(', ')}, which changed`;
   return entries.map(e => {
-    if (e.base === null) return { id: e.id, ok: true, line: `${e.id}: new since ${baseName}` };
     const reasons = [...e.reasons];
     const notes = [];
+    for (const result of e.results ?? []) {
+      if (e.formats?.length) notes.push(`${result} changed with ${described(e.formats)}`);
+      else reasons.push(`${result} changed`);
+    }
     for (const ex of e.examples) {
       // An op the graph runs that isn't an op here any more is gone: it changed too, and the line
       // says it was removed
-      const others = ex.ops.filter(o => o !== e.id && known.has(o) && changed.has(o));
-      const removed = ex.ops.filter(o => o !== e.id && !known.has(o));
-      if (others.length || removed.length) {
-        const parts = [];
-        if (others.length) parts.push(`${others.join(', ')}, which changed`);
-        if (removed.length) {
-          parts.push(`${removed.join(', ')}, which ${removed.length > 1 ? 'were' : 'was'} removed`);
-        }
+      const others = ex.ops.filter(o => o !== e.id && formatsOf.has(o) && changed.has(o));
+      const removed = ex.ops.filter(o => o !== e.id && !formatsOf.has(o));
+      const formats = [...new Set(ex.ops.flatMap(o => formatsOf.get(o) ?? []))].sort();
+      const parts = [];
+      if (others.length) parts.push(`${others.join(', ')}, which changed`);
+      if (removed.length) {
+        parts.push(`${removed.join(', ')}, which ${removed.length > 1 ? 'were' : 'was'} removed`);
+      }
+      if (formats.length) parts.push(described(formats));
+      if (parts.length) {
         notes.push(`the example "${ex.name}" changed with ${parts.join(', and with ')}`);
       } else {
-        reasons.push(`the expected result of the example "${ex.name}" changed`);
+        // Another op of the graph may be the one that changed: then it's that one to raise
+        const perhaps = ex.ops.filter(o => o !== e.id && unsure.has(o));
+        const unless = perhaps.length ? `, unless it changed with ${perhaps.join(' or ')}` : '';
+        reasons.push(`the expected result of the example "${ex.name}" changed${unless}`);
       }
     }
-    const noted = notes.length ? `; ${notes.join('; ')}` : '';
-    if (!reasons.length) {
-      return {
-        id: e.id,
-        ok: true,
-        line: `${e.id}: unchanged code and outputs (version ${e.version})${noted}`,
-      };
-    }
-    if (e.version > e.base) {
-      return {
-        id: e.id,
-        ok: true,
-        line: `${e.id}: version ${e.base} -> ${e.version} (${reasons.join('; ')})${noted}`,
-      };
-    }
+    return versionVerdict({
+      ...e,
+      reasons,
+      same: 'unchanged code and outputs',
+      noted: notes.length ? `; ${notes.join('; ')}` : '',
+      baseName,
+    });
+  });
+}
+
+/**
+ * The format descriptions (.bmf) in `dir` against `base`: { id, base and version (its own, at the
+ * base and now; null when the base hasn't it), changed }. One changed when its tokens did, comments,
+ * spacing and the version itself aside
+ */
+export function formatChanges(base, dir, repo = REPO) {
+  const rel = path.relative(repo, dir).split(path.sep).join('/');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.bmf')) : [];
+  const before = textsAt(
+    base,
+    files.map(f => `${rel}/${f}`),
+    repo
+  );
+  const version = text => bmfHeader(text)?.version ?? 0;
+  return files.sort().map(file => {
+    const now = fs.readFileSync(path.join(dir, file), 'utf8');
+    const was = before.get(`${rel}/${file}`);
     return {
-      id: e.id,
-      ok: false,
-      line: `${e.id}: FAIL: version ${e.version} wasn't raised, but ${reasons.join('; ')}${noted}`,
+      id: file.slice(0, -4),
+      base: was === null ? null : version(was),
+      version: version(now),
+      changed: was === null || bmfTokensButVersion(was) !== bmfTokensButVersion(now),
     };
   });
+}
+
+/** The same verdict on each of them (formatChanges) */
+export function formatVersionVerdicts(base, dir, repo = REPO) {
+  return formatChanges(base, dir, repo).map(({ id, changed, ...versions }) =>
+    versionVerdict({
+      id: `format ${id}.bmf`,
+      ...versions,
+      reasons: changed ? ['its description changed'] : [],
+      same: 'an unchanged description',
+      baseName: base,
+    })
+  );
 }
 
 /** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops */
@@ -655,6 +827,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_REPEAT,
     ...FUZZ_LIST,
     ...FUZZ_TEXT,
+    ...FUZZ_NORMALIZE,
     ...FUZZ_NUMBER,
     ...FUZZ_CHECK,
     ...Object.values(FUZZ_ESCAPES).flat(),
@@ -669,6 +842,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_MEDIA,
     ...FUZZ_PLIST,
     ...FUZZ_FORMAT,
+    ...FUZZ_FORMAT_VIEWS,
     ...FUZZ_RECORD,
     ...FUZZ_TEMPLATE,
     ...ops.map(op => `${opFolder(op, repo)}/`),

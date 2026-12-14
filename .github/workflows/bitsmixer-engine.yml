@@ -14,6 +14,7 @@ on:
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
+      - 'src-shared/formats/**'
       # The test fixture's chains, and the page's code that makes the chains' graph forms
       # (scripts/bitsmixer/lib/chain-plan.mjs) with every module it imports: a change there
       # changes what the chain vectors run. chain-plan.test.ts holds the lists to that closure
@@ -33,10 +34,13 @@ on:
       - 'src-shared/typescript/format/bitsmixer/sha256.ts'
       - 'src-shared/typescript/format/bitsmixer/source-references.ts'
       - 'src-shared/typescript/format/common/edge-sockets.ts'
+      - 'src-shared/typescript/format/common/extra-fields.ts'
       - 'src-shared/typescript/format/common/int-schema.ts'
       - 'src-shared/typescript/format/common/int-value.ts'
       - 'src-shared/typescript/format/common/junction.ts'
+      - 'src-shared/typescript/format/common/kind-version.ts'
       - 'src-shared/typescript/format/common/jsonpath.ts'
+      - 'src-shared/typescript/format/common/own-fields.ts'
       - 'src-shared/typescript/format/detection/types.ts'
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'
@@ -55,7 +59,7 @@ on:
         type: choice
         options: [github, self]
       base:
-        description: The ref the version bump is checked against
+        description: The ref the sizes and the fuzz job compare with, to take only what changed
         type: string
         default: master
       minutes:
@@ -84,8 +88,8 @@ env:
   EMSDK_VERSION: 7.0.0
 
 jobs:
-  # The spec, the texts, the vectors files, the format, the version bump, the licenses and the
-  # OpenSSL overlay
+  # The spec, the texts, the vectors files, the format, the licenses and the vcpkg overlays. The
+  # versions are checks.yml's, on every pull request
   spec:
     name: spec
     # Not on the weekly schedule: that one is the fuzz job's long run
@@ -97,7 +101,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the version bump compares with the base
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -138,12 +141,6 @@ jobs:
       # No task references in the comments (checks.yml runs it too, in npm run check)
       - name: Comments
         run: node scripts/check-comments.mjs
-
-      # Against the PR's base, or the manual run's
-      - name: The version bump
-        env:
-          BASE: ${{ github.base_ref || inputs.base }}
-        run: node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
 
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
@@ -350,8 +347,8 @@ jobs:
           done
 
       # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
-      # changed (comments aside) against the version bump's base; the manual run's sizes: all
-      # measures every op.
+      # changed (comments aside) against the PR's base, or the manual run's `base`; the manual
+      # run's sizes: all measures every op.
       - name: The size each op adds to the .wasm
         env:
           SIZES: ${{ inputs.sizes || 'changed' }}
@@ -441,16 +438,18 @@ jobs:
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
 
   # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
-  # - a PR fuzzes only what changed against its base (the version bump's comparison): an op whose
+  # - a PR fuzzes only what changed against its base (as the version check compares): an op whose
   #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
   #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
-  # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork. A
-  #   manual run without `minutes` fuzzes what changed against its `base`;
+  # - the weekly schedule fuzzes every op with -fork, each for its share of 240 minutes, so the run
+  #   ends inside the job's 300 however many ops there are, with an hour for the build and the last
+  #   merges; a manual run with `minutes` gives each op that long, and one without fuzzes what
+  #   changed against its `base`;
   # - up to 12 targets at once, bounded by the job's available CPU and memory. Each target
   #   uses -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
   #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
-  # - a crash's input is uploaded as an artifact.
+  # - a crash's input is uploaded as an artifact, also when the job is stopped by its limit.
   fuzz:
     name: fuzz
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
@@ -485,10 +484,18 @@ jobs:
         id: plan
         env:
           LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          MINUTES: ${{ inputs.minutes }}
           BASE: ${{ github.base_ref || inputs.base }}
         run: |
           if [ -n "$LONG" ]; then
-            node scripts/bitsmixer/fuzz.mjs --plan --all --github-output
+            if [ -n "$MINUTES" ]; then
+              time=(--seconds $((MINUTES * 60)))
+            else
+              time=(--total-minutes 240)
+            fi
+            echo "time=${time[*]}" >> "$GITHUB_OUTPUT"
+            node scripts/bitsmixer/fuzz.mjs --plan --all "${time[@]}" --fork 2 \
+              --max-jobs 12 --worker-memory-mib 2048 --github-output
           else
             node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
           fi
@@ -546,7 +553,7 @@ jobs:
         if: steps.plan.outputs.mode != 'none'
         env:
           LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
-          MINUTES: ${{ inputs.minutes || '10' }}
+          TIME: ${{ steps.plan.outputs.time }}
           OPS: ${{ steps.plan.outputs.ops }}
           SECONDS_EACH: ${{ steps.plan.outputs.seconds }}
           CORPUS: ${{ steps.corpus.outputs.dir }}
@@ -555,7 +562,8 @@ jobs:
                   --max-jobs 12 --worker-memory-mib 2048
                   --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
           if [ -n "$LONG" ]; then
-            node scripts/bitsmixer/fuzz.mjs --all --seconds $((MINUTES * 60)) --fork 2 "${common[@]}"
+            read -ra time <<< "$TIME"
+            node scripts/bitsmixer/fuzz.mjs --all "${time[@]}" --fork 2 "${common[@]}"
           else
             # The plan's own choice
             node scripts/bitsmixer/fuzz.mjs --ops "$OPS" --seconds "$SECONDS_EACH" "${common[@]}"
@@ -568,8 +576,9 @@ jobs:
           path: ${{ steps.corpus.outputs.dir }}
           key: bitsmixer-fuzz-corpus-${{ github.run_id }}
 
+      # Not failure() alone: a job past its timeout-minutes is cancelled, and failure() is false then
       - name: Upload the crashes' inputs
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bitsmixer-fuzz-crashes

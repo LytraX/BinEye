@@ -30,6 +30,7 @@ it('recognizes number values and custom settings as sheet content', () => {
   const empty = createNumberSheet('a', 'Number A');
   expect(numberSheetHasContent(empty)).toBe(false);
   expect(numberSheetHasContent(sheet())).toBe(true);
+  expect(numberSheetHasContent({ ...empty, extra: { frames: [] } })).toBe(true);
   expect(numberSheetHasContent(setNumberResolution(empty, 32))).toBe(true);
   expect(numberSheetHasContent(setNumberSigns(empty, { '0:64': true }))).toBe(true);
   expect(numberSheetHasContent(setNumberFormats(empty, []))).toBe(true);

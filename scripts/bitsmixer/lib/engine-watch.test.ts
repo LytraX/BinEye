@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
-import { GENERATOR_DIR, GENERATOR_FILE, SOURCE_DIRS, STAMP_FILE } from './engine-stamp';
+import { GENERATOR_DIR, SOURCE_DIRS, SOURCE_FILES, STAMP_FILE } from './engine-stamp';
 import { watchEngine } from './engine-watch';
 
 const repo = path.resolve('/repo');
@@ -24,7 +24,7 @@ function setup(staleAtStart = false) {
   const stop = watchEngine(server, {
     stamp: path.join(dir, STAMP_FILE),
     sourceDirs: [...SOURCE_DIRS, GENERATOR_DIR].map(d => path.join(repo, d)),
-    sourceFiles: [path.join(repo, GENERATOR_FILE)],
+    sourceFiles: SOURCE_FILES.map(f => path.join(repo, f)),
     staleAtStart,
     check: () => stale,
     invalidate: () => log.push('invalidate'),
@@ -42,14 +42,20 @@ function setup(staleAtStart = false) {
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-it('watches the stamp, the engine sources and the generator', () => {
+it('watches the stamp, the engine sources and the generators', () => {
   const { added, stop } = setup();
   expect(added).toEqual([
     path.join(dir, STAMP_FILE),
     path.join(repo, 'src-shared/cpp'),
     path.join(repo, 'src-shared/ops'),
+    path.join(repo, 'src-shared/formats'),
     path.join(repo, 'scripts/bitsmixer/lib'),
+    path.join(repo, 'scripts/bitsmixer/gen-formats.mjs'),
     path.join(repo, 'scripts/bitsmixer/gen-op-table.mjs'),
+    path.join(repo, 'src-shared/typescript/format/common/int-value.ts'),
+    path.join(repo, 'src-shared/typescript/tools/bitsmixer/op-folders.ts'),
+    path.join(repo, 'vcpkg-configuration.json'),
+    path.join(repo, 'vcpkg.json'),
   ]);
   stop();
 });
@@ -101,6 +107,18 @@ it('a source change says the engine is stale once, until the engine changes', ()
   ]);
   stop();
 });
+
+it.each(['src-shared/formats/tar.bmf', 'vcpkg.json'])(
+  'a change to %s alone says the engine is stale',
+  file => {
+    const { log, emit, setStale, stop } = setup();
+    setStale('stale: sources changed');
+    emit('change', path.join(repo, file));
+    jest.advanceTimersByTime(60);
+    expect(log).toEqual(['warn: stale: sources changed']);
+    stop();
+  }
+);
 
 it('a source change while the engine is current says nothing', () => {
   const { log, emit, stop } = setup();

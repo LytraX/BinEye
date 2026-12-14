@@ -7,6 +7,7 @@
 import {
   CalculatorSheetV2,
   isKnownNode,
+  isOperationFlag,
   LED_COLORS,
   LedColor,
   NodeV2,
@@ -205,7 +206,7 @@ export function setInputCount(
   inputCount: number
 ): CalculatorSheetV2 {
   const node = sheet.nodes.find(n => n.id === nodeId);
-  if (node?.type !== 'operation' || node.inputCount === inputCount) {
+  if (!node || !isKnownNode(node) || node.type !== 'operation' || node.inputCount === inputCount) {
     return sheet;
   }
   const updated = { ...node, inputCount };
@@ -222,7 +223,8 @@ export function setInputCount(
 
 /**
  * Set an operation's displayed flags: what the operation can raise, in canonical order; the field
- * is dropped when none remain. A flag whose dot disappears loses its edges.
+ * is dropped when none remain. A flag whose dot disappears loses its edges. A later build's flags stay
+ * after them: nothing here shows them, so nothing here switches them off.
  */
 export function setOperationFlags(
   sheet: CalculatorSheetV2,
@@ -235,12 +237,13 @@ export function setOperationFlags(
   }
   const raisable = raisableFlags(node.operation);
   const nextFlags = OPERATION_FLAGS.filter(f => flags.includes(f) && raisable.includes(f));
-  const stored = node.flags ?? [];
+  const stored = (node.flags ?? []).filter(isOperationFlag);
   if (nextFlags.length === stored.length && nextFlags.every((f, i) => f === stored[i])) {
     return sheet;
   }
-  const { flags: _dropped, ...rest } = node;
-  const updated: CalculatorNode = nextFlags.length > 0 ? { ...rest, flags: nextFlags } : rest;
+  const { flags: before = [], ...rest } = node;
+  const written = [...nextFlags, ...before.filter(flag => !isOperationFlag(flag))];
+  const updated: CalculatorNode = written.length > 0 ? { ...rest, flags: written } : rest;
   const removed: string[] = flagsFor(node).filter(f => !nextFlags.includes(f));
   const next = updateNode(sheet, nodeId, () => updated);
   return withEdges(
@@ -405,10 +408,10 @@ export function toggleSelection(
   selection: Selection
 ): CalculatorSheetV2 {
   const node = sheet.nodes.find(n => n.id === nodeId);
-  if (node?.type !== 'selector' || !('selections' in node)) {
+  if (!node || !isKnownNode(node) || node.type !== 'selector' || !('selections' in node)) {
     return sheet;
   }
-  const selections = node.selections as Selection[];
+  const { selections } = node;
   const isSelected = selections.some(s => sameSelection(s, selection));
   const next = updateNode(sheet, nodeId, () => ({
     ...node,
@@ -573,8 +576,16 @@ export function linkNumberNode(
     if (!isKnownNode(node) || node.type !== 'number' || node.refId === refId) {
       return node;
     }
-    const { id, type, x, y, converters } = node;
-    return { id, type, x, y, refId, ...(converters ? { converters } : {}) };
+    const { id, type, x, y, converters, extra } = node;
+    return {
+      id,
+      type,
+      x,
+      y,
+      refId,
+      ...(converters ? { converters } : {}),
+      ...(extra ? { extra } : {}),
+    };
   });
 }
 
@@ -588,7 +599,7 @@ export function unlinkNumberNode(
     if (!isKnownNode(node) || node.type !== 'number' || node.refId === null) {
       return node;
     }
-    const { id, type, x, y, name, converters } = node;
+    const { id, type, x, y, name, converters, extra } = node;
     return {
       id,
       type,
@@ -600,6 +611,7 @@ export function unlinkNumberNode(
       intResolution: value.intResolution,
       signMap: { ...value.signMap },
       ...(converters ? { converters } : {}),
+      ...(extra ? { extra } : {}),
     };
   });
 }
@@ -635,7 +647,7 @@ export function setMonitorFormats(
   converters: readonly string[]
 ): CalculatorSheetV2 {
   return updateNode(sheet, nodeId, node =>
-    node.type !== 'monitor' ? node : { ...node, converters: [...converters] }
+    !isKnownNode(node) || node.type !== 'monitor' ? node : { ...node, converters: [...converters] }
   );
 }
 
@@ -645,7 +657,9 @@ export function setMonitorSigned(
   signed: boolean
 ): CalculatorSheetV2 {
   return updateNode(sheet, nodeId, node =>
-    node.type !== 'monitor' || node.signed === signed ? node : { ...node, signed }
+    !isKnownNode(node) || node.type !== 'monitor' || node.signed === signed
+      ? node
+      : { ...node, signed }
   );
 }
 

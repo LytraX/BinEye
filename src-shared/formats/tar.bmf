@@ -20,7 +20,7 @@
 # data isn't applied to the next header.
 format tar {
   title "tar archive";
-  version 2;
+  version 1;
   root tar;
 }
 

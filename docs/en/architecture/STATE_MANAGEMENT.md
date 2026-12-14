@@ -238,7 +238,9 @@ Nothing is undone while a press is down or under a dialog.
 
 **The unsaved mark** follows the document: undone or edited back to what was saved, it's clean; redone,
 it isn't. `markSaved` gets the document as it was written (`historySnapshot`), so an edit made while
-the file was written stays unsaved. A document that was never saved, and one that a reload brought back
+the file was written stays unsaved. The fields a later build wrote (`extra`) count here, though a
+change of them alone is no step: a wire deleted, drawn again and saved has lost them in the file, and
+undoing to the wire that had them is unsaved. A document that was never saved, and one that a reload brought back
 unsaved, has no saved state to return to and is never clean. Saving keeps the steps; opening, closing
 and starting a document clear them, and they aren't stored.
 

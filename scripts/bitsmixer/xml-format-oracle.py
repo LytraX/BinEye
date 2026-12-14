@@ -34,9 +34,9 @@ DEFAULTED = ("<!DOCTYPE r [<!ATTLIST s xml:space (default|preserve) 'preserve'>]
              "<r> <s> <i/> </s> <t> <i/> </t> </r>")
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 BLANK = " \t\r\n"
-PARSERS = {"json": ("parse.json.parse", 2, {}), "json5": ("parse.json.parse", 2, {"dialect": "json5"}),
-           "yaml": ("parse.yaml.parse", 2, {}), "toml": ("parse.toml.parse", 2, {}),
-           "xml": ("parse.xml.parse", 2, {}), "html": ("parse.html.parse", 1, {})}
+PARSERS = {"json": ("parse.json.parse", {}), "json5": ("parse.json.parse", {"dialect": "json5"}),
+           "yaml": ("parse.yaml.parse", {}), "toml": ("parse.toml.parse", {}),
+           "xml": ("parse.xml.parse", {}), "html": ("parse.html.parse", {})}
 
 
 def scalar(value):
@@ -272,7 +272,7 @@ def cases():
 
 def load(name):
     sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(name + ".py"))
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).parent / (name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -280,6 +280,7 @@ def load(name):
 
 def fixtures():
     json_record = load("json-oracle").record
+    op_version = load("lib/op_version").op_version
     xml_record = load("xml-oracle").build
     nodes, wires, steps, vectors = {}, [], [], []
     for i, (name, fmt, source, params, out, error) in enumerate(cases()):
@@ -300,15 +301,15 @@ def fixtures():
         nodes[start] = {"type": "input", "value": {"text": source} if isinstance(source, str) else source}
         prev = start
         if fmt != "record":
-            op, version, defaults = PARSERS[fmt]
-            nodes[parser] = {"type": "op", "op": op, "opVersion": version}
+            op, defaults = PARSERS[fmt]
+            nodes[parser] = {"type": "op", "op": op, "opVersion": op_version(op)}
             if defaults:
                 nodes[parser]["params"] = defaults
             wires.append({"from": start + ".out", "to": parser + ".in"})
             prev = parser
         else:
             nodes[start]["valueType"] = "record"
-        nodes[writer] = {"type": "op", "op": OP, "opVersion": 1, "params": params}
+        nodes[writer] = {"type": "op", "op": OP, "opVersion": op_version(OP), "params": params}
         wires.append({"from": prev + ".out", "to": writer + ".in"})
         if out is not None:
             expect = {"outcome": "value", "out": out}

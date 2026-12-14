@@ -19,6 +19,7 @@
  *
  * Plain TypeScript and zod/mini: no app imports, so the hosts and the tests share it.
  */
+import { withoutPrototypes } from '../common/own-fields';
 import { array, looseObject, number, string, unknown as zUnknown } from 'zod/mini';
 import { issueText, readChains, type ChainNotice } from './chains';
 import { ChainIdSchema, isBuiltInChainId, type ChainDoc } from './schema';
@@ -202,7 +203,7 @@ export function readLibraryFile(text: string, id?: string): LibraryRead {
     return { ok: false, reason: fileNotice('id', { id: header.id }), revision, id };
   if (isBuiltInChainId(header.id))
     return { ok: false, reason: fileNotice('builtIn', { id: header.id }), revision, id: header.id };
-  const o = JSON.parse(text) as { chain: unknown; uses: unknown[] };
+  const o = withoutPrototypes(JSON.parse(text) as { chain: unknown; uses: unknown[] });
   const read = readChains([o.chain, ...o.uses]);
   const [first, ...rest] = read.entries;
   if (!('definition' in first)) return { ok: false, reason: first.reason, revision, id: header.id };

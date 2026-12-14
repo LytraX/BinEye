@@ -4,6 +4,7 @@
 // an ICC profile), irot and imir; the Exif item (its 4-byte offset to the TIFF header, then the
 // TIFF reader) and the XMP item (by its MIME type). No image data is read or decoded. ISO/IEC
 // 14496-12 for the boxes; HEIF's own boxes as the public documents describe them (SOURCES.md).
+#include "media/internal.h"
 #include "media/isobmff.h"
 
 #include <algorithm>

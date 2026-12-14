@@ -736,11 +736,15 @@ describe('WebAssembly conversion instructions as the oracle', () => {
 
 describe('timing bounds for the far cases', () => {
   // Generous ceilings: they catch a path that builds a BigInt of half a million bits (about a
-  // millisecond per call), not a slow machine (a few microseconds per call)
+  // millisecond per call), not a slow machine (a few microseconds per call) or one that is busy
+  // with something else for a moment: the best of three tries counts
   const timed = (n: number, fn: () => void) => {
-    const start = performance.now();
-    for (let i = 0; i < n; i++) fn();
-    return performance.now() - start;
+    const tries = [0, 1, 2].map(() => {
+      const start = performance.now();
+      for (let i = 0; i < n; i++) fn();
+      return performance.now() - start;
+    });
+    return Math.min(...tries);
   };
   const big = maxFiniteMagnitude(binary256) - 12345n; // near the largest
   const tiny = 0x1234567n; // a subnormal

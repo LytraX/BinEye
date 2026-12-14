@@ -98,23 +98,32 @@ Worked with `2.0.0`; substitute the version.
    gh workflow run build.yml --ref release/2.0        # add -f macos=true -f snap=true to include them
    ```
 
+10. [ ] Merge `release/2.0` back into `master` (PR, with a merge commit, never squashed), as soon as
+    the tag's build passed its tests and before any deploy. Until then `master` doesn't descend from
+    the new tag, so the version check of its pull requests compares BitsMixer's ops with the release
+    before, and passes versions that are already released. An op, a format description or a chain that
+    changed on `master` after the branch was cut has to be raised now, and the check says which. Raise
+    it on a branch of its own, never on `release/2.0`, whose code is the tag's: make the branch from
+    `release/2.0`, merge `master` into it, raise there, and open the pull request from it. A fix that
+    comes after the merge goes back the same way.
+
 ## Release
 
-10. [ ] Deploy the **tag's** run to production (it refuses anything else):
+11. [ ] Deploy the **tag's** run to production (it refuses anything else):
 
     ```sh
     gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>
     ```
 
     Its `Check the site` step must end green.
-11. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
+12. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
     1.5.x site served it `immutable` and Cloudflare keeps that copy; until it is purged, 1.5.x
     browsers keep the old service worker.
-12. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the seven stable
+13. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the seven stable
     Windows/macOS/Linux links (`win64-installer`, `win64-portable`, `win-arm64-installer`,
     `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`) redirect to 2.0.0,
     `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
-13. [ ] **Microsoft Store** (manual, decision Q11):
+14. [ ] **Microsoft Store** (manual, decision Q11):
     - Get the two MSIX from the run's artifacts (`gh run download <run id> --name <artifact>
       --dir <folder>`): `BinEye-2.0.0-win64.msix` from `BinEye-2.0.0-windows` and
       `BinEye-2.0.0-win-arm64.msix` from `BinEye-2.0.0-windows-arm64`.
@@ -129,7 +138,7 @@ Worked with `2.0.0`; substitute the version.
       app updates.
     - The MSIX in the artifacts are unsigned on purpose - the Store signs them. They are never
       offered as a download.
-14. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
+15. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
     policy** (fields: README → *Publishing the extension*). For this private repository the policy
     must be used **within 48 hours** of its creation, so create it just before this step:
 
@@ -140,7 +149,7 @@ Worked with `2.0.0`; substitute the version.
 
     Open VSX publishes in the same run; it needs the `OVSX_PAT` secret while the repository is
     private (README → Open VSX checklist). Skip it with `-f openvsx=false`.
-15. [ ] **Snap Store.** Dry run first (it checks the run, the tag and the snap's own metadata and
+16. [ ] **Snap Store.** Dry run first (it checks the run, the tag and the snap's own metadata and
     prints the upload command); then publish. `publish-snap.yml` uploads the run's
     `BinEye-2.0.0-snap` file, unchanged, to the `stable` channel. First time only: the `bineye`
     name must be registered in the Store and the store account's login stored in the
@@ -153,7 +162,6 @@ Worked with `2.0.0`; substitute the version.
 
     The Store can hold the first release of a new name for review. Afterwards:
     `https://snapcraft.io/bineye` shows 2.0.0 on `stable` and `sudo snap install bineye` gets it.
-16. [ ] Merge `release/2.0` back into `master` (PR).
 17. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
     `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
     Then point `https://lytrax.io/go/bineye-blog` (the welcome screen's "Blog post") at the new
@@ -173,12 +181,12 @@ days):
    `## 2.0.1 - 2026-MM-DD` section in `CHANGELOG.md` and/or `src-vscode/CHANGELOG.md`
    (whichever the fix touches).
 2. [ ] Tag `v2.0.1` from `release/2.0` and push; watch `build.yml`; test what changed.
-3. [ ] `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it
+3. [ ] Merge `release/2.0` back into `master` right then, as in step 10 above and for the same reason.
+4. [ ] `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it
    updates the redirects and `latest.json`. No Cloudflare purge (already done in 2.0).
-4. [ ] The extension changed: run `publish-extension.yml`. The app changed: upload the new MSIX
+5. [ ] The extension changed: run `publish-extension.yml`. The app changed: upload the new MSIX
    in Partner Center, and publish the new snap with `publish-snap.yml` (Linux users on `stable`
    get it with their next snapd refresh).
    If the earlier version's Store submission is still in certification, don't cancel it: Partner
    Center allows one submission at a time, and cancelling starts the wait over. Release the other
    channels, then submit the new version once the earlier one is published.
-5. [ ] Merge `release/2.0` back into `master`.
