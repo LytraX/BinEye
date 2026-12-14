@@ -9,14 +9,13 @@
  * Supports Handlebars templates for HTML and custom formatting for TXT
  *
  * - docs/en/app/privacy-policy.md -> .html + .txt (linked from the app and the Store listings)
- * - CHANGELOG.md -> docs/en/app/whats-new.html (linked from the app's notice of a newer version)
  *
- * The two are pages on the server at stable absolute URLs, and a raw .md would be served as plain
+ * The privacy policy is the only page composed to HTML: it must stay a page on the server at a
+ * stable absolute URL (the Marketplace listing links it), and a raw .md would be served as plain
  * text by Apache. The user install docs (docs/en/setup/*-install.md) are *not* composed - the
  * app imports the .md files and renders them on the /help/:page route (src-app/features/help).
  *
- * The generated files are committed; run `npm run compose:docs` after editing the privacy policy,
- * and after a release's changelog got its date.
+ * The generated files are committed; run `npm run compose:docs` after editing the privacy policy.
  */
 
 import { marked } from 'marked';
@@ -220,34 +219,6 @@ async function writePage(templatePath, outputPath, page) {
 }
 
 /**
- * The released versions of a changelog as one Markdown text, newest first, each heading with its
- * anchor (`#4.2.0`). What is before the first released heading, the changelog's own notes and
- * *Unreleased*, stays out
- */
-function releasedChanges(changelog) {
-  const first = changelog.search(/^## \d/m);
-  if (first === -1) throw new Error('CHANGELOG.md has no released version');
-  return changelog
-    .slice(first)
-    .replace(
-      /^## ((\d+\.\d+\.\d+).*)$/gm,
-      (_, heading, version) => `<h2 id="${version}">${heading.trim()}</h2>`
-    );
-}
-
-/**
- * Compose the What's new page from the changelog
- */
-async function composeWhatsNew(changelogPath, templatePath, outputPath) {
-  console.log(`📄 Composing HTML: ${path.basename(outputPath)}`);
-  const changes = releasedChanges(
-    (await fs.readFile(changelogPath, 'utf-8')).replaceAll('\r\n', '\n')
-  );
-  const content = `<h1>What’s new in BinEye</h1>\n${marked.parse(changes)}`;
-  await writePage(templatePath, outputPath, { title: 'What’s new', content });
-}
-
-/**
  * Compose TXT file from markdown with custom formatting
  */
 async function composeTXT(markdownPath, outputPath) {
@@ -295,11 +266,6 @@ async function main() {
   try {
     await composeHTML(privacyPolicyMd, pageTemplate, privacyPolicyHtml, 'Privacy Policy');
     await composeTXT(privacyPolicyMd, privacyPolicyTxt);
-    await composeWhatsNew(
-      path.join(rootDir, 'CHANGELOG.md'),
-      pageTemplate,
-      path.join(docsDir, 'whats-new.html')
-    );
 
     console.log('\n✨ Documentation composition completed successfully!');
   } catch (error) {
@@ -316,4 +282,4 @@ if (isMainModule || !process.argv[1]) {
   main();
 }
 
-export { composeHTML, composeTXT, releasedChanges };
+export { composeHTML, composeTXT };

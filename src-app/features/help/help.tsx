@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Button } from '@mui/joy';
 import { CgArrowLeft } from 'react-icons/cg';
 import Markdown from 'marked-react';
@@ -29,6 +30,11 @@ const helpPages: Record<string, string> = {
   license,
 };
 
+/** Pages whose text loads when they open */
+const lazyPages: Record<string, ComponentType> = {
+  'whats-new': lazy(() => import('./whats-new')),
+};
+
 export function Help() {
   const { page } = useParams();
   const navigate = useNavigate();
@@ -37,6 +43,7 @@ export function Help() {
 
   const name = page?.toLowerCase().replace(/-install$/, '') ?? '';
   const markdown = helpPages[name];
+  const LazyPage = lazyPages[name];
 
   // Back to where the user came from. A fresh load has nothing to go back to - navigationType is
   // POP for it (a deep link on the web, the app's start in the VS Code MemoryRouter) - and goes
@@ -57,7 +64,11 @@ export function Help() {
           Back
         </Button>
         <div className={styles.content}>
-          {markdown ? (
+          {LazyPage ? (
+            <Suspense fallback={null}>
+              <LazyPage />
+            </Suspense>
+          ) : markdown ? (
             <Markdown openLinksInNewTab={false} renderer={markdownLinkRenderer}>
               {markdown}
             </Markdown>

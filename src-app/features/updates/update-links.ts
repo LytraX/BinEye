@@ -2,7 +2,8 @@
 import { InstallKinds, type InstallKind } from '@shared/host/bindings';
 import { BINEYE_URL } from '@utils/export-signature';
 
-export const WHATS_NEW_URL = `${BINEYE_URL}/docs/en/app/whats-new.html`;
+/** The web app's own page: the site always runs the newest version, whose changelog it holds */
+export const WHATS_NEW_URL = `${BINEYE_URL}/help/whats-new`;
 
 /** The release files by kind, for x64 and arm64 (deploy.yml's `/downloads/<name>` redirects) */
 const FILES: Partial<Record<InstallKind, { x64: string; arm64?: string }>> = {

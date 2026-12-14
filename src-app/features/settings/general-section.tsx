@@ -61,6 +61,7 @@ export function GeneralSection() {
           </Typography>
           <StorageLine />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', mt: 1.5, fontSize: 'sm' }}>
+            {link('/help/whats-new', t('ui.updates.whatsNew'))}
             {link(PRIVACY_POLICY_URL, t('ui.settings.privacy'))}
             {link('/help/license', t('ui.settings.license'))}
             {link(installNotes(), t('ui.settings.installNotes'))}

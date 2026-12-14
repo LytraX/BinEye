@@ -294,7 +294,7 @@ own; their changes are listed under the release they lead to. Versions follow
   a small icon over the settings' gear, with the download, what's new, and Skip this version.
   Nothing is downloaded or installed by itself. Check now, in Settings, works either way. The
   versions from the Microsoft Store and the Snap Store are updated by their stores and never ask.
-- A page with what's new in every version: https://bineye.lytrax.io/docs/en/app/whats-new.html
+- What's new in every version, in Settings under General, beside the license.
 
 ### Changed
 

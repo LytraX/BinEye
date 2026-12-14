@@ -105,8 +105,8 @@ While the newest version known is newer than this copy (semver: `4.3.0-rc.1` com
 and than the skipped one, an icon shows in the sidebar over the settings' gear. Its popover has
 *Download* (the `/downloads/<name>` redirect of this copy's kind and architecture,
 `update-links.ts`), *What's new*
-([whats-new.html](https://bineye.lytrax.io/docs/en/app/whats-new.html), composed from
-`CHANGELOG.md` by `npm run compose:docs`) and *Skip this version*. Settings keeps saying a skipped
+(`https://bineye.lytrax.io/help/whats-new`: the app's own page, from the `CHANGELOG.md` bundled with
+each build, so the site's has the newest version) and *Skip this version*. Settings keeps saying a skipped
 version is available.
 
 ## Tests
