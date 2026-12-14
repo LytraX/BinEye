@@ -150,7 +150,7 @@ Set by the init scripts, in this order, on every document:
 | Property | Set by | Value |
 | --- | --- | --- |
 | `os` | `AcknowledgeBackend.h` | `{ platform: 'windows' \| 'macos' \| 'linux' \| 'unknown', arch: 'x64' \| 'x86' \| 'arm64' \| 'arm' \| 'riscv64' \| 'riscv32' \| 'unknown' }` (compile-time) |
-| `backend` | `AcknowledgeBackend.h` | `{ implementation: 'cpp', msPackageName: string \| null }`: the MSIX package's full name, or null when the app isn't packaged |
+| `backend` | `AcknowledgeBackend.h` | `{ implementation: 'cpp', msPackageName: string \| null, installKind: string \| null }`: the MSIX package's full name, or null when the app isn't packaged; how this copy was installed ([Updates](UPDATES.md#who-checks)) |
 | `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
@@ -193,10 +193,11 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `writeStorage` | `json`: the whole storage object as a string | `{ success }`; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed` |
 | `raiseSidebarWindow` | – | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
 | `sidebarWindowWasOpen` | – | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again | – |
+| `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp`, `SidebarWindow.cpp` and `WindowClose.cpp`.
+`HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp` and `WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
@@ -237,7 +238,7 @@ A failure to open, or a refused scheme, rejects the promise (never a crash, see
 ### Error codes
 
 One list, `HostErrorCodes` in `bindings.ts`, the same strings as the constants in
-`FileSystemBindings.h`. `src-shared/typescript/host/bindings.test.ts` reads the C++ headers and fails when
+`FileSystemBindings.h` and `UpdateRequest.h`. `src-shared/typescript/host/bindings.test.ts` reads the C++ headers and fails when
 the two lists differ.
 
 | Code | Meaning |
@@ -248,6 +249,7 @@ the two lists differ.
 | `file-read-failed` | reading failed after the file was opened |
 | `file-write-failed` | the file couldn't be written (or replaced) |
 | `unsupported-platform` | no dialog on this platform |
+| `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
 
 ### The storage file
 
@@ -267,9 +269,9 @@ The folder is created by the first write. (The WebView2 profile is a separate fo
 
 **Format.** One JSON object of string values by key, as localStorage holds them. The keys are the
 app's localStorage keys: `bineye.session`, its kept copies (`bineye.session.unreadable.<ISO time>`,
-`bineye.session.crashed.<ISO time>`), the settings (`tool-words-settings`, `tool-bitsmixer-settings`
-and their `.unreadable.<ISO time>` copies; [Settings](SETTINGS.md)), `bineye.lastTool`, and the
-dialogs' last folders.
+`bineye.session.crashed.<ISO time>`), the settings (`tool-words-settings`, `tool-bitsmixer-settings`,
+`app-settings` and their `.unreadable.<ISO time>` copies; [Settings](SETTINGS.md)),
+`bineye.lastTool`, `bineye.updates` ([Updates](UPDATES.md)), and the dialogs' last folders.
 The values are the same strings ([Session v2](formats/SESSION_V2.md),
 [Other persisted data](formats/OTHER_PERSISTED_DATA.md)). The MUI Joy theme keys stay in
 localStorage: they aren't app data.

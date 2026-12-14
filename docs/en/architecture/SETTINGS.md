@@ -7,7 +7,8 @@ VS Code's own Settings. Where each stored key lives, value by value:
 
 ## The layer
 
-A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`), described by
+A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own
+are `app-settings`), described by
 a `SettingsDefinition` (`schema.ts`): the key, the version of its shape, a function giving the
 defaults, a `fix` for the limits, and in VS Code the leaves that are VS Code settings.
 `createSettingsStore(definition, host, actions)` (`settings-store.ts`) gives a zustand store of
@@ -33,7 +34,7 @@ the value with the tool's actions; the tool's code reads and changes the store a
 
 ### The schema and its version
 
-The stored object carries `version` (1 for both keys) before its settings:
+The stored object carries `version` (1 for every key) before its settings:
 
 ```json
 { "version": 1, "sheets": { "calculator": { "dragLock": true, "exportPngScale": 2 } } }
@@ -155,6 +156,9 @@ own `SettingsSync`), and checks each page against a plain model.
   large switch, green with a check when on); a choice of a few values is Joy's
   `ToggleButtonGroup` (`md`, the chosen one filled), a longer one `MenuSelect` (the app's own
   menu). A change applies at once and shows in the open tool.
+- **General** has the app's own settings: *Updates* ([UPDATES.md](UPDATES.md)), with the choice,
+  *Check now* and what the last check said. A copy that doesn't check has one line instead, saying
+  who updates BinEye. Then *About*.
 - **Opening it:** the gear at the bottom of the sidebar (web, PWA, desktop) opens General, and is
   selected while the settings show; code opens a section with `useOpenSettings()(sectionId)`.
 

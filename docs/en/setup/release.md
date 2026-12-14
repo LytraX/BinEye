@@ -42,11 +42,14 @@ Worked with `2.0.0`; substitute the version.
 2. [ ] Changelogs (user-facing wording only, no AI attribution - repo rule):
    - `CHANGELOG.md`: date the heading: `## 2.0.0 - 2026-MM-DD`.
    - `src-vscode/CHANGELOG.md`: heading `## 2.0.0` (the Marketplace shows it).
+   - Once the heading of `CHANGELOG.md` has its date, `npm run compose:docs` and commit
+     `docs/en/app/whats-new.html`: the notice of a new version in the app links that page, and a
+     deploy of a version its page lacks fails.
 3. [ ] Version references in the user docs: grep `docs/en/setup/*-install.md` for the old version
    (the file names in the checksum examples) and bump them. The links need nothing: they use the
    stable `/downloads/<name>` redirects (`SHA256SUMS` and `vsix` too), which `deploy.yml` points at
    the new version. The install notes are in-app pages (`/help/...`): they ship inside the app and
-   need no extra step - no `compose:docs`, nothing uploaded on their own.
+   need no extra step, nothing uploaded on their own.
 4. [ ] Commit "Release 2.0.0" as a PR into `release/2.0` (Checks run on `release/**`); merge.
 5. [ ] Tag from the branch and push - the tag's push starts `build.yml` with every platform:
 
@@ -122,7 +125,9 @@ Worked with `2.0.0`; substitute the version.
 13. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the seven stable
     Windows/macOS/Linux links (`win64-installer`, `win64-portable`, `win-arm64-installer`,
     `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`) redirect to 2.0.0,
-    `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
+    `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones, and
+    `/docs/en/app/whats-new.html` starts with 2.0.0. From here on, copies of BinEye that check for
+    updates tell their users.
 14. [ ] **Microsoft Store** (manual, decision Q11):
     - Get the two MSIX from the run's artifacts (`gh run download <run id> --name <artifact>
       --dir <folder>`): `BinEye-2.0.0-win64.msix` from `BinEye-2.0.0-windows` and
@@ -179,7 +184,7 @@ days):
 
 1. [ ] Fix as a PR into `release/2.0`, with `npm run set-version -- 2.0.1` and a
    `## 2.0.1 - 2026-MM-DD` section in `CHANGELOG.md` and/or `src-vscode/CHANGELOG.md`
-   (whichever the fix touches).
+   (whichever the fix touches); the first one changed: `npm run compose:docs`, as in step 2 above.
 2. [ ] Tag `v2.0.1` from `release/2.0` and push; watch `build.yml`; test what changed.
 3. [ ] Merge `release/2.0` back into `master` right then, as in step 10 above and for the same reason.
 4. [ ] `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it

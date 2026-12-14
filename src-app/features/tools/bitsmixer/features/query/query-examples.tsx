@@ -1,8 +1,8 @@
 /**
  * The Query field's examples (UI.md, "The Query node"): a quiet "?" button opens a small
  * popover above the canvas (a Popper at the page's root, as the pin's type menu), one example a
- * line with a short description; a click puts it in the field. No link to a website: the app makes
- * no internet calls.
+ * line with a short description; a click puts it in the field. No link to a website: the examples
+ * work with no network.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

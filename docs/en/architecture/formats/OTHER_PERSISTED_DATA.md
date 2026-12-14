@@ -35,6 +35,8 @@ the key is left as it is until the next change.
 | `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*` |
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
+| `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
+| `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.persistentStorageAsked` | `localStorage`, the installed app only: when it asked for persistent storage (an ISO time), so it asks once ever | not kept | not kept |
 
 **In VS Code** ([SETTINGS.md, VS Code](../SETTINGS.md#vs-code)) the leaves that are settings live
@@ -47,6 +49,37 @@ the extension's `globalState`:
   document of one tool.
 - `bineye.settings.migrated`: the keys whose values were moved from a webview's `localStorage`
   (the 4.2.x place, one value per webview origin), so each moves once.
+
+### The update check: `app-settings` and `bineye.updates`
+
+`src-app/features/updates/update-state.ts`, for the rules in [UPDATES.md](../UPDATES.md):
+
+```json
+{ "version": 1, "updates": { "check": "ask" } }
+```
+
+- `updates.check`: `ask` (the default, and anything unknown: the question isn't answered), `yes` or
+  `no`.
+
+```json
+{
+  "version": 1,
+  "checkedAt": 1797282428910,
+  "checkedBy": "lT78bkCifI36QTLi4rDH1",
+  "failedAt": 0,
+  "latest": "4.4.0",
+  "latestAt": 1797282428910,
+  "skipped": ""
+}
+```
+
+- Times are milliseconds since 1970, `0` for never; versions are `x.y.z`, `""` for none (and for
+  anything that isn't one).
+- `checkedAt`: the last check that counts as its day's, written before its request; `checkedBy`: a
+  random id of that check, never sent anywhere, by which two windows see whose it is.
+- `failedAt`: the last check that reached no server, `0` after one that did.
+- `latest`, `latestAt`: the newest version the server named, and when.
+- `skipped`: *Skip this version*.
 
 ### Words settings: `tool-words-settings`
 

@@ -151,6 +151,13 @@ jobs:
 
           mkdir -p "$site/docs/en"
           cp -a docs/en/app "$site/docs/en/app"
+          # The app's notice of a new version links What's new: the page has the version, if its
+          # changelog does
+          if [ "$FINAL" = true ] && grep -q "^## $VERSION " CHANGELOG.md &&
+            ! grep -qF "id=\"$VERSION\"" docs/en/app/whats-new.html; then
+            echo "::error::docs/en/app/whats-new.html has no $VERSION: run npm run compose:docs"
+            exit 1
+          fi
 
           d="$site/downloads/$VERSION"
           mkdir -p "$d"
@@ -270,6 +277,7 @@ jobs:
           same sw-handoff.js
           same manifest.webmanifest
           same docs/en/app/privacy-policy.html
+          same docs/en/app/whats-new.html
           for f in assets/*; do same "$f"; done
           echo "index.html $(header index.html cache-control)"
           echo "sw.js      $(header sw.js cache-control)"

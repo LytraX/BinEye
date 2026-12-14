@@ -32,47 +32,104 @@
             border-left: 4px solid #3498db;
             margin-top: 30px;
         }
+        h3 {
+            color: #34495e;
+        }
         ul {
             line-height: 1.8;
+        }
+        a {
+            color: #2573a7;
+        }
+        code {
+            font-size: 0.9em;
+            overflow-wrap: anywhere;
+        }
+        .table {
+            overflow-x: auto;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 600px;
+            font-size: 0.93em;
+            line-height: 1.45;
+        }
+        th,
+        td {
+            border-bottom: 1px solid #d5dbdf;
+            padding: 8px 12px 8px 0;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            color: #34495e;
         }
     </style>
 </head>
 <body>
     <h1>Privacy Policy for BinEye</h1>
-<p class="last-updated"><strong>Last Updated: October 2026</strong></p>
-<h2>Overview</h2>
-<p>BinEye is a desktop application designed to help you manipulate, view, and analyze binary data. We are committed to protecting your privacy.</p>
-<h2>Data Collection</h2>
-<p><strong>BinEye does not collect, store, or transmit any personal data or usage information.</strong></p>
-<p>Specifically:</p>
+<p class="last-updated"><strong>Last Updated: December 2026</strong></p>
+<p>This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS and Linux, the web app, and the VS Code extension.</p>
+<h2>In short</h2>
 <ul>
-<li>No analytics or tracking</li>
-<li>No crash reports or telemetry</li>
-<li>No user accounts or authentication</li>
-<li>No network requests or internet connectivity</li>
-<li>No data is sent to any servers</li>
+<li>BinEye works on your device. <strong>The files you open and the documents you make are never sent anywhere.</strong></li>
+<li>There are no accounts, no analytics, no telemetry and no crash reports.</li>
+<li>BinEye makes the few requests listed here, and no others.</li>
 </ul>
-<h2>Data Storage</h2>
-<p>All data you work with in BinEye remains on your local device. The application:</p>
+<h2>What BinEye requests</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>When</th>
+<th>Where to</th>
+<th>What it contains</th>
+<th>How to turn it off</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>The check for updates</strong>, in the Windows installer and portable versions, the macOS app and the AppImage</td>
+<td>At most once a day, and only after you answered yes. Also when you press <em>Check now</em></td>
+<td>bineye.lytrax.io</td>
+<td>The version of BinEye you have</td>
+<td>Settings → General → Updates. It is off until you say yes</td>
+</tr>
+<tr>
+<td><strong>The web app&#39;s own files</strong></td>
+<td>When you open the web app, and while it is open, to look for a new version</td>
+<td>bineye.lytrax.io</td>
+<td>What your browser sends for any page, like its name and language. Nothing about you or your documents</td>
+<td>It can&#39;t be turned off: it is how a web app gets to you. The desktop app has its files with it</td>
+</tr>
+<tr>
+<td><strong>A picture from the web in a BitsMixer report</strong></td>
+<td>When you press <em>Embed</em> on that picture</td>
+<td>The picture&#39;s address, which is in the report</td>
+<td>What a browser sends for any picture, without cookies and without saying where it was asked from</td>
+<td>Don&#39;t press <em>Embed</em>. Until then the picture isn&#39;t loaded</td>
+</tr>
+</tbody></table></div>
+<p>A link opens in your browser when you click it, and from there it is a visit like any other.</p>
+<p>The Microsoft Store, the Snap Store and VS Code update BinEye themselves, by their own rules. BinEye asks for nothing there; the extension&#39;s page shows pictures from bineye.lytrax.io.</p>
+<p>The desktop app is drawn by the web view that comes with your system. That part of the system may make requests of its own, for example for its own updates. They aren&#39;t BinEye&#39;s: BinEye doesn&#39;t start them and puts nothing in them.</p>
+<h2>What our server sees</h2>
+<p>Any server sees the internet address a request comes from, and the time. Ours also sees the address that was asked for and the name and version of the program that asked: your browser&#39;s, or <code>BinEye/4.3.0</code> for the check for updates. Our web server&#39;s access log keeps this for up to three months, then deletes it.</p>
+<p>The site is served through a content delivery network, which passes the requests on and so sees the same. It may ask your browser to report to it when the site can&#39;t be reached.</p>
+<h2>What stays on your device</h2>
 <ul>
-<li>Only reads and writes files that you explicitly open or save</li>
-<li>Does not access any files without your direct action</li>
-<li>Does not create backups or copies of your files in hidden locations</li>
-<li>Stores application preferences locally on your device only</li>
+<li>BinEye reads and writes the files that you choose to open or save.</li>
+<li>It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser&#39;s storage, and the extension in VS Code&#39;s.</li>
+<li>The web app also keeps a copy of itself in your browser, so it starts and works offline.</li>
 </ul>
-<p>The web version (<a href="https://bineye.lytrax.io">https://bineye.lytrax.io</a>) keeps a copy of the application itself in your browser, so it starts and works offline. It only downloads BinEye&#39;s own files from that site, to check for and install a new version; it never sends your data.</p>
-<h2>Permissions</h2>
-<p>BinEye only requests permissions necessary for its core functionality:</p>
-<ul>
-<li><strong>File System Access</strong>: Required to read and write files that you choose to open or save</li>
-</ul>
-<h2>Changes to This Policy</h2>
-<p>We may update this privacy policy from time to time. Any changes will be posted at <a href="https://bineye.lytrax.io/docs/en/app/privacy-policy.html">https://bineye.lytrax.io/docs/en/app/privacy-policy.html</a></p>
+<p>A document holds what you put in it, keys and passwords included, so look it over before you share it.</p>
+<h2>Changes to this policy</h2>
+<p>When BinEye requests something new, or no longer does, this page says so: <a href="https://bineye.lytrax.io/docs/en/app/privacy-policy.html">https://bineye.lytrax.io/docs/en/app/privacy-policy.html</a></p>
 <h2>Contact</h2>
-<p>If you have any questions about this privacy policy, please contact us through our website at <a href="https://bineye.lytrax.io">https://bineye.lytrax.io</a></p>
+<p>If you have a question about this policy, contact us through our website: <a href="https://bineye.lytrax.io">https://bineye.lytrax.io</a></p>
 
     <div class="summary">
-        <strong>Summary: BinEye is a completely offline, local-only application. Your data never leaves your device.</strong>
+        <strong>Summary: your files and documents never leave your device. BinEye asks for updates only if you say yes, and the request says which version you have.</strong>
     </div>
 </body>
 </html>
