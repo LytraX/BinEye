@@ -76,11 +76,11 @@ Kind classify(const Facts& facts) {
     case System::Linux:
         if (isInside(facts.exe, facts.snap)) return Kind::Snap;
         if (!facts.appImage.empty() && isInside(facts.exe, facts.appDir)) return Kind::AppImage;
-        return Kind::None;
+        return Kind::Unknown;
     case System::Other:
         break;
     }
-    return Kind::None;
+    return Kind::Unknown;
 }
 
 Kind detect() {
@@ -114,7 +114,7 @@ const char* name(Kind kind) {
         return "microsoft-store";
     case Kind::Snap:
         return "snap";
-    case Kind::None:
+    case Kind::Unknown:
         break;
     }
     return nullptr;

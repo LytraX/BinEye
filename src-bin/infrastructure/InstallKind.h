@@ -11,7 +11,7 @@
 namespace InstallKind {
 
 enum class Kind {
-    None, // not known: no update check
+    Unknown, // not known: no update check
     WindowsInstaller,
     WindowsPortable,
     MacOS,
@@ -42,7 +42,7 @@ Kind classify(const Facts& facts);
 /// This process's kind
 Kind detect();
 
-/// The page's name for it (`window.bineye.backend.installKind`); nullptr for None
+/// The page's name for it (`window.bineye.backend.installKind`); nullptr for Unknown
 const char* name(Kind kind);
 
 /// Whether this copy has no other updater

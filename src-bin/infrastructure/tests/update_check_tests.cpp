@@ -69,10 +69,11 @@ static void installKinds() {
     linux.snap = snap;
     check(classify(linux) == Kind::Snap, "the snap");
     linux.snap.clear();
-    check(classify(linux) == Kind::None, "the snap's file run without its environment: not known");
+    check(classify(linux) == Kind::Unknown,
+          "the snap's file run without its environment: not known");
     linux.snap = otherSnap;
     fs::create_directories(otherSnap);
-    check(classify(linux) == Kind::None, "another snap's environment doesn't count");
+    check(classify(linux) == Kind::Unknown, "another snap's environment doesn't count");
 
     linux.exe = file(fs::path(mount) / "usr" / "bin" / "bineye");
     linux.snap.clear();
@@ -86,25 +87,25 @@ static void installKinds() {
     linux.snap.clear();
 
     linux.exe = file(root / "opt" / "bineye");
-    check(classify(linux) == Kind::None, "a binary that inherited an AppImage's environment");
+    check(classify(linux) == Kind::Unknown, "a binary that inherited an AppImage's environment");
     linux.appDir = otherMount;
     fs::create_directories(otherMount);
     linux.exe = file(fs::path(otherMount + "ator") / "bineye");
-    check(classify(linux) == Kind::None, "a folder whose name only starts like APPDIR");
+    check(classify(linux) == Kind::Unknown, "a folder whose name only starts like APPDIR");
     linux.appDir = "/";
-    check(classify(linux) == Kind::None, "the whole disk is no AppImage");
+    check(classify(linux) == Kind::Unknown, "the whole disk is no AppImage");
     linux.appDir = "relative";
-    check(classify(linux) == Kind::None, "a relative APPDIR");
+    check(classify(linux) == Kind::Unknown, "a relative APPDIR");
     linux.appDir.clear();
     linux.appImage.clear();
-    check(classify(linux) == Kind::None, "a plain Linux binary: not known");
+    check(classify(linux) == Kind::Unknown, "a plain Linux binary: not known");
 
     check(checksForUpdates(Kind::WindowsInstaller) && checksForUpdates(Kind::WindowsPortable) &&
               checksForUpdates(Kind::MacOS) && checksForUpdates(Kind::AppImage) &&
               !checksForUpdates(Kind::MicrosoftStore) && !checksForUpdates(Kind::Snap) &&
-              !checksForUpdates(Kind::None),
+              !checksForUpdates(Kind::Unknown),
           "only the copies without another updater check");
-    check(name(Kind::None) == nullptr, "a copy that isn't known has no name");
+    check(name(Kind::Unknown) == nullptr, "a copy that isn't known has no name");
     fs::remove_all(root);
 }
 
