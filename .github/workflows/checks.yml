@@ -66,6 +66,10 @@ jobs:
       - name: Type-check, lint and test
         run: npm run check
 
+      # The privacy policy's page is committed: what its source composes to
+      - name: The composed page
+        run: npm run compose:docs && git diff --exit-code docs/en/app
+
       # The ops', the format descriptions' and the chains', against the last release: the newest
       # vX.Y.Z tag this commit descends from. Here and not in bitsmixer-engine.yml: that one runs
       # for some paths only, and a change outside them can be one of an op's or a chain's too

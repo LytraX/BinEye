@@ -63,12 +63,13 @@ export function SettingRow({
     <Box data-setting={id}>
       <FormControl
         orientation="horizontal"
-        sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}
+        sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}
       >
-        <div>
+        {/* Where the longest word and the control don't fit side by side, the control wraps under */}
+        <Box sx={{ flex: '1 1 0', minWidth: 'min-content' }}>
           <FormLabel sx={flips ? { cursor: 'pointer' } : undefined}>{label}</FormLabel>
           {hint && <FormHelperText sx={{ mt: 0 }}>{hint}</FormHelperText>}
-        </div>
+        </Box>
         {control}
       </FormControl>
       {note && (

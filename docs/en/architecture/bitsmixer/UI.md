@@ -3265,7 +3265,7 @@ node). An empty field is the root, `/`. The examples are CSS (`a[href^="https:"]
 - **Examples** (`query-examples.tsx`): a quiet "?" opens a popover above the canvas, one example a
   line with a short description: `$.a.b`, `$.items[*].name`, `$..id`, `$.items[0:3]`,
   `$.items[-1]`, `$.items[?@.price < 10]`, `$.items[?@.tags[0] == 'x']`. A click puts it in the
-  field (Up, Down and Enter too). No link to a website: the app makes no internet calls. The set
+  field (Up, Down and Enter too). No link to a website: the examples work with no network. The set
   follows the format of the record wired in (task 124): for YAML a compose file's shape
   (`$.services.*.image`, `$..image`, `$.services[?@.restart == 'always']`, `$[0]` with Document:
   All), for TOML a pyproject's (`$.project.dependencies[*]`, `$..version`, `$.tool.targets[-1]`),

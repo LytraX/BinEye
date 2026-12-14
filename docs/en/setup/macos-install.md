@@ -40,4 +40,4 @@ The printed hash must equal the line of that file in `SHA256SUMS`.
 
 ## After installing
 
-BinEye opens `*.bineye` documents and works fully offline; nothing is sent anywhere: [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html).
+BinEye opens `*.bineye` documents and works with no network; your documents are never sent anywhere. The one thing it asks for, if you say yes, is its newest version: [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html).

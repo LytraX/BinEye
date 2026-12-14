@@ -16,6 +16,8 @@ import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { layers } from '@ui/layers';
 import { valuePopoverListbox } from '@ui/popover/value-popover-select';
+import { StartQuestions } from '@features/start-questions/start-questions';
+import { updates } from '@features/updates';
 import { AppRoutes } from './app-routes';
 import '@i18n';
 import '@styles/snackbar.scss';
@@ -36,6 +38,7 @@ export function App() {
   // The session is read when the stores load, before the snackbar exists
   useEffect(showSessionRestoreNotice, []);
   useEffect(() => markLoad('react-commit'), []);
+  useEffect(() => updates?.start(), []);
 
   return (
     <CssVarsProvider defaultMode="dark" theme={theme}>
@@ -57,6 +60,7 @@ export function App() {
       </Router>
       <EditPopper />
       <DialogSystem />
+      <StartQuestions />
     </CssVarsProvider>
   );
 }

@@ -287,9 +287,19 @@ own; their changes are listed under the release they lead to. Versions follow
   and *Embed added files up to* (Always link, 1, 4, 16, 64 or 256 MiB). A change shows at once in
   the open tool, and in the app's other tabs or windows. General tells the app's version, its
   license and privacy policy, and on the web whether the browser keeps the settings for good.
+- BinEye can tell you when a newer version is out: in the Windows installer and portable versions,
+  the macOS app and the AppImage. It asks you once, at the start, whether it may check; nothing is
+  requested before you answer, and you can change it in Settings, under General. With a yes it asks
+  bineye.lytrax.io for the newest version, and says only which version you have. A newer one shows as
+  a small icon over the settings' gear, with the download, what's new, and Skip this version.
+  Nothing is downloaded or installed by itself. Check now, in Settings, works either way. The
+  versions from the Microsoft Store and the Snap Store are updated by their stores and never ask.
+- What's new in every version, in Settings under General, beside the license.
 
 ### Changed
 
+- The privacy policy is rewritten: it lists every request BinEye makes, on every platform, what each
+  one says and how to turn it off, and how long our server keeps its log.
 - Words opens with a new document and a number sheet, where it asked you to create or open one. Close
   goes to the start screen.
 - Words and BitsMixer have a new file row. The document's name is beside the buttons, with a dot

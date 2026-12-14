@@ -3,6 +3,7 @@
 #include <webview.h>
 #include <string>
 #include <fmt/format.h>
+#include "InstallKind.h"
 #include "../utils/AppUtils.h"
 #include "../utils/JsUtils.h"
 
@@ -38,7 +39,8 @@ namespace AcknowledgeBackend {
         #endif
     }
 
-    inline void acknowledge(webview::webview& w) {
+    inline void acknowledge(webview::webview& w, InstallKind::Kind installKind) {
+        const char* kind = InstallKind::name(installKind);
         std::string jsCode = fmt::format(R"(
             window.bineye = {{
                 os: {{
@@ -47,13 +49,15 @@ namespace AcknowledgeBackend {
                 }},
                 backend: {{
                     implementation: 'cpp',
-                    msPackageName: {}
+                    msPackageName: {},
+                    installKind: {}
                 }}
             }};
         )",
             getOS(),
             getArchitecture(),
-            JsUtils::formatJsValue(AppUtils::getMSPackageName())
+            JsUtils::formatJsValue(AppUtils::getMSPackageName()),
+            JsUtils::formatJsValue(kind ? std::optional<std::string>(kind) : std::nullopt)
         );
 
         w.init(jsCode);

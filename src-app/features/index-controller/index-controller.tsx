@@ -18,6 +18,7 @@ export function IndexController() {
   const { message, color, onClose } = loadingError ?? {};
   const alert = loadingError && (
     <Alert
+      data-start-error
       variant="outlined"
       color={color ?? 'danger'}
       // Over the start screen it has the page's own room

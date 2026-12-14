@@ -1,5 +1,5 @@
 /**
- * General: the app-wide settings (none yet, so one quiet line says so), then About: the version,
+ * General: the app-wide settings (how BinEye is updated), then About: the version,
  * where the settings are kept on the web, and the license, the privacy policy and the install
  * notes that already exist (docs/en/app, the Help pages).
  */
@@ -9,13 +9,13 @@ import { LuSlidersHorizontal } from 'react-icons/lu';
 import Box from '@mui/joy/Box';
 import Typography from '@mui/joy/Typography';
 import { markdownLinkRenderer } from '@ui/markdown-links';
+import { UpdatesGroup } from '@features/updates';
 import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
 import { isStoragePersisted } from '@utils/store/persistent-storage';
 import pkg from '@root/package.json';
+import { PRIVACY_POLICY_URL } from './links';
 import { GENERAL_SECTION, registerSettingsSection } from './registry';
-
-export const PRIVACY_POLICY_URL = 'https://bineye.lytrax.io/docs/en/app/privacy-policy.html';
 
 /** The install notes of the host the app runs on */
 function installNotes(): string {
@@ -49,7 +49,7 @@ export function GeneralSection() {
   return (
     <>
       <SectionTitle>{t('ui.settings.general')}</SectionTitle>
-      <QuietLine>{t('ui.settings.nothingYet')}</QuietLine>
+      <UpdatesGroup />
       <OptionDivider />
       <div data-settings-about>
         <SettingGroup title={t('ui.settings.about')}>
@@ -61,6 +61,7 @@ export function GeneralSection() {
           </Typography>
           <StorageLine />
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', mt: 1.5, fontSize: 'sm' }}>
+            {link('/help/whats-new', t('ui.updates.whatsNew'))}
             {link(PRIVACY_POLICY_URL, t('ui.settings.privacy'))}
             {link('/help/license', t('ui.settings.license'))}
             {link(installNotes(), t('ui.settings.installNotes'))}

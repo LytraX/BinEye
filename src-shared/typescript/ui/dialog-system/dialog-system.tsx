@@ -25,6 +25,7 @@ export function DialogSystem() {
     confirmButtonProps,
     cancelButtonProps,
     actions,
+    aside,
     isLoading,
     showCancel,
     cancelWhileLoading,
@@ -112,7 +113,11 @@ export function DialogSystem() {
             <PromptIcon size={ICON_SIZE} color="var(--joy-palette-primary-plainColor)" />
           )}
           {typeof content === 'string' ? (
-            <Typography id="dialog-description" textColor="text.tertiary">
+            <Typography
+              id="dialog-description"
+              textColor="text.tertiary"
+              sx={{ whiteSpace: 'pre-line' }}
+            >
               {content}
             </Typography>
           ) : (
@@ -136,6 +141,12 @@ export function DialogSystem() {
             },
           })}
         >
+          {aside && (
+            <Typography level="body-sm" sx={{ mr: 'auto', alignSelf: 'center' }}>
+              {aside}
+            </Typography>
+          )}
+
           {onConfirm && (
             <Button
               variant="solid"

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { Help } from './help';
+import { releasedChanges } from './whats-new';
 
 // The real notes are imported (`?raw`: jest.config.ts loads the .md files as their text), so
 // this checks the page names against the real files' headings.
@@ -36,6 +37,14 @@ describe('Help', () => {
   ])('renders the notes of the page name "%s"', (page, title) => {
     renderHelp([`/help/${page}`]);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
+  });
+
+  it('shows the released versions of the changelog as what’s new', async () => {
+    renderHelp(['/help/whats-new']);
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('What’s new');
+    const [newest] = screen.getAllByRole('heading', { level: 2 });
+    expect(newest).toHaveTextContent(/^\d+\.\d+\.\d+ [–-] \d{4}-\d{2}-\d{2}$/);
+    expect(releasedChanges('# Changelog\n\n## Unreleased\n\n- x\n')).toBe('');
   });
 
   it('accepts the full -install name the links use', () => {

@@ -151,6 +151,10 @@ jobs:
 
           mkdir -p "$site/docs/en"
           cp -a docs/en/app "$site/docs/en/app"
+          # The app's notice of a new version links What's new, made of the changelog's dated versions
+          if [ "$FINAL" = true ] && ! grep -q "^## $VERSION " CHANGELOG.md; then
+            echo "::warning::CHANGELOG.md has no dated heading for $VERSION, so What's new lacks it"
+          fi
 
           d="$site/downloads/$VERSION"
           mkdir -p "$d"

@@ -42,11 +42,13 @@ Worked with `2.0.0`; substitute the version.
 2. [ ] Changelogs (user-facing wording only, no AI attribution - repo rule):
    - `CHANGELOG.md`: date the heading: `## 2.0.0 - 2026-MM-DD`.
    - `src-vscode/CHANGELOG.md`: heading `## 2.0.0` (the Marketplace shows it).
+   - The dated heading is what puts the version on the app's What's new page (`/help/whats-new`),
+     which the notice of a new version links. Nothing else to do for it.
 3. [ ] Version references in the user docs: grep `docs/en/setup/*-install.md` for the old version
    (the file names in the checksum examples) and bump them. The links need nothing: they use the
    stable `/downloads/<name>` redirects (`SHA256SUMS` and `vsix` too), which `deploy.yml` points at
    the new version. The install notes are in-app pages (`/help/...`): they ship inside the app and
-   need no extra step - no `compose:docs`, nothing uploaded on their own.
+   need no extra step, nothing uploaded on their own.
 4. [ ] Commit "Release 2.0.0" as a PR into `release/2.0` (Checks run on `release/**`); merge.
 5. [ ] Tag from the branch and push - the tag's push starts `build.yml` with every platform:
 
@@ -122,7 +124,9 @@ Worked with `2.0.0`; substitute the version.
 13. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the seven stable
     Windows/macOS/Linux links (`win64-installer`, `win64-portable`, `win-arm64-installer`,
     `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`) redirect to 2.0.0,
-    `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
+    `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones, and
+    `/help/whats-new` starts with 2.0.0. From here on, copies of BinEye that check for
+    updates tell their users.
 14. [ ] **Microsoft Store** (manual, decision Q11):
     - Get the two MSIX from the run's artifacts (`gh run download <run id> --name <artifact>
       --dir <folder>`): `BinEye-2.0.0-win64.msix` from `BinEye-2.0.0-windows` and

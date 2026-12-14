@@ -1,6 +1,7 @@
 #include "Console.h"
 #include <chrono>
 #include <cstdlib>
+#include <mutex>
 #include <thread>
 
 #ifdef _WIN32
@@ -75,6 +76,10 @@ int TeeStreamBuf::sync() {
 
 // Helper function for fmt support
 void log_message(const std::string& msg) {
+    // The UI thread, the local server's threads and the update check's all write here, and the
+    // redirected buffer has no lock of its own
+    static std::mutex mutex;
+    const std::lock_guard lock(mutex);
     // Write to cout (which is already redirected)
     std::cout << msg;
     std::cout.flush();

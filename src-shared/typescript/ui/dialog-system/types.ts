@@ -18,6 +18,8 @@ export interface DialogConfig {
   cancelButtonProps?: Partial<ButtonProps>;
   showCancel?: boolean;
   actions?: DialogAction[];
+  /** At the start of the buttons' row */
+  aside?: React.ReactNode;
   /** Cancel stays enabled while the confirm's work runs (the work stops at Cancel) */
   cancelWhileLoading?: boolean;
 }

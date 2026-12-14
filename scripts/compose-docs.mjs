@@ -15,7 +15,7 @@
  * text by Apache. The user install docs (docs/en/setup/*-install.md) are *not* composed - the
  * app imports the .md files and renders them on the /help/:page route (src-app/features/help).
  *
- * The generated HTML is committed; run `npm run compose:docs` after editing the privacy policy.
+ * The generated files are committed; run `npm run compose:docs` after editing the privacy policy.
  */
 
 import { marked } from 'marked';
@@ -55,7 +55,7 @@ const renderer = {
     for (const item of token.items) {
       body += this.listitem(item);
     }
-    return '\n' + body;
+    return '\n' + body + '\n';
   },
 
   listitem(token) {
@@ -108,7 +108,7 @@ const renderer = {
   },
 
   text(token) {
-    return token.text;
+    return token.tokens ? this.parser.parseInline(token.tokens) : token.text;
   },
 
   space() {
@@ -118,6 +118,19 @@ const renderer = {
   blockquote(token) {
     const text = this.parser.parse(token.tokens);
     return text + '\n';
+  },
+
+  // A row is a block, each cell a line under its column's name
+  table(token) {
+    const inline = cell => this.parser.parseInline(cell.tokens);
+    const names = token.header.map(inline);
+    return (
+      token.rows
+        .map(row =>
+          row.map((cell, i) => `${i ? '  ' : '• '}${names[i]}: ${inline(cell)}`).join('\n')
+        )
+        .join('\n\n') + '\n\n'
+    );
   },
 };
 
@@ -174,12 +187,11 @@ function parseMarkdown(content) {
 /**
  * Compose HTML file from markdown using Handlebars template
  */
-async function composeHTML(markdownPath, templatePath, outputPath) {
+async function composeHTML(markdownPath, templatePath, outputPath, title) {
   console.log(`📄 Composing HTML: ${path.basename(outputPath)}`);
 
   // Read files
   const mdContent = await fs.readFile(markdownPath, 'utf-8');
-  const templateContent = await fs.readFile(templatePath, 'utf-8');
 
   // Parse markdown
   const { mainContent, summaryContent } = parseMarkdown(mdContent);
@@ -187,21 +199,22 @@ async function composeHTML(markdownPath, templatePath, outputPath) {
   // Configure marked with class extension
   marked.use({ extensions: [classExtension] });
 
-  // Convert markdown to HTML
-  const htmlContent = marked.parse(mainContent);
+  // Convert markdown to HTML; a wide table scrolls in its own box
+  const htmlContent = marked
+    .parse(mainContent)
+    .replaceAll('<table>', '<div class="table"><table>')
+    .replaceAll('</table>', '</table></div>');
   const htmlSummary = summaryContent ? marked.parseInline(summaryContent) : null;
 
-  // Compile Handlebars template
-  const template = Handlebars.compile(templateContent);
+  await writePage(templatePath, outputPath, { title, content: htmlContent, summary: htmlSummary });
+}
 
-  // Generate final HTML
-  const result = template({
-    content: htmlContent,
-    summary: htmlSummary,
-  });
-
-  // Write output
-  await fs.writeFile(outputPath, result, 'utf-8');
+/**
+ * Write a page's content into the template
+ */
+async function writePage(templatePath, outputPath, page) {
+  const template = Handlebars.compile(await fs.readFile(templatePath, 'utf-8'));
+  await fs.writeFile(outputPath, template(page), 'utf-8');
   console.log(`✅ HTML generated: ${outputPath}`);
 }
 
@@ -246,12 +259,12 @@ async function main() {
 
   // Privacy Policy
   const privacyPolicyMd = path.join(docsDir, 'privacy-policy.md');
-  const privacyPolicyTemplate = path.join(templatesDir, 'privacy-policy.hbs');
+  const pageTemplate = path.join(templatesDir, 'page.hbs');
   const privacyPolicyHtml = path.join(docsDir, 'privacy-policy.html');
   const privacyPolicyTxt = path.join(docsDir, 'privacy-policy.txt');
 
   try {
-    await composeHTML(privacyPolicyMd, privacyPolicyTemplate, privacyPolicyHtml);
+    await composeHTML(privacyPolicyMd, pageTemplate, privacyPolicyHtml, 'Privacy Policy');
     await composeTXT(privacyPolicyMd, privacyPolicyTxt);
 
     console.log('\n✨ Documentation composition completed successfully!');

@@ -16,6 +16,10 @@ export const HostErrorCodes = {
   FileReadFailed: 'file-read-failed',
   FileWriteFailed: 'file-write-failed',
   UnsupportedPlatform: 'unsupported-platform',
+  Offline: 'offline',
+  Timeout: 'timeout',
+  Http: 'http',
+  Invalid: 'invalid',
 } as const;
 
 export type HostErrorCode = (typeof HostErrorCodes)[keyof typeof HostErrorCodes];
@@ -38,6 +42,28 @@ export interface ReadFileResult
 }
 
 export type WriteResult = HostResult<'file-write-failed' | 'invalid-arguments'>;
+
+/**
+ * What the update check found. `offline`: no server was reached; the others: a request went out.
+ * `http`: an answer with another status than 200, in `status`
+ */
+export interface UpdateCheckResult extends HostResult<'offline' | 'timeout' | 'http' | 'invalid'> {
+  /** The newest released version, `x.y.z`, when `success` */
+  version?: string;
+  status?: number;
+}
+
+/** How the desktop app was installed; null for a build that is none of these */
+export const InstallKinds = {
+  WindowsInstaller: 'windows-installer',
+  WindowsPortable: 'windows-portable',
+  MacOS: 'macos',
+  AppImage: 'appimage',
+  MicrosoftStore: 'microsoft-store',
+  Snap: 'snap',
+} as const;
+
+export type InstallKind = (typeof InstallKinds)[keyof typeof InstallKinds];
 
 export const OsPlatforms = {
   Windows: 'windows',
@@ -92,6 +118,7 @@ export interface BinEyeHostGlobals {
     implementation: 'cpp';
     /** The MSIX package's full name, or null when the app isn't packaged */
     msPackageName: string | null;
+    installKind: InstallKind | null;
   };
   /** The command line: a file to open, or why the arguments were refused */
   args?: {
@@ -177,6 +204,11 @@ export interface DesktopBindings {
    * several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
   sidebarWindowWasOpen(): Promise<{ success: boolean; open: boolean }>;
+  /**
+   * Asks BinEye's server for the newest version (UPDATES.md). Only in a copy with no updater of
+   * its own: there's no such function in the Store's and the snap's
+   */
+  checkForUpdate?(): Promise<UpdateCheckResult>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }
