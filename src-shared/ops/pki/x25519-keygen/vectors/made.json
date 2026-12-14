@@ -1,0 +1,120 @@
+{
+  "source": "Made by pq-vectors.py: the errors and the edges of RFC 7748's X25519; each expected error is the op's rule, never an engine's output; the values are slhdsa_x25519.py's",
+  "cases": [
+    {
+      "name": "a private key whose clamping changes it comes out as it went in",
+      "params": {
+        "key": {
+          "hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "07a37cbc142093c8b755dc1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c"
+        },
+        "privateKey": {
+          "hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"
+        }
+      }
+    },
+    {
+      "name": "its clamped form: the same public key",
+      "params": {
+        "key": {
+          "hex": "0002030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f60"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "07a37cbc142093c8b755dc1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c"
+        },
+        "privateKey": {
+          "hex": "0002030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f60"
+        }
+      }
+    },
+    {
+      "name": "a private key of zeros",
+      "params": {
+        "key": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "2fe57da347cd62431528daac5fbb290730fff684afc4cfc2ed90995f58cb3b74"
+        },
+        "privateKey": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a private key of ones",
+      "params": {
+        "key": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "in": {},
+      "out": {
+        "publicKey": {
+          "hex": "847c0d2c375234f365e660955187a3735a0f7613d1609d3a6a4d8c53aeaa5a22"
+        },
+        "privateKey": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "no private key: the default is empty",
+      "params": {},
+      "in": {},
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "0",
+          "expected": "32"
+        }
+      }
+    },
+    {
+      "name": "a 31-byte private key",
+      "params": {
+        "key": {
+          "hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        }
+      },
+      "in": {},
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "31",
+          "expected": "32"
+        }
+      }
+    },
+    {
+      "name": "a 33-byte private key",
+      "params": {
+        "key": {
+          "hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000"
+        }
+      },
+      "in": {},
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "33",
+          "expected": "32"
+        }
+      }
+    }
+  ]
+}

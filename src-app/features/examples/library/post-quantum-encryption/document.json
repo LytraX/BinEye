@@ -1594,6 +1594,1316 @@
           "toTwin": true
         }
       ]
+    },
+    {
+      "id": "sheet-5",
+      "displayName": "Hybrid",
+      "zoom": 0.25,
+      "pan": {
+        "x": 10,
+        "y": 125
+      },
+      "nodes": [
+        {
+          "id": "hybrid-receiver",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 220,
+          "kindVersion": 1,
+          "text": "## Receiver\n\nMakes two key pairs, **ML-KEM** and **X25519**, and sends both public keys. Gets both secrets with the private keys, and makes the same AES key from them.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hybrid-idea",
+          "type": "monitor",
+          "x": 0,
+          "y": 510,
+          "monitorType": "report",
+          "width": 443,
+          "height": 280,
+          "kindVersion": 1,
+          "text": "## One key from two secrets\n\nHKDF-SHA-256 takes the ML-KEM secret, then the X25519 secret, with a label and both X25519 public keys as its **info**. The key stays secret as long as **one** of the two exchanges does. This shows the idea; it isn’t a named protocol.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hybrid-sender",
+          "type": "monitor",
+          "x": 0,
+          "y": 1060,
+          "monitorType": "report",
+          "width": 443,
+          "height": 220,
+          "kindVersion": 1,
+          "text": "## Sender\n\nMakes an ML-KEM secret for the receiver and a fresh X25519 key pair for this message. Sends the **KEM ciphertext**, the **X25519 public key**, the **ciphertext**, its **nonce** and its **tag**.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hybrid-demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 1370,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seed, the keys, the randomness and the nonce are fixed here. For real use make fresh ones every time: press **Generate** on each.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hybrid-keys",
+          "type": "op",
+          "x": 590,
+          "y": 0,
+          "op": "pq.mlkem.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-x-keys",
+          "type": "op",
+          "x": 590,
+          "y": 300,
+          "op": "pki.x25519.keygen",
+          "opVersion": 1,
+          "params": {
+            "key": {
+              "hex": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf"
+            }
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-label",
+          "type": "input",
+          "x": 590,
+          "y": 660,
+          "source": "src-hybrid-label",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "hybrid-fresh-keys",
+          "type": "op",
+          "x": 590,
+          "y": 1060,
+          "op": "pki.x25519.keygen",
+          "opVersion": 1,
+          "params": {
+            "key": {
+              "hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+            }
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-info-label",
+          "type": "op",
+          "x": 1180,
+          "y": 640,
+          "op": "bytes.join.concat",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-sender-agree",
+          "type": "op",
+          "x": 1180,
+          "y": 1100,
+          "op": "pki.x25519.agree",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-make-secret",
+          "type": "op",
+          "x": 1180,
+          "y": 1330,
+          "op": "pq.mlkem.encapsulate",
+          "opVersion": 1,
+          "params": {
+            "randomness": {
+              "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+            },
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-fresh-way",
+          "type": "reroute",
+          "x": 1070,
+          "y": 480
+        },
+        {
+          "id": "hybrid-open-secret",
+          "type": "op",
+          "x": 1760,
+          "y": 0,
+          "op": "pq.mlkem.decapsulate",
+          "opVersion": 1,
+          "params": {
+            "set": "mlkem768"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-receiver-agree",
+          "type": "op",
+          "x": 1760,
+          "y": 230,
+          "op": "pki.x25519.agree",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-info",
+          "type": "op",
+          "x": 1760,
+          "y": 690,
+          "op": "bytes.join.concat",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-sender-secrets",
+          "type": "op",
+          "x": 1760,
+          "y": 1120,
+          "op": "bytes.join.concat",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-receiver-secrets",
+          "type": "op",
+          "x": 2340,
+          "y": 40,
+          "op": "bytes.join.concat",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-sender-key",
+          "type": "op",
+          "x": 2340,
+          "y": 1000,
+          "op": "kdf.hkdf.derive",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-message",
+          "type": "input",
+          "x": 2340,
+          "y": 1370,
+          "source": "src-hybrid-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "hybrid-nonce",
+          "type": "op",
+          "x": 2340,
+          "y": 1530,
+          "op": "generate.random.bytes",
+          "opVersion": 1,
+          "params": {
+            "size": 12,
+            "seed": 1
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-receiver-key",
+          "type": "op",
+          "x": 2820,
+          "y": 0,
+          "op": "kdf.hkdf.derive",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hybrid-received",
+          "type": "monitor",
+          "x": 2760,
+          "y": 450,
+          "monitorType": "text",
+          "width": 440,
+          "height": 120
+        },
+        {
+          "id": "hybrid-key-up",
+          "type": "reroute",
+          "x": 2800,
+          "y": 790
+        },
+        {
+          "id": "hybrid-message-up",
+          "type": "reroute",
+          "x": 2800,
+          "y": 860
+        },
+        {
+          "id": "hybrid-nonce-up",
+          "type": "reroute",
+          "x": 2800,
+          "y": 930
+        },
+        {
+          "id": "hybrid-nonce-way",
+          "type": "reroute",
+          "x": 3350,
+          "y": 930
+        },
+        {
+          "id": "hybrid-encrypt",
+          "type": "op",
+          "x": 2900,
+          "y": 1060,
+          "op": "cipher.aes.encrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-decrypt",
+          "type": "op",
+          "x": 3450,
+          "y": 0,
+          "op": "cipher.aes.decrypt",
+          "opVersion": 1,
+          "params": {
+            "mode": "gcm"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hybrid-check",
+          "type": "monitor",
+          "x": 3450,
+          "y": 470,
+          "monitorType": "check",
+          "width": 480,
+          "height": 370,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": ["a", "b", "c", "d"],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "Both have the same key",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "b",
+                  "prop": "value"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "name": "The message arrived",
+              "what": {
+                "input": "c",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "d",
+                  "prop": "value"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "hybrid-keys",
+            "port": "ek"
+          },
+          "to": {
+            "node": "hybrid-make-secret",
+            "port": "ek"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-keys",
+            "port": "dk"
+          },
+          "to": {
+            "node": "hybrid-open-secret",
+            "port": "dk"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-make-secret",
+            "port": "ciphertext"
+          },
+          "to": {
+            "node": "hybrid-open-secret",
+            "port": "ciphertext"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-fresh-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "hybrid-fresh-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-x-keys",
+            "port": "privateKey"
+          },
+          "to": {
+            "node": "hybrid-receiver-agree",
+            "port": "privateKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-fresh-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-receiver-agree",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-fresh-keys",
+            "port": "privateKey"
+          },
+          "to": {
+            "node": "hybrid-sender-agree",
+            "port": "privateKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-x-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "hybrid-sender-agree",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-label",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-info-label",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-x-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "hybrid-info-label",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-info-label",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-info",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-fresh-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "hybrid-info",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-open-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "hybrid-receiver-secrets",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-receiver-agree",
+            "port": "secret"
+          },
+          "to": {
+            "node": "hybrid-receiver-secrets",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-make-secret",
+            "port": "secret"
+          },
+          "to": {
+            "node": "hybrid-sender-secrets",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-sender-agree",
+            "port": "secret"
+          },
+          "to": {
+            "node": "hybrid-sender-secrets",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-receiver-secrets",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-receiver-key",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-info",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-receiver-key",
+            "port": "info"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-sender-secrets",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-sender-key",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-info",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-sender-key",
+            "port": "info"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-encrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-sender-key",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-encrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-encrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-sender-key",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-key-up",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-message-up",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-nonce",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-nonce-up",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-nonce-up",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-nonce-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-encrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-decrypt",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-receiver-key",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-decrypt",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-nonce-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-decrypt",
+            "port": "nonce"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-encrypt",
+            "port": "tag"
+          },
+          "to": {
+            "node": "hybrid-decrypt",
+            "port": "tag"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-received",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-receiver-key",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-key-up",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-message-up",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-check",
+            "port": "c"
+          }
+        },
+        {
+          "from": {
+            "node": "hybrid-decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-check",
+            "port": "d"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "hybrid-decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-received",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        },
+        {
+          "from": {
+            "node": "hybrid-decrypt",
+            "port": "out"
+          },
+          "to": {
+            "node": "hybrid-check",
+            "port": "d"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    },
+    {
+      "id": "sheet-6",
+      "displayName": "Hash-based signature",
+      "zoom": 0.34,
+      "pan": {
+        "x": 17,
+        "y": 118
+      },
+      "nodes": [
+        {
+          "id": "hash-idea",
+          "type": "monitor",
+          "x": 0,
+          "y": 0,
+          "monitorType": "report",
+          "width": 443,
+          "height": 220,
+          "kindVersion": 1,
+          "text": "## Two kinds of signature\n\nThe same message signed with **ML-DSA**, built on lattices, and with **SLH-DSA**, built on hash functions only. Both verify it, and both refuse another message.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hash-sizes",
+          "type": "monitor",
+          "x": 0,
+          "y": 420,
+          "monitorType": "report",
+          "width": 443,
+          "height": 330,
+          "kindVersion": 1,
+          "text": "## Their sizes\n\n| | Public key | Signature |\n|---|---:|---:|\n| ML-DSA-65 | 1,952 B | 3,309 B |\n| SLH-DSA-SHA2-128f | 32 B | 17,088 B |\n\nAn **s** parameter set gives a smaller signature than this **f** set, and takes longer to sign.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hash-demonstration",
+          "type": "monitor",
+          "x": 0,
+          "y": 1050,
+          "monitorType": "report",
+          "width": 443,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### For demonstration\n\nThe seeds are fixed here. For real use make fresh ones: press **Generate** on each.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        },
+        {
+          "id": "hash-dsa-keys",
+          "type": "op",
+          "x": 590,
+          "y": 0,
+          "op": "pq.mldsa.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+            },
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-message",
+          "type": "input",
+          "x": 590,
+          "y": 400,
+          "source": "src-hash-message",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "hash-slh-keys",
+          "type": "op",
+          "x": 590,
+          "y": 690,
+          "op": "pq.slhdsa.keygen",
+          "opVersion": 1,
+          "params": {
+            "seed": {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+            },
+            "set": "sha2v128f"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-other",
+          "type": "input",
+          "x": 590,
+          "y": 1100,
+          "source": "src-hash-other",
+          "width": 380,
+          "height": 240
+        },
+        {
+          "id": "hash-dsa-sign",
+          "type": "op",
+          "x": 1150,
+          "y": 0,
+          "op": "pq.mldsa.sign",
+          "opVersion": 1,
+          "params": {
+            "randomness": "deterministic",
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-slh-sign",
+          "type": "op",
+          "x": 1150,
+          "y": 690,
+          "op": "pq.slhdsa.sign",
+          "opVersion": 1,
+          "params": {
+            "randomness": "deterministic",
+            "set": "sha2v128f"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-dsa-key-up",
+          "type": "reroute",
+          "x": 1060,
+          "y": 310
+        },
+        {
+          "id": "hash-dsa-key-way",
+          "type": "reroute",
+          "x": 1640,
+          "y": 310
+        },
+        {
+          "id": "hash-message-way",
+          "type": "reroute",
+          "x": 1640,
+          "y": 490
+        },
+        {
+          "id": "hash-slh-key-up",
+          "type": "reroute",
+          "x": 1060,
+          "y": 1010
+        },
+        {
+          "id": "hash-slh-key-way",
+          "type": "reroute",
+          "x": 1640,
+          "y": 1010
+        },
+        {
+          "id": "hash-other-way",
+          "type": "reroute",
+          "x": 1640,
+          "y": 1190
+        },
+        {
+          "id": "hash-dsa-verify",
+          "type": "op",
+          "x": 1760,
+          "y": 0,
+          "op": "pq.mldsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-dsa-refuse",
+          "type": "op",
+          "x": 1760,
+          "y": 335,
+          "op": "pq.mldsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "mldsa65"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-slh-verify",
+          "type": "op",
+          "x": 1760,
+          "y": 690,
+          "op": "pq.slhdsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "sha2v128f"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-slh-refuse",
+          "type": "op",
+          "x": 1760,
+          "y": 1030,
+          "op": "pq.slhdsa.verify",
+          "opVersion": 1,
+          "params": {
+            "set": "sha2v128f"
+          },
+          "forms": {}
+        },
+        {
+          "id": "hash-check",
+          "type": "monitor",
+          "x": 2340,
+          "y": 220,
+          "monitorType": "check",
+          "width": 480,
+          "height": 450,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": ["a", "b", "c", "d"],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "ML-DSA verifies the message",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": true
+              }
+            },
+            {
+              "id": "r2",
+              "name": "ML-DSA refuses another one",
+              "what": {
+                "input": "b",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": false
+              }
+            },
+            {
+              "id": "r3",
+              "name": "SLH-DSA verifies the message",
+              "what": {
+                "input": "c",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": true
+              }
+            },
+            {
+              "id": "r4",
+              "name": "SLH-DSA refuses another one",
+              "what": {
+                "input": "d",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "typed",
+                "text": "",
+                "bool": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "hash-expected",
+          "type": "monitor",
+          "x": 2340,
+          "y": 770,
+          "monitorType": "report",
+          "width": 480,
+          "height": 190,
+          "kindVersion": 1,
+          "text": "### This is expected\n\nThe second message isn’t the one that was signed, so neither signature verifies it: that’s the right answer, not a fault.",
+          "syntax": "dollar",
+          "mode": "preview",
+          "slots": [],
+          "images": []
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "hash-dsa-keys",
+            "port": "privateKey"
+          },
+          "to": {
+            "node": "hash-dsa-sign",
+            "port": "privateKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-dsa-sign",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-keys",
+            "port": "privateKey"
+          },
+          "to": {
+            "node": "hash-slh-sign",
+            "port": "privateKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-slh-sign",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-message",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-message-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-other",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-other-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "hash-dsa-key-up",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-key-up",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-dsa-key-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-keys",
+            "port": "publicKey"
+          },
+          "to": {
+            "node": "hash-slh-key-up",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-key-up",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-slh-key-way",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-message-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-dsa-verify",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-key-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-dsa-verify",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "hash-dsa-verify",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-other-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-dsa-refuse",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-key-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-dsa-refuse",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "hash-dsa-refuse",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-message-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-slh-verify",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-key-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-slh-verify",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "hash-slh-verify",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-other-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-slh-refuse",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-key-way",
+            "port": "out"
+          },
+          "to": {
+            "node": "hash-slh-refuse",
+            "port": "publicKey"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-sign",
+            "port": "signature"
+          },
+          "to": {
+            "node": "hash-slh-refuse",
+            "port": "signature"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-verify",
+            "port": "valid"
+          },
+          "to": {
+            "node": "hash-check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-dsa-refuse",
+            "port": "valid"
+          },
+          "to": {
+            "node": "hash-check",
+            "port": "b"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-verify",
+            "port": "valid"
+          },
+          "to": {
+            "node": "hash-check",
+            "port": "c"
+          }
+        },
+        {
+          "from": {
+            "node": "hash-slh-refuse",
+            "port": "valid"
+          },
+          "to": {
+            "node": "hash-check",
+            "port": "d"
+          }
+        }
+      ]
     }
   ],
   "sources": [
@@ -1623,6 +2933,38 @@
     },
     {
       "id": "src-other-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at ten."
+    },
+    {
+      "id": "src-hybrid-label",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "BitsMixer hybrid example"
+    },
+    {
+      "id": "src-hybrid-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at nine."
+    },
+    {
+      "id": "src-hash-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "Meet at the lighthouse at nine."
+    },
+    {
+      "id": "src-hash-other",
       "kind": "data",
       "kindVersion": 1,
       "mode": "inline",

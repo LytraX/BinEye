@@ -17,9 +17,10 @@ own; their changes are listed under the release they lead to. Versions follow
 - A new start screen: start with numbers, a calculator sheet or BitsMixer, open a file of either, or
   open one of seven examples from its picture. The examples work offline too.
   Each opens as a new document of your own: change it as you like, and Save asks where to keep it.
-  - Post-quantum cryptography, on four sheets: a message only its receiver can open (ML-KEM-768 and
-    AES-256-GCM), the same message changed on its way and refused, a signature (ML-DSA-65), and a
-    public key signed by its owner.
+  - Post-quantum cryptography, on six sheets: a message only its receiver can open (ML-KEM-768 and
+    AES-256-GCM), the same message changed on its way and refused, a signature (ML-DSA-65), a
+    public key signed by its owner, a key made from an ML-KEM and an X25519 secret together, and a
+    hash-based signature (SLH-DSA) beside ML-DSA's.
   - AES encrypt, Base64 to JSON and CRC-32 of a text, for BitsMixer.
   - Full adder, IPv4 mask and Fixed-point number, for the calculator.
 - Words: the calculator's ports say what they carry by their shape: a circle is a number, a diamond
@@ -248,6 +249,12 @@ own; their changes are listed under the release they lead to. Versions follow
   `user-${value}`.
   Add, move or fold nested objects and arrays, keep every digit of a typed number, and lay out
   literal rows from a pasted JSON sample.
+- BitsMixer: SLH-DSA key generation, sign and verify, in Post-quantum: the hash-based signatures of
+  FIPS 205 (SPHINCS+ is their earlier name), all twelve parameter sets, with a context and
+  deterministic or hedged. An s set's signature is smaller and takes seconds to make in a browser; an
+  f set's is larger and takes a fraction of a second. Verify says in words why a signature is refused.
+- BitsMixer: X25519 key generation and key agreement (RFC 7748), in Keys and certificates: the shared
+  secret of your private key and the other side's public key.
 - BitsMixer: Read PQ key shows an ML-KEM key or ciphertext, or an ML-DSA key or signature, as a
   Tree of its parts with FIPS 203's and FIPS 204's names (t̂ and ρ, c̃, z and h…), the parameter
   set found from the size. Each row gives its offset and length, a click marks its bytes in a Hex

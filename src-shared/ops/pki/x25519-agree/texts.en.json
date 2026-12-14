@@ -1,0 +1,27 @@
+{
+  "title": "X25519 key agreement",
+  "description": "X25519 (RFC 7748): the 32-byte shared secret of your private key and the other side's public key. The other side gets the same secret from their private key and your public key. Derive a key from it (HKDF) before you use it.",
+  "ports": {
+    "privateKey": {
+      "label": "Private key",
+      "tooltip": "Your own, as X25519 key generation gives it. It is clamped here, as RFC 7748 says"
+    },
+    "publicKey": {
+      "label": "Public key",
+      "tooltip": "The other side's, 32 bytes"
+    },
+    "secret": {
+      "label": "Shared secret",
+      "tooltip": "32 bytes, the same on both sides"
+    }
+  },
+  "params": {},
+  "errors": {
+    "privateKeyLength": "An X25519 private key is 32 bytes; this is {{got}}",
+    "publicKeyLength": "An X25519 public key is 32 bytes; this is {{got}}",
+    "zeroSecret": "This public key gives a shared secret of all zeros with any private key (it's a point of low order), so it can't be used"
+  },
+  "examples": {
+    "both-sides": "Each side has its own private key and the other's public key, and both get the same secret"
+  }
+}

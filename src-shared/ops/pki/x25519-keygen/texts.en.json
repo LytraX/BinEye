@@ -1,0 +1,25 @@
+{
+  "title": "X25519 key generation",
+  "description": "X25519's key pair (RFC 7748) from a 32-byte private key: the public key is the private key times the base point. The same private key gives the same public key. Press Generate to store a new private key.",
+  "ports": {
+    "publicKey": {
+      "label": "Public key",
+      "tooltip": "32 bytes: the u-coordinate, little-endian"
+    },
+    "privateKey": {
+      "label": "Private key",
+      "tooltip": "The 32 bytes given, unchanged: RFC 7748 clamps them each time they are used. Keep it secret"
+    }
+  },
+  "params": {
+    "key": {
+      "label": "Private key",
+      "tooltip": "32 random bytes. RFC 7748 clears or sets five of their bits (clamping) when it uses them, so any 32 bytes are a key. Generate, enter or wire the key.",
+      "empty": "Press Generate or supply bytes"
+    }
+  },
+  "errors": {},
+  "examples": {
+    "key-pair": "RFC 7748's example: the public key of a 32-byte private key"
+  }
+}

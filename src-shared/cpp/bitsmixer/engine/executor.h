@@ -17,6 +17,10 @@
 
 namespace bineye::bitsmixer {
 
+// What runSlice (and so pump) returns when the job's next slice is one long call that nothing can
+// stop (Progress::announceLong): the host says what runs before it goes on
+constexpr size_t kLongSliceNext = SIZE_MAX;
+
 // The evaluator, as an executor sees it
 class WorkSource {
 public:

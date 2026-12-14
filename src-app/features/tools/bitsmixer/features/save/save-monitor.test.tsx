@@ -26,6 +26,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
     ensureClient: () =>
       Promise.resolve({
         request: mockRequest,
+        enforceCancels: jest.fn(),
         get generation() {
           return mockGeneration;
         },

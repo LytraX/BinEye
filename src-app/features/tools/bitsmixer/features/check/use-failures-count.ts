@@ -2,6 +2,7 @@
  * The Check monitor's count of failures, as its output gives it.
  */
 import { useEffect, useState } from 'react';
+import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { CHECK_FAILURES, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { valueWords } from './check-words';
@@ -24,23 +25,32 @@ export function useFailuresCount(check: string): string | null {
     value: StripResult | undefined;
     text: string | null;
   } | null>(null);
+  const cancelled = useEngineStore(s => s.cancelled[id] === true);
+  /** Bumped to ask again: the engine restarted, or an edit made the read stale */
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (cancelled) return;
     let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
       runtime.ensureClient().then(async client => {
         try {
           const w = await client.request(id, CHECK_FAILURES, 0, 16, { priority: 2 }).result;
           const text = valueWords({ type: 'number', head: w.bytes, size: w.size });
           if (!gone) setN({ key, value, text });
-        } catch {
-          if (!gone) setN({ key, value, text: null });
+        } catch (error) {
+          if (gone) return;
+          setN({ key, value, text: null });
+          if (isRetryable(error))
+            timer = setTimeout(() => setRetry(r => r + 1), error.code === 'stale' ? 20 : 100);
         }
       })
     );
     return () => {
       gone = true;
+      clearTimeout(timer);
     };
-  }, [id, key, value]);
+  }, [id, key, value, cancelled, retry]);
   return n && n.key === key && n.value === value ? n.text : null;
 }
 

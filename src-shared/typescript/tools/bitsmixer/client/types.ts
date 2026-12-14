@@ -394,6 +394,11 @@ export interface BmTransport {
   piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }>;
   /** Cancels a pending piece by its rid */
   cancel(rid: number): void;
+  /**
+   * The user stopped the work: an engine that can't take the cancels up in time is replaced. Only
+   * a transport whose engine can be held up by one call has it (the web's worker)
+   */
+  enforceCancels?(): void;
   /** The engine's events */
   onEvent(listener: (e: BmEngineEvent) => void): () => void;
   /**

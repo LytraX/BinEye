@@ -5,6 +5,7 @@ import { currentSheet } from '@/bitsmixer/stores/sheet-store';
 import {
   entropyId,
   entropyItemId,
+  hiddenOwner,
   textDetectId,
   frequencyId,
   isRecordJsonNode,
@@ -51,7 +52,7 @@ export function keptResults(
   // again, and one that removes them syncs, and the sync drops what the engine no longer has
   for (const id of resultIds) {
     if (!isConverterNode(id) && !isRecordJsonNode(id)) continue;
-    if (kept.has(id.slice(0, id.indexOf('~')))) kept.add(id);
+    if (kept.has(hiddenOwner(id))) kept.add(id);
   }
   return kept;
 }

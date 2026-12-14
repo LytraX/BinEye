@@ -24,6 +24,7 @@ import {
   opTextsSchema,
   paramShown,
   resolveSharedParams,
+  sizedParam,
 } from './op-spec';
 import { formatIds, ops, OPS, readJson, readOpExamples, REPO, shared } from './op-spec-support';
 
@@ -265,6 +266,41 @@ describe('BitsMixer ops', () => {
     ]);
   });
 
+  it("gives a parameter the length of its enum's value (lenBy)", () => {
+    const spec = ops.find(o => o.spec.id === 'pq.slhdsa.keygen')?.spec;
+    const seed = spec?.params.find(q => q.id === 'seed');
+    const set = spec?.params.find(q => q.id === 'set');
+    if (!spec || !seed || !set) throw new Error('missing SLH-DSA key generation spec');
+    const sized = (values: Record<string, unknown>) => {
+      const p = sizedParam(spec, seed, values);
+      return [p.constraint, p.actionBytes];
+    };
+    expect(sized({ set: 'shake192s' })).toEqual([{ len: 72 }, 72]);
+    expect(sized({ set: 'sha2v256f' })).toEqual([{ len: 96 }, 96]);
+    // Not set: the default's
+    expect(sized({})).toEqual([{ len: 48 }, 48]);
+    expect(sizedParam(spec, seed, { set: 'unknown' })).toBe(seed);
+    expect(sizedParam(spec, set, {})).toBe(set);
+
+    const broken = (change: object) =>
+      checkOpSpecRules({
+        ...spec,
+        params: spec.params.map(p => (p.id === 'seed' ? { ...p, ...change } : p)),
+      });
+    const len = { ...seed.lenBy?.len };
+    expect(broken({})).toEqual([]);
+    expect(broken({ constraint: { len: 48 } })).toContain(
+      'pq.slhdsa.keygen: param "seed": lenBy takes the place of the constraint and actionBytes'
+    );
+    expect(broken({ lenBy: { param: 'seed', len } })).toEqual([
+      'pq.slhdsa.keygen: param "seed": lenBy needs an enum parameter',
+    ]);
+    delete len.sha2v128s;
+    expect(broken({ lenBy: { param: 'set', len } })).toEqual([
+      'pq.slhdsa.keygen: param "seed": lenBy needs one length for each value of "set"',
+    ]);
+  });
+
   it('has unique ids', () => {
     const ids = ops.map(o => o.spec.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -406,6 +442,11 @@ describe('BitsMixer ops', () => {
       'pq.mldsa.keygen': 'no input',
       'pq.mldsa.sign': 'several ports, no passThrough',
       'pq.mldsa.verify': 'several ports, no passThrough',
+      'pq.slhdsa.keygen': 'no input',
+      'pq.slhdsa.sign': 'several ports, no passThrough',
+      'pq.slhdsa.verify': 'several ports, no passThrough',
+      'pki.x25519.keygen': 'no input',
+      'pki.x25519.agree': 'several ports, no passThrough',
       'pq.mlkem.decapsulate': 'several ports, no passThrough',
       'pq.mlkem.encapsulate': 'several ports, no passThrough',
       'pq.mlkem.keygen': 'no input',

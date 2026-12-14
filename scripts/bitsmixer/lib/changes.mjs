@@ -482,6 +482,7 @@ export const FUZZ_CIPHER = [
   'src-shared/ops/cipher/des-decrypt/',
   'src-shared/ops/cipher/blowfish-encrypt/',
   'src-shared/ops/cipher/blowfish-decrypt/',
+  'src-shared/ops/pki/x25519-agree/',
   'src-shared/ops/pq/',
 ];
 /**

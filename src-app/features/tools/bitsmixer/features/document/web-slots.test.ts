@@ -18,6 +18,7 @@ import {
   type ManifestDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -315,6 +316,7 @@ function closeTab(n: number): void {
 
 import { Documents } from './document';
 import { docErrorText } from './document-errors';
+import { PERSIST_DELAY_MS, VIEW_PERSIST_DELAY_MS } from './document-limits';
 import { pinnableMonitors } from './manifest-parts';
 import { DocBar } from './doc-bar';
 import {
@@ -566,6 +568,53 @@ describe('the web: a copy of a file never touches the original’s working copy'
     expect(await work(DOC_ID)).toBe('A unsaved, old');
     await t.openFile(A.pick(), A.handle, true);
     expect(shown()).toBe('A unsaved, old');
+  });
+
+  it('a write lost with an engine a Cancel replaced is made again, once', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const A = userFile('A.bitsmixer.bineye', 'A saved');
+    const t = await started(1);
+    await t.openFile(A.pick(), A.handle, true);
+    const save = jest.spyOn(client, 'docSave');
+    const gone = () =>
+      Promise.reject(new BmError('engine-gone', 'the engine stopped', { reason: 'killed' }));
+    const change = async (text: string) => {
+      const src = useSourceStore.getState().sources['src-1'];
+      useSourceStore
+        .getState()
+        .put('src-1', { ...src, ref: { ...src.ref, value: text } as typeof src.ref });
+      t.changed();
+      await new Promise(r => setTimeout(r, PERSIST_DELAY_MS + 100));
+    };
+    await change('A first');
+    save.mockClear();
+    save.mockImplementationOnce(gone);
+    await change('A unsaved');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(await work(DOC_ID)).toBe('A unsaved');
+    expect(useDocStore.getState().message).toBeNull();
+    // Looking around writes too, in a changed document
+    save.mockClear();
+    save.mockImplementationOnce(gone);
+    useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+    t.viewChanged();
+    await new Promise(r => setTimeout(r, VIEW_PERSIST_DELAY_MS + 100));
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(useDocStore.getState().message).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    // Gone again at the second try: said, not tried for ever
+    save.mockClear();
+    save.mockImplementationOnce(gone).mockImplementationOnce(gone);
+    await change('A unsaved, again');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(useDocStore.getState().message?.kind).toBe('error');
+    expect(error.mock.calls).toEqual([['bitsmixer: the document', expect.any(BmError)]]);
+    expect(warn.mock.calls).toEqual([['bitsmixer: the document', expect.any(BmError)]]);
+    save.mockRestore();
+    error.mockRestore();
+    warn.mockRestore();
   });
 
   it('two tabs on one file: the second is refused in words, and keeps its own sheet', async () => {

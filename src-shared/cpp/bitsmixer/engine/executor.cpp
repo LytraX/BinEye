@@ -89,6 +89,7 @@ size_t SlicedExecutor::pump(size_t chunks) {
     while (source_ && used < chunks) {
         size_t n = source_->runSlice(std::min(slice_, chunks - used));
         if (n == 0) break;
+        if (n == kLongSliceNext) return n;
         used += n;
     }
     return used;

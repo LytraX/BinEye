@@ -1,0 +1,99 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pq.slhdsa.keygen",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pq",
+  "aliases": [
+    "slh-dsa",
+    "slhdsa",
+    "sphincs",
+    "sphincs+",
+    "signature",
+    "hash-based",
+    "fips 205",
+    "post-quantum",
+    "key generation",
+    "keygen"
+  ],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "id": "publicKey",
+      "type": "bytes"
+    },
+    {
+      "id": "privateKey",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "set",
+      "type": "enum",
+      "values": [
+        "sha2v128s",
+        "sha2v128f",
+        "sha2v192s",
+        "sha2v192f",
+        "sha2v256s",
+        "sha2v256f",
+        "shake128s",
+        "shake128f",
+        "shake192s",
+        "shake192f",
+        "shake256s",
+        "shake256f"
+      ],
+      "default": "sha2v128f",
+      "control": "choice"
+    },
+    {
+      "id": "seed",
+      "action": "generate",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "lenBy": {
+        "param": "set",
+        "len": {
+          "sha2v128s": 48,
+          "sha2v128f": 48,
+          "sha2v192s": 72,
+          "sha2v192f": 72,
+          "sha2v256s": 96,
+          "sha2v256f": 96,
+          "shake128s": 48,
+          "shake128f": 48,
+          "shake192s": 72,
+          "shake192f": 72,
+          "shake256s": 96,
+          "shake256f": 96
+        }
+      },
+      "port": {
+        "type": "bytes"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "failsOnInput": false,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

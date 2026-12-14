@@ -230,6 +230,18 @@ export const paramSchema = z.strictObject({
   /** Number of random bytes to store, and any additional parameters filled from the page clock */
   actionBytes: z.number().int().min(1).max(64).optional(),
   actionFills: z.record(z.string().regex(ID), z.literal('now')).optional(),
+  /**
+   * A bytes parameter whose exact length follows an enum parameter's value (SLH-DSA's seed, by its
+   * set): a length for each of the enum's values. The page's length and Generate's byte count are
+   * then the chosen value's (`sizedParam`), in place of `constraint` and `actionBytes`. Only the
+   * page reads it: the op checks the length itself, so its error names the value
+   */
+  lenBy: z
+    .strictObject({
+      param: z.string().regex(ID),
+      len: z.record(z.string().regex(ID), z.number().int().min(1).max(1024)),
+    })
+    .optional(),
   /** Named fixed-offset presets offered beside an editable offset */
   offsetPresets: z
     .array(z.enum(['none', 'given', 'UTC']))
@@ -568,6 +580,27 @@ export function paramShown(
 }
 
 /**
+ * A parameter as its node's other values make it: with `lenBy`, its length and Generate's byte
+ * count are those of the enum's value now. Any other parameter is returned as it is
+ */
+export function sizedParam(
+  spec: Pick<OpSpec, 'params'>,
+  p: OpParam,
+  values: Readonly<Record<string, unknown>>
+): OpParam {
+  if (!p.lenBy) return p;
+  const { param, len } = p.lenBy;
+  const value = values[param] ?? spec.params.find(q => q.id === param)?.default;
+  const size = typeof value === 'string' ? len[value] : undefined;
+  if (size === undefined) return p;
+  return {
+    ...p,
+    constraint: { len: size },
+    ...(p.action === 'generate' ? { actionBytes: size } : {}),
+  };
+}
+
+/**
  * The rules a JSON Schema can't say: unique ids, the control fits the type, the default fits the
  * parameter, an enum has values, the id starts with the category, a wired parameter's port type
  * can hold it, an effect op has the effect shape. Returns the problems found (empty when valid).
@@ -700,7 +733,8 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.action === 'now' && p.control !== 'text')
       say(`param "${p.id}": the now action needs a text control`);
     if (p.action === 'generate') {
-      if (p.actionBytes === undefined) say(`param "${p.id}": Generate needs a byte count`);
+      if (p.actionBytes === undefined && !p.lenBy)
+        say(`param "${p.id}": Generate needs a byte count`);
       if (p.control !== 'text' && p.control !== 'bytes' && p.control !== 'number')
         say(`param "${p.id}": Generate needs a text, bytes or number control`);
       if (p.control === 'number' && (p.type !== 'int' || (p.actionBytes ?? 0) > 8))
@@ -719,6 +753,19 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.offsetPresets && (p.control !== 'text' || p.lines !== false))
       say(`param "${p.id}": offset presets need a single-line text control`);
     if (p.internal && p.port) say(`param "${p.id}": an internal parameter has no port`);
+    if (p.lenBy) {
+      const by = spec.params.find(q => q.id === p.lenBy?.param);
+      const lengths = Object.keys(p.lenBy.len);
+      if (p.type !== 'bytes') say(`param "${p.id}": lenBy is a bytes param's`);
+      if (p.constraint || p.port?.constraint || p.actionBytes !== undefined)
+        say(`param "${p.id}": lenBy takes the place of the constraint and actionBytes`);
+      if (by?.type !== 'enum') say(`param "${p.id}": lenBy needs an enum parameter`);
+      else if (
+        lengths.length !== by.values?.length ||
+        !by.values.every(value => lengths.includes(value))
+      )
+        say(`param "${p.id}": lenBy needs one length for each value of "${by.id}"`);
+    }
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);

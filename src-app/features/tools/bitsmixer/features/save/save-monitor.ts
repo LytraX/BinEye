@@ -400,7 +400,13 @@ function startRun(total: number | null, stop: AbortController, win: Window) {
     written: 0,
     total,
     shown: false,
-    cancel: () => stop.abort(new SaveCancelled()),
+    cancel: () => {
+      stop.abort(new SaveCancelled());
+      void runtime
+        .ensureClient()
+        .then(client => client.enforceCancels())
+        .catch(() => undefined);
+    },
   };
   let current = run;
   put();

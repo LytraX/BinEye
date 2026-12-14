@@ -1,0 +1,66 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pki.x25519.keygen",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pki",
+  "aliases": [
+    "x25519",
+    "curve25519",
+    "ecdh",
+    "diffie-hellman",
+    "rfc 7748",
+    "key generation",
+    "keygen"
+  ],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "id": "publicKey",
+      "type": "bytes"
+    },
+    {
+      "id": "privateKey",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "key",
+      "action": "generate",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "actionBytes": 32,
+      "constraint": {
+        "len": 32
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 32
+        }
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "failsOnInput": false,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

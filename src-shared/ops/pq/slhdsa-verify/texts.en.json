@@ -1,0 +1,56 @@
+{
+  "title": "SLH-DSA verify",
+  "description": "Verifies an SLH-DSA signature (FIPS 205, slh_verify: pure, with a context) of the input: true, or false with its reason in words. HashSLH-DSA, the pre-hash variant, isn't here.",
+  "ports": {
+    "in": {
+      "label": "Message",
+      "tooltip": "The signed bytes, held in memory"
+    },
+    "publicKey": {
+      "label": "Public key",
+      "tooltip": "As SLH-DSA key generation gives it, of the same parameter set"
+    },
+    "signature": {
+      "label": "Signature",
+      "tooltip": "As SLH-DSA sign gives it"
+    },
+    "valid": {
+      "label": "Valid",
+      "tooltip": "True when the signature is the key's for this message and context"
+    },
+    "reason": {
+      "label": "Reason",
+      "tooltip": "Why it's false, in words; empty when it's true"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 205's. An s set's signature is smaller and slow to make; an f set's is larger and fast to make. Keys of SHA2 and SHAKE, s and f are the same size, so a key doesn't say its set: choose the same one in each node",
+      "values": {
+        "sha2v128s": "SLH-DSA-SHA2-128s",
+        "sha2v128f": "SLH-DSA-SHA2-128f",
+        "sha2v192s": "SLH-DSA-SHA2-192s",
+        "sha2v192f": "SLH-DSA-SHA2-192f",
+        "sha2v256s": "SLH-DSA-SHA2-256s",
+        "sha2v256f": "SLH-DSA-SHA2-256f",
+        "shake128s": "SLH-DSA-SHAKE-128s",
+        "shake128f": "SLH-DSA-SHAKE-128f",
+        "shake192s": "SLH-DSA-SHAKE-192s",
+        "shake192f": "SLH-DSA-SHAKE-192f",
+        "shake256s": "SLH-DSA-SHAKE-256s",
+        "shake256f": "SLH-DSA-SHAKE-256f"
+      }
+    },
+    "context": {
+      "label": "Context",
+      "tooltip": "FIPS 205's context string, 0 to 255 bytes, empty by default: the verification needs the same. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "pkLength": "An {{set}} public key is {{want}} bytes; this is {{got}}"
+  },
+  "examples": {
+    "changed-message": "A signature verifies for its own message, and another message's check says why it's false"
+  }
+}

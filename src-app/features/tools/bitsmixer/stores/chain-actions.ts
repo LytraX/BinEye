@@ -466,6 +466,7 @@ function sameTaking(a: OpParam, b: OpParam): boolean {
       p.max ?? null,
       p.alphabet ?? null,
       p.constraint ?? null,
+      p.lenBy ?? null,
     ]);
   return facets(a) === facets(b);
 }

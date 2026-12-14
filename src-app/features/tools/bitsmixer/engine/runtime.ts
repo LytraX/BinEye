@@ -49,6 +49,7 @@ import { editNode, GraphSync } from './graph-sync';
 import {
   treeDetectId,
   templateDetectId,
+  hiddenOwner,
   isHiddenNode,
   isPinNode,
   isRecordJsonNode,
@@ -367,7 +368,12 @@ class Runtime {
           if (!Object.keys(parked).length) this.cancelledByLevel.delete(level);
         }
         const engine = useEngineStore.getState();
-        const clear = Object.keys(engine.cancelled).filter(id => before[id] !== after[id]);
+        // A monitor has no key of its own: it follows the hidden nodes that work for it
+        const rekeyed = Object.keys(engine.cancelled).filter(id => before[id] !== after[id]);
+        const owners = new Set(rekeyed.map(hiddenOwner));
+        const clear = Object.keys(engine.cancelled).filter(
+          id => owners.has(id) || before[id] !== after[id]
+        );
         if (clear.length) {
           engine.setCancelled(clear, false);
           reports.run(clear.map(id => this.scope.prefix + id));
@@ -1085,9 +1091,18 @@ class Runtime {
     for (const d of downstreamOf(currentSheet(), tree)) this.refreshStrip(d);
   }
 
+  /** These nodes and the hidden ones that work for them: a Check monitor's rows, a Tree's pins */
+  private withHidden(ids: string[]): string[] {
+    const own = new Set(ids);
+    const hidden = Object.keys(this.engineNodes() ?? {}).filter(
+      id => !own.has(id) && own.has(hiddenOwner(id))
+    );
+    return [...ids, ...hidden];
+  }
+
   /** Cancel (4.5): this node and what waits on it */
   cancel(id: string): void {
-    const ids = [id, ...downstreamOf(currentSheet(), id)];
+    const ids = this.withHidden([id, ...downstreamOf(currentSheet(), id)]);
     useEngineStore.getState().setCancelled(ids, true);
     this.reports?.cancel(ids.map(node => this.scope.prefix + node));
     // Cancel ends the run on the page at once: nothing spins, even when the engine's answer never
@@ -1095,6 +1110,9 @@ class Runtime {
     useEngineStore.getState().endRuns(ids, 'cancelled');
     for (const n of ids) {
       this.strips.get(n)?.cancel();
+      // Whatever else reads a hidden node (a Check's failures): one read left asking would keep
+      // the cancelled work needed, and its end would take the cancellation back
+      if (isHiddenNode(n)) this.client?.cancelReads(this.scope.prefix + n);
       // Inside an instance, every shown node's requests are its path's
       if (this.scope.prefix || this.engineNodes()?.[n]?.type === 'chain') {
         void this.client?.cancelNode(this.scope.prefix + n).catch(error => {
@@ -1102,6 +1120,7 @@ class Runtime {
         });
       }
     }
+    this.client?.enforceCancels();
   }
 
   /** Run after a cancel: this node and what waits on it */
@@ -1109,7 +1128,7 @@ class Runtime {
     const ids =
       id === undefined
         ? Object.keys(useEngineStore.getState().cancelled)
-        : [id, ...downstreamOf(currentSheet(), id)];
+        : this.withHidden([id, ...downstreamOf(currentSheet(), id)]);
     const level = levelKey(this.scope);
     if (id === undefined) this.cancelledByLevel.clear();
     for (const n of ids) {

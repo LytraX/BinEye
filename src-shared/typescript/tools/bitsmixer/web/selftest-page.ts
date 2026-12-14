@@ -448,6 +448,7 @@ async function failures(t: Selftest): Promise<void> {
     await sleep(100);
     const t0 = performance.now();
     r.cancel();
+    client.enforceCancels();
     const e = await r.result.catch((x: unknown) => x);
     const ms = performance.now() - t0;
     await client

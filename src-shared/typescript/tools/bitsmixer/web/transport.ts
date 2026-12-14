@@ -8,9 +8,10 @@
  *   with engine-gone, the 'gone' event comes first, and the files the page opened are given to the
  *   next worker before anything else; the client sends it the graph again (HOST.md, "A restart").
  * - Windows come back as transferred buffers (14.5.3): no shared memory, no cross-origin isolation.
- * - A cancel is a message, taken up between slices. If the cancelled request isn't answered within
- *   cancelDeadlineMs, the worker is terminated: the last resort, since a terminated busy worker's
- *   OPFS handles stay locked for about 2 s in Chrome.
+ * - A cancel is a message, taken up between slices. If the user stopped the work (enforceCancels)
+ *   and a cancelled request isn't answered within cancelDeadlineMs, the worker is terminated: the
+ *   last resort, since a terminated busy worker's OPFS handles stay locked for about 2 s in Chrome.
+ *   A view's cancel (a window scrolled past) only waits its turn: the work in its way goes on.
  *
  * Files: the page gives the transport a File (an <input type="file">, a drop) or an OPFS file
  * handle; the worker reads it in place, never as a whole copy.
@@ -53,7 +54,7 @@ export interface WorkerTransportOptions {
   spillLimit?: number;
   /** The self-test's hooks (trap, abort, fill, stall, generate) */
   test?: boolean;
-  /** How long a cancelled request may take before the worker is terminated (WEB.md) */
+  /** How long a request the user cancelled may take before the worker is terminated (WEB.md) */
   cancelDeadlineMs?: number;
   /** How long a worker may take to start */
   startTimeoutMs?: number;
@@ -119,7 +120,8 @@ export class WorkerTransport implements BmTransport {
   private readonly waiters = new Map<number, Waiter>();
   private readonly listeners = new Set<(e: BmEngineEvent) => void>();
   private readonly files = new Map<string, FileEntry>();
-  private readonly cancelTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  /** The cancelled requests not answered yet, and when each was cancelled */
+  private readonly cancels = new Map<number, number>();
   /**
    * The ids of the transport's own messages (commands, files, cancels, hello, bye), apart from the
    * client's request ids (`rid`, counted from 1 by the client): a command and a request of the same
@@ -172,16 +174,22 @@ export class WorkerTransport implements BmTransport {
     if (!w || !this.waiters.has(rid)) return;
     const id = this.nextId++;
     w.postMessage({ t: 'cancel', id, rid });
-    // The worker takes a cancel between slices; a slice that never ends gets terminate()
+    this.cancels.set(rid, performance.now());
+  }
+
+  enforceCancels(): void {
+    const w = this.worker;
+    if (!w) return;
+    // The worker takes a cancel between slices; a slice that never ends gets terminate(). The
+    // requests cancelled with the user's Cancel may follow it (a view that reads the node), so it's
+    // a cancel's age that counts: one just sent isn't late yet
     const deadline = this.opts.cancelDeadlineMs ?? 1000;
-    this.cancelTimers.set(
-      rid,
-      setTimeout(() => {
-        this.cancelTimers.delete(rid);
-        if (this.waiters.has(rid) && this.worker === w)
-          this.gone('killed', 'the cancel passed its deadline');
-      }, deadline)
-    );
+    setTimeout(() => {
+      if (this.worker !== w) return;
+      const late = performance.now() - deadline / 2;
+      if ([...this.cancels.values()].some(at => at <= late))
+        this.gone('killed', 'the cancel passed its deadline');
+    }, deadline);
   }
 
   onEvent(listener: (e: BmEngineEvent) => void): () => void {
@@ -447,11 +455,7 @@ export class WorkerTransport implements BmTransport {
       const w = this.waiters.get(m.id);
       if (!w) return;
       this.waiters.delete(m.id);
-      const timer = this.cancelTimers.get(m.id);
-      if (timer) {
-        clearTimeout(timer);
-        this.cancelTimers.delete(m.id);
-      }
+      this.cancels.delete(m.id);
       w.resolve(m);
       return;
     }
@@ -475,8 +479,7 @@ export class WorkerTransport implements BmTransport {
   private failAll(reason: BmGoneReason, message: string): void {
     const all = [...this.waiters.entries()];
     this.waiters.clear();
-    for (const t of this.cancelTimers.values()) clearTimeout(t);
-    this.cancelTimers.clear();
+    this.cancels.clear();
     for (const [id, w] of all) {
       w.resolve({
         t: 'reply',

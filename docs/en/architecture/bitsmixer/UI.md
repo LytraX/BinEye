@@ -1175,7 +1175,8 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
 - **Errors** are the engine's: a strip's request that ends with `op-error` keeps the error's key,
   values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
 - **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
-  cancelled, and cancels their requests; the monitors after it cancel theirs. Nothing is asked for
+  cancelled, and cancels their requests, the reads of their other outputs among them
+  (`usePortHeadResult`); the monitors after it cancel theirs. Nothing is asked for
   them again until **Run** (the strip's button), a change to their engine inputs or parameters,
   or a terminal result from work that finished as the node was cancelled. A cancellation belongs
   to the loaded document and the level where it happened. Opening, creating or reloading a document

@@ -138,7 +138,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.vcpkg.outputs.cache }}
-        key: vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/*.cmake', 'cmake/BinEyeMacOS.cmake') }}
+        key: vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/*.cmake', 'cmake/BinEyeMacOS.cmake', 'src-shared/cpp/vcpkg-ports/**') }}
         restore-keys: |
           vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-
           vcpkg-${{ inputs.cache-key }}-

@@ -155,6 +155,7 @@ describe('running checks', () => {
     jest.spyOn(runtime, 'whenSent').mockResolvedValue();
     engineClient = jest.spyOn(runtime, 'engineClient').mockResolvedValue({
       request: () => ({ result: new Promise(() => undefined), cancel }),
+      enforceCancels: jest.fn(),
     } as unknown as BmClient);
   });
 

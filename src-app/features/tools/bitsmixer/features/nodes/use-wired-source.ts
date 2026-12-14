@@ -8,8 +8,8 @@
  * such a wire showed the first output's size (Query's record: "13.1 KiB" for 12 numbers).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
+import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
+import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { HEAD_BYTES, STRIP_WINDOW } from '@/bitsmixer/engine/strip-sizes';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { FormatDetection } from '@shared/format/detection/types';
@@ -39,19 +39,28 @@ export function usePortHeadResult(
     const state = format && node ? s.status[node]?.state : undefined;
     return state === 'done' || state === 'cut';
   });
+  const cancelled = useEngineStore(s => (node ? s.cancelled[node] === true : false));
   const [value, setValue] = useState<PortHeadResult | null>(null);
+  /** Bumped to ask again: the engine restarted, or an edit made the read stale */
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!node || port === null) {
       setValue(null);
       return;
     }
+    // A cancelled node is asked for nothing until Run; what was read of it stays shown
+    if (cancelled) return;
     let gone = false;
+    let request: BmRequest | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     void runtime.ensureClient().then(async client => {
+      if (gone) return;
       try {
-        const w = await client.request(node, port, 0, format ? STRIP_WINDOW : HEAD_BYTES, {
+        request = client.request(node, port, 0, format ? STRIP_WINDOW : HEAD_BYTES, {
           priority: 2,
           ...(format ? { format: true } : {}),
-        }).result;
+        });
+        const w = await request.result;
         if (!gone) {
           setValue({
             value: {
@@ -64,6 +73,10 @@ export function usePortHeadResult(
         }
       } catch (error) {
         if (gone) return;
+        if (isRetryable(error)) {
+          timer = setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
+          return;
+        }
         setValue(
           error instanceof BmError && (error.code === 'op-error' || error.code === 'refused')
             ? {
@@ -79,8 +92,12 @@ export function usePortHeadResult(
     });
     return () => {
       gone = true;
+      clearTimeout(timer);
+      // Left asking, it would keep the cancelled node's run needed, and the run's end would take
+      // the cancellation back
+      if (useEngineStore.getState().cancelled[node]) request?.cancel();
     };
-  }, [node, port, valueKey, format, complete]);
+  }, [node, port, valueKey, format, complete, cancelled, retry]);
   return value;
 }
 

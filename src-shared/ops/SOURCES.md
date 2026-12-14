@@ -71,6 +71,29 @@ digits:
 - **ML-KEM and ML-DSA have no oracle** here: their cases are ACVP's only (as BLAKE3's are its
   repository's).
 
+## Task 248: SLH-DSA and X25519
+
+Downloaded on **2026-12-13**; read by `scripts/bitsmixer/pq-vectors.py` (`--acvp <dir>`, `--rfc
+<dir>`). The SHA-256 of each download, its first 16 hex digits:
+
+| Download | Its source | SHA-256 (start) | Written to |
+| --- | --- | --- | --- |
+| `SLH-DSA-keyGen-FIPS205/internalProjection.json` | ACVP-Server, `gen-val/json-files` at `975de31e`, as task 139's | `d7c53a1b64500870` | `pq/slhdsa-keygen/vectors/acvp.json` (24) |
+| `SLH-DSA-sigGen-FIPS205/internalProjection.json` | the same | `62b42e7c27fda5de` | `pq/slhdsa-sign/vectors/acvp.json` (18) |
+| `SLH-DSA-sigVer-FIPS205/internalProjection.json` | the same | `a013fc2104f4ed47` | `pq/slhdsa-verify/vectors/acvp.json` (24) |
+| `rfc7748.txt` | RFC 7748 (January 2016), sections 5.2 and 6.1 | `279ca0ecc5e92e29` | `pki/x25519-agree/vectors/rfc7748.json`, `pki/x25519-keygen/vectors/rfc7748.json` |
+
+- **The subset:** of the external interface's pure groups (FIPS 205's slh_sign and slh_verify with a
+  context, the ops' own): the first 2 keyGen cases of each of the twelve sets; a deterministic and a
+  hedged signature of each f set, and one of the two for each s set (SHA2 deterministic, SHAKE
+  hedged), each the shortest message over one byte, the signature kept as its SHA-256; a valid
+  signature of each set, and one case of each of the six modifications for the two 128s sets. The
+  signatures to verify are in base64; that file is the largest, 681 KB.
+- **Left out:** the preHash (HashSLH-DSA) and internal-interface groups, and the rest of the cases
+  (a signature is up to 49,856 bytes).
+- **They have an oracle** of their own, `scripts/bitsmixer/slhdsa_x25519.py`: plain Python from the
+  two standards, which works out every value again and made the other cases (`made.json`).
+
 ## Task 140: the compression formats' own test files
 
 The formats' test files come from the source archives vcpkg downloads for the libraries the engine

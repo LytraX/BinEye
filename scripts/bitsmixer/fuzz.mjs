@@ -737,7 +737,7 @@ async function fuzzOne(id) {
       Buffer.alloc(300, 0x61),
     ];
     let k = 0;
-    for (let mode = 0; mode < 12; mode++) {
+    for (let mode = 0; mode < 17; mode++) {
       for (const [i, r] of rests.entries()) {
         const head = Buffer.from([mode, i * 37 + 5, i * 11 + 2, i * 7 + 3]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));

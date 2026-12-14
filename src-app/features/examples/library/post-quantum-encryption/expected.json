@@ -147,5 +147,124 @@
   },
   "key-check.passed": {
     "bool": true
+  },
+  "hybrid-keys.ek": {
+    "size": 1184,
+    "sha256": "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9"
+  },
+  "hybrid-keys.dk": {
+    "size": 2400,
+    "sha256": "dac268bde6a8dd238e9887117d6b664e7a7a9350ad6b7c08a948e504809572a5"
+  },
+  "hybrid-x-keys.publicKey": {
+    "hex": "dc2cca31e8e43bbd91dff7e475cca3347eb478107d5bd765aba4ae4a30c35d44"
+  },
+  "hybrid-x-keys.privateKey": {
+    "hex": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf"
+  },
+  "hybrid-fresh-keys.publicKey": {
+    "hex": "605a725d2a4adfeeb1a29e17edd621c1b7593ee8cdbc44ac6c4ab6e2f805d23c"
+  },
+  "hybrid-fresh-keys.privateKey": {
+    "hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+  },
+  "hybrid-make-secret.ciphertext": {
+    "size": 1088,
+    "sha256": "dbf4e9aa48b078ad46ec1c9c47bda8c2d2fec9d0e7a21bd48d2238a2abedb856"
+  },
+  "hybrid-make-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "hybrid-open-secret.secret": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea1"
+  },
+  "hybrid-sender-agree.secret": {
+    "hex": "3b87c5035cce13678dd93d2dbc3a3d42039ebec86444a1ff82cd61b84c6fe968"
+  },
+  "hybrid-receiver-agree.secret": {
+    "hex": "3b87c5035cce13678dd93d2dbc3a3d42039ebec86444a1ff82cd61b84c6fe968"
+  },
+  "hybrid-info-label.out": {
+    "hex": "426974734d6978657220687962726964206578616d706c65dc2cca31e8e43bbd91dff7e475cca3347eb478107d5bd765aba4ae4a30c35d44"
+  },
+  "hybrid-info.out": {
+    "size": 88,
+    "sha256": "f70f323a8103fc2cda6924adde612fdf4b7349162c94c803188b8706b0444d2b"
+  },
+  "hybrid-sender-secrets.out": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea13b87c5035cce13678dd93d2dbc3a3d42039ebec86444a1ff82cd61b84c6fe968"
+  },
+  "hybrid-receiver-secrets.out": {
+    "hex": "9cddd089ffe70e3996e76f7c8d06746df34d07e8657bc0fcf2bb0e1c3084aea13b87c5035cce13678dd93d2dbc3a3d42039ebec86444a1ff82cd61b84c6fe968"
+  },
+  "hybrid-sender-key.out": {
+    "hex": "2d0d4a175f778514ca8301f5dee409a72643404ff0c13f7078b8efb87bcdf7cd"
+  },
+  "hybrid-receiver-key.out": {
+    "hex": "2d0d4a175f778514ca8301f5dee409a72643404ff0c13f7078b8efb87bcdf7cd"
+  },
+  "hybrid-nonce.out": {
+    "hex": "c510c70f6daff2b3ea4c3647"
+  },
+  "hybrid-encrypt.out": {
+    "hex": "43d69370ce1eea45759ebd51932048fdc8c4a940d3c82b5bc21935d475a36c"
+  },
+  "hybrid-encrypt.tag": {
+    "hex": "bd591b4a400db42aefa5d1dd68b94f19"
+  },
+  "hybrid-decrypt.out": {
+    "hex": "4d65657420617420746865206c69676874686f757365206174206e696e652e"
+  },
+  "hybrid-check.passed": {
+    "bool": true
+  },
+  "hash-dsa-keys.publicKey": {
+    "size": 1952,
+    "sha256": "439631717363c986b0bc4e986ae6d995f520d60e2ca43c34e137d6819d38fe97"
+  },
+  "hash-dsa-keys.privateKey": {
+    "size": 4032,
+    "sha256": "4a47664768928c8f04d9c61a509b17f754613189eabea328b7604cc5099a147c"
+  },
+  "hash-dsa-sign.signature": {
+    "size": 3309,
+    "sha256": "53668702727329a8a0c711111c58c572dad27f7536d2d23fcc8bc60f608ec163"
+  },
+  "hash-slh-keys.publicKey": {
+    "hex": "202122232425262728292a2b2c2d2e2f3b56e816847f000386aeec2e2bb9e1b5"
+  },
+  "hash-slh-keys.privateKey": {
+    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3b56e816847f000386aeec2e2bb9e1b5"
+  },
+  "hash-slh-sign.signature": {
+    "size": 17088,
+    "sha256": "e90a969e71c27eb943b0883e63cd97db91ad17912d0a5cc1b085cc0ad7096abd"
+  },
+  "hash-dsa-verify.valid": {
+    "bool": true
+  },
+  "hash-dsa-verify.reason": {
+    "text": ""
+  },
+  "hash-slh-verify.valid": {
+    "bool": true
+  },
+  "hash-slh-verify.reason": {
+    "text": ""
+  },
+  "hash-dsa-refuse.valid": {
+    "bool": false
+  },
+  "hash-dsa-refuse.reason": {
+    "text": "The signature doesn't verify: another message, context or key, or a changed signature"
+  },
+  "hash-slh-refuse.valid": {
+    "bool": false
+  },
+  "hash-slh-refuse.reason": {
+    "text": "The signature doesn't verify: another message, context, key or parameter set, or a changed signature"
+  },
+  "hash-check.passed": {
+    "bool": true
   }
 }

@@ -468,7 +468,8 @@ function pumpFor(ms: number): void {
         }
         if (d > 20) slices.over20++;
       }
-      if (!used || performance.now() - t0 >= ms) break;
+      // -1: a long call comes next, and nothing gets out of this thread while it runs
+      if (used <= 0 || performance.now() - t0 >= ms) break;
     }
     deliver();
     slices.pumps++;
@@ -479,8 +480,9 @@ function pumpFor(ms: number): void {
   }
   const busy = m._bm_busy() !== 0;
   const now = performance.now();
-  // Status and progress while work goes on, at most 10 a second, and once more when it stops
-  if ((busy && now - lastStatus >= 100) || (!busy && (wasBusy || startedBusy))) {
+  // Status and progress while work goes on, at most 10 a second, before a long call, and once more
+  // when it stops
+  if ((busy && (used < 0 || now - lastStatus >= 100)) || (!busy && (wasBusy || startedBusy))) {
     post({ t: 'event', event: { event: 'status', ...parse(m.UTF8ToString(m._bm_status())) } });
     lastStatus = now;
   }
