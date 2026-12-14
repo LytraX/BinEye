@@ -40,6 +40,7 @@ on:
       - 'src-shared/typescript/format/common/junction.ts'
       - 'src-shared/typescript/format/common/kind-version.ts'
       - 'src-shared/typescript/format/common/jsonpath.ts'
+      - 'src-shared/typescript/format/common/own-fields.ts'
       - 'src-shared/typescript/format/detection/types.ts'
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'

@@ -104,7 +104,7 @@ const cppOf = header => `${header.slice(0, -2)}.cpp`;
 export function codeReader(repo = REPO) {
   const includes = new Map();
   const there = new Map();
-  const bodies = new Map();
+  const cpps = new Map();
   const exists = rel => {
     if (!there.has(rel)) there.set(rel, fs.existsSync(path.join(repo, rel)));
     return there.get(rel);
@@ -126,25 +126,24 @@ export function codeReader(repo = REPO) {
       }
       return includes.get(rel);
     },
-    /** The folder's .cpp files with no header of their own */
-    bodiesAlone(folder) {
-      if (!bodies.has(folder)) {
+    /** The folder's .cpp files */
+    cppsIn(folder) {
+      if (!cpps.has(folder)) {
         const names = fs.readdirSync(path.join(repo, folder)).filter(f => f.endsWith('.cpp'));
-        bodies.set(
+        cpps.set(
           folder,
-          names.map(f => folder + f).filter(f => !exists(`${f.slice(0, -4)}.h`))
+          names.map(f => folder + f)
         );
       }
-      return bodies.get(folder);
+      return cpps.get(folder);
     },
   };
 }
 
 /**
  * The files that `files` include and `follow` takes, directly or through another of them, each
- * header with the .cpp beside it. A .cpp without a header of its own (convert_toml.cpp) is the code
- * of a header it includes that has no .cpp of its own (convert_internal.h): it joins when that
- * header did
+ * header with the .cpp beside it. A header's code can be in other .cpp files too (date.h's in
+ * epoch.cpp): a .cpp includes the header that declares it first, and joins when that header did
  */
 function includedBy(files, follow, code) {
   const found = new Set();
@@ -165,16 +164,11 @@ function includedBy(files, follow, code) {
     grew = false;
     for (const folder of new Set([...found].map(folderOf))) {
       if (folder.startsWith(OPS)) continue;
-      for (const rel of code.bodiesAlone(folder)) {
-        if (found.has(rel)) continue;
-        const joins = code
-          .includes(rel)
-          .some(h => h.endsWith('.h') && found.has(h) && !code.exists(cppOf(h)));
-        if (joins) {
-          found.add(rel);
-          visit(rel);
-          grew = true;
-        }
+      for (const rel of code.cppsIn(folder)) {
+        if (found.has(rel) || !found.has(code.includes(rel)[0])) continue;
+        found.add(rel);
+        visit(rel);
+        grew = true;
       }
     }
   }
@@ -418,6 +412,7 @@ export function opVersionVerdicts(entries, baseName = 'the base') {
       )
       .map(e => e.id)
   );
+  const unsure = new Set(entries.filter(e => e.maybe?.length).map(e => e.id));
   const described = ids =>
     `the format description${ids.length > 1 ? 's' : ''} ${ids.join(', ')}, which changed`;
   return entries.map(e => {
@@ -442,7 +437,10 @@ export function opVersionVerdicts(entries, baseName = 'the base') {
       if (parts.length) {
         notes.push(`the example "${ex.name}" changed with ${parts.join(', and with ')}`);
       } else {
-        reasons.push(`the expected result of the example "${ex.name}" changed`);
+        // Another op of the graph may be the one that changed: then it's that one to raise
+        const perhaps = ex.ops.filter(o => o !== e.id && unsure.has(o));
+        const unless = perhaps.length ? `, unless it changed with ${perhaps.join(' or ')}` : '';
+        reasons.push(`the expected result of the example "${ex.name}" changed${unless}`);
       }
     }
     return versionVerdict({
@@ -829,6 +827,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_REPEAT,
     ...FUZZ_LIST,
     ...FUZZ_TEXT,
+    ...FUZZ_NORMALIZE,
     ...FUZZ_NUMBER,
     ...FUZZ_CHECK,
     ...Object.values(FUZZ_ESCAPES).flat(),

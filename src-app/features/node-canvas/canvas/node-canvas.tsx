@@ -65,8 +65,6 @@ export interface ConnectionDrop {
   pickedUp: PortRef | null;
   /** The sockets the wire uses: the one it was drawn from and the one it was released on */
   sockets: EdgeSockets;
-  /** The sockets the picked-up wire had (to put it back as it was) */
-  pickedUpSockets?: EdgeSockets;
   /** Element under a moved transmitter's release, for tools with targets inside a node. */
   releaseTarget?: EventTarget | null;
   releaseAt?: { x: number; y: number };
@@ -524,7 +522,6 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 ...(movedClear && event.type === 'mouseup'
                   ? { releaseTarget: event.target, releaseAt: lastClient }
                   : {}),
-                ...(pickedUp ? { pickedUpSockets: dropSockets(sourceTwin, originalTwin) } : {}),
               });
             } else if (at) {
               propsRef.current.onConnectionDrop({

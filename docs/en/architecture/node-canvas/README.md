@@ -687,8 +687,8 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   marked row containing the anchor in the node body. It falls back to the anchor itself.
 - **Dragging.** The hit test finds twins like any port. The tool hears the port (`portKey`) with
   `twin` (`onHoveredPortChange(key, twin)`), so its rules and refused marks are the same on both
-  sockets. `ConnectionDrop` carries the `sockets` the wire was drawn from and dropped on, and the
-  picked-up wire's (`pickedUpSockets`), so the tool can put it back; `DropOnEmpty.port.twin` says the
+  sockets. `ConnectionDrop` carries the `sockets` the wire was drawn from and dropped on. The tool puts
+  a picked-up wire that nothing took back as the edge it was, never as a new one; `DropOnEmpty.port.twin` says the
   drag started at a twin. A picked-up wire dropped on its input's other socket is a drop on that
   input like any other; a release that never moved clear of the press keeps the wire as it is.
 - **The curve rule.** `getCurvedPath` takes `twin` on an end: that end's handle runs along its

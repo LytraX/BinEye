@@ -327,6 +327,15 @@ describe("an op's examples and its version", () => {
     );
   });
 
+  it('a helper op that may have changed is named as the other one to raise', () => {
+    const helper = { ...entry('text.trim.trim', 1, 1), maybe: ['op.json'] };
+    const [own] = failing([entry('text.case.change', 1, 1, [], [changedExample]), helper]);
+    expect(own.ok).toBe(false);
+    expect(own.line).toContain(
+      'the example "upper / out" changed, unless it changed with text.trim.trim'
+    );
+  });
+
   it('both changed: only the op that was not bumped fails', () => {
     expect(
       failing([
@@ -491,12 +500,14 @@ describe("the record library's files an op includes", () => {
     put(`${LIB}convert.h`, '#pragma once\nint convert();\n');
     put(`${LIB}convert.cpp`, '#include "convert.h"\n#include "convert_internal.h"\n');
     put(`${LIB}convert_internal.h`, '#pragma once\n');
-    // No header of its own: the code of convert_internal.h, which has no .cpp
+    // The code of convert_internal.h, which it includes first
     put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\nint toml = 1;\n');
     // Neither included nor the code of an included header
     put(`${LIB}json_index.h`, '#pragma once\n#include "record.h"\n');
     put(`${LIB}json_index.cpp`, '#include "json_index.h"\nint j = 1;\n');
-    put(`${LIB}stray.cpp`, '#include "record.h"\nint s = 1;\n');
+    put(`${LIB}stray.cpp`, '#include "json_index.h"\n#include "record.h"\nint s = 1;\n');
+    // More code of record.h, which has a .cpp of its own name too
+    put(`${LIB}record_more.cpp`, '#include "record.h"\nint m = 1;\n');
     git('add', '-A');
     git('commit', '-q', '-m', 'record');
     git('tag', '-f', 'base');
@@ -514,6 +525,7 @@ describe("the record library's files an op includes", () => {
         'names.inc',
         'record.cpp',
         'record.h',
+        'record_more.cpp',
       ].map(f => LIB + f)
     );
   });
@@ -526,6 +538,29 @@ describe("the record library's files an op includes", () => {
     put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\nint toml = 2;\n');
     expect(included().changed.sort()).toEqual([`${LIB}convert_toml.cpp`, `${LIB}edit.cpp`]);
   });
+});
+
+it('every file of the shared engine code is the code of some op', () => {
+  const script = `
+    import fs from 'node:fs';
+    import path from 'node:path';
+    import { codeReader, includedFiles, SHARED_LIB } from ${JSON.stringify(CHANGES)};
+    import { loadOps, REPO } from ${JSON.stringify(CHANGES.replace('changes.mjs', 'ops.mjs'))};
+    const code = codeReader();
+    const reached = new Set(loadOps().flatMap(op => {
+      const { own, core } = includedFiles(op, REPO, code);
+      return [...own, ...core];
+    }));
+    const files = fs.readdirSync(path.join(REPO, SHARED_LIB), { recursive: true })
+      .map(f => f.replaceAll(path.sep, '/'))
+      .filter(f => /\\.(cpp|h|inc)$/.test(f));
+    console.log(JSON.stringify(files.filter(f => !reached.has(SHARED_LIB + f)).sort()));
+  `;
+  const r = spawnNode(['--input-type=module', '-e', script], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(r.stderr);
+  // json_check is the desktop host's own. Another file here: its first include isn't the header
+  // that declares it, and a change of it would be no op's
+  expect(JSON.parse(r.stdout)).toEqual(['record/json_check.cpp', 'record/json_check.h']);
 });
 
 describe('an example run with an op that is gone', () => {

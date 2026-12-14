@@ -167,6 +167,19 @@ describe("a change of the op's own", () => {
     ]);
   });
 
+  it("is one in libarchive's sources, for an op that reads an archive through them", () => {
+    const user = `${LIB}/compress/libarchive_data`;
+    put(`${user}.h`, 'int data();\n');
+    put(`${user}.cpp`, '#include "compress/libarchive_data.h"\n#include <archive.h>\n');
+    put('src-shared/cpp/libarchive/upstream/rar.c', 'int rar = 1;\n');
+    put(`${OPS}/compress/unpack/unpack.cpp`, '#include "compress/libarchive_data.h"\n');
+    commitBase();
+    put('src-shared/cpp/libarchive/upstream/rar.c', 'int rar = 2;\n');
+    expect(changedLines()).toEqual([
+      "compress.zstd.unpack: FAIL: version 1 must be 2: it's 1 in base, and libarchive changed",
+    ]);
+  });
+
   it('is no change once it is changed back, and no version above passes then', () => {
     put(`${OPS}/web/cookie/cookie.cpp`, '#include "../web.h"\nint cookie = 2;\n');
     raise('web/cookie', COOKIE, 2);

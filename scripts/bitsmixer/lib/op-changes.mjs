@@ -28,6 +28,9 @@ import { OVERLAY_PORTS, portChanges, vcpkgPins } from './vcpkg-ports.mjs';
 
 const OPS = 'src-shared/ops/';
 const FORMATS = 'src-shared/formats/';
+/** libarchive's sources, built with the engine: the code of the shared file that calls them */
+const LIBARCHIVE = 'src-shared/cpp/libarchive/';
+const LIBARCHIVE_USER = `${SHARED_LIB}compress/libarchive_data.cpp`;
 /** An op.json's texts: they say what the op does and change nothing of it */
 const OP_TEXTS = ['$schema', 'aliases', 'notes'];
 
@@ -67,10 +70,11 @@ export function opEntries(base, ops, { repo = REPO, vcpkg } = {}) {
   const inAnOp = f => folders.has(f.split('/').slice(0, 4).join('/'));
   const changed = changedCode(
     base,
-    [OPS, SHARED_LIB, ENGINE_LIB],
+    [OPS, SHARED_LIB, ENGINE_LIB, LIBARCHIVE],
     repo,
-    f => read.has(f) || inAnOp(f)
+    f => read.has(f) || inAnOp(f) || (f.startsWith(LIBARCHIVE) && /\.[ch]$/.test(f))
   );
+  const libarchiveChanged = changed.some(f => f.startsWith(LIBARCHIVE));
   const changedSet = new Set(changed);
   const changedOf = files => files.filter(f => changedSet.has(f));
 
@@ -112,6 +116,9 @@ export function opEntries(base, ops, { repo = REPO, vcpkg } = {}) {
     const { own, core } = included.get(op);
     const codeFiles = [...inFolder.filter(f => /\.(cpp|h|inc)$/.test(f)), ...changedOf(own)];
     entry.reasons.push(...codeFiles.map(f => `${shortName(f, folder)} changed`));
+    if (libarchiveChanged && own.includes(LIBARCHIVE_USER)) {
+      entry.reasons.push('libarchive changed');
+    }
     entry.maybe.push(...changedOf(core).map(f => shortName(f, folder)));
 
     const text = now(opJson(op));

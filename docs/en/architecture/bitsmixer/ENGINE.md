@@ -9281,11 +9281,13 @@ exists says so: "…, which was removed". A result that changed with a format de
 (`op.json`'s `formats`) is put down to the description in the same way. The shared library
 (`src-shared/cpp/bineye/`, every folder but `core/`) and the headers that the ops of a category share
 (`src-shared/ops/web/web.h`) are each op's code too: the files
-its `.cpp` includes, directly or through one another (each header with the `.cpp` beside it; a
-`.cpp` without a header of its own, such as `convert_toml.cpp`, with the header it includes that
-has no `.cpp`), are read for code changes as its own folder is (`includedFiles`), so a change
+its `.cpp` includes, directly or through one another (each header with the `.cpp` beside it, and with
+every `.cpp` of its folder that includes it first, as `date/epoch.cpp` does `date.h`: **a `.cpp`
+includes the header that declares it first**, and a test fails at a shared file that no op reaches),
+are read for code changes as its own folder is (`includedFiles`), so a change
 to `record/edit.cpp` is a change of Set at path, Delete at path and the other ops that include it,
-and one to `format/interp.cpp` of every op that runs a description. A format description (`.bmf`) has
+and one to `format/interp.cpp` of every op that runs a description. libarchive's sources are the code
+of the ops that read an archive through them. A format description (`.bmf`) has
 its own version, by the same rules ("Format descriptions", "Versioning").
 
 An op **may have changed** when only these did:

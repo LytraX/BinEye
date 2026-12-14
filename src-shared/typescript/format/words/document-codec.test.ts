@@ -1399,6 +1399,14 @@ describe('document codec: v2', () => {
     expect(written.sheets[0].nodes).toEqual([expect.objectContaining({ id: 'num', mark: 0 })]);
   });
 
+  it('a `__proto__` in the file can’t say a node is of a newer kind', () => {
+    const text = JSON.stringify(v2Calculator([{ ...NUM, int: undefined, mark: 0 }], []));
+    const newer = text.replace('"mark":0', '"__proto__":{"kindVersion":2},"mark":0');
+    expect(newer).not.toBe(text);
+    expect(parseDocument(newer)).toEqual(parseDocument(text));
+    expect(parseDocument(newer).success).toBe(false);
+  });
+
   it('a v2 number sheet needs its type', () => {
     expect(parseDocument(readFixture('edge-cases/version-2.words.bineye'))).toEqual({
       success: false,

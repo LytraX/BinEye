@@ -26,7 +26,7 @@ import type { ChainBoundaryNode } from '@shared/tools/bitsmixer/projection/sheet
 import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { canConnect } from '@/bitsmixer/stores/ports';
+import { setPortType } from './chain-port-type';
 import {
   chainInputOrigin,
   dropScratch,
@@ -84,27 +84,6 @@ function emptyConstant(type: string): Constant {
       return { form: 'text', value: '' };
     default:
       return { form: 'list', value: '' };
-  }
-}
-
-/** A Chain input's or output's new type: the wires and values that don't fit it go */
-function setType(nodeId: string, type: PortType): void {
-  const store = useSheetStore.getState();
-  const node = store.nodes.find(n => n.id === nodeId);
-  if (!node || (node.kind !== 'chainInput' && node.kind !== 'chainOutput')) return;
-  const patch: Record<string, unknown> = { valueType: type };
-  if (node.kind === 'chainInput') {
-    for (const field of ['default', 'test'] as const) {
-      const value = node.raw[field];
-      if (value && (type === 'record' || !constantFits(type, value))) patch[field] = undefined;
-    }
-  }
-  store.setBoundary(nodeId, patch);
-  const now = useSheetStore.getState();
-  for (const e of now.edges) {
-    if (e.from.node !== nodeId && e.to.node !== nodeId) continue;
-    const others = { ...now, edges: now.edges.filter(x => x !== e) };
-    if (!canConnect(others, e.from, e.to)) useSheetStore.getState().disconnect(e.to);
   }
 }
 
@@ -400,7 +379,7 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
                 hint={t('tools.bitsmixer.chainEdit.port.typeHint')}
                 data={`type-${node.id}`}
                 onPick={v => {
-                  if (v !== type) setType(node.id, v);
+                  if (v !== type) setPortType(node.id, v);
                 }}
               />
             </span>

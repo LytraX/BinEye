@@ -102,8 +102,10 @@ Worked with `2.0.0`; substitute the version.
     the tag's build passed its tests and before any deploy. Until then `master` doesn't descend from
     the new tag, so the version check of its pull requests compares BitsMixer's ops with the release
     before, and passes versions that are already released. An op, a format description or a chain that
-    changed on `master` after the branch was cut is raised in this pull request, as its check asks.
-    A fix that comes after it goes back the same way.
+    changed on `master` after the branch was cut has to be raised now, and the check says which. Raise
+    it on a branch of its own, never on `release/2.0`, whose code is the tag's: make the branch from
+    `release/2.0`, merge `master` into it, raise there, and open the pull request from it. A fix that
+    comes after the merge goes back the same way.
 
 ## Release
 
