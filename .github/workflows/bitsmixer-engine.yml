@@ -57,7 +57,7 @@ on:
         type: choice
         options: [github, self]
       base:
-        description: The ref the version bump is checked against
+        description: The ref the sizes and the fuzz job compare with, to take only what changed
         type: string
         default: master
       minutes:
@@ -86,7 +86,7 @@ env:
   EMSDK_VERSION: 7.0.0
 
 jobs:
-  # The spec, the texts, the vectors files, the format, the version bump, the licenses and the
+  # The spec, the texts, the vectors files, the format, the versions, the licenses and the
   # OpenSSL overlay
   spec:
     name: spec
@@ -99,7 +99,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the version bump compares with the base
+          # Every commit and every tag: the version check compares with the last release's
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -141,11 +142,9 @@ jobs:
       - name: Comments
         run: node scripts/check-comments.mjs
 
-      # Against the PR's base, or the manual run's
+      # Against the last release: the newest vX.Y.Z tag this commit descends from
       - name: The version bump
-        env:
-          BASE: ${{ github.base_ref || inputs.base }}
-        run: node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
+        run: node scripts/bitsmixer/check-version-bump.mjs
 
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
@@ -352,8 +351,8 @@ jobs:
           done
 
       # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
-      # changed (comments aside) against the version bump's base; the manual run's sizes: all
-      # measures every op.
+      # changed (comments aside) against the PR's base, or the manual run's `base`; the manual
+      # run's sizes: all measures every op.
       - name: The size each op adds to the .wasm
         env:
           SIZES: ${{ inputs.sizes || 'changed' }}
@@ -443,7 +442,7 @@ jobs:
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
 
   # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
-  # - a PR fuzzes only what changed against its base (the version bump's comparison): an op whose
+  # - a PR fuzzes only what changed against its base (as the version check compares): an op whose
   #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
   #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
   # - the weekly schedule fuzzes every op with -fork, each for its share of 240 minutes, so the run

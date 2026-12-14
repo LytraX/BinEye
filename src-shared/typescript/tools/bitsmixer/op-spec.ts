@@ -373,7 +373,7 @@ export const opSpecSchema = z.strictObject({
   $schema: z.string().optional(),
   /** `<category>.<family>.<name>`: never reused, never renamed */
   id: z.string().regex(OP_ID),
-  /** The behaviour's version: bumped when an output for the same inputs and parameters changes */
+  /** The behaviour's version, in releases: one more in a release whose outputs changed (check-version-bump.mjs) */
   version: z.number().int().min(1),
   /** The stored parameters' version: a bump needs a migration */
   paramsVersion: z.number().int().min(1),

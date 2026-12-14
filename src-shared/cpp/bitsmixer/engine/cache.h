@@ -5,7 +5,7 @@
 // dropped (a pinned window keeps its chunks in memory too, evaluator.h).
 //
 // The key of an op node's output is BLAKE3 of:
-// - the op's id and `version` (a bug fix that changes outputs bumps it, and old results miss);
+// - the op's id and `version` (see below), and its format descriptions' versions;
 // - its parameters, normalised: defaults filled in, enums as their value ids, parameters hidden by
 //   `visibleWhen` dropped, so two nodes that do the same thing share a key;
 // - its inputs' keys, by port; a wired parameter's key is its input's key, never its value;
@@ -15,6 +15,11 @@
 // - the output port.
 // An input's key is its own (graph.h): the structural key of bytes in memory, or the host's
 // identity for a file. A bypassed node's key is its input's, so the cache downstream hits.
+//
+// An op's version, and a description's, counts releases (check-version-bump.mjs), so two
+// development builds can give different results under the same version, and so the same key.
+// Results are therefore never kept longer than the running engine. If they are ever saved to disk
+// or shared between engines, the key must also hold the engine's build stamp (lib/engine-stamp.ts).
 //
 // Keys never leave the engine (14.5.2's guard rails): no accessor gives their bits.
 #include "params.h"

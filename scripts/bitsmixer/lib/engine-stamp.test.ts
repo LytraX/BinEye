@@ -2,7 +2,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { sourceFiles, sourcesHash, STAMP_FILE, staleReason, writeStamp } from './engine-stamp';
+import {
+  GENERATOR_DIR,
+  SOURCE_FILES,
+  sourceFiles,
+  sourcesHash,
+  STAMP_FILE,
+  staleReason,
+  writeStamp,
+} from './engine-stamp';
 
 let root: string;
 let repo: string;
@@ -21,7 +29,10 @@ beforeEach(() => {
   put(repo, 'src-shared/cpp/bineye/core/rope.cpp', 'int rope() { return 1; }\n');
   put(repo, 'src-shared/cpp/CMakeLists.txt', 'project(bm)\n');
   put(repo, 'src-shared/ops/bytes/reverse/op.json', '{"id":"reverse"}\n');
+  put(repo, 'src-shared/formats/tar.bmf', 'format "tar" { version 1; }\n');
   put(repo, 'scripts/bitsmixer/gen-op-table.mjs', '// generator\n');
+  put(repo, 'scripts/bitsmixer/gen-formats.mjs', '// the descriptions\n');
+  put(repo, 'vcpkg.json', '{}\n');
   put(repo, 'scripts/bitsmixer/lib/ops.mjs', '// ops\n');
   put(repo, 'scripts/bitsmixer/lib/notes.txt', 'not the generator\n');
   put(repo, 'src-shared/typescript/tools/bitsmixer/web/transport.ts', 'export {};\n');
@@ -33,14 +44,35 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-it('lists the engine, the ops and the generator, sorted', () => {
+it('lists the engine, the ops, the format descriptions, the generators and the libraries, sorted', () => {
   expect(sourceFiles(repo)).toEqual([
+    'scripts/bitsmixer/gen-formats.mjs',
     'scripts/bitsmixer/gen-op-table.mjs',
     'scripts/bitsmixer/lib/ops.mjs',
     'src-shared/cpp/CMakeLists.txt',
     'src-shared/cpp/bineye/core/rope.cpp',
+    'src-shared/formats/tar.bmf',
     'src-shared/ops/bytes/reverse/op.json',
+    'vcpkg.json',
   ]);
+});
+
+it('names files that are there, and every module the generators import', () => {
+  const root = path.resolve(__dirname, '../../..');
+  expect(SOURCE_FILES.filter(f => !fs.existsSync(path.join(root, f)))).toEqual([]);
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const m of text.matchAll(/(?:from|import)\s+'(\.[^']+)'/g)) {
+      visit(path.posix.join(path.posix.dirname(file), m[1]));
+    }
+  };
+  SOURCE_FILES.filter(f => f.startsWith('scripts/')).forEach(visit);
+  const sources = new Set(sourceFiles(root));
+  expect([...seen].some(f => f.startsWith(`${GENERATOR_DIR}/`))).toBe(true);
+  expect([...seen].filter(f => !sources.has(f))).toEqual([]);
 });
 
 it('says an engine without a stamp is stale (built before the stamp, or by hand)', () => {
@@ -68,6 +100,15 @@ it.each([
   ],
   ['an engine source removed', () => fs.rmSync(path.join(repo, 'src-shared/cpp/CMakeLists.txt'))],
   ['an op added', () => put(repo, 'src-shared/ops/bytes/xor/op.json', '{"id":"xor"}\n')],
+  [
+    'a format description changed',
+    () => put(repo, 'src-shared/formats/tar.bmf', 'format "tar" { version 1; endian le; }\n'),
+  ],
+  [
+    'a format description added',
+    () => put(repo, 'src-shared/formats/zip.bmf', 'format "zip" { version 1; }\n'),
+  ],
+  ["a library's version changed", () => put(repo, 'vcpkg.json', '{"overrides":[]}\n')],
   ['the generator changed', () => put(repo, 'scripts/bitsmixer/lib/ops.mjs', '// ops 2\n')],
   [
     'a file renamed',

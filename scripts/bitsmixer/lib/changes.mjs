@@ -9,6 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { bmfHeader, bmfTokensButVersion } from './formats.mjs';
 import { REPO } from './ops.mjs';
 import { sameCode, syntaxOf } from '../../utils/comments.ts';
 
@@ -262,6 +263,56 @@ export function changedExampleResults(beforeText, nowText) {
 }
 
 /**
+ * The last release: the newest vX.Y.Z tag that HEAD descends from, by its numbers. A pre-release's
+ * tag (v4.3.0-beta.1) and any other tag (ext-v1.0.4) isn't one. Throws when there is none
+ */
+export function lastRelease(repo = REPO) {
+  const numbers = tag => /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag)?.slice(1).map(Number);
+  const tags = git(['tag', '--merged', 'HEAD'], repo)
+    .out.split(/\r?\n/)
+    .filter(numbers)
+    .sort((a, b) => {
+      const [x, y] = [numbers(a), numbers(b)];
+      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+    });
+  if (!tags.length) {
+    throw new Error(
+      'no release tag (vX.Y.Z) among the ancestors of HEAD: fetch the tags (git fetch --tags; a shallow clone needs --unshallow too), or name a base with --base <ref>'
+    );
+  }
+  return tags[0];
+}
+
+/**
+ * The verdict on one version, an op's or a format description's: a version counts releases, so
+ * against the last one it is the base's + 1 when the thing changed, however many times it did, the
+ * base's when it didn't, and 1 when the base hasn't it. `base` is its version at the base (null:
+ * new), `reasons` what changed, `same` what is said of one that didn't change, `noted` is added to
+ * the line. Returns { id, ok, line }; a failed one's line says the version it must have
+ */
+function versionVerdict({ id, base, version, reasons, same, noted = '', baseName }) {
+  const why = reasons.join('; ');
+  const must = base === null ? 1 : reasons.length ? base + 1 : base;
+  if (version === must) {
+    if (base === null) return { id, ok: true, line: `${id}: new since ${baseName} (version 1)` };
+    return reasons.length
+      ? { id, ok: true, line: `${id}: version ${base} -> ${version} (${why})${noted}` }
+      : { id, ok: true, line: `${id}: ${same} (version ${version})${noted}` };
+  }
+  const because =
+    base === null
+      ? `it's new since ${baseName}`
+      : reasons.length
+        ? `it's ${base} in ${baseName}, and ${why}`
+        : `it's ${base} in ${baseName}, with ${same}`;
+  return {
+    id,
+    ok: false,
+    line: `${id}: FAIL: version ${version} must be ${must}: ${because}${noted}`,
+  };
+}
+
+/**
  * The version check's verdict on each op. `entries`: { id, base (its version at the base, null when
  * it is new), version, reasons (its code, vectors or library changes), examples (its changed example
  * results, changedExampleResults) }.
@@ -269,8 +320,9 @@ export function changedExampleResults(beforeText, nowText) {
  * An op changed since the base when it is new, its version was raised, or it has a reason. An
  * example's changed result is its own op's reason only when no other op its graph runs changed:
  * otherwise it is put down to those ops (a parser before the op or a formatter after it), which the
- * check holds to their own rules, and the line names them. Returns { id, ok, line } per entry,
- * `baseName` naming the base in a new op's line
+ * check holds to their own rules, and the line names them: the example's op hasn't changed for it,
+ * and keeps the base's version. Returns versionVerdict's { id, ok, line } per entry, `baseName`
+ * naming the base
  */
 export function opVersionVerdicts(entries, baseName = 'the base') {
   const changed = new Set(
@@ -278,7 +330,6 @@ export function opVersionVerdicts(entries, baseName = 'the base') {
   );
   const known = new Set(entries.map(e => e.id));
   return entries.map(e => {
-    if (e.base === null) return { id: e.id, ok: true, line: `${e.id}: new since ${baseName}` };
     const reasons = [...e.reasons];
     const notes = [];
     for (const ex of e.examples) {
@@ -297,26 +348,36 @@ export function opVersionVerdicts(entries, baseName = 'the base') {
         reasons.push(`the expected result of the example "${ex.name}" changed`);
       }
     }
-    const noted = notes.length ? `; ${notes.join('; ')}` : '';
-    if (!reasons.length) {
-      return {
-        id: e.id,
-        ok: true,
-        line: `${e.id}: unchanged code and outputs (version ${e.version})${noted}`,
-      };
-    }
-    if (e.version > e.base) {
-      return {
-        id: e.id,
-        ok: true,
-        line: `${e.id}: version ${e.base} -> ${e.version} (${reasons.join('; ')})${noted}`,
-      };
-    }
-    return {
-      id: e.id,
-      ok: false,
-      line: `${e.id}: FAIL: version ${e.version} wasn't raised, but ${reasons.join('; ')}${noted}`,
-    };
+    return versionVerdict({
+      ...e,
+      reasons,
+      same: 'unchanged code and outputs',
+      noted: notes.length ? `; ${notes.join('; ')}` : '',
+      baseName,
+    });
+  });
+}
+
+/**
+ * The same verdict on each format description (.bmf) in `dir` against `base`: one changed when its
+ * tokens did, comments, spacing and the version itself aside
+ */
+export function formatVersionVerdicts(base, dir, repo = REPO) {
+  const rel = path.relative(repo, dir).split(path.sep).join('/');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.bmf')) : [];
+  return files.sort().map(file => {
+    const now = fs.readFileSync(path.join(dir, file), 'utf8');
+    const was = git(['show', `${base}:${rel}/${file}`], repo);
+    const version = text => bmfHeader(text)?.version ?? 0;
+    const changed = was.ok && bmfTokensButVersion(was.out) !== bmfTokensButVersion(now);
+    return versionVerdict({
+      id: `format ${file}`,
+      base: was.ok ? version(was.out) : null,
+      version: version(now),
+      reasons: changed ? ['its description changed'] : [],
+      same: 'an unchanged description',
+      baseName: base,
+    });
   });
 }
 

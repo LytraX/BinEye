@@ -30,6 +30,28 @@ describe("the version check's chain rule", () => {
     expect(verdicts()[INNER_ID].ok).toBe(false);
   });
 
+  it('refuses a hash no release had in the history', () => {
+    const base = read(`${INNER}/chain.json`).hash as string;
+    const between = 'sha256:' + '1'.repeat(64);
+    // The definition is the base's
+    edit(`${INNER}/chain.json`, c => (c.history = [between]));
+    expect(verdicts()[INNER_ID]).toEqual({
+      ok: false,
+      line: `${INNER_ID}: FAIL: its definition is base's, but its history holds ${between}, which no release had`,
+    });
+    // It changed, and has the base's hash first
+    edit(`${INNER}/definition.json`, d => (d.sheet.nodes[2].params.letterCase = 'lower'));
+    const now = hashNow();
+    edit(`${INNER}/chain.json`, c => {
+      c.hash = now;
+      c.history = [base, between];
+    });
+    expect(verdicts()[INNER_ID]).toEqual({
+      ok: false,
+      line: `${INNER_ID}: FAIL: its definition changed against base, but its history holds ${between}, which no release had`,
+    });
+  });
+
   it("refuses a changed chain whose chain.json still records the base's hash", () => {
     const base = read(`${INNER}/chain.json`).hash as string;
     edit(`${INNER}/definition.json`, d => (d.sheet.nodes[2].params.letterCase = 'lower'));

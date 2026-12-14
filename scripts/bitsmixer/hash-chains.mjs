@@ -7,7 +7,7 @@
 //
 // --ops: the folder of chain folders (default src-shared/ops). --write records the computed hashes:
 // chain.json's `hash`, and in definition.json each nested built-in chain's `hash`, inner chains
-// first. It never touches `history`: the base's hash (the one chain.json had before the change)
+// first. It never touches `history`: the last release's hash (the one its chain.json has)
 // goes there by hand, newest first, as the version check (check-version-bump.mjs) asks.
 //
 // The folders are read together as a document reads its entries (chain-spec.ts'

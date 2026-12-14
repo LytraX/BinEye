@@ -196,8 +196,12 @@ A build never ships a stale engine (task 113 fix 1). `build-engine.mjs` hashes t
 before a WebAssembly build of `bm-engine-worker` starts and, when the build succeeds, writes
 `bm-engine-worker.stamp.json` beside the glue and the `.wasm`: that hash and the two files' own
 SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file under
-`src-shared/cpp/` and `src-shared/ops/`, and the op table's generator (`gen-op-table.mjs` and
-`scripts/bitsmixer/lib/*.mjs`, the files the engine's CMake globs for it); CRLF hashes as LF. At
+`src-shared/cpp/`, `src-shared/ops/` and `src-shared/formats/` (the format descriptions, embedded in
+the engine), the generators CMake runs (`gen-op-table.mjs`, `gen-formats.mjs`,
+`scripts/bitsmixer/lib/*.mjs` and the two modules of the page they import), and `vcpkg.json` with
+`vcpkg-configuration.json`, which say the libraries' versions (`SOURCE_DIRS`, `SOURCE_FILES`); CRLF
+hashes as LF. What isn't in the repo isn't in the hash: Emscripten's version, and the flags
+`build-engine.mjs` was given (`--exclude`, `--config`). At
 its start, `vite build` (the web build and the VS Code build alike) checks the engine it would
 ship and stops when the stamp is missing, the sources changed since, or the glue or the `.wasm`
 isn't the file the build made; its message names the reason and the command that rebuilds the

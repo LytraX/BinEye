@@ -4,8 +4,8 @@
  * - **the engine rebuilt:** build-engine.mjs writes the stamp last, after the glue and the .wasm,
  *   so a change to the stamp is a finished build. The engine module is invalidated (an engine that
  *   wasn't there at start is found now), the stamp checked again, and the page reloaded;
- * - **the engine's sources changed** (src-shared/cpp/, src-shared/ops/, the op table's generator):
- *   the server says once that the engine is now stale, and how to rebuild it. It never rebuilds it
+ * - **the engine's sources changed** (engine-stamp.ts's lists: src-shared/cpp/, src-shared/ops/,
+ *   src-shared/formats/, the generators, vcpkg's manifest): the server says once that the engine is now stale, and how to rebuild it. It never rebuilds it
  *   itself: that takes Emscripten and a while, and a half-edited file shouldn't start a build.
  *
  * Plain TypeScript with erasable syntax only, so Node runs it directly (as engine-stamp.ts).
@@ -29,7 +29,7 @@ export interface EngineWatchOptions {
   stamp: string;
   /** The folders of the engine's sources (engine-stamp.ts's SOURCE_DIRS and GENERATOR_DIR) */
   sourceDirs: readonly string[];
-  /** Single source files (engine-stamp.ts's GENERATOR_FILE) */
+  /** Single source files (engine-stamp.ts's SOURCE_FILES) */
   sourceFiles: readonly string[];
   /** Why the engine can't be used as it is, with how to rebuild it; null when it's current */
   check: () => string | null;

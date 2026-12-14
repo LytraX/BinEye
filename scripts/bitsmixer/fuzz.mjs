@@ -12,7 +12,7 @@
 //   node scripts/bitsmixer/fuzz.mjs --plan --all --total-minutes 240
 //
 // Which ops:
-// - --base <ref>: only what changed since it (lib/changes.mjs, as the version bump compares):
+// - --base <ref>: only what changed since it (lib/changes.mjs, as the version check compares):
 //   an op whose folder changed runs for --seconds; a change to the engine's core, the fuzz
 //   harness, the build or the vcpkg ports runs every op for --core-seconds; nothing changed,
 //   nothing runs;

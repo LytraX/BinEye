@@ -14,13 +14,25 @@ export const GLUE_FILE = 'bm-engine-worker.mjs';
 export const WASM_FILE = 'bm-engine-worker.wasm';
 
 /**
- * The engine's sources, relative to the repo: the engine and the ops (folders, every file in
- * them), and the op table's generator, which CMake runs during the build (the same files its
- * BM_GENERATOR glob lists: src-shared/cpp/CMakeLists.txt)
+ * The engine's sources, relative to the repo, every file in these folders: the engine, the ops,
+ * and the format descriptions, whose texts are embedded in it
  */
-export const SOURCE_DIRS = ['src-shared/cpp', 'src-shared/ops'];
+export const SOURCE_DIRS = ['src-shared/cpp', 'src-shared/ops', 'src-shared/formats'];
+/** The generators' shared modules (its .mjs files; CMake's BM_GENERATOR glob lists the same) */
 export const GENERATOR_DIR = 'scripts/bitsmixer/lib';
-export const GENERATOR_FILE = 'scripts/bitsmixer/gen-op-table.mjs';
+/**
+ * The single files that go into it: the generators CMake runs during the build (the op table's and
+ * the descriptions') with the page's modules they import, and vcpkg's manifest and baseline, which
+ * say the libraries it's linked with
+ */
+export const SOURCE_FILES = [
+  'scripts/bitsmixer/gen-formats.mjs',
+  'scripts/bitsmixer/gen-op-table.mjs',
+  'src-shared/typescript/format/common/int-value.ts',
+  'src-shared/typescript/tools/bitsmixer/op-folders.ts',
+  'vcpkg-configuration.json',
+  'vcpkg.json',
+];
 
 export interface EngineStamp {
   version: 1;
@@ -51,7 +63,7 @@ export function sourceFiles(repo: string): string[] {
       if (name.endsWith('.mjs')) files.push(`${GENERATOR_DIR}/${name}`);
     }
   }
-  if (fs.existsSync(path.join(repo, GENERATOR_FILE))) files.push(GENERATOR_FILE);
+  files.push(...SOURCE_FILES.filter(f => fs.existsSync(path.join(repo, f))));
   return files.sort();
 }
 

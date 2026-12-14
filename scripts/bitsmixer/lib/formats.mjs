@@ -47,6 +47,17 @@ export function bmfTokens(text) {
   return out;
 }
 
+/**
+ * A description's tokens without its version's number: two texts with the same ones read the same,
+ * whatever version each gives itself
+ */
+export function bmfTokensButVersion(text) {
+  return bmfTokens(text).replace(
+    /((?:^| )format (?:"[^"]*"|[A-Za-z_][A-Za-z0-9_]*) \{)(.*?)\}/,
+    (_, head, block) => `${head}${block.replace(/(^ ?|; ?)version \d+ ?;/, '$1version;')}}`
+  );
+}
+
 /** The `format` block's id and version (null when the text has none: the engine's check says why) */
 export function bmfHeader(text) {
   const t = bmfTokens(text);
