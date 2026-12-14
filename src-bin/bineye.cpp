@@ -15,7 +15,9 @@
 #include "infrastructure/FileSystemBindings.h"
 #include "infrastructure/ExternalUrlBindings.h"
 #include "infrastructure/HostStorage.h"
+#include "infrastructure/InstallKind.h"
 #include "infrastructure/SidebarWindow.h"
+#include "infrastructure/UpdateCheck.h"
 #include "infrastructure/WindowClose.h"
 #include "infrastructure/WindowGeometry.h"
 #include "infrastructure/InitializeFrontend.h"
@@ -267,13 +269,17 @@ int main(int argc, char* argv[]) {
     w.set_title(pkg.displayName());
 
     IconManager::setIcon(w);
-    AcknowledgeBackend::acknowledge(w);
+    // How this copy was installed: whether it checks for updates itself (UPDATES.md)
+    const InstallKind::Kind installKind = InstallKind::detect();
+    AcknowledgeBackend::acknowledge(w, installKind);
 
     // Register file system bindings
     FileSystemBindings::registerBindings(w);
 
     // Register external URL bindings
     ExternalUrlBindings::registerBindings(w);
+
+    UpdateCheck::registerBindings(w, installKind, pkg.version());
 
 #ifdef BINEYE_HAS_ENGINE
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
@@ -311,6 +317,7 @@ int main(int argc, char* argv[]) {
     }
     w.run();
 
+    UpdateCheck::shutdown();
 #ifdef BINEYE_HAS_ENGINE
     // Nothing of BitsMixer's may reach the window once it starts to go; the engine ends with it
     MacMenu::detachHistory();

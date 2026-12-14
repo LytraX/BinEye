@@ -224,14 +224,27 @@ add_executable(BinEye
     src-bin/infrastructure/FrontPackageInfo.cpp
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
+    src-bin/infrastructure/InstallKind.cpp
     src-bin/infrastructure/Server.cpp
     src-bin/infrastructure/SessionEnd.cpp
     src-bin/infrastructure/SidebarRules.cpp
     src-bin/infrastructure/SidebarWindow.cpp
+    src-bin/infrastructure/UpdateCheck.cpp
+    src-bin/infrastructure/UpdateRequest.cpp
     src-bin/infrastructure/WindowClose.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     src-bin/infrastructure/WindowPlacement.cpp
 )
+
+# The update check's request (UpdateRequest.h), through the system's own HTTP stack
+if(WIN32)
+  set(BINEYE_UPDATE_REQUEST src-bin/infrastructure/UpdateRequestWin.cpp)
+elseif(APPLE)
+  set(BINEYE_UPDATE_REQUEST src-bin/infrastructure/UpdateRequestMac.mm)
+else()
+  set(BINEYE_UPDATE_REQUEST src-bin/infrastructure/UpdateRequestGtk.cpp)
+endif()
+target_sources(BinEye PRIVATE ${BINEYE_UPDATE_REQUEST})
 
 # The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
 # first frame, before the page paints (bineye.cpp, the webview fork's early_window)
@@ -361,6 +374,17 @@ add_executable(window-placement-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(window-placement-tests PRIVATE json-c::json-c)
 
+# The update check without a window: how a copy was installed (InstallKind.h), the request and its
+# answers (UpdateRequest.h). Given an address it makes the one request and prints the result. Built
+# only when asked for (`--target update-check-tests`), never shipped
+add_executable(update-check-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/update_check_tests.cpp
+  src-bin/infrastructure/InstallKind.cpp
+  src-bin/infrastructure/UpdateRequest.cpp
+  ${BINEYE_UPDATE_REQUEST}
+)
+target_link_libraries(update-check-tests PRIVATE json-c::json-c)
+
 # BitsMixer's link approvals and their key rule: built only when asked for
 # (`--target bm-links-tests`), never shipped
 add_executable(bm-links-tests EXCLUDE_FROM_ALL
@@ -480,7 +504,8 @@ if(WIN32)
   # tells linker to treat main() as entry point even in GUI subsystem
   target_link_options(BinEye PRIVATE "/ENTRY:mainCRTStartup")
 
-  target_link_libraries(BinEye PRIVATE user32 ole32 oleaut32 uuid gdi32)
+  target_link_libraries(BinEye PRIVATE user32 ole32 oleaut32 uuid gdi32 winhttp)
+  target_link_libraries(update-check-tests PRIVATE winhttp)
 elseif(APPLE)
   # Configure Info.plist
   configure_file(
@@ -513,11 +538,15 @@ elseif(APPLE)
   find_library(UNIFORMTYPEIDENTIFIERS_LIBRARY UniformTypeIdentifiers REQUIRED)
   target_link_libraries(BinEye PRIVATE
     ${WEBKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${APPKIT_LIBRARY} ${UNIFORMTYPEIDENTIFIERS_LIBRARY})
+  target_link_libraries(update-check-tests PRIVATE ${FOUNDATION_LIBRARY})
 elseif(UNIX)
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(GTK REQUIRED gtk+-3.0 webkit2gtk-4.1)
+  # libsoup 3 (the update check's request) is WebKitGTK's own HTTP library: nothing new to install
+  pkg_check_modules(GTK REQUIRED gtk+-3.0 webkit2gtk-4.1 libsoup-3.0)
   target_include_directories(BinEye PRIVATE ${GTK_INCLUDE_DIRS})
   target_link_libraries(BinEye PRIVATE ${GTK_LIBRARIES})
+  target_include_directories(update-check-tests PRIVATE ${GTK_INCLUDE_DIRS})
+  target_link_libraries(update-check-tests PRIVATE ${GTK_LIBRARIES} pthread)
 endif()
 
 # CPack configuration - only for Release builds (not portable)

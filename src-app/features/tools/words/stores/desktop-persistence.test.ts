@@ -35,7 +35,7 @@ function installDesktop(
 ) {
   const desktop = { file: file === null ? null : { ...file } };
   window.bineye = {
-    backend: { implementation: 'cpp', msPackageName: null },
+    backend: { implementation: 'cpp', msPackageName: null, installKind: null },
     storage: file,
     storageUnreadable: unreadable,
   };
