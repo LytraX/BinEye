@@ -47,6 +47,11 @@ export interface DocState {
    * and the sheet says why once (features/sheets/bitsmixer-sheet/host-notice.tsx)
    */
   hostMatch: HostMatch;
+  /**
+   * The document was closed, and a new one is on its way to take its place: no tool shows it and no
+   * question is about it any more
+   */
+  closing: boolean;
   set(p: Partial<DocState>): void;
 }
 
@@ -78,6 +83,7 @@ export const useDocStore = create<DocState>()(set => ({
   message: null,
   reopen: null,
   hostMatch: 'same',
+  closing: false,
   set(p) {
     // The file has everything now (a save), or another document is shown: no view change left
     set(p.dirty === false && p.viewChanged === undefined ? { ...p, viewChanged: false } : p);

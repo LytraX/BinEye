@@ -886,7 +886,7 @@ step with the same hash: a change to the document, no new version. It hides only
 Returning to that version in the same editing session restores its mark preference.
 
 **The update dialog** (`features/library/library-actions.ts` `openUpdateDialog`, its content
-`library-dialogs.tsx` `UpdateDiff`, in the app's dialog through `ask.ts`): two columns, this
+`library-dialogs.tsx` `UpdateDiff`, in the app's dialog through `@shared/ui/dialog-system/ask.ts`): two columns, this
 document's version and the source's (name and short hash), and only the sections that differ, from
 the pure comparison (`src-shared/typescript/tools/bitsmixer/chain-compare.ts`):
 
@@ -5451,23 +5451,38 @@ Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installe
 ## The document's toolbar
 
 `features/document/doc-bar.tsx`, over the picker and the sheet: the app's file row
-(`ui/file-toolbar/`), the one Words' main toolbar is too. _New_, _Open_, _Save_,
-_Save As_, Undo and Redo (`historyButton`, [Undo and redo](../STATE_MANAGEMENT.md#undo-and-redo)), the
-document's name with a star while the file has changes and its path on hover;
-BitsMixer puts its marks before the name (a save's progress in words, "Saved in the browser") and
-its lines under the row (the progress bar, the message). When embedded entries total more than
-256 MiB, the browser's save mark or the file name is accompanied by a quiet document size.
-The separators between the buttons are the
-theme's dark outline (`neutral-outlinedDisabledBorder`) in every state: Joy drew that one only
-between two disabled buttons (a save running, a host that doesn't match) and the lighter outline
-elsewhere, so the two tools' rows looked different. The message is always in words (`docErrorText`):
+(`ui/file-toolbar/`), the one Words' main toolbar is too. A tool says what its actions do and when
+they're off; the row has the look, the words and the icons. From the left:
+
+- _New_, _Open_, _Save_, text on the bar with no boxes (`ui/controls/flat-button/`). Save's arrow
+  opens a menu with _Save As_, and works when Save itself has nothing to do. Words' New has an arrow
+  too, with the kinds of sheet a new document can start with; BitsMixer has one kind, so its New has
+  none. The two halves of such a button (`SplitButton`) read as one until the pointer is on it or its
+  menu is open.
+- Undo and Redo (`historyButton`, [Undo and redo](../STATE_MANAGEMENT.md#undo-and-redo)), between the
+  row's only two separators.
+- The document: a dot while it has unsaved changes (an image named "Unsaved changes"), the name with
+  its path on hover, and × to close it. The dot's place is kept while there's none, so the name
+  doesn't move. A long name is cut at its end and never pushes the × or the actions out.
+- At the right edge, BitsMixer's marks: a save's progress in words, "Saved in the browser". When
+  embedded entries total more than 256 MiB, a quiet document size is there too.
+
+The row goes by its own width, not the window's (a container query). As it narrows the marks go
+first, whole; then, at 520 px, New, Open and Save show icons in place of their words, and only then
+have a hover; then the name is cut. It stays one line of 34 px.
+
+**×** asks what New asks, then goes to the start screen
+([Close](../START_SCREEN.md#close)). It's off while a file is written or read, and with a host that
+doesn't match.
+
+BitsMixer's lines are under the row (the progress bar, the message). The message is always in words (`docErrorText`):
 a container's refusal by its code, a host's or the engine's by theirs (`engine-gone`,
 `not-approved`, `not-found`, `open-failed`, ...), anything else as "That didn't work. The details
 are in the log." The error's own text goes to the log (task 114: "this desktop host opens no
 documents" reached the toolbar as it was).
 
 **A desktop host that doesn't match the page** (task 114; HOST.md, "The page and the host"): New,
-Open, Save and Save As are off, nothing about documents runs, and one quiet line at the sheet's
+Open, Save, Save As and Close are off, nothing about documents runs, and one quiet line at the sheet's
 top left (`features/sheets/bitsmixer-sheet/host-notice.tsx`) says "This BinEye app is older than
 this page. Rebuild the app." (or newer: "Rebuild the page."), "Open and Save are off until they
 match; the sheet itself works.", with a × that dismisses it for the session. The web shows "Saved in
@@ -5508,7 +5523,7 @@ setting. Undo and redo return to the tab and definition where the change was mad
 affected nodes and pan only if they are all out of view. A definition restored by undo loses the
 version created by the undone edit.
 
-Use **Undo** and **Redo** next to **Save As**, or press **Ctrl+Z** to undo and **Ctrl+Shift+Z**
+Use **Undo** and **Redo** next to **Save**, or press **Ctrl+Z** to undo and **Ctrl+Shift+Z**
 or **Ctrl+Y** to redo on Windows and Linux. On macOS press **Cmd+Z** or **Cmd+Shift+Z**.
 The web and desktop buttons show the action and shortcut on hover. Text fields handle their own
 typing history while focused. VS Code uses its **Edit** menu and keybindings for document history. The macOS desktop **Edit** menu follows the sheet when the canvas

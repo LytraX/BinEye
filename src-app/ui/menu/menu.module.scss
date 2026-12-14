@@ -196,6 +196,23 @@
   gap: 10px;
 }
 
+// An item with a small icon: the icon takes the item's left padding
+.withIcon {
+  justify-content: flex-start;
+  padding-left: 10px;
+  gap: 10px;
+
+  > .menuItemIcon {
+    flex: none;
+    display: inline-flex;
+
+    > svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
+
 // An item of a checkable group: the tick column takes the item's left padding,
 // so its label stands near where a plain item's stands; every item of the group holds the column,
 // ticked or not, so the labels line up down the list

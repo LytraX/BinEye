@@ -64,7 +64,7 @@ import { newChainCopy } from '@/bitsmixer/stores/chain-copy';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { getLibrary, type ReadableEntry, type WriteResult as LibraryWrite } from './index';
 import { runChecks, failedWords, type ChecksResult } from './chain-checks';
-import { ask } from './ask';
+import { ask } from '@shared/ui/dialog-system/ask';
 import {
   AddList,
   ChecksFailing,

@@ -13,6 +13,9 @@ import { loadHistorySheets } from '@/words/stores/history-test-utils';
 import { NumberInput } from './bitnum/number-input';
 import { useHistoryControls } from './history-controls';
 
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
+
 const doc = () => useDocumentStore.getState();
 const number = () => (doc().sheets.na as NumberSheetV2).int;
 const set = (int: number) => act(() => doc().setNumberValue('na', BigInt(int)));

@@ -14,6 +14,7 @@ import { prefetchEngine } from '@/bitsmixer/engine/engine-client';
 import { documents } from '@/bitsmixer/features/document/document';
 import { useHistoryControls } from '@/bitsmixer/features/document/history-controls';
 import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { newDocumentWaits } from './open-request';
 import { Surface } from '@/bitsmixer/features/surface/surface';
 import { markLoad } from '@utils/load-marks';
@@ -40,6 +41,8 @@ export function BitsMixer() {
   const failed = useStartStore(s => s.failure !== null);
   useHistoryControls();
   const [waits, setWaits] = useState(newDocumentWaits);
+  // Back here before a closed document has gone: it isn't shown again
+  const closing = useDocStore(s => s.closing);
   useEffect(() => {
     runtime.start();
     documents.start();
@@ -51,11 +54,15 @@ export function BitsMixer() {
   return (
     <NodeCanvasEngineProvider>
       {/* Laid out, so its sheet is ready when it shows */}
-      <div style={{ display: 'contents', visibility: waits ? 'hidden' : undefined }}>
+      <div style={{ display: 'contents', visibility: waits || closing ? 'hidden' : undefined }}>
         <Surface />
       </div>
-      {waits && !failed && (
-        <StartLoader text={t('ui.start.engine')} progress={null} delayMs={LOADER_DELAY_MS} />
+      {(waits || closing) && !failed && (
+        <StartLoader
+          text={t(waits ? 'ui.start.engine' : 'ui.start.loading')}
+          progress={null}
+          delayMs={LOADER_DELAY_MS}
+        />
       )}
     </NodeCanvasEngineProvider>
   );

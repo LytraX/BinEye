@@ -39,7 +39,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { compareVersions, portsOf } from '@shared/tools/bitsmixer/chain-compare';
 import { getLibrary, type ReadableEntry } from './index';
-import { ask } from './ask';
+import { ask } from '@shared/ui/dialog-system/ask';
 import {
   checksOutcome,
   confirmChecks,

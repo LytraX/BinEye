@@ -12,6 +12,7 @@
 import { i18n } from '@i18n';
 import { createElement } from 'react';
 import { act, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import {
   parseManifest,
   serializeManifest,
@@ -487,7 +488,7 @@ it('restores a compacted document’s live size after replacing an embedded file
     entry: 'sources/src-1/2.bin',
     size,
   });
-  const { container } = render(createElement(DocBar));
+  const { container } = render(createElement(DocBar), { wrapper: MemoryRouter });
   expect(container.querySelector('[data-bm-doc-size]')).toHaveTextContent('300 MiB');
 });
 
@@ -651,7 +652,7 @@ describe('a document with no file yet', () => {
   it('an example nobody changed has nothing to ask about, and Save is there', async () => {
     const d = await started(1);
     await d.openExample('full', example);
-    render(createElement(DocBar));
+    render(createElement(DocBar), { wrapper: MemoryRouter });
     expect(shown()).toBe('an example');
     expect(d.unsavedChanges()).toBe(false);
     expect(isNew()).toBe(true);
@@ -702,10 +703,35 @@ describe('a document with no file yet', () => {
     await d.openFile(file.pick(), file.handle, true);
     expect(isNew()).toBe(false);
     expect(bmSessionHasDocument(record())).toBe(true);
-    render(createElement(DocBar));
+    render(createElement(DocBar), { wrapper: MemoryRouter });
     expect(save()).toBeDisabled();
     await act(() => d.newDocument());
     expect(isNew()).toBe(true);
     expect(save()).toBeEnabled();
+  });
+
+  it('one in the place of a changed document leaves nothing to reopen', async () => {
+    const A = userFile('A.bitsmixer.bineye', 'A saved');
+    const d = await started(1);
+    await d.openFile(A.pick(), A.handle, true);
+    await edit(d, 'discarded');
+    await d.newDocument();
+    expect(bmSessionHasDocument(record())).toBe(false);
+    closeTab(1);
+    const again = await started(2);
+    expect(shown()).toBeNull();
+    expect(again.unsavedChanges()).toBe(false);
+  });
+
+  it('in a tab beside the one that has the last document, leaves that one’s record', async () => {
+    const t1 = await started(1);
+    await t1.openExample('full', example);
+    await edit(t1, 'only in tab 1');
+    const before = record();
+    const t2 = await started(2);
+    await t2.newDocument();
+    expect(record()).toEqual(before);
+    await t2.openExample('full', example);
+    expect(record()?.docId).not.toBe(before?.docId);
   });
 });

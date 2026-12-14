@@ -1,5 +1,5 @@
 /**
- * A question in the app's dialog (`@shared/ui/dialog-system`), as a promise: the value of the button
+ * A question in the app's dialog (dialog-system.tsx), as a promise: the value of the button
  * pressed, or null for *Cancel*, Escape or a click outside. The first button is the dialog's main
  * one. With `running`, the main button's work runs with the dialog still open, the button showing
  * it runs and *Cancel* still there: the answer comes when the work ends, null when it's cancelled
@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react';
 import type { ButtonProps } from '@mui/joy';
-import { useDialogStore } from '@shared/ui/dialog-system/store';
+import { useDialogStore } from './store';
 
 export interface AskButton<T> {
   label: string;

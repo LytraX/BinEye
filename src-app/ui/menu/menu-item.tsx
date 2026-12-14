@@ -15,6 +15,7 @@ import styles from './menu.module.scss';
 export function MenuItem({
   label,
   symbol,
+  icon,
   detail,
   hint,
   checked,
@@ -23,6 +24,7 @@ export function MenuItem({
   shortcut,
   keys,
   disabled,
+  data,
   show = true,
   children,
   context,
@@ -207,6 +209,7 @@ export function MenuItem({
       className={cc([
         styles.menuItem,
         symbol !== undefined && styles.withSymbol,
+        icon !== undefined && styles.withIcon,
         detail !== undefined && styles.withDetail,
         tickCol && styles.withTick,
         disabled && styles.disabled,
@@ -224,8 +227,10 @@ export function MenuItem({
       onKeyDown={handleKeyDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      {...data}
     >
       {symbol !== undefined && <span className={styles.menuItemSymbol}>{symbol}</span>}
+      {icon !== undefined && <span className={styles.menuItemIcon}>{icon}</span>}
       {/* The tick column: the tick is an SVG check — no text glyph a platform
           can draw as an emoji — and every item of a tickable group holds the column, so the
           labels line up ticked or not */}

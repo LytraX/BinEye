@@ -56,7 +56,8 @@ export async function takeOpenRequests(fn: (r: OpenRequest) => Promise<void>): P
 
 /**
  * The open document's unsaved state, from the running tool: the name of a document with changes, or
- * null. `undefined` while the tool still restores its document
+ * null. `undefined` while the tool still restores its document, or when it couldn't: the session's
+ * record is what knows of it then
  */
 type UnsavedSource = () => string | null | undefined;
 let unsavedSource: UnsavedSource | null = null;

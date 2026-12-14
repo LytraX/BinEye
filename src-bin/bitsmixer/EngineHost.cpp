@@ -815,6 +815,15 @@ bool docIdOk(const std::string& id) {
     return std::regex_match(id, re) && id != "." && id != "..";
 }
 
+// A document of the app's by its name, Words' or BitsMixer's
+bool isDocumentName(const std::string& path) {
+    static const std::string ext = ".bineye";
+    return path.size() > ext.size() &&
+           std::equal(ext.begin(), ext.end(), path.end() - ext.size(), [](char a, char b) {
+               return a == std::tolower(static_cast<unsigned char>(b));
+           });
+}
+
 const char* kOk = "{\"ok\":true}";
 
 } // namespace
@@ -1528,7 +1537,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "known") {
         // Whether the host knows a path (Show in folder): a file the user picked,
         // handed over or saved to in this session, or a link the document's approvals hold (an
-        // allowed network link, this session). Anything else: not-approved.
+        // allowed network link, this session), or one of the app's own documents on this computer:
+        // Words' reopened at launch was picked in an earlier session. Anything else: not-approved.
         //   { op: "known", path, doc?, docPath? }
         std::string path = in.str("path");
         if (path.empty()) {
@@ -1548,6 +1558,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 done(kOk);
                 return;
             }
+        }
+        if (c.kind == bineye::bitsmixer::links::PathKind::Local && isDocumentName(c.path)) {
+            done(kOk);
+            return;
         }
         std::string doc = in.str("doc");
         std::string docPath = in.str("docPath");

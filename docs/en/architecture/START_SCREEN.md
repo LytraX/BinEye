@@ -36,6 +36,24 @@ session's record.
 A document nobody changed is no work: see [State
 management](STATE_MANAGEMENT.md#a-document-nobody-touched).
 
+## Close
+
+The × beside a document's name, in Words and BitsMixer, leaves the document for this screen
+(`features/tools/use-close-document.ts`):
+
+1. It waits for a save under way, so nothing the save is writing is asked about or lost.
+2. The tool asks its own question when the document has unsaved changes. Cancel, Escape and a click
+   outside leave everything as it was. When BitsMixer's engine didn't start, the last document wasn't
+   read, and the session's record says whether it has changes.
+3. The route changes to `/`, and only once the tool is hidden does its document go, so the tool never
+   shows without one and the start screen never waits for it.
+
+Words' document is closed (`closeDocument`), and the tool makes a new one the next time it's shown.
+BitsMixer always has one, so a new one takes its place (`documents.newDocument()`). Neither is
+something to come back to: Back, Forward and the side bar show a new document, and the next launch
+shows this screen. If BitsMixer can't leave the document, it stays open with the reason in its
+message, said over this screen too. VS Code has no Close of BinEye's: the editor's tab is it.
+
 ## The examples
 
 An example is an ordinary document of its tool. It opens as a new one: untitled, with no changes

@@ -22,6 +22,7 @@ export default {
   attach: 'Attach',
   detach: 'Detach',
   cancel: 'Cancel',
+  discard: 'Discard',
   confirm: 'Confirm',
   yes: 'Yes',
   no: 'No',
@@ -31,6 +32,17 @@ export default {
   none: 'None',
   // At the end of an exported file, before the app's linked name
   madeWith: 'Made with',
+  // The file row (ui/file-toolbar)
+  fileToolbar: {
+    newMenu: 'New document of a kind',
+    saveMenu: 'More ways to save',
+    unsaved: 'Unsaved changes',
+    // The menu of a right-click on the document's name
+    showInFolder: 'Show in folder',
+    copyName: 'Copy file name',
+    copyPath: 'Copy full path',
+    folderFailed: 'The folder didn’t open: {{message}}',
+  },
   // Undo and redo in the tools with a history (features/history)
   history: {
     undo: 'Undo',

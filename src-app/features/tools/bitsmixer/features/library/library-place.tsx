@@ -47,7 +47,7 @@ import { ChainRow } from './chain-row';
 import { checksLine, useChainChecks } from './use-chain-checks';
 import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 import { failedWords } from './chain-checks';
-import { ask } from './ask';
+import { ask } from '@shared/ui/dialog-system/ask';
 import { exportChains, importChains } from './chain-files';
 import { shortHash } from './library-dialogs';
 import {

@@ -1046,8 +1046,8 @@ flush this record synchronously through `pagehide`.
 | the web | the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.bineye`, one slot per (document id, file) (task 143 fix 1, below), **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
 | VS Code | the webview's private file system, in the editor's own folder (`bitsmixer/vscode/<key>/work-<generation>`): the manifest and what was embedded since the save, as the desktop's; it is also VS Code's backup (its record and side file, VSCODE.md) | **the extension reads** the file with Node `fs`, and the page **copies** it into its folder as the **base**, read in place. **Save** and **Save As**: the page **compacts** the base and the working copy into a file the extension **writes** to a temp file in the target's folder, flushes and renames over the target (no appended save: the container's code runs in the webview's worker). **Revert** copies the file in again. VS Code owns dirty state, the dialogs and hot exit |
 
-- The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
-  lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
+- The toolbar is Words' row: *New*, *Open*, *Save* with *Save As* in its menu, the name with a dot
+  while the file lacks changes, and × to close it ([UI.md](UI.md#the-documents-toolbar)). The web adds **"Saved in the browser, not in the file"** until Save.
   When live embedded entries exceed 256 MiB, the status shows their total size. For a clean
   document with a known saved file size, it shows that file's size. A browser session restored
   from its working copy uses the live total because the copy can also contain replaced entries.
@@ -1070,10 +1070,12 @@ flush this record synchronously through `pagehide`.
     was);
   - *Open the unsaved edits* (when the working copy has any), without the file: Save then asks
     where;
-  - *New sheet*, which alone drops the record and the working copy, asking first when unsaved
-    edits would go.
-- Leaving a document from the toolbar (New, Open) asks first when it has changes; its working
-  copy then goes. A file handed over (the command line, a double-click, Words' Open, macOS's open
+  - *New sheet*, or the toolbar's New and ×, which alone drop the record and the working copy,
+    asking first when unsaved edits would go. A working copy whose edits couldn't be read isn't in
+    that question, so it stays, for its file's next open.
+- Leaving a document from the toolbar (New, Open, ×) asks first when it has changes; its working
+  copy then goes. × leaves a new document nobody touched in its place, so the record names nothing
+  to reopen. A file handed over (the command line, a double-click, Words' Open, macOS's open
   event) asks nothing, so on the desktop the document left keeps its working copy (task 143).
 - **A working copy is its file's** (the desktop, task 143). Every byte copy of a file (the
   Explorer's or the Finder's, a file sent and sent back, Save As) has the same id, since the id is

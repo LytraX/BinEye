@@ -137,6 +137,18 @@ int main(int argc, char** argv) {
         "{\"op\":\"work\",\"doc\":\"" + doc + "\",\"docPath\":\"" + esc(path) + "\"";
     const std::string open = "{\"op\":\"open\",\"path\":\"" + esc(path) + "\"}";
 
+    // Show in folder: the app's own documents on this computer, and no other file
+    const auto known = [](const std::string& p) {
+        return ok(docFile("{\"op\":\"known\",\"path\":\"" + esc(p) + "\"}"));
+    };
+    check(known(u8s(dir / "W.words.bineye")), "a document not picked in this session is known");
+    check(known(u8s(dir / "W.BINEYE")), "whatever its extension's case");
+    check(!known(u8s(dir / "W.txt")), "another file isn't");
+    check(!known(u8s(dir / "W.bineye" / "a.txt")), "nor one in a folder of that name");
+#ifdef _WIN32
+    check(!known("//server/share/W.bineye"), "nor a document on another computer");
+#endif
+
     // The first page of a run: nothing held yet, so no engine to end
     check(ok(docFile("{\"op\":\"page\"}")), "the first page's start");
 

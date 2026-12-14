@@ -147,7 +147,7 @@ path only for what the user chose; the host checks every one.
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to (task 112 fix 1) |
-| `known` | whether the host knows a path (task 114 fix 1, for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, or a link this document's approvals hold; else `not-approved` |
+| `known` | whether the host knows a path (task 114 fix 1, for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, a link this document's approvals hold, or a `.bineye` document on this computer; else `not-approved` |
 | `library` | the chain library (task 171, below "The chain library"): `{ op: "library", action, ... }`, one of the operations of `tools/bitsmixer/library/store.ts`, answered `{ ok: true, reply }` with that operation's own reply (`changed` is an answer, not a refusal), on a thread of its own |
 
 Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names the document's id
@@ -242,7 +242,9 @@ engine ended about 7 ms after the host's kill.
 
 **`__bmReveal({ path, doc?, docPath? })`** (task 114 fix 1): *Show in folder*. The host asks its
 own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
-the file manager anywhere it names. Then, on the UI thread, the platform's file manager opens the
+the file manager anywhere it names. The menu on the document's name in the file row asks it in both
+tools (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
+earlier session, so the app's own documents are known by their extension. Then, on the UI thread, the platform's file manager opens the
 file's folder with the file selected (`revealInFileManager`, in each platform's route file, as
 they're the files built one per platform):
 
