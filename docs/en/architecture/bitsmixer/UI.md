@@ -348,8 +348,9 @@ A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md
 canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's sheet colour
 (`tools.bitsmixer.sheet.accent`). The active tab also has a rounded top accent in that colour.
 
-- A click shows a sheet; a double-click renames it in the edit popper (an empty name is refused);
-  the `+` adds an empty sheet after the others and shows it.
+- A click shows a sheet; a double-click renames it in the edit popper. An empty name is refused, and
+  so is another sheet's (the popper stays open and says whose it is); a file that has two sheets of
+  one name opens and saves as it is. The `+` adds an empty sheet after the others and shows it.
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
 - The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
@@ -685,10 +686,13 @@ the key on the web: nothing collapses while typing):
 - the selected nodes move into a new definition at their places; File nodes stay outside, and so do
   a definition's own Chain inputs and outputs;
 - one Chain input per outside port wired in (one source into three selected inputs is one Chain
-  input fanning out), typed as the wire, named after the source's port (its op's label, a chain's
-  port, a pin's name, else the node's title; a name taken on that side gets a number: "Input 2");
+  input fanning out), typed as the wire, named after the source's port (a named input's name, its
+  op's label, a chain's port, a pin's name, else the node's title; a name taken on that side gets a
+  number: "Input 2");
   a wire into a parameter's port is a Chain input wired to that port inside;
-- one Chain output per selected port wired out, named after it;
+- one Chain output per selected port wired out, named after the first named view that shows its
+  value whole (Hex, Text, Tree, Entropy or Image, through reroutes too; a Check, Diff or Report shows
+  several), else after the port;
 - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
   keeps its socket;
 - when nothing crosses the selection, each bytes, Number or List input becomes a Chain input of
@@ -708,7 +712,9 @@ the key on the web: nothing collapses while typing):
 - **refused in words** in the toolbar's message (and the bar's flash inside a definition), nothing
   changed: a wire that leaves the selection and comes back through an outside node (both named), a
   selection of only File nodes, monitors or reroutes, a node whose parameter the definition shows
-  on its chain, a wire of no type a port takes, and what 1.4 refuses (`chainRefusal`: a constant past
+  on its chain, a wire of no type a port takes, a wire from a newer BinEye's node whose readers want
+  different types, or none of which tells one (a port beside such a node takes the type its readers
+  want), and what 1.4 refuses (`chainRefusal`: a constant past
   64 KiB, 1 MiB together, 16 deep, an effect).
 
 **Collapse all into a chain** uses the same operation on a tab's nodes, with File nodes outside.
@@ -737,8 +743,11 @@ same places). It never changes a value:
   is an ordinary Decode text or Encode text node on the path, with the same parameters (the
   instance's own chip one node for all its receivers);
 - the definition's Inputs keep their sources whole (form, a text's encoding, view, name);
-- promoted values (and forms) are written into their targets, a wire into a promoted parameter into
-  each target's port;
+- the definition's nodes keep their names, numbered when the sheet has them ("Key 2"), and the node
+  that holds a Chain input's default takes the port's name, unless the app gave the port that name
+  ("Input 2", "Number");
+- promoted values (and forms) are written into their targets, a newer BinEye's op too, a wire into a
+  promoted parameter into each target's port;
 - an unwired Chain input with a default becomes the node that holds it: an Input (bytes; a text
   default an Input holding the text, in the encoding its inner wires all encode it in without a BOM,
   else as UTF-8 decoded back by a Decode text node), a Number input (an integer in decimal, the
@@ -748,7 +757,7 @@ same places). It never changes a value:
 - each conversion is one node: the instance's own chip one node for all its receivers, a Chain
   output's inner chip one node for all the receivers of the instance's port, and a conversion made
   a node runs only there, never also as a receiver's chip;
-- a converter this build can't run (a newer BinEye's) stays on the new wire as it is when it's its
+- a converter this build can't read (a newer BinEye's) stays on the new wire as it is when it's its
   path's one conversion; otherwise Expand is refused in words, naming the wire's receiver;
 - inside a definition, a parameter it shows that targets the instance's own parameter targets what
   that one targets, under their new ids: the row stays, and its instances keep their values;
@@ -1769,6 +1778,39 @@ and the progress bar along the header's bottom edge. The colours are the theme's
 `tools.bitsmixer` section: a colour per op category (`categories.*`), the sources' and the
 monitors', the canvas, the nodes' background and lines, the hex view's tones.
 
+### Names
+
+A node's **name** is the document's optional `name` (DOCUMENT.md, "Names"). The inputs (File, Input,
+Number, List), every view and Save to file can have one; an op's, a chain's and a reroute's can't
+(`isNameable`, `projection/node-names.ts`; a Chain input or output has its own, below). It replaces
+the title wherever the node is named: the header, the sidebar and its window, the Check's and the
+Diff's inputs, the Report's slot list, a port's hover and undo's words (`nodeTitle`,
+`features/nodes/node-look.ts`). A view's is also the first name suggested for its saved data ("Saving a
+monitor's data").
+
+- **Renamed in place** (`features/node-canvas/nodes/name-editor.ts`, both tools'): a double-click on
+  the title, _Rename…_ in the node's menu, or F2 with the node selected. It opens the edit popper
+  the sheet tabs use, with the name, or empty with the kind's title as its placeholder. An empty
+  name removes it. The title still drags the node, and a name is one undo step. Enter and Escape are
+  the input method's while it composes a word. A double-click or a right-click in a popover of the
+  header is the popover's: its text has the browser's own menu.
+- **In a chain nobody can change** (a built-in one), the menu has no _Rename…_, and F2 and the
+  double-click open nothing: the bar's line flashes, as for every refused edit.
+- **The rules** (`src-shared/typescript/utils/names.ts`): trimmed, NFC, 1 to 64 characters, no
+  control characters or line breaks, and no other node's of the sheet. A name that breaks one is
+  refused in words and the editor stays open. Only a changed name is checked: a document's own
+  duplicates and broken names open, show and save as they are. Where the app gives names it adds a
+  number (`numberedName`: "Key", "Key 2"). A new Chain input or output is numbered as its port is
+  ("Input 3"), or with the first number free on its side when another port was given that name.
+- **The kind stays visible:** a view's header keeps its icon, and a named input's header gets its
+  kind's (the hover says the kind in words).
+- **A File node without a name** shows its file's name as the title, and its editor opens empty with
+  the file's name as the placeholder. Named, the file's name is in its body only.
+- **A long name** is cut in the title and whole on hover; it never widens the node.
+- **Copy ID**, in every node's menu and a reroute's, copies the node's address, `sheet-1/n3`; in an
+  opened chain the chain's id stands for the sheet's. The button that opened the menu becomes a
+  check.
+
 ### The op node
 
 One kind for every op, drawn from its spec (`bitsmixer-nodes.md` 2.2 and 4.1); nothing in it is
@@ -2402,8 +2444,11 @@ The hex monitor shows any node's value; editing it is editing the source it come
 
 ### Opaque nodes
 
-A node of a kind this build doesn't know (a newer BinEye's) is drawn as the library's
-`UnknownNode` at its place: moved and deleted, never run, written back unchanged.
+A node of a kind this build doesn't know, or of a kind it knows at a newer `kindVersion`
+(DOCUMENT.md, "Versioning"), is drawn as the library's `UnknownNode` at its place: moved and
+deleted, never run, written back unchanged. Its title is the op's, the chain's or the kind's name in
+words when this build has one, and its text says it needs a newer BinEye. With a name of its own, the
+title is the name and the text says the kind. Its menu has _Copy ID_.
 
 ### The corner resize (task 156)
 
@@ -3660,8 +3705,8 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
 The page projects the outline to `record.tree.build` using positional slots in outline order.
 The sheet keeps stable row IDs and port roles. Folding, selection, and scrolling are view state.
 A Tree can use Chain inputs. Its template stays internal. Saved Tree nodes store their editable
-rows under `outline` with `treeVersion: 1`. An earlier Tree shape or an outline that breaks a row
-rule opens as an opaque node with a rebuild note. The document preserves that node and its wire
+rows under `outline` with `treeVersion: 1`. An outline that breaks a row
+rule opens as an opaque node. The document preserves that node and its wire
 references on save.
 
 ## The Template node (task 186)
@@ -3705,8 +3750,7 @@ the new syntax takes, dropping no wire, is sent.
   right side shows the type, as an op's input does. A template without slots says how to write
   one in its syntax.
 - A slot's port id is `slot:<name>` (the label stays the name), so a slot may be named `out`,
-  `in` or as any other port of the op. A document saved with the bare name reads it as
-  `slot:<name>`.
+  `in` or as any other port of the op.
 - A wire belongs to the slot's name, not its place. Editing the template elsewhere, moving a slot
   or renaming one slot in place (the same slots but one, the old name gone, the new one new) keeps
   every wire and the slot's rules. Typing commits by the editor's rules: one undo step a pause in
@@ -3913,14 +3957,21 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   into the port is the converter's value (`wiredSource`): the input row shows _text_ and the
   decoded size. Cancel and Run treat it as a node after the wire's start (`downstreamOf`).
 - **It belongs to the wire.** Its parameters are on the edge (`BmEdge.converter`), only while one
-  differs from the converter's defaults; it has no position, no node menu, no bypass, no delete:
-  removing the wire removes it. **When the types stop differing it goes** (a pass after every change
-  of the sheet's nodes or wires, `tidyConverters`, drops a converter whose wire no longer needs its
-  op); when they differ again it comes back with its defaults. The page's typing (`flowOf`) gives
-  the port the converted type, so the node after it types on.
+  differs from the converter's defaults, or it has a newer op's version; it has no position, no node
+  menu, no bypass, no delete: removing the wire removes it. **When the types stop differing it
+  goes** (a pass after every change of the sheet's nodes or wires, `tidyConverters`, drops a
+  converter whose wire no longer needs its op); when they differ again it comes back with its
+  defaults. A reroute made in the wire leaves it on the part into the receiver, and a reroute that
+  goes gives it back with that part. The page's typing (`flowOf`) gives the port the converted type,
+  so the node after it types on.
+- **Beside a newer BinEye's node** a converter is kept as the document has it (DOCUMENT.md, "The wire's
+  converter"): a dashed chip with the same short name and nothing to set, its hover saying it needs a
+  newer BinEye. A wire there without a converter gets no chip: which it needs isn't known here. A frame
+  whose ports this build doesn't know draws no wires, so no chips either; they're kept all the same.
 - **_Turn into a node_** (`insert-parse.ts`, `turnIntoNode`): an ordinary op node with the
-  converter's parameters, placed between the two ends where it overlaps nothing,
-  wired to both; the wire and its chip go. Removing the node later leaves the ends unconnected.
+  converter's parameters (and its op's version, when a newer BinEye wrote it), placed between the
+  two ends where it overlaps nothing, wired to both; the wire and its chip go. Removing the node
+  later leaves the ends unconnected.
 - **The setting:** _Converters_ (Insert converters on wires), a toggle after Drag Lock in the view
   bar (`ViewControls`' `toggles`), on by default, kept in `bm-settings` with Drag Lock
   ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md)). Off, a bytes wire on a text port is
@@ -4014,8 +4065,6 @@ from their specs. What's new on the page:
   GCM's that a counter block or nonce must never repeat under one key; ML-KEM decapsulate's that a
   wrong ciphertext gives a pseudo-random secret (implicit rejection), not an error; the keys' that a
   password goes through PBKDF2, scrypt or HKDF first.
-- **AES-CBC decrypt went:** a sheet with it opens with AES decrypt in CBC mode in its place, its
-  wires and values kept (DOCUMENT.md, "Ops that went").
 
 ## Archives: List archive and Extract file (task 141)
 
@@ -4589,12 +4638,14 @@ The Save actions show why they are unavailable when the input has no value, fail
   web the copy into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
   300 MiB", its Cancel aborting the copy, which commits nothing. The notice shows only the current
   save's state: a save that starts puts an earlier one's words away.
-- **The suggested name:** the monitor's name when it has one (monitors have none yet), else the
-  title of the node the value comes from, through any Reroutes ("Generate QR", a File's file
-  name), with an extension from the first
-  1 MiB: an image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as
-  JSON does (and parses, when the value is no larger), `.txt` for other valid UTF-8 without C0
-  controls besides tab, CR and LF, else `.bin`.
+- **The suggested name:** the view's own name when it has one ("Names"), else the title of the node
+  the value comes from, through any Reroutes ("Generate QR", a File's file name). A Diff's text
+  without a name is called by its two sides ("Key - Message.diff"), a Report's files by its title
+  ("Report.html"). The value in a Report's slot is saved under its own node's title, never the
+  Report's name. The extension is from the first 1 MiB: an
+  image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as JSON does
+  (and parses, when the value is no larger), `.txt` for other valid UTF-8 without C0 controls
+  besides tab, CR and LF, else `.bin`.
 - **Greyed with the reason:** "No value" (nothing wired, or a missing input upstream), "The value
   failed", "Cancelled".
 - **A save that doesn't finish** (a failure, or its Cancel) removes the file it was writing: the

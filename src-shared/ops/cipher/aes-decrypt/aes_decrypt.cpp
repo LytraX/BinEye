@@ -1,8 +1,7 @@
-// AES decrypt (it replaces AES-CBC decrypt, `cipher.aes.cbc-decrypt`, which a document opens as
-// this op in CBC mode, DOCUMENT.md): the block cipher is OpenSSL 3's (FIPS
-// 197), in one of NIST SP 800-38A's modes (ECB, CBC, CTR, CFB128, OFB) or GCM (SP 800-38D). ECB's
-// and CBC's PKCS #7 padding (RFC 5652 section 6.3) is removed here, not by OpenSSL, so the op owns
-// its error and holds back exactly one block.
+// AES decrypt: the block cipher is OpenSSL 3's (FIPS 197), in one of NIST SP 800-38A's modes (ECB,
+// CBC, CTR, CFB128, OFB) or GCM (SP 800-38D). ECB's and CBC's PKCS #7 padding (RFC 5652
+// section 6.3) is removed here, not by OpenSSL, so the op owns its error and holds back exactly one
+// block.
 //
 // Streaming: memory stays at a block whatever the input's size. Seekable in ECB, CBC and CTR
 // (seekableWhen): a window at output offset X starts at the block holding X; CBC's IV there is the

@@ -4,6 +4,7 @@ import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { themeColor } from '@shared/theme/theme';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { nodeAddress } from '@/bitsmixer/stores/node-name';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodePortHover } from './port-hover';
@@ -48,6 +49,7 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
       menu={{
         turn: id => useSheetStore.getState().rotateReroutes([id]),
         reset: id => useSheetStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),
+        address: nodeAddress,
       }}
       onAngleChange={(id, port, angle) =>
         useSheetStore

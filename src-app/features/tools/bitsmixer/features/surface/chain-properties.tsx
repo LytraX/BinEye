@@ -23,7 +23,15 @@ import { LuGripVertical, LuCheck } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { CHAIN_NAME_MAX, isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
+import {
+  CHAIN_COLOURS,
+  CHAIN_NAME_MAX,
+  cardCategory,
+  cardColour,
+  isBuiltInChainId,
+  type ChainColour,
+  type ChainDoc,
+} from '@shared/format/bitsmixer/schema';
 import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { SectionHeading } from '@ui/section-heading';
@@ -35,8 +43,6 @@ import { setCard, setInterfaceOrder, setPair } from '@/bitsmixer/stores/chain-ac
 import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
 import { typeWords } from '@/bitsmixer/features/nodes/type-words';
 import styles from './chain-properties.module.scss';
-
-const COLOURS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] as const;
 
 /**
  * What's wrong with a chain's name, read trimmed as it's kept (the length chip counts it so too):
@@ -159,28 +165,29 @@ function ColourSwatches({
 }: {
   card: Card;
   readOnly: boolean;
-  onPick: (colour: Card['colour']) => void;
+  onPick: (colour: ChainColour | null) => void;
 }) {
   const { t } = useTranslation();
-  const options: { value: Card['colour']; colour: string; hint: string }[] = [
-    card.category
+  const category = cardCategory(card);
+  const options: { value: ChainColour | null; colour: string; hint: string }[] = [
+    category
       ? {
           value: null,
-          colour: categoryColor(card.category),
+          colour: categoryColor(category),
           hint: t('tools.bitsmixer.properties.colourCategory'),
         }
       : null,
-    ...COLOURS.map((c, k) => ({
+    ...CHAIN_COLOURS.map((c, k) => ({
       value: c,
       colour: chainColor({ colour: c }),
       hint:
-        k === 0 && !card.category
+        k === 0 && !category
           ? t('tools.bitsmixer.properties.colourChains')
           : t('tools.bitsmixer.properties.colourN', { n: k + 1 }),
     })),
   ].filter((o): o is NonNullable<typeof o> => !!o);
   // No category and no colour: the chains' own, the first
-  const current = card.colour ?? (card.category ? null : 'c1');
+  const current = cardColour(card) ?? (category ? null : 'c1');
   return (
     <span className={styles.swatches} data-bm-colours>
       {options.map(o => (
@@ -221,6 +228,7 @@ export function CardFields({
   onHeld?: (field: string) => (problem: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const category = cardCategory(card);
   const put = (patch: Partial<Card>) => {
     const next: Card = { ...card, ...patch };
     for (const key of Object.keys(next))
@@ -308,8 +316,8 @@ export function CardFields({
         <span className={styles.chipControl}>
           <ChoiceChip
             label={
-              card.category
-                ? t(`tools.bitsmixer.picker.categories.${card.category}`)
+              category
+                ? t(`tools.bitsmixer.picker.categories.${category}`)
                 : t('tools.bitsmixer.properties.noCategory')
             }
             choices={[
@@ -319,7 +327,7 @@ export function CardFields({
                 label: t(`tools.bitsmixer.picker.categories.${c}`),
               })),
             ]}
-            current={card.category ?? 'none'}
+            current={category ?? 'none'}
             disabled={readOnly}
             data="category"
             onPick={v => {

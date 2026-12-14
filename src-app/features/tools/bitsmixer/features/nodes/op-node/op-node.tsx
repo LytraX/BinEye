@@ -217,7 +217,6 @@ function OpBody({
       {...(isTemplate ? { width: corner.width } : {})}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
-      menu
       bypassed={bypassed}
       underlay={
         pair ? (

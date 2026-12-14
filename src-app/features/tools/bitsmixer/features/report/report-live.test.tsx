@@ -195,6 +195,16 @@ it('copies source with a check and writes resolved HTML and Markdown from one bu
         '<sub>Made with [BinEye BitsMixer](https://bineye.lytrax.io)</sub>\n\n' +
         `<!-- ${generator} -->\n`
     );
+    // A named report's files have its name
+    act(() => sheet().setNodeName(id, 'Summary'));
+    for (const [format, file] of [
+      ['HTML (.html)', 'Summary.html'],
+      ['Markdown (.md)', 'Summary.md'],
+    ]) {
+      fireEvent.click(canvas.getByRole('button', { name: 'Save the data as a file…' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: format }));
+      await waitFor(() => expect(saves.has(file)).toBe(true));
+    }
   } finally {
     globalThis.ClipboardItem = originalItem;
     if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);

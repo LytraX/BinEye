@@ -294,11 +294,3 @@ export function nodeSpec(spec: OpSpec, params: Params): OpSpec {
 export function isTemplateOp(op: string): boolean {
   return op === TEMPLATE_OP;
 }
-
-/**
- * A Template wire saved before slot ports had their prefix (`to.port` the bare name): its port now.
- * Any other port as it is
- */
-export function templatePortRead(port: string): string {
-  return port.startsWith(TEMPLATE_PORT_PREFIX) ? port : templatePortId(port);
-}

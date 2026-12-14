@@ -839,8 +839,8 @@ it('round trips the versioned document node and keeps newer Tree rows opaque', (
   expect(nodeToDoc(opaque)).toEqual(newer);
 });
 
-it('opens an earlier Tree as opaque, preserves its wire, and projects the other nodes', () => {
-  const manifest = createManifest('earlier-tree');
+it('opens a Tree without an outline as opaque, preserves its wire, and projects the other nodes', () => {
+  const manifest = createManifest('tree-without-outline');
   const sheet = manifest.sheets[0];
   const old = {
     type: 'tree',

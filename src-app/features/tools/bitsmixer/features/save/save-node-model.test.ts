@@ -112,7 +112,7 @@ it('serializes only the node and its suggested name into the document bytes', ()
     id: 'save',
     x: 10,
     y: 20,
-    title: 'Result',
+    name: 'Result',
     path: 'C:/private/never-saved.txt',
     handle: 'private-handle',
     fileId: 'private-file-id',
@@ -129,6 +129,6 @@ it('serializes only the node and its suggested name into the document bytes', ()
     id: 'save',
     x: 10,
     y: 20,
-    title: 'Result',
+    name: 'Result',
   });
 });

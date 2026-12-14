@@ -3,6 +3,7 @@
  * opaque nodes (D7), version and value errors. Spec: docs/en/architecture/formats/DOCUMENT_V2.md.
  */
 import {
+  type CalculatorSheetV2,
   detectDocumentVersion,
   DocumentV2,
   hasUnknownKind,
@@ -39,6 +40,7 @@ const V2_FIXTURES = [
   'edge-cases/v2-unknown-operation.words.bineye',
   'edge-cases/v2-switch-led.words.bineye',
   'edge-cases/v2-gates-composites.words.bineye',
+  'edge-cases/v2-names.words.bineye',
   ...listFixtures('export').map(name => `export/${name}`),
 ];
 
@@ -210,6 +212,26 @@ describe('document codec: v2', () => {
         { id: 'mon' },
       ],
     });
+  });
+
+  it('a node’s name is written as it was read, whatever its kind, its length or another’s', () => {
+    const input = readFixtureJson<{ sheets: { nodes?: { name?: string }[] }[] }>(
+      'edge-cases/v2-names.words.bineye'
+    );
+    const written = JSON.parse(serializeDocument(read(input))) as typeof input;
+    const names = (document: typeof input) => document.sheets[1].nodes?.map(node => node.name);
+    expect(names(written)).toEqual(names(input));
+  });
+
+  it('a name that is no text reads as none, and the rest of the node stays', () => {
+    for (const name of [5, null, true, { en: 'Key' }]) {
+      const doc = read(v2Calculator([{ id: 's', type: 'switch', x: 1, y: 2, on: true, name }]));
+      expect((doc.sheets[0] as CalculatorSheetV2).nodes[0].name).toBeUndefined();
+      expect(toDocumentJson(doc).sheets[0]).toMatchObject({
+        nodes: [{ id: 's', type: 'switch', x: 1, y: 2, on: true }],
+      });
+      expect(serializeDocument(doc)).not.toContain('name"');
+    }
   });
 
   it('an unknown node needs id, type, x and y', () => {

@@ -182,6 +182,24 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(mockSave.mock.calls[0][0]).toMatch(/generate\.qr\.make.*\.png$/);
   });
 
+  it('suggests the view’s own name first, and the upstream’s for one of its inputs', async () => {
+    const { nodes, edges } = qrSheet();
+    useSheetStore.setState({
+      nodes: nodes.map(n => (n.id === 'v' ? ({ ...n, name: 'Decrypted' } as typeof n) : n)),
+      edges,
+    });
+    mockSave.mockResolvedValue(null);
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(mockSave.mock.calls[0][0]).toBe('Decrypted.png');
+    saveMonitorDataFromMenu('v', undefined, { offset: 0, length: PNG.length });
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
+    expect(mockSave.mock.calls[1][0]).toBe('Decrypted.png');
+    saveMonitorDataFromMenu('v', { node: 'v', port: 'in' });
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(3));
+    expect(mockSave.mock.calls[2][0]).toMatch(/generate\.qr\.make.*\.png$/);
+  });
+
   it('says why a save failed in the host’s words, and that the partial file was removed', async () => {
     // The host's refusal is logged as well as said
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);

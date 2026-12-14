@@ -256,6 +256,9 @@ export const ACTIONS = {
   setComposerWords: node('join', (sheet, id, n) =>
     doc().setComposerWords(sheet, id, { wordCount: pick([2, 4, 8], n) })
   ),
+  setNodeName: node('value', (sheet, id, n) =>
+    doc().setNodeName(sheet, id, pick([undefined, 'Key', 'Other key'], n))
+  ),
   setNumberNodeValue: node('value', (sheet, id, n) =>
     doc().setNumberNodeValue(sheet, id, { int: BigInt(n) })
   ),

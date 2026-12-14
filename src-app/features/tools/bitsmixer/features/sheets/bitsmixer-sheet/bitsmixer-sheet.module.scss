@@ -370,6 +370,12 @@
   color: rgb(252, 165, 165);
 }
 
+// Kept as a newer BinEye saved it: nothing to set
+.wireChipKept {
+  border-style: dashed;
+  cursor: default;
+}
+
 // Its popover: the menu surface's text, the op's own parameter rows
 .converterPopover {
   display: flex;

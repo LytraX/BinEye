@@ -21,6 +21,7 @@ interface EditPopperState {
   open: boolean;
   anchorEl: AnchorElement;
   value: string;
+  placeholder?: string;
   popperProps?: AnyPopperProps;
   error?: string;
   onConfirm?: ConfirmationCallback;
@@ -31,6 +32,8 @@ interface EditPopperState {
   openPopper: (props: {
     anchorEl: AnchorElement;
     defaultValue?: string;
+    /** Shown while the field is empty: what an empty value stands for */
+    placeholder?: string;
     popperProps?: AnyPopperProps;
     onConfirm: ConfirmationCallback;
     onClose: () => void;
@@ -55,14 +58,24 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
   resetError: () => {
     set({ error: undefined });
   },
-  openPopper: ({ anchorEl, defaultValue, popperProps, onConfirm, onClose }) => {
-    set({ open: true, anchorEl, value: defaultValue ?? '', popperProps, onConfirm, onClose });
+  openPopper: ({ anchorEl, defaultValue, placeholder, popperProps, onConfirm, onClose }) => {
+    set({
+      open: true,
+      anchorEl,
+      value: defaultValue ?? '',
+      placeholder,
+      popperProps,
+      error: undefined,
+      onConfirm,
+      onClose,
+    });
   },
   closePopper: () => {
     set({
       open: false,
       anchorEl: null,
       value: '',
+      placeholder: undefined,
       popperProps: {},
       error: undefined,
       onConfirm: undefined,

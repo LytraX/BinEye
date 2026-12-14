@@ -35,7 +35,7 @@ import { saveShownSheet } from './export-sheet';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
@@ -54,6 +54,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
+import { canRename } from '@/bitsmixer/stores/node-name';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
@@ -86,7 +87,7 @@ import { inField, isTyping, onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { WireChip } from './wire-chip';
+import { KeptChip, WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
 import { ReopenNotice } from './reopen-notice';
@@ -300,14 +301,9 @@ function useSelectionKeys() {
           openInstance(node.id);
         }
       } else if (e.key === 'F2' && !popupOpen() && !inField(e.target)) {
-        // A selected Chain input's or output's name, or an instance's chain's, renamed in place
+        // A selected node's name, a chain port's, or an instance's chain's, renamed in place
         const node = onlySelected(store);
-        if (
-          node?.kind === 'chainInput' ||
-          node?.kind === 'chainOutput' ||
-          node?.kind === 'chain' ||
-          node?.kind === 'monitor.save'
-        ) {
+        if (node && (node.kind === 'chain' || canRename(node))) {
           e.preventDefault();
           requestRename(node.id);
         }
@@ -644,7 +640,10 @@ export function BitsMixerSheet() {
   // into a text port, Encode text (UTF-8 by default) for text into a bytes port; a list of either
   // per item too (the wire's type is the sheet's)
   const edgeLabel = useCallback(
-    (edge: Edge) => (converterOf({ nodes, edges }, edge) ? <WireChip edge={edge} /> : null),
+    (edge: BmEdge) => {
+      if (converterOf({ nodes, edges }, edge)) return <WireChip edge={edge} />;
+      return edge.converter?.raw ? <KeptChip raw={edge.converter.raw} /> : null;
+    },
     [nodes, edges]
   );
 

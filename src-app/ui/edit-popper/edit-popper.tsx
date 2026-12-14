@@ -11,6 +11,7 @@ export function EditPopper() {
     open,
     anchorEl,
     value,
+    placeholder,
     error,
     popperProps,
     onClose,
@@ -23,6 +24,7 @@ export function EditPopper() {
     open: state.open,
     anchorEl: state.anchorEl,
     value: state.value,
+    placeholder: state.placeholder,
     error: state.error,
     popperProps: state.popperProps,
     setValue: state.setValue,
@@ -38,6 +40,8 @@ export function EditPopper() {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
+    // The input method's own: its Enter takes a word, its Escape drops one
+    if (event.nativeEvent.isComposing) return;
     resetError();
 
     if (event.key === 'Enter') {
@@ -96,6 +100,7 @@ export function EditPopper() {
                 onKeyDown={handleKeyDown}
                 onFocus={handleFocus}
                 value={value}
+                placeholder={placeholder}
                 color={error ? 'warning' : undefined}
               />
               {Boolean(error) && (
@@ -106,6 +111,7 @@ export function EditPopper() {
                     lineHeight: 1.1,
                     my: 0.5,
                     px: 0.5,
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {error}

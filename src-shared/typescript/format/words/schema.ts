@@ -20,6 +20,7 @@
  * and `converter` nodes without their subtype field (see `NODE_SUBTYPES`).
  */
 import {
+  catch as zCatch,
   _default as zDefault,
   array,
   boolean,
@@ -115,10 +116,15 @@ export const NumberSheetV2Schema = pipe(
   }))
 );
 
+/**
+ * Any node may have a name. One that isn't a text reads as none, and the rules of a name are the
+ * page's: a document that breaks them still opens, and is written as it was read
+ */
 const NodeCommon = {
   id: string(),
   x: number(),
   y: number(),
+  name: zCatch(optional(string()), undefined),
 };
 
 /**
@@ -136,8 +142,11 @@ const NumberNodeV2Schema = pipe(
     converters: optional(array(string())),
   }),
   transform(({ int, intResolution, signMap, converters, ...node }, ctx) => {
-    const { id, type, x, y } = node;
-    const formats = converters ? { converters } : {};
+    const { id, type, x, y, name } = node;
+    const formats = {
+      ...(name !== undefined ? { name } : {}),
+      ...(converters ? { converters } : {}),
+    };
     if (node.refId !== null) {
       return { id, type, x, y, refId: node.refId, ...formats };
     }

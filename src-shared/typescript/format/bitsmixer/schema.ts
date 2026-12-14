@@ -8,6 +8,8 @@
  *   opaque frame: only `id`, `type`, `x` and `y` are required, and it's written back unchanged
  *   (D7). An op node of an op the build doesn't know stays an op node (the app draws it as the
  *   library's unknown node, and the engine keeps it opaque).
+ * - A node of a known kind with a newer `kindVersion` is an opaque frame too. The kinds that write
+ *   no `kindVersion` are at version 1.
  * - A source of a kind this build doesn't know, of a newer `kindVersion`, or in a `mode` it doesn't
  *   know is an opaque source (bitsmixer-sources.md 1.4): only `id` and `kind` are required, and it
  *   stays as it was.
@@ -43,6 +45,7 @@ import {
   unknown as zUnknown,
 } from 'zod/mini';
 import { SafeIntSchema } from '../common/int-schema';
+import { NAME_MAX } from '../../utils/names';
 import { SLOT_SYNTAXES } from '../../tools/bitsmixer/projection/text-slots';
 import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
 import {
@@ -97,7 +100,7 @@ const USER_CHAIN_ID = /^ch-[0-9a-f]{32}$/;
 export const CHAIN_DEF_VERSION = 1;
 export const CHAIN_HISTORY_LIMIT = 64;
 /** The most characters (code points) a chain's name has, counted trimmed as it's kept */
-export const CHAIN_NAME_MAX = 64;
+export const CHAIN_NAME_MAX = NAME_MAX;
 export const ChainIdSchema = string().check(
   refine(id => USER_CHAIN_ID.test(id) || OP_ID.test(id), 'expected a chain id')
 );
@@ -355,8 +358,6 @@ export const DiffMonitorNodeSchema = looseObject({
   ignoreWhitespace: optional(boolean()),
   ignoreCase: optional(boolean()),
   compareLineEndings: optional(boolean()),
-  // Read and dropped: line endings are ignored unless compareLineEndings is set
-  ignoreLineEndings: optional(boolean()),
 });
 
 /**
@@ -389,7 +390,6 @@ export const ReportNodeSchema = looseObject({
   slots: array(
     looseObject({
       name: string(),
-      view: optional(zUnknown()),
     })
   ),
   images: array(
@@ -408,7 +408,6 @@ export const SaveMonitorNodeSchema = looseObject({
   kindVersion: literal(1),
   x: number(),
   y: number(),
-  title: optional(string()),
 });
 
 /** A Tree monitor's pin: a path into its record, given out on a port of its own */
@@ -608,8 +607,7 @@ export const OpaqueNodeSchema = looseObject({
   y: number(),
 });
 
-/** A junction's outward angles, with named sides accepted for document migration. */
-const PortSideSchema = zEnum(['left', 'right', 'top', 'bottom']);
+/** A junction's outward angles */
 export const RerouteNodeSchema = looseObject({
   id: Id,
   type: literal('reroute'),
@@ -617,8 +615,6 @@ export const RerouteNodeSchema = looseObject({
   y: number(),
   angleIn: optional(number()),
   angleOut: optional(number()),
-  sideIn: optional(PortSideSchema),
-  sideOut: optional(PortSideSchema),
 });
 
 export type OpNodeDoc = zInfer<typeof OpNodeSchema>;
@@ -658,8 +654,18 @@ export type KnownNodeDoc =
   | RerouteNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
-/** The node kinds this build knows: a type, and for monitors their monitorType */
+/** The kinds that write no `kindVersion`: absent is 1, and any other value is a newer BinEye's */
+function firstVersion(node: Record<string, unknown>): boolean {
+  return node.kindVersion === undefined || node.kindVersion === 1;
+}
+
+/**
+ * The node kinds this build reads: a type, for monitors their monitorType, and a `kindVersion` it
+ * knows. Null for any other: the node is opaque, kept as it is
+ */
 export function nodeSchemaOf(node: Record<string, unknown>) {
+  const unversioned = node.type !== 'monitor' && node.type !== 'tree';
+  if (unversioned && !firstVersion(node)) return null;
   switch (node.type) {
     case 'op':
       return OpNodeSchema;
@@ -683,8 +689,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
         ? TreeNodeSchema
         : null;
     case 'monitor':
-      if (node.monitorType === 'hex') return HexMonitorNodeSchema;
-      if (node.monitorType === 'text') return TextMonitorNodeSchema;
+      if (node.monitorType === 'hex') return firstVersion(node) ? HexMonitorNodeSchema : null;
+      if (node.monitorType === 'text') return firstVersion(node) ? TextMonitorNodeSchema : null;
       // A Tree monitor of another kindVersion is a newer BinEye's: opaque, kept as it is
       if (node.monitorType === 'tree')
         return node.kindVersion === 1 || node.kindVersion === 2 ? TreeMonitorNodeSchema : null;
@@ -709,6 +715,14 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
 
 export function isKnownNodeDoc(node: NodeDoc): node is KnownNodeDoc {
   return nodeSchemaOf(node as Record<string, unknown>) !== null;
+}
+
+/** A chain instance, or a chain's port, of a newer version than this build reads */
+export function isNewerChainPart(node: Record<string, unknown>): boolean {
+  return (
+    (node.type === 'chain' || node.type === 'chainInput' || node.type === 'chainOutput') &&
+    !firstVersion(node)
+  );
 }
 
 export const EdgeSchema = looseObject({
@@ -976,8 +990,10 @@ export const ChainSchema = looseObject({
     description: optional(string()),
     detail: optional(string()),
     aliases: optional(array(string())),
-    category: optional(nullable(zEnum(CATEGORIES))),
-    colour: optional(nullable(zEnum(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']))),
+    // A category or a colour this build doesn't know reads as none (`cardCategory`, `cardColour`)
+    // and is kept: the card is only how a chain looks, never a reason to refuse it
+    category: optional(zUnknown()),
+    colour: optional(zUnknown()),
   }),
   inputs: array(looseObject({ port: InputPort, node: Id })),
   outputs: array(looseObject({ port: OutputPort, node: Id })),
@@ -1002,6 +1018,24 @@ export const ChainSchema = looseObject({
   keptHere: optional(boolean()),
   editedOutside: optional(boolean()),
 });
+
+export const CHAIN_COLOURS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] as const;
+export type ChainColour = (typeof CHAIN_COLOURS)[number];
+
+interface Card {
+  category?: unknown;
+  colour?: unknown;
+}
+
+/** A chain card's category, when this build knows it */
+export function cardCategory(card: Card): (typeof CATEGORIES)[number] | undefined {
+  return CATEGORIES.find(category => category === card.category);
+}
+
+/** A chain card's colour, when this build knows it */
+export function cardColour(card: Card): ChainColour | undefined {
+  return CHAIN_COLOURS.find(colour => colour === card.colour);
+}
 
 export type ChainDoc = Pick<
   zInfer<typeof ChainSchema>,

@@ -38,6 +38,7 @@ import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
   chainRefOf,
+  movingRefOf,
   chainRefusal,
   commitDefinition,
   commitRefusal,
@@ -56,7 +57,7 @@ import {
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { isEffectOp } from '@/bitsmixer/engine/ops';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { NEW_INPUT_NAME, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   flushShownSheet,
   movedPositionsOnly,
@@ -77,6 +78,8 @@ import {
 } from './sheets-store';
 import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
+import { nameTaken, numberedName } from '@shared/utils/names';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
 import { catalogueOf, useChainsStore, versionOf } from './chains';
@@ -414,6 +417,15 @@ function dropPortWires(version: ChainDoc, removed: ReadonlySet<string>): string[
   return words;
 }
 
+/**
+ * The version a sheet's node names when it's a chain's instance: one drawn opaque (a newer
+ * BinEye's, or its definition unreadable here) names it all the same
+ */
+function instanceRef(n: BmUiNode): ChainRef | undefined {
+  if (n.kind === 'chain') return n.definition;
+  return n.kind === 'opaque' ? chainRefOf(n.raw) : undefined;
+}
+
 /** Every chain instance of every sheet: the shown one, the held tabs, the held levels */
 function sheetRoots(): ChainRef[] {
   const open = useOpenChain.getState();
@@ -423,7 +435,7 @@ function sheetRoots(): ChainRef[] {
     ...Object.values(useSheetsStore.getState().held).map(h => h.nodes),
     ...open.above.map(h => h.nodes),
   ])
-    for (const n of nodes) if (n.kind === 'chain') roots.push(n.definition);
+    roots.push(...nodes.flatMap(n => instanceRef(n) ?? []));
   return roots;
 }
 
@@ -573,9 +585,9 @@ function queueSettle(): void {
 
 /**
  * How many instances of a version the document has: on its tabs, and in the other versions'
- * definitions
+ * definitions. `moving`: only those an edit of the chain changes, so none of a newer BinEye's
  */
-export function usesOf(ref: ChainRef): number {
+export function usesOf(ref: ChainRef, moving = false): number {
   const key = versionKey(ref);
   const open = useOpenChain.getState();
   let count = 0;
@@ -584,11 +596,14 @@ export function usesOf(ref: ChainRef): number {
     ...Object.values(useSheetsStore.getState().held).map(h => h.nodes),
   ];
   for (const nodes of tabs)
-    for (const n of nodes) if (n.kind === 'chain' && versionKey(n.definition) === key) count++;
+    for (const n of nodes) {
+      const r = moving && n.kind === 'opaque' ? undefined : instanceRef(n);
+      if (r && versionKey(r) === key) count++;
+    }
   for (const v of useChainsStore.getState().versions) {
     if (versionKey(v) === key) continue;
     for (const n of v.sheet.nodes) {
-      const r = chainRefOf(n);
+      const r = (moving ? movingRefOf : chainRefOf)(n);
       if (r && versionKey(r) === key) count++;
     }
   }
@@ -1034,7 +1049,11 @@ setBoundaryMaker((kind, nodes) => {
       -1,
       ...nodes.flatMap(n => (n.kind === kind ? [(n.raw as { order: number }).order] : []))
     ) + 1;
-  const name = input ? `Input ${port.slice(1)}` : `Output ${port.slice(1)}`;
+  // Numbered as its port is, or the first number free when another port was given that name
+  const base = input ? NEW_INPUT_NAME : 'Output';
+  const taken = portNames(nodes, kind);
+  const own = `${base} ${port.slice(1)}`;
+  const name = nameTaken(own, taken) ? numberedName(base, [...taken, base]) : own;
   return {
     id: '',
     x: 0,
@@ -1265,7 +1284,7 @@ export function newChain(): void {
           x: 0,
           y: 80,
           port: 'i1',
-          name: 'Input',
+          name: NEW_INPUT_NAME,
           order: 0,
           valueType: 'bytes',
         },

@@ -499,9 +499,9 @@ export default {
       noValueState: 'No value ({{state}})',
     },
     opaque: {
-      hint: 'This version of BinEye doesn’t know this node ({{type}}): it’s kept as it is',
+      hint: 'This version of BinEye doesn’t know this node ({{type}}). It needs a newer BinEye, and is kept as it is.',
       newer:
-        'This node ({{type}}) is from a newer BinEye (its version {{version}}): it’s kept as it is',
+        'This node ({{title}}) was made by a newer BinEye and needs it to work. It’s kept as it is.',
     },
     hex: {
       title: 'Hex view',
@@ -792,7 +792,6 @@ export default {
       readingFile: 'This file is being read by the sheet.',
       fileDetails: 'Show the file location',
       browserPath: 'The browser provides the file’s name only.',
-      rename: 'Rename…',
     },
     // The text monitor
     text: {
@@ -1210,7 +1209,6 @@ export default {
       beforeSource: '{{label}} before source',
       escapedSource: 'Add a space between the dollar sign and the source chip.',
       afterSource: '{{label}} after source',
-      earlierShape: 'This Tree uses an earlier layout. Add a new Tree to make it again.',
       brokenOutline: '{{rule}} Add a new Tree to make it again.',
       outlineProblems: {
         rowFormat: 'The outline has invalid row fields.',
@@ -1996,7 +1994,7 @@ export default {
       setEntropyView: 'Edit entropy view',
       setImageZoom: 'Zoom image view',
       setDiffView: 'Edit diff',
-      setSaveTitle: 'Rename Save to file node',
+      setNodeName: 'Rename',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',
       convertLineEnds: 'Convert line ends',
@@ -2057,6 +2055,8 @@ export default {
         "{{name}}'s definition can't be read ({{detail}}). It's kept as it is, and computes nothing.",
       newerVersion:
         "{{name}} was made by a newer BinEye. It's kept as it is, and computes nothing here.",
+      newerInstance:
+        "This node of {{name}} was made by a newer BinEye. It's kept as it is, and computes nothing here.",
       file: "{{name}} contains a File node ({{node}}). It's kept as it is, and computes nothing.",
       inline:
         "{{name}} contains a constant ({{source}}) that isn't inline. It's kept as it is, and computes nothing.",
@@ -2200,6 +2200,8 @@ export default {
       encodeHint: 'Encode text: the text written as {{encoding}}. Click to choose the encoding',
       jsonHint: 'Format JSON writes the record as JSON text. Click to choose the formatting.',
       utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',
+      keptHint:
+        '{{op}} ({{label}}), kept as it is: it needs a newer BinEye, and this one doesn’t run it',
       turnIntoNode: 'Turn into a node',
       turnHint:
         'An ordinary {{op}} node with these settings, wired between the two ends, so its value can be wired elsewhere too',
@@ -2313,7 +2315,6 @@ export default {
       clear: 'No {{field}}',
       false: 'false',
       true: 'true',
-      rename: 'Rename',
       notText: 'This isn’t UTF-8 text: a text port takes text',
       notFit: 'This doesn’t fit the port: it takes {{type}}',
     },
@@ -2357,6 +2358,11 @@ export default {
       promoted:
         '{{node}}’s {{param}} is shown on this chain: stop showing it on the chain first, or leave {{node}} out',
       type: 'The wire from {{node}} carries no type a chain’s port takes',
+      // A newer BinEye's node: the type of what it gives is the one its readers want
+      readersDiffer:
+        '{{node}} needs a newer BinEye, and what reads its value wants different types ({{types}}): a chain’s port has one. Select {{node}} and all that reads it, or leave them out',
+      typeUnknown:
+        '{{node}} needs a newer BinEye, and nothing it’s wired to tells the type of its value, which a chain’s port needs',
       boolDefault:
         '{{port}} has a bool default and no wire, and no node holds a bool: wire it first, then expand',
       notInstance: 'Only a chain’s instance expands',

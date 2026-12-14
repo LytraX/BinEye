@@ -4,15 +4,15 @@ import {
   ChainOutputNodeSchema,
   TreeNodeSchema,
   isKnownNodeDoc,
-  type ConvertedEdgeDoc,
+  type EdgeDoc,
   type NodeDoc,
   type SheetDoc,
 } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
 import { readJunctionDirections } from '../../../format/common/junction';
-import { converterRules, DECODE_TEXT, ENCODE_TEXT, FORMAT_JSON } from './converters';
+import { converterRules } from './converters';
 import { readRepeat } from './repeat-form';
-import { TEMPLATE_OP, templatePortRead } from './template';
+import { extraOf } from './extra-fields';
 import { lettersUsed, type CheckRow } from './check';
 import {
   ENTROPY_BLOCK_DEFAULT,
@@ -24,7 +24,7 @@ import {
   type ParamForm,
 } from './sheet';
 import type { BmParam } from '../client/types';
-import type { OpLookup } from './ports';
+import { portRules, type OpLookup } from './ports';
 
 const KNOWN: Record<string, string[]> = {
   op: [
@@ -87,10 +87,8 @@ const KNOWN: Record<string, string[]> = {
     'ignoreWhitespace',
     'ignoreCase',
     'compareLineEndings',
-    // Read and dropped: ignoring line endings is the default
-    'ignoreLineEndings',
   ],
-  monitorSave: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'title'],
+  monitorSave: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y'],
   monitorReport: [
     'id',
     'type',
@@ -119,27 +117,19 @@ const KNOWN: Record<string, string[]> = {
     'inputs',
     'rows',
   ],
-  reroute: ['id', 'type', 'x', 'y', 'angleIn', 'angleOut', 'sideIn', 'sideOut'],
+  reroute: ['id', 'type', 'x', 'y', 'angleIn', 'angleOut'],
   tree: ['id', 'type', 'kindVersion', 'treeVersion', 'x', 'y', 'width', 'height', 'outline'],
 };
 
-function extraOf(
-  node: Record<string, unknown>,
-  known: string[]
-): Record<string, unknown> | undefined {
-  const extra: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(node)) if (!known.includes(k)) extra[k] = v;
-  return Object.keys(extra).length ? extra : undefined;
-}
+const PIN_FIELDS = ['id', 'name', 'path', 'type', 'first'];
 
 /**
  * Ops that went, read as the op that replaced them (DOCUMENT.md, "Ops that went"): its id, and the
- * parameters that make it do what the old one did. AES-CBC decrypt is AES decrypt in
- * CBC mode, with the same parameters (key, IV, padding) and ports
+ * parameters that make it do what the old one did, with the same ports. None has gone yet
  */
-const REPLACED_OPS: Readonly<Record<string, { op: string; params: Record<string, BmParam> }>> = {
-  'cipher.aes.cbc-decrypt': { op: 'cipher.aes.decrypt', params: { mode: 'cbc' } },
-};
+const REPLACED_OPS: Readonly<
+  Partial<Record<string, { op: string; params: Record<string, BmParam> }>>
+> = {};
 
 /** An opaque definition can still describe its output sockets. */
 function opaqueOutputTypes(raw: unknown): Record<string, string> | undefined {
@@ -153,8 +143,22 @@ function opaqueOutputTypes(raw: unknown): Record<string, string> | undefined {
   );
 }
 
-/** A manifest node as the sheet's */
+/** A manifest node as the sheet's, whatever its kind its name among its own fields */
 export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
+  const node = fieldsFromDoc(n, chains);
+  if (!('extra' in node) || typeof node.extra?.name !== 'string') return node;
+  // A `name` that isn't a text stays with the unknown fields, as it was
+  const { name, ...rest } = node.extra;
+  const { extra: _read, ...own } = node;
+  void _read;
+  return {
+    ...own,
+    name,
+    ...(Object.keys(rest).length ? { extra: rest } : {}),
+  } as BmUiNode;
+}
+
+function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   const raw = n as Record<string, unknown>;
   if (n.type === 'tree' && isKnownNodeDoc(n)) {
     const tree = TreeNodeSchema.parse(n);
@@ -172,7 +176,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   if (n.type === 'chain') {
     const result = chains?.instance(n);
     const entry = result?.entry;
-    if (entry && 'definition' in entry) {
+    if (entry && 'definition' in entry && !result.reason) {
       const raw = ChainNodeSchema.parse(n);
       return {
         id: raw.id,
@@ -197,8 +201,6 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       ...(entry ? { chainOutputs: opaqueOutputTypes(entry.raw) } : {}),
     };
   }
-  if (n.type === 'source' && !raw.source)
-    return { id: n.id, x: n.x, y: n.y, kind: 'file', source: null };
   if (!isKnownNodeDoc(n)) {
     return { id: n.id, x: n.x, y: n.y, kind: 'opaque', raw: n };
   }
@@ -212,6 +214,8 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         y: o.y,
         kind: 'op',
         op: replaced?.op ?? o.op,
+        // A replaced op's version is the old op's, which says nothing of the new one
+        ...(o.opVersion !== undefined && !replaced ? { opVersion: o.opVersion } : {}),
         params: { ...(o.params as Record<string, BmParam>), ...replaced?.params },
         ...(o.forms ? { forms: o.forms as Record<string, ParamForm> } : {}),
         ...(o.advanced !== undefined ? { advanced: o.advanced } : {}),
@@ -284,18 +288,13 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       };
     }
     case 'reroute': {
-      // Read saved angles or migrate named sides.
       const extra = extraOf(raw, KNOWN.reroute);
-      const legacyAngles = { left: 180, right: 0, top: 270, bottom: 90 };
       return {
         id: n.id,
         x: n.x,
         y: n.y,
         kind: 'reroute',
-        ...readJunctionDirections({
-          angleIn: n.angleIn ?? (n.sideIn && legacyAngles[n.sideIn]),
-          angleOut: n.angleOut ?? (n.sideOut && legacyAngles[n.sideOut]),
-        }),
+        ...readJunctionDirections({ angleIn: n.angleIn, angleOut: n.angleOut }),
         ...(extra ? { extra } : {}),
       };
     }
@@ -345,7 +344,6 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           x: m.x,
           y: m.y,
           kind: 'monitor.save',
-          title: m.title,
           ...(extra ? { extra } : {}),
         };
       }
@@ -408,14 +406,17 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           kind: 'monitor.tree',
           width: m.width,
           height: m.height,
-          // A pin's own unknown fields aren't kept: a pin is the four fields
-          pins: (m.pins ?? []).map(p => ({
-            id: p.id,
-            name: p.name,
-            path: p.path,
-            type: p.type,
-            ...(p.first ? { first: true } : {}),
-          })),
+          pins: (m.pins ?? []).map(p => {
+            const pinExtra = extraOf(p, PIN_FIELDS);
+            return {
+              id: p.id,
+              name: p.name,
+              path: p.path,
+              type: p.type,
+              ...(p.first ? { first: true } : {}),
+              ...(pinExtra ? { extra: pinExtra } : {}),
+            };
+          }),
           ...(extra ? { extra } : {}),
         };
       }
@@ -470,34 +471,19 @@ function withTwinSockets(edges: BmEdge[], entries: SheetDoc['twinSockets']): BmE
   });
 }
 
-// A converter's fields this build reads and writes. One with another is a newer BinEye's, kept as
-// read. Its version alone isn't a reason: as an op node, it runs the op this build has
-const CONVERTER_FIELDS = new Set(['op', 'opVersion', 'params']);
+/** A wire as the sheet's: its ports, and the fields this build doesn't know */
+function wireFromDoc(e: EdgeDoc, known: readonly string[]): BmEdge {
+  const extra = extraOf(e, known);
+  return {
+    from: { node: e.from.node, port: e.from.port },
+    to: { node: e.to.node, port: e.to.port },
+    ...(extra ? { extra } : {}),
+  };
+}
 
 export function documentSheetReader(specOf: OpLookup) {
-  const { withConverterParam } = converterRules(specOf);
-  function edgeFromConverted(e: ConvertedEdgeDoc, opaqueChainEnd: boolean): BmEdge {
-    const edge = {
-      from: { node: e.from.node, port: e.from.port },
-      to: { node: e.to.node, port: e.to.port },
-    };
-    const c = e.converter;
-    const spec = specOf(c.op);
-    const known = Object.keys(c).every(key => CONVERTER_FIELDS.has(key));
-    if (
-      opaqueChainEnd ||
-      (c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT && c.op !== FORMAT_JSON) ||
-      !spec ||
-      !known
-    ) {
-      return { ...edge, converter: { op: c.op, params: {}, raw: c as Record<string, unknown> } };
-    }
-    let out: BmEdge = edge;
-    for (const [k, v] of Object.entries(c.params ?? {})) {
-      out = withConverterParam(out, c.op, k, v as BmParam);
-    }
-    return out;
-  }
+  const { withReadConverter } = converterRules(specOf);
+  const { unknownEnd } = portRules(specOf);
 
   /** A manifest sheet as the app's */
   function sheetFromDoc(doc: SheetDoc, chains?: ChainRead, definition = false) {
@@ -506,54 +492,23 @@ export function documentSheetReader(specOf: OpLookup) {
         return { id: n.id, x: n.x, y: n.y, kind: n.type, raw: n } as BmUiNode;
       return nodeFromDoc(n, chains);
     });
-    const chainNodes = new Set(
-      nodes.filter(node => node.kind === 'opaque' && node.raw.type === 'chain').map(node => node.id)
-    );
-    const rerouteNodes = new Set(
-      doc.nodes.filter(node => node.type === 'reroute').map(node => node.id)
-    );
-    const rerouteStarts = new Map<string, string>();
-    if (chainNodes.size && doc.convertedEdges?.length) {
-      for (const edge of [...doc.edges, ...doc.convertedEdges]) {
-        if (
-          edge.to.port === 'in' &&
-          rerouteNodes.has(edge.to.node) &&
-          !rerouteStarts.has(edge.to.node)
-        )
-          rerouteStarts.set(edge.to.node, edge.from.node);
-      }
-    }
-    const startsAtChain = (node: string): boolean => {
-      const seen = new Set<string>();
-      while (!seen.has(node)) {
-        const start = rerouteStarts.get(node);
-        if (start === undefined) break;
-        seen.add(node);
-        node = start;
-      }
-      return chainNodes.has(node);
-    };
+    const plain = doc.edges.map(e => wireFromDoc(e, ['from', 'to']));
+    const converted = doc.convertedEdges ?? [];
+    const bare = converted.map(e => wireFromDoc(e, ['from', 'to', 'converter']));
+    const flow = { nodes, edges: [...plain, ...bare] };
+    // A converter this build can't run, or at an end it knows nothing of, is kept as read
+    const withConverters = bare.map((edge, at) => {
+      const raw = converted[at].converter as Record<string, unknown> & { op: string };
+      return (
+        (unknownEnd(flow, edge) ? null : withReadConverter(edge, raw)) ?? {
+          ...edge,
+          converter: { op: raw.op, params: {}, raw },
+        }
+      );
+    });
     const trees = new Set(nodes.filter(node => node.kind === 'tree').map(node => node.id));
-    // A Template's wires saved with the slot's bare name: its slot port now
-    const templates = new Set(
-      nodes.filter(node => node.kind === 'op' && node.op === TEMPLATE_OP).map(node => node.id)
-    );
-    const edges = withTwinSockets(
-      [
-        ...doc.edges.map(e => ({
-          from: { node: e.from.node, port: e.from.port },
-          to: { node: e.to.node, port: e.to.port },
-        })),
-        ...(doc.convertedEdges ?? []).map(edge =>
-          edgeFromConverted(edge, chainNodes.has(edge.to.node) || startsAtChain(edge.from.node))
-        ),
-      ],
-      doc.twinSockets
-    ).map(edge => {
-      const { fromTwin, toTwin, ...read } = edge;
-      const wire = templates.has(read.to.node)
-        ? { ...read, to: { ...read.to, port: templatePortRead(read.to.port) } }
-        : read;
+    const edges = withTwinSockets([...plain, ...withConverters], doc.twinSockets).map(edge => {
+      const { fromTwin, toTwin, ...wire } = edge;
       return {
         ...wire,
         ...(fromTwin && !trees.has(wire.from.node) ? { fromTwin } : {}),

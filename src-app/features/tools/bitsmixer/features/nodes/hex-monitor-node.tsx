@@ -463,7 +463,6 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
-      menu
     >
       <HexMonitorView
         node={node}

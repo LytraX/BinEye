@@ -17,7 +17,6 @@ import { LuX } from 'react-icons/lu';
 import cc from 'classcat';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { useEditPopper } from '@ui/edit-popper';
 import IconButton from '@mui/joy/IconButton';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { badListLine } from '@shared/format/bitsmixer/chain-constants';
@@ -34,7 +33,6 @@ import {
   scratchSource,
   useOpenChain,
 } from '@/bitsmixer/stores/open-chain';
-import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { NodeFold } from './node-fold';
 import {
@@ -330,7 +328,6 @@ function ConstantRow({
 function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
   const { node } = props;
   const { t } = useTranslation();
-  const { openEditPopper, closeEditPopper } = useEditPopper();
   const input = node.kind === 'chainInput';
   const levels = useOpenChain(s => s.levels);
   const instance = !!levels.at(-1)?.instance;
@@ -374,24 +371,6 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
     ],
     [port, input, type]
   );
-  const rename = useCallback(() => {
-    const title = document.querySelector(
-      `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
-    );
-    if (!(title instanceof HTMLElement)) return;
-    openEditPopper({
-      anchorEl: title,
-      defaultValue: node.raw.name,
-      onConfirm: value => {
-        const name = value.trim();
-        if (name && name !== node.raw.name) useSheetStore.getState().setBoundary(node.id, { name });
-        closeEditPopper();
-      },
-      onClose: () => closeEditPopper(),
-    });
-  }, [node.id, node.raw.name, openEditPopper, closeEditPopper]);
-  // Its menu's Rename, F2 on the sheet
-  useRenameAsked(node.id, rename);
   const kind = t(
     input ? 'tools.bitsmixer.chainEdit.port.input' : 'tools.bitsmixer.chainEdit.port.output'
   );
@@ -405,11 +384,6 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
       width={chainPortSize(type, input && open).width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
-      onHeaderDoubleClick={e => {
-        e.stopPropagation();
-        rename();
-      }}
-      menu
     >
       <div className={styles.inputWrap} data-bm-chain-port={node.raw.port}>
         <div

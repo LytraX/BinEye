@@ -3,13 +3,14 @@
  * and what a node gets through junctions is what the wire's real start sends. Pure functions: the
  * caller's array is untouched.
  */
-import { edgeTo, socketsOf, type Edge, type PortRef } from './edges';
+import { edgeTo, socketsOf, withSockets, type Edge, type PortRef } from './edges';
 import { JUNCTION_IN, JUNCTION_OUT, JUNCTION_SIZE } from '../nodes/junction';
 import type { Point } from '../geometry/ports';
 
 /**
  * `edges` with `nodeId`'s edges dissolved: each wire that left the junction is re-attached to the
- * source of the wire that entered it, on the sockets the two had at their far ends. With nothing
+ * source of the wire that entered it, on the sockets the two had at their far ends, with what it
+ * has of its own (its receiver's converter). With nothing
  * in, its wires have no source to carry on from and leave with it.
  */
 export function dissolveNodeEdges(edges: readonly Edge[], nodeId: string): Edge[] {
@@ -20,17 +21,18 @@ export function dissolveNodeEdges(edges: readonly Edge[], nodeId: string): Edge[
   if (!incoming) return kept;
   return [
     ...kept,
-    ...affected.map(e => ({
-      from: { ...incoming.from },
-      to: { ...e.to },
-      ...socketsOf({ fromTwin: incoming.fromTwin, toTwin: e.toTwin }),
-    })),
+    ...affected.map(e =>
+      withSockets(
+        { ...e, from: { ...incoming.from } },
+        { fromTwin: incoming.fromTwin, toTwin: e.toTwin }
+      )
+    ),
   ];
 }
 
 /**
  * `edges` with `edge` run through the new junction `nodeId`: into it and out again, each far end on
- * the socket it had
+ * the socket it had. What the wire has of its own (its receiver's converter) stays on its last part
  */
 export function splitEdgeAt(edges: readonly Edge[], edge: Edge, nodeId: string): Edge[] {
   return [
@@ -40,11 +42,7 @@ export function splitEdgeAt(edges: readonly Edge[], edge: Edge, nodeId: string):
       to: { node: nodeId, port: JUNCTION_IN },
       ...socketsOf({ fromTwin: edge.fromTwin }),
     },
-    {
-      from: { node: nodeId, port: JUNCTION_OUT },
-      to: edge.to,
-      ...socketsOf({ toTwin: edge.toTwin }),
-    },
+    withSockets({ ...edge, from: { node: nodeId, port: JUNCTION_OUT } }, { toTwin: edge.toTwin }),
   ];
 }
 

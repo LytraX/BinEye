@@ -1,7 +1,11 @@
 import '@i18n';
-import { act, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { useDocumentStore } from '@/words/stores/document-store';
+import { parseFixture } from '@/words/stores/format-test-utils';
 import { NodeHeader } from './node-header';
 
 const noop = () => undefined;
@@ -51,5 +55,58 @@ describe('Words NodeHeader', () => {
 
     act(() => useCalculatorStore.getState().hideMoreMenu());
     expect(moreButton(b)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('a double-click on the title names a node whose kind has a name, and no other', () => {
+    useDocumentStore.getState().load(parseFixture('edge-cases/v2-names.words.bineye'));
+    useCalculatorStore.getState().setSheet('calculatorA');
+    const editor = () => useEditPopperStore.getState();
+    const doubleClick = (id: string) => {
+      const { unmount } = render(
+        <div id={`calc-node-${id}`}>
+          <NodeHeader {...headerProps(id)} />
+        </div>
+      );
+      fireEvent.doubleClick(screen.getByText('Title'));
+      return unmount;
+    };
+
+    for (const id of ['add', 'link']) {
+      const unmount = doubleClick(id);
+      expect(editor().open).toBe(false);
+      unmount();
+    }
+
+    doubleClick('plain');
+    expect(editor()).toMatchObject({ open: true, value: '', placeholder: 'Switch' });
+    let answer: unknown;
+    act(() => void (answer = editor().onConfirm?.('Result')));
+    expect(answer).toEqual({
+      valid: false,
+      error: 'Another node on this sheet is named “Result”.',
+    });
+    act(() => void (answer = editor().onConfirm?.('Enable')));
+    expect(answer).toEqual({ valid: true });
+    expect(useCalculatorStore.getState().sheetId).toBe('calculatorA');
+    act(() => editor().onClose?.());
+    expect(editor().open).toBe(false);
+  });
+
+  it('a double-click in a popover of the header names nothing', () => {
+    useDocumentStore.getState().load(parseFixture('edge-cases/v2-names.words.bineye'));
+    useCalculatorStore.getState().setSheet('calculatorA');
+    render(
+      <div id="calc-node-plain">
+        <NodeHeader {...headerProps('plain')}>
+          Title
+          {createPortal(<p>What it says</p>, document.body)}
+        </NodeHeader>
+      </div>
+    );
+    fireEvent.doubleClick(screen.getByText('What it says'));
+    expect(useEditPopperStore.getState().open).toBe(false);
+    fireEvent.doubleClick(screen.getByText('Title'));
+    expect(useEditPopperStore.getState().open).toBe(true);
+    act(() => useEditPopperStore.getState().onClose?.());
   });
 });

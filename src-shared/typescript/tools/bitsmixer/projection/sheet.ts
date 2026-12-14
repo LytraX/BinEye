@@ -39,13 +39,27 @@ export function formOfBase(base: number): ParamForm | null {
   return base === 16 ? 'hex' : base === 2 ? 'bin' : base === 8 ? 'oct' : null;
 }
 
-export interface OpNode {
+export interface NamedNode {
+  /**
+   * The name someone gave the node, as the document has it: never one the app made up, and none
+   * when it's absent. The app gives names to the kinds `node-names.ts` lists; the others keep theirs
+   */
+  name?: string;
+}
+
+export interface OpNode extends NamedNode {
   id: string;
   x: number;
   y: number;
   kind: 'op';
-  /** The op's id (`cipher.aes.cbc-decrypt`) */
+  /** The op's id (`cipher.aes.decrypt`) */
   op: string;
+  /**
+   * The op's version the document has, kept through a save by a build whose op is older (or that
+   * hasn't the op): the op runs here all the same, and a newer build still knows how the node was
+   * made. Absent on a node made here
+   */
+  opVersion?: number;
   /** Every parameter's value, defaults filled in */
   params: Record<string, BmParam>;
   /**
@@ -95,9 +109,11 @@ export interface RepeatMode {
    * unit; absent, its largest unit. The page's alone: the engine never gets it
    */
   sizeForm?: SizeForm;
+  /** Fields this build doesn't know, written back as they were */
+  extra?: Record<string, unknown>;
 }
 
-export interface FileNode {
+export interface FileNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -108,7 +124,7 @@ export interface FileNode {
 }
 
 /** An Input node (bitsmixer-nodes.md 2.3): its bytes are a `data` source */
-export interface InputNode {
+export interface InputNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -128,7 +144,7 @@ export interface InputNode {
  * (decimal, 0x, 0b, 0o, or a float), and an integer's width and reading. Its value is made from
  * these (number-input.ts), never saved
  */
-export interface NumberInputNode {
+export interface NumberInputNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -150,7 +166,7 @@ export type ListAs = 'automatic' | 'integer' | 'floating';
  * Input's are (a `data` source's text); the engine reads them as the item type says (the internal
  * op `list.make.lines`, which is this node in the engine's graph)
  */
-export interface ListInputNode {
+export interface ListInputNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -165,7 +181,7 @@ export interface ListInputNode {
   extra?: Record<string, unknown>;
 }
 
-export interface HexMonitorNode {
+export interface HexMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -177,7 +193,7 @@ export interface HexMonitorNode {
 }
 
 /** The text monitor: the value as text, decoded in the page from the engine's windows */
-export interface TextMonitorNode {
+export interface TextMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -227,13 +243,15 @@ export interface TreePin {
   type: PinType;
   /** When the path finds several values, give the first ("use the first") */
   first?: boolean;
+  /** Fields this build doesn't know, written back as they were */
+  extra?: Record<string, unknown>;
 }
 
 /**
  * The Tree monitor: a record, folded, read a page at a time, and its pins: the rows of
  * its Pins section, each an output port
  */
-export interface TreeMonitorNode {
+export interface TreeMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -250,7 +268,7 @@ export interface TreeMonitorNode {
  * `b`, ...), one more empty port at the end; a letter stays while a row uses it, wired or not. The
  * rows are `check.ts`'s; their results are never saved
  */
-export interface CheckMonitorNode {
+export interface CheckMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -263,7 +281,7 @@ export interface CheckMonitorNode {
   extra?: Record<string, unknown>;
 }
 
-export interface TreeNode {
+export interface TreeNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -282,7 +300,7 @@ export type EntropyMode = 'entropy' | 'frequency';
  * value wired into it, or of its byte frequency. Its numbers are the engine's own ops, hidden
  * (`<id>~entropy`, `<id>~freq`); a click on a block marks its range in the sheet's highlight
  */
-export interface EntropyMonitorNode {
+export interface EntropyMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -311,7 +329,7 @@ export const DIFF_CHANGES = 'changes';
  * decode as text). The Lines options are its line diff's; line endings are ignored unless
  * `compareLineEndings` is set
  */
-export interface DiffMonitorNode {
+export interface DiffMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -341,7 +359,7 @@ export interface ReportImage {
   size: number;
 }
 
-export interface ReportNode {
+export interface ReportNode extends NamedNode {
   kind: 'monitor.report';
   id: string;
   x: number;
@@ -360,7 +378,7 @@ export interface ReportNode {
  * The Image view (UI.md, "The Image view"): the value wired into it shown as an image (PNG, JPEG,
  * GIF, WebP, BMP, ICO or SVG), decoded by the page, never by the engine
  */
-export interface ImageMonitorNode {
+export interface ImageMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
@@ -383,7 +401,7 @@ export interface OpaqueNode {
 }
 
 /** The sheet stores the junction position and its outward socket angles. */
-export interface RerouteNode extends JunctionDirections {
+export interface RerouteNode extends NamedNode, JunctionDirections {
   kind: 'reroute';
   id: string;
   x: number;
@@ -434,12 +452,11 @@ export type BmUiNode =
   | ImageMonitorNode
   | SaveMonitorNode
   | OpaqueNode;
-export interface SaveMonitorNode {
+export interface SaveMonitorNode extends NamedNode {
   id: string;
   x: number;
   y: number;
   kind: 'monitor.save';
-  title?: string;
   extra?: Record<string, unknown>;
 }
 
@@ -454,18 +471,26 @@ export interface WireConverter {
   op: ConverterOp | string;
   /** The parameters that aren't the defaults */
   params: Record<string, BmParam>;
+  /** Its op's version in the document, when it's newer than this build's: kept, as a node's is */
+  opVersion?: number;
   /**
-   * A converter this build can't run (another op, or fields it doesn't know): its saved form,
-   * written back as it was. Its wire isn't the engine's, and shows no chip
+   * A converter this build can't run (another op, fields it doesn't know, or an end whose type it
+   * can't tell): its saved form, written back as it was. Its wire isn't the engine's
    */
   raw?: Record<string, unknown>;
 }
 
 /**
  * A sheet's wire: the canvas's edge, the twin sockets it uses (`fromTwin`, `toTwin`; absent, the
- * side sockets), and its converter's parameters when they aren't the defaults
+ * side sockets), its converter's parameters when they aren't the defaults, and the fields this
+ * build doesn't know (`extra`), written back as they were
  */
-export type BmEdge = Edge & { fromTwin?: true; toTwin?: true; converter?: WireConverter };
+export type BmEdge = Edge & {
+  fromTwin?: true;
+  toTwin?: true;
+  converter?: WireConverter;
+  extra?: Record<string, unknown>;
+};
 
 export interface BmSheet {
   chains?: SheetChains;

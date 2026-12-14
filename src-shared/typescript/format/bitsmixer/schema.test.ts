@@ -38,7 +38,7 @@ function sample(): Record<string, unknown> {
             type: 'op',
             x: 300,
             y: 0,
-            op: 'cipher.aes.cbc-decrypt',
+            op: 'cipher.aes.decrypt',
             opVersion: 2,
             params: { key: { hex: '00112233' }, padding: 'pkcs7', strict: true, n: 3 },
             forms: { key: 'hex' },

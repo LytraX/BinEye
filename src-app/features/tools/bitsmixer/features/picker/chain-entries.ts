@@ -7,8 +7,7 @@
  *   "In this document".
  * A click or a drop adds the entry's version (the library's, when the document holds another).
  */
-import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { OpCategory } from '@/bitsmixer/engine/ops';
+import { cardCategory, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { portsOf } from '@shared/tools/bitsmixer/chain-compare';
 import { useTranslation } from 'react-i18next';
 import { listChains, type ListedChain } from '@/bitsmixer/stores/chain-list';
@@ -57,7 +56,7 @@ function otherVersionNote(t: Tr, c: ListedChain): string | undefined {
 /** A listed chain as a picker entry */
 export function chainEntry(t: Tr, c: ListedChain): Entry {
   const { version } = c;
-  const category = version.card.category as OpCategory | undefined;
+  const category = cardCategory(version.card);
   return {
     key: c.key,
     // A built-in chain is found by its id as an op is; a user chain's id is random, never searched
@@ -68,7 +67,7 @@ export function chainEntry(t: Tr, c: ListedChain): Entry {
     note: otherVersionNote(t, c),
     node: { kind: 'chain', version, uses: c.uses },
     group: c.place === 'category' && category ? category : 'chains',
-    color: chainColor(version.card as Parameters<typeof chainColor>[0]),
+    color: chainColor(version.card),
     chain: c,
     ...(c.place === 'document' ? { inDocument: true } : {}),
     ...chainSignature(version),

@@ -937,6 +937,8 @@
   display: inline-block;
 }
 
+// A name may be long: cut, with room for the kind's icon and the node's status beside it
+.headerName,
 .headerHit[data-bm-header-actions] .headerTitle {
   max-width: calc(100% - 44px);
   overflow: hidden;

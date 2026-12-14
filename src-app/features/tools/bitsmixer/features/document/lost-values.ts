@@ -12,7 +12,7 @@
 import i18n from 'i18next';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chains';
+import { readSources, type ChainRead } from '@shared/format/bitsmixer/chains';
 import { sourceReferences } from '@shared/tools/bitsmixer/projection/node-sources';
 
 /** A node that reads a source, and the source it names */
@@ -49,13 +49,16 @@ export function lostValues(
   return lost;
 }
 
-/** Each readable definition owns its sources, even when an id also appears on a sheet. */
+/**
+ * Each readable definition owns its sources, even when an id also appears on a sheet. A newer
+ * BinEye's node is kept as it is, whatever it names, as the reader of chains takes it
+ */
 export function lostChainValues(chains: ChainRead): LostValue[] {
   return chains.entries.flatMap(entry => {
     if (!('definition' in entry)) return [];
     const chain = entry.definition;
     const held = new Set(chain.sources.map(source => source.id));
-    return chainSourcesNamed(chain.sheet.nodes)
+    return readSources(chain.sheet.nodes)
       .filter(node => !held.has(node.source))
       .map(node => ({ sheet: chainTitle(chain), ...node }));
   });

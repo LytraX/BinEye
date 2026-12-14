@@ -2,7 +2,9 @@ import React, { useMemo } from 'react';
 import { themeColor } from '@shared/theme/theme';
 import { BaseNode } from './base-node';
 import { useTranslation } from 'react-i18next';
-import { LuX } from 'react-icons/lu';
+import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { CutHint } from '@ui/controls/hint-tooltip';
+import { CopyIndicator } from '@ui/copy-feedback';
 import { NodeHeader } from './node-header';
 import { NodeShell } from './node-shell';
 import type { NodeProps } from './types';
@@ -16,17 +18,26 @@ export interface UnknownNodeProps extends NodeProps {
   kindName: string;
   /** The body's text (translated) */
   text: string;
+  /** Opens the node's menu, from its header's More button */
+  onMore?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  /** A right-click on its header, where the tool's nodes open their menu with one */
+  onHeaderContextMenu?: (e: React.MouseEvent) => void;
+  /** Whether that menu is open */
+  moreOpen?: boolean;
 }
 
 /**
  * Placeholder for a node whose kind (type or subtype) this version doesn't know. The tool keeps it
- * as it was read; here it is a plain frame with its kind name that can be moved and deleted. It
- * has no ports, so its connections are kept but not drawn.
+ * as it was read; here it is a plain frame with its kind's name, or its own, that can be moved and
+ * deleted. It has no ports, so its connections are kept but not drawn.
  */
 const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
   node,
   kindName,
   text,
+  onMore,
+  onHeaderContextMenu,
+  moreOpen = false,
   zIndex,
   onDelete,
   onClick,
@@ -45,29 +56,47 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
 
   return (
     <NodeShell node={node} zIndex={zIndex} onClick={onClick} style={style}>
-      <NodeHeader
-        nodeId={node.id}
-        backgroundColor="var(--node-accent-color)"
-        textColor="var(--node-text-color)"
-        spacePressed={baseProps.spacePressed}
-        onDragStart={baseProps.onDragStart}
-        actions={
-          onDelete
-            ? {
-                right: [
+      <div onContextMenu={onHeaderContextMenu}>
+        <NodeHeader
+          nodeId={node.id}
+          backgroundColor="var(--node-accent-color)"
+          textColor="var(--node-text-color)"
+          spacePressed={baseProps.spacePressed}
+          onDragStart={baseProps.onDragStart}
+          actions={{
+            left: onMore
+              ? [
+                  {
+                    id: 'more',
+                    icon: (
+                      <CopyIndicator>
+                        <LuEllipsisVertical />
+                      </CopyIndicator>
+                    ),
+                    hint: t('ui.more'),
+                    menuExpanded: moreOpen,
+                    onClick: onMore,
+                  },
+                ]
+              : [],
+            right: onDelete
+              ? [
                   {
                     id: 'close',
                     icon: <LuX />,
                     hint: t('ui.close'),
                     onClick: e => onDelete(e, node.id),
                   },
-                ],
-              }
-            : undefined
-        }
-      >
-        {kindName}
-      </NodeHeader>
+                ]
+              : [],
+          }}
+        >
+          <span className={styles.title}>
+            {kindName}
+            <CutHint text={() => kindName} />
+          </span>
+        </NodeHeader>
+      </div>
       <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={NO_PORTS}>
         <div className={nodesStyles.container}>
           <div className={styles.body}>{text}</div>

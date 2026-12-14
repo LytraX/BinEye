@@ -16,16 +16,20 @@
  */
 import {
   CHAIN_HISTORY_LIMIT,
-  ChainNodeSchema,
   isBuiltInChainId,
+  isNewerChainPart,
   type ChainDoc,
   type ChainNodeDoc,
 } from '../../format/bitsmixer/schema';
 import {
   chainHistory,
+  chainName,
+  entryKey,
   hashChain,
+  instanceReader,
   keptChainEntries,
   readChains,
+  refKey,
   type ChainEntry,
   type ChainNotice,
   type ChainRead,
@@ -103,6 +107,14 @@ export function chainRefOf(node: unknown): ChainRef | undefined {
   const n = node as Partial<ChainNodeDoc> | null;
   if (n?.type === 'chain' && typeof n.chain === 'string' && typeof n.hash === 'string')
     return { id: n.chain, hash: n.hash };
+}
+
+/**
+ * The version a node moves with when its chain is edited. A newer BinEye's instance moves with
+ * none: it's kept whole, and the version it names stays in the document for it
+ */
+export function movingRefOf(node: Record<string, unknown>): ChainRef | undefined {
+  return isNewerChainPart(node) ? undefined : chainRefOf(node);
 }
 
 export interface EdgeEnds {
@@ -283,7 +295,7 @@ export function commitDefinition(
   const lostWires: { definition: ChainDoc; wire: EdgeEnds }[] = [];
   const namesReplaced = (v: ChainDoc) =>
     v.sheet.nodes.some(n => {
-      const r = chainRefOf(n);
+      const r = movingRefOf(n);
       return !!r && replaced.has(versionKey(r));
     });
   // No version holds itself (the format refuses cycles), so each step replaces one version and
@@ -293,7 +305,7 @@ export function commitDefinition(
     if (!holder) break;
     const removedAt = new Map<string, Set<string>>();
     const nodes = holder.sheet.nodes.map(n => {
-      const r = chainRefOf(n);
+      const r = movingRefOf(n);
       const to = r && replaced.get(versionKey(r));
       if (!to) return n;
       removedAt.set(n.id, to.removed);
@@ -589,19 +601,15 @@ export function chainReadOf(
     ...unreadable.map(raw => ({ raw, reason: UNREADABLE })),
   ];
   const byKey = new Map<string, ChainEntry>();
-  for (const e of entries) if ('definition' in e) byKey.set(versionKey(e.definition), e);
-  const reference = (ref: { chain: string; hash: string }) =>
-    byKey.get(versionKey({ id: ref.chain, hash: ref.hash }));
-  return {
-    entries,
-    reference,
-    instance(node) {
-      const parsed = ChainNodeSchema.safeParse(node);
-      if (!parsed.success) return {};
-      const entry = reference(parsed.data);
-      return entry ? { entry } : {};
-    },
-  };
+  const names = new Map<string, string>();
+  for (const e of entries) {
+    const key = entryKey(e.raw);
+    if (key !== undefined && !byKey.has(key)) byKey.set(key, e);
+    const { id } = (e.raw ?? {}) as { id?: unknown };
+    if (typeof id === 'string' && !names.has(id)) names.set(id, chainName(e.raw));
+  }
+  const reference: ChainRead['reference'] = ref => byKey.get(refKey(ref));
+  return { entries, reference, instance: instanceReader(reference, id => names.get(id)) };
 }
 
 /**

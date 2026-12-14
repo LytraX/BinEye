@@ -19,7 +19,8 @@
           "y": 10,
           "source": "src-digits",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Digits"
         },
         {
           "id": "dog",
@@ -28,7 +29,8 @@
           "y": 230,
           "source": "src-dog",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Lazy dog"
         },
         {
           "id": "cog",
@@ -37,7 +39,8 @@
           "y": 450,
           "source": "src-cog",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Lazy cog"
         },
         {
           "id": "crc-digits",
@@ -124,11 +127,7 @@
           "height": 340,
           "kindVersion": 1,
           "checkVersion": 1,
-          "inputs": [
-            "a",
-            "b",
-            "c"
-          ],
+          "inputs": ["a", "b", "c"],
           "rows": [
             {
               "id": "r1",

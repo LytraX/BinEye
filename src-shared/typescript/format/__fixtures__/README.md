@@ -40,6 +40,7 @@ explain why in the commit.
 | `v2-composer-converter` | a v2 document with an Integer Words composer (2 × 32, edges into both inputs and out), one stored without `wordBits`/`wordCount`, a Color RGBA composer with R and A connected, and an Endianness converter between a Number and a monitor |
 | `v2-switch-led` | a v2 document (4.1) with two Switches (on and off) into an AND, and four LED monitors: green (no `ledColor`) fed by the AND, red by an `LT` of two 8-bit Numbers, amber by an 8-bit Number (stored without `converters`/`signed`), blue by the on Switch |
 | `v2-gates-composites` | a v2 document (4.1) with the gates and composites of `GATES.md`: two Switches (on and off) into a NAND (`inputCount: 3`, the Switches on A and C, B left open), a NOR and an XNOR, each into an LED (green with no `ledColor`, red, blue); a half adder whose `carry-out` feeds a full adder's `carry-in` (`input-a`/`input-b` also from the Switches), a `mux` (`inputCount: 2`) with a Switch on `select`; LEDs on the outputs |
+| `v2-names` | a v2 document (4.3) with a name on a Number, a Number Link, a Switch, an operation, three monitors (two of one name; one that breaks the rules of a typed name) and a node of an unknown type, and a Switch without one |
 | `version-2` | `version: 2` with v1-shaped sheets (no `type`): not a v2 document |
 | `version-99` | a version newer than 2.0 reads: refused |
 | `tool-other` | `tool: "colors"` |

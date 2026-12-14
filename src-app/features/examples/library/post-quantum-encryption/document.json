@@ -73,7 +73,8 @@
           "y": 0,
           "monitorType": "text",
           "width": 420,
-          "height": 180
+          "height": 180,
+          "name": "Received"
         },
         {
           "id": "sender",
@@ -112,7 +113,8 @@
           "y": 740,
           "source": "src-message",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Message"
         },
         {
           "id": "nonce",
@@ -484,7 +486,8 @@
           "y": 370,
           "monitorType": "text",
           "width": 480,
-          "height": 180
+          "height": 180,
+          "name": "Received"
         },
         {
           "id": "changed-error",
@@ -538,7 +541,8 @@
           "y": 740,
           "source": "src-changed-message",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Message"
         },
         {
           "id": "changed-nonce",
@@ -873,7 +877,8 @@
           "y": 0,
           "source": "src-signed-message",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Message"
         },
         {
           "id": "sign",
@@ -937,7 +942,8 @@
           "y": 940,
           "source": "src-other-message",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Other message"
         },
         {
           "id": "verify-other",
@@ -1000,7 +1006,8 @@
           "y": 530,
           "monitorType": "text",
           "width": 480,
-          "height": 150
+          "height": 150,
+          "name": "Reason"
         },
         {
           "id": "sign-expected",
@@ -1373,7 +1380,8 @@
           "y": 750,
           "monitorType": "text",
           "width": 480,
-          "height": 150
+          "height": 150,
+          "name": "Reason"
         },
         {
           "id": "key-expected",
@@ -1700,7 +1708,8 @@
           "y": 660,
           "source": "src-hybrid-label",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Label"
         },
         {
           "id": "hybrid-fresh-keys",
@@ -1826,7 +1835,8 @@
           "y": 1370,
           "source": "src-hybrid-message",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Message"
         },
         {
           "id": "hybrid-nonce",
@@ -1858,7 +1868,8 @@
           "y": 450,
           "monitorType": "text",
           "width": 440,
-          "height": 120
+          "height": 120,
+          "name": "Received"
         },
         {
           "id": "hybrid-key-up",
@@ -2420,7 +2431,8 @@
           "y": 400,
           "source": "src-hash-message",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Message"
         },
         {
           "id": "hash-slh-keys",
@@ -2444,7 +2456,8 @@
           "y": 1100,
           "source": "src-hash-other",
           "width": 380,
-          "height": 240
+          "height": 240,
+          "name": "Other message"
         },
         {
           "id": "hash-dsa-sign",

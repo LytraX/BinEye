@@ -54,15 +54,24 @@ import {
   type SlotSyntax,
 } from '@shared/tools/bitsmixer/projection/text-slots';
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
+import {
+  canConnect,
+  converterOf,
+  neededConverter,
+  outputTypeOf,
+  portOf,
+  typeKnown,
+  unknownEnd,
+} from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import {
   convertedType,
   passesThrough,
   tidyConverters,
 } from '@shared/tools/bitsmixer/projection/converters';
-import { withConverterParam } from './converters';
+import { withConverterParam, withKeptConverter, withReadConverter } from './converters';
 import { useSourceStore } from './source-store';
 import {
   BmSheet,
@@ -148,7 +157,8 @@ export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boo
 /** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
 export type NewNode =
   // `params`: set over the op's defaults (the picker's Math entries, ADD for Arithmetic)
-  | { kind: 'op'; op: string; params?: Record<string, BmParam> }
+  // `opVersion`: a newer one than this build's, kept with the node
+  | { kind: 'op'; op: string; params?: Record<string, BmParam>; opVersion?: number }
   | { kind: 'file' }
   // `mode`: how a new Input is edited (Text unless said: a wire picked onto a bytes port gives Hex)
   | { kind: 'input'; mode?: 'hex' | 'text' }
@@ -277,7 +287,8 @@ export interface SheetState extends BmSheet {
   ): void;
   /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
   setImageZoom(id: string, zoom: ImageZoom): void;
-  setSaveTitle(id: string, title: string): void;
+  /** A node's name, checked by its caller (node-name.ts); none removes it */
+  setNodeName(id: string, name: string | undefined): void;
   /**
    * A Tree monitor's pins: add one (its id made here, `p1`, `p2`, ... never reused in
    * the node), change one (its path, name, type, first: its port id and wires stay), remove one
@@ -446,9 +457,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
         selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
       };
     });
-    if (gone && (gone.kind === 'file' || gone.kind === 'input' || gone.kind === 'input.list'))
-      dropUnread(gone.source);
-    if (gone?.kind === 'monitor.report') for (const image of gone.images) dropUnread(image.source);
+    if (gone) for (const source of nodeSources(gone)) dropUnread(source);
   },
 
   moveNode(id, x, y) {
@@ -938,12 +947,15 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     }));
   },
 
-  setSaveTitle(id, title) {
-    if (!editable('setSaveTitle', id)) return;
+  setNodeName(id, name) {
+    if (!editable('setNodeName', id)) return;
     set(s => ({
-      nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'monitor.save' ? { ...n, title: title.trim() } : n
-      ),
+      nodes: mapNode(s.nodes, id, n => {
+        if (!isNameable(n) || n.name === name) return n;
+        const { name: _was, ...unnamed } = n;
+        void _was;
+        return (name === undefined ? unnamed : { ...n, name }) as BmUiNode;
+      }),
     }));
   },
 
@@ -1238,7 +1250,12 @@ export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
  */
 useSheetStore.subscribe((state, prev) => {
   if (state.nodes === prev.nodes && state.edges === prev.edges) return;
-  const edges = tidyConverters(state.edges, e => neededConverter(state, e));
+  const edges = tidyConverters(
+    state.edges,
+    e => neededConverter(state, e),
+    e => (unknownEnd(state, e) ? null : withReadConverter(e, e.converter?.raw ?? {})) ?? e,
+    e => (typeKnown(state, e.from) ? null : withKeptConverter(e))
+  );
   if (edges !== state.edges) useSheetStore.setState({ edges });
 });
 
@@ -1359,7 +1376,7 @@ export type SheetAction =
   | 'setEntropyView'
   | 'setImageZoom'
   | 'setDiffView'
-  | 'setSaveTitle'
+  | 'setNodeName'
   | 'setHideSpeedNotes'
   | 'setInputFields'
   | 'setMonitorEncoding'
@@ -1425,6 +1442,7 @@ export function newNodeOf(
       kind: 'op',
       op: node.op,
       params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
+      ...(node.opVersion !== undefined ? { opVersion: node.opVersion } : {}),
     };
   } else if (node.kind === 'file') {
     created = { id, x: at.x, y: at.y, kind: 'file', source: null };

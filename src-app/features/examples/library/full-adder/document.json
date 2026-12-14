@@ -17,21 +17,24 @@
           "type": "switch",
           "x": 0,
           "y": 20,
-          "on": true
+          "on": true,
+          "name": "A"
         },
         {
           "id": "b",
           "type": "switch",
           "x": 0,
           "y": 160,
-          "on": false
+          "on": false,
+          "name": "B"
         },
         {
           "id": "carry-in",
           "type": "switch",
           "x": 0,
           "y": 300,
-          "on": true
+          "on": true,
+          "name": "Carry in"
         },
         {
           "id": "half-sum",
@@ -79,7 +82,8 @@
           "x": 1640,
           "y": 55,
           "monitorType": "led",
-          "ledColor": "green"
+          "ledColor": "green",
+          "name": "Sum"
         },
         {
           "id": "carry-led",
@@ -87,7 +91,8 @@
           "x": 1640,
           "y": 345,
           "monitorType": "led",
-          "ledColor": "amber"
+          "ledColor": "amber",
+          "name": "Carry out"
         }
       ],
       "edges": [

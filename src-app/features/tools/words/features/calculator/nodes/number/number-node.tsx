@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Typography } from '@mui/joy';
 import cc from 'classcat';
-import { LuLink, LuUnlink } from 'react-icons/lu';
+import { LuHash, LuLink, LuUnlink } from 'react-icons/lu';
 import { Resolution } from '@shared/format/words';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -28,6 +28,7 @@ import type { KindNodeProps } from '../../node-types/types';
 import { Label } from '../../ui/connected-controls/label';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
+import { InputKind } from '../base/input-kind';
 import { NodeHeader } from '../base/node-header';
 import { HeaderIcon, HeaderMark } from '@features/node-canvas/nodes/header-mark';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
@@ -213,7 +214,11 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        {isReferencedNumberNode(node) && <LinkMark missing={isReferenceMissing} />}
+        {isReferencedNumberNode(node) ? (
+          <LinkMark missing={isReferenceMissing} />
+        ) : (
+          <InputKind node={node} icon={LuHash} />
+        )}
         {nodeTitle(node, refNumber?.displayName)}
       </NodeHeader>
 

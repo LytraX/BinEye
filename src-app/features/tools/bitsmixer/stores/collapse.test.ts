@@ -14,8 +14,7 @@ import { definitionSheet } from './chain-sheet';
 import { newDefinition } from './chain-actions';
 import { newNodeOf } from './sheet-store';
 import { sourceValue, useSourceStore } from './source-store';
-import { outputTypeOf } from './ports';
-import { expandEnvOf } from './expand-env';
+import { expandEnvOf, knownTypeOf, portTypeOf } from './expand-env';
 import {
   collapseAllIds,
   collapseSelection,
@@ -83,7 +82,9 @@ function wire(from: string, to: string, port = 'in', out = 'out', extra = {}): B
 }
 
 const env = (sheet: CollapseSheet, id = 'n99', chain = chainId) => ({
-  outputTypeOf,
+  outputTypeOf: knownTypeOf,
+  portTypeOf,
+  typeWords: (type: string) => type,
   portLabel: (n: BmUiNode) => nodeTitle(n),
   nodeTitle,
   instanceId: id,
@@ -677,6 +678,33 @@ describe('Expand', () => {
     expect(numbersOf(after.v2[0])).toEqual(['cafe', 'int 2 /8 unsigned']);
     const number = e.sheet.nodes.find(n => n.kind === 'input.number');
     expect(number).toMatchObject({ text: '2', bits: 8, signed: false });
+  });
+
+  it('gives the node that holds a default its port’s name, unless nobody gave the port one', () => {
+    const port = (id: string, name: string, valueType: string, form: string, value: string) =>
+      boundary(id, 'chainInput', 0, 200 * Number(id.slice(1)), {
+        port: `i${id.slice(1)}`,
+        valueType,
+        default: { form, value },
+        ...({ name } as object),
+      });
+    const nodes = [
+      port('c1', 'Key', 'bytes', 'hex', '00'),
+      port('c2', 'Input 2', 'bytes', 'hex', '01'),
+      port('c3', 'Salt', 'text', 'text', 'x'),
+      port('c4', 'Number', 'bytes', 'hex', '02'),
+      port('c5', 'a\nb', 'bytes', 'hex', '03'),
+      ...[1, 2, 3, 4, 5].map(k => op(`rev${k}`, 'bytes.order.reverse', 400, 200 * k)),
+    ];
+    const definition = chainOf(
+      nodes,
+      [1, 2, 3, 4, 5].map(k => wire(`c${k}`, `rev${k}`))
+    );
+    const taken = { ...input('other', 0, 0, 'abc'), name: 'Key' } as BmUiNode;
+    const { sheet } = expanded({ nodes: [taken, instanceOf(definition)], edges: [] }, 'n5');
+    expect(
+      sheet.nodes.flatMap(n => (n.kind === 'input' ? [(n as { name?: string }).name] : []))
+    ).toEqual(['Key', 'Key 2', undefined, 'Salt', undefined, undefined]);
   });
 
   it('keeps a text default’s value: an Input holding it in the encoding its wires encode it in', () => {

@@ -23,6 +23,7 @@ export type ChangeAction =
   | 'addNode'
   | 'removeNode'
   | 'moveNode'
+  | 'renameNode'
   | 'connect'
   | 'disconnect'
   | 'turnReroute'
@@ -74,6 +75,7 @@ const NUMBER_FIELDS: [field: string, action: ChangeAction][] = [
 
 /** The same for a node; the rest is its "Edit" */
 const NODE_FIELDS: [field: string, action: ChangeAction][] = [
+  ['name', 'renameNode'],
   ['int', 'edit'],
   ['angleIn', 'turnReroute'],
   ['angleOut', 'turnReroute'],

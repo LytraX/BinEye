@@ -42,7 +42,7 @@ import {
 import { setTyped, useRoomBelow } from './input-node';
 import { useSourceReason } from './status/use-source-reason';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { categoryColor } from './node-look';
+import { inputHeader } from './input-header';
 import { portGlyph } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
@@ -142,8 +142,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.listInput.title')}
-      accent={categoryColor('input')}
+      {...inputHeader(node)}
       width={corner.width}
       sourceId={node.source}
       connectionDefinitions={connectionDefinitions}

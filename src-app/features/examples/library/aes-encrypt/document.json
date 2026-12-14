@@ -19,7 +19,8 @@
           "y": 0,
           "source": "src-message",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Message"
         },
         {
           "id": "key",
@@ -28,7 +29,8 @@
           "y": 230,
           "source": "src-key",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Key"
         },
         {
           "id": "nonce",
@@ -37,7 +39,8 @@
           "y": 480,
           "source": "src-nonce",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Nonce"
         },
         {
           "id": "encrypt",
@@ -58,7 +61,8 @@
           "y": 0,
           "monitorType": "hex",
           "width": 600,
-          "height": 170
+          "height": 170,
+          "name": "Encrypted"
         },
         {
           "id": "decrypt",
@@ -79,7 +83,8 @@
           "y": 480,
           "monitorType": "text",
           "width": 420,
-          "height": 180
+          "height": 180,
+          "name": "Decrypted"
         }
       ],
       "edges": [

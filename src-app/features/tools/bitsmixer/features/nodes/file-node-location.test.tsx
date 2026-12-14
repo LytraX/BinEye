@@ -86,6 +86,11 @@ function fileNode() {
   return { id, ...r };
 }
 
+/** The file's name and size in the node's body: its title has the name too */
+const fileRow = () =>
+  screen
+    .getByText('capture.bin', { exact: false, ignore: '[data-node-canvas-title]' })
+    .closest('[role="button"]');
 const popover = () => document.querySelector('[data-bm-source-popover]');
 
 describe('the File node’s location', () => {
@@ -94,7 +99,7 @@ describe('the File node’s location', () => {
     const name = container.querySelector<HTMLElement>(`[data-bm-file-name="${id}"]`);
     expect(name?.textContent).toMatch(/^capture\.bin · 1\.3 GiB · linked$/);
     // The name and size are the popover's trigger: one button, as the Input's "from <name>"
-    const trigger = screen.getByText('capture.bin', { exact: false }).closest('[role="button"]');
+    const trigger = fileRow();
     if (!trigger) throw new Error('no trigger');
     expect(trigger.textContent).toBe('capture.bin · 1.3 GiB');
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
@@ -114,7 +119,7 @@ describe('the File node’s location', () => {
   });
   it('replaces the name popover with the mode popover and toggles it closed', () => {
     const { container } = fileNode();
-    const name = screen.getByText('capture.bin', { exact: false }).closest('[role="button"]');
+    const name = fileRow();
     const mode = container.querySelector('[data-bm-source-mode="linked"] [role="button"]');
     if (!name || !mode) throw new Error('missing popover triggers');
 

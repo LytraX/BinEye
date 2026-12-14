@@ -17,6 +17,17 @@ export default {
   },
   delete: 'Delete',
   remove: 'Remove',
+  // A node's, a chain port's and a sheet's name, in both tools
+  names: {
+    rename: 'Rename…',
+    copyId: 'Copy ID',
+    nameLong: 'A name has at most {{max}} characters.',
+    nameControl: 'A name can’t have line breaks or control characters.',
+    nodeTaken: 'Another node on this sheet is named “{{name}}”.',
+    inputTaken: 'Another input of this chain is named “{{name}}”.',
+    outputTaken: 'Another output of this chain is named “{{name}}”.',
+    sheetTaken: 'Another sheet is named “{{name}}”.',
+  },
   copyValue: 'Copy Value',
   copyAllValues: 'Copy All Values',
   attach: 'Attach',

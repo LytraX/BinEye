@@ -257,46 +257,6 @@ describe('the sheets and their manifest', () => {
     expect(JSON.parse(serializeManifest(again))).toEqual(JSON.parse(serializeManifest(m)));
   });
 
-  it('reads AES-CBC decrypt, which went, as AES decrypt in CBC mode, and writes that', () => {
-    // A sheet saved with the old op: its version 2, its parameters and wires
-    const m = manifest();
-    const old = JSON.parse(serializeManifest(m));
-    old.sheets[0].nodes[1] = {
-      id: 'n2',
-      type: 'op',
-      x: 300,
-      y: 0,
-      op: 'cipher.aes.cbc-decrypt',
-      opVersion: 1,
-      params: { key: { hex: '2b7e151628aed2a6abf7158809cf4f3c' }, iv: { hex: '00'.repeat(16) } },
-      forms: { key: 'hex' },
-    };
-    old.sheets[0].edges.push({ from: { node: 'n3', port: 'out' }, to: { node: 'n2', port: 'iv' } });
-    const doc = parsed(JSON.stringify(old));
-    const { sheets, activeSheet, sources } = fromManifest(doc);
-    const node = sheets[0].nodes[1];
-    expect(node).toMatchObject({
-      kind: 'op',
-      op: 'cipher.aes.decrypt',
-      params: {
-        mode: 'cbc',
-        key: { hex: '2b7e151628aed2a6abf7158809cf4f3c' },
-        iv: { hex: '00'.repeat(16) },
-      },
-      forms: { key: 'hex' },
-    });
-    // Its wires keep their ports: the input, the key, the IV
-    expect(sheets[0].edges.map(e => `${e.to.node}.${e.to.port}`)).toEqual(['n2.in', 'n2.iv']);
-    // Saved as the new op, its own version
-    const out = toManifest(doc, sheets, activeSheet, sources);
-    expect(out.sheets[0].nodes[1]).toMatchObject({
-      op: 'cipher.aes.decrypt',
-      opVersion: 1,
-      params: { mode: 'cbc' },
-    });
-    expect(JSON.stringify(out)).not.toContain('cbc-decrypt');
-  });
-
   it('a moved node and a new viewport are written', () => {
     const m = manifest();
     const { sheets, activeSheet, sources } = fromManifest(m);
@@ -693,9 +653,10 @@ describe('the sheets and their manifest', () => {
               type: 'op',
               x: 720,
               y: 60,
-              op: 'cipher.aes.cbc-decrypt',
+              op: AES,
               opVersion: 1,
               params: {
+                mode: 'cbc',
                 key: { hex: '' },
                 iv: { hex: '000102030405060708090a0b0c0d0e0f' },
                 padding: 'none',
@@ -730,17 +691,8 @@ describe('the sheets and their manifest', () => {
     expect(read.activeSheet).toBe('sheet-1');
     expect(read.sheets[0]).toMatchObject({ id: 'sheet-1', displayName: 'Sheet 1' });
     expect(read.sheets[0].nodes.map(n => n.kind)).toEqual(['input', 'input', 'op', 'monitor.hex']);
-    // Written again as it was: no activeSheet, nothing else changed but its AES-CBC decrypt,
-    // which went: AES decrypt in CBC mode, the same parameters
+    // Written again as it was, with no activeSheet
     const out = toManifest(m, read.sheets, read.activeSheet, read.sources);
-    const want = JSON.parse(text);
-    const aes = want.sheets[0].nodes[2];
-    want.sheets[0].nodes[2] = {
-      ...aes,
-      op: AES,
-      opVersion: 1,
-      params: { ...aes.params, mode: 'cbc' },
-    };
-    expect(JSON.parse(serializeManifest(out))).toEqual(want);
+    expect(JSON.parse(serializeManifest(out))).toEqual(JSON.parse(text));
   });
 });

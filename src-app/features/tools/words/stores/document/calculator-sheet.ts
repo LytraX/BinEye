@@ -560,7 +560,10 @@ export function setNumberNodeValue(
   });
 }
 
-/** Make a Number node a Number Link to a number sheet (its own value is dropped, its formats kept) */
+/**
+ * Make a Number node a Number Link to a number sheet. Its formats are kept; its own value is dropped,
+ * and its name, as a Link is called what its sheet is
+ */
 export function linkNumberNode(
   sheet: CalculatorSheetV2,
   nodeId: string,
@@ -575,7 +578,7 @@ export function linkNumberNode(
   });
 }
 
-/** Make a Number Link a Number with its own value (its formats kept) */
+/** Make a Number Link a Number with its own value (its formats kept, and a document's name for it) */
 export function unlinkNumberNode(
   sheet: CalculatorSheetV2,
   nodeId: string,
@@ -585,18 +588,32 @@ export function unlinkNumberNode(
     if (!isKnownNode(node) || node.type !== 'number' || node.refId === null) {
       return node;
     }
-    const { id, type, x, y, converters } = node;
+    const { id, type, x, y, name, converters } = node;
     return {
       id,
       type,
       x,
       y,
+      ...(name !== undefined ? { name } : {}),
       refId: null,
       int: maskInt(value.int, value.intResolution),
       intResolution: value.intResolution,
       signMap: { ...value.signMap },
       ...(converters ? { converters } : {}),
     };
+  });
+}
+
+/** Set a node's name, or take it away. Whether it may have this one is its editor's question */
+export function setNodeName(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  name: string | undefined
+): CalculatorSheetV2 {
+  return updateNode(sheet, nodeId, node => {
+    if (!isKnownNode(node) || node.name === name) return node;
+    const { name: _dropped, ...rest } = node;
+    return name === undefined ? rest : { ...rest, name };
   });
 }
 

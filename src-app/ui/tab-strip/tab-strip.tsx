@@ -53,9 +53,12 @@ export interface TabStripItem {
   pinned?: boolean;
 }
 
-/** A strip whose tabs can be renamed says what's wrong with an empty name */
+/**
+ * A strip whose tabs can be renamed says what's wrong with an empty name. `onRename` answers why it
+ * refuses a name (another tab has it), in words: the editor stays open and says it
+ */
 type RenameProps =
-  | { onRename: (id: string, title: string) => void; emptyTitleError: string }
+  | { onRename: (id: string, title: string) => string | null; emptyTitleError: string }
   | { onRename?: undefined; emptyTitleError?: undefined };
 
 export type TabStripProps = RenameProps & {
@@ -194,7 +197,9 @@ export function TabStrip({
       onConfirm: value => {
         const title = value.trim();
         if (!title) return { valid: false, error: emptyTitleError };
-        if (title !== tab.title) onRename(tab.id, title);
+        if (title === tab.title) return;
+        const error = onRename(tab.id, title);
+        if (error !== null) return { valid: false, error };
       },
       onClose: closeEditPopper,
     });

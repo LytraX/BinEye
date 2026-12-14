@@ -39,6 +39,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
   titleKey,
   value,
   zIndex,
+  onMoreMenu,
   onDelete,
   onClick,
   ...baseProps
@@ -106,6 +107,7 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
         textColor={colors.var.use.text}
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
+        onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
         {t(titleKey)}

@@ -35,8 +35,19 @@ import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';
 
 export const sheetFromDoc = documentSheetReader(specOf);
 
-/** The sheet's node as the manifest's */
+/** The op version to write: this build's, or the document's when that is newer or the only one */
+function newerVersion(saved: number | undefined, own: number | undefined): number | undefined {
+  if (saved === undefined || own === undefined) return saved ?? own;
+  return Math.max(saved, own);
+}
+
+/** The sheet's node as the manifest's, its name when it has one */
 export function nodeToDoc(n: BmUiNode): NodeDoc {
+  const doc = fieldsToDoc(n);
+  return 'name' in n && n.name !== undefined ? { ...doc, name: n.name } : doc;
+}
+
+function fieldsToDoc(n: BmUiNode): NodeDoc {
   switch (n.kind) {
     case 'chain': {
       // Its repeat is the sheet's (setRepeat), as an op's is; bypass is on its document node
@@ -59,9 +70,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
     case 'opaque':
       return { ...n.raw, x: n.x, y: n.y };
     case 'op': {
-      const spec = specOf(n.op);
-      const opVersion =
-        spec?.version ?? (typeof n.extra?.opVersion === 'number' ? n.extra.opVersion : undefined);
+      const opVersion = newerVersion(n.opVersion, specOf(n.op)?.version);
       return {
         id: n.id,
         type: 'op',
@@ -165,6 +174,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.pins.length
           ? {
               pins: n.pins.map(p => ({
+                ...p.extra,
                 id: p.id,
                 name: p.name,
                 path: p.path,
@@ -226,7 +236,6 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         kindVersion: 1,
         x: n.x,
         y: n.y,
-        ...(n.title ? { title: n.title } : {}),
       };
     case 'monitor.report': {
       const { id, x, y, width, height, text, syntax, slots, mode, images } = n;
@@ -306,7 +315,8 @@ export interface ReadDocument {
 /**
  * A sheet's wires as the manifest's: a wire with a converter (Decode text, or Encode text
  * that isn't the UTF-8 pass-through) in `convertedEdges`, its op's version and every parameter;
- * plain wires in `edges`. This includes UTF-8 text into a bytes port.
+ * plain wires in `edges`. This includes UTF-8 text into a bytes port, unless its converter has what
+ * only a newer BinEye knows.
  */
 function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
   edges: EdgeDoc[];
@@ -316,6 +326,7 @@ function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
   const converted: ConvertedEdgeDoc[] = [];
   for (const e of sheet.edges) {
     const plain = {
+      ...e.extra,
       from: { node: e.from.node, port: e.from.port },
       to: { node: e.to.node, port: e.to.port },
     };
@@ -325,7 +336,7 @@ function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
       continue;
     }
     const conv = converterOf(sheet, e);
-    if (!conv || passesThrough(conv)) {
+    if (!conv || (passesThrough(conv) && !conv.newer)) {
       edges.push(plain);
       continue;
     }
@@ -333,7 +344,7 @@ function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
       ...plain,
       converter: {
         op: conv.op,
-        opVersion: specOf(conv.op)?.version ?? 1,
+        opVersion: newerVersion(conv.opVersion, specOf(conv.op)?.version) ?? 1,
         params: { ...conv.params },
       },
     });

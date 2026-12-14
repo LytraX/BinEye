@@ -20,7 +20,8 @@
           "refId": null,
           "int": "0xc0",
           "intResolution": 8,
-          "signMap": {}
+          "signMap": {},
+          "name": "Octet 1"
         },
         {
           "id": "octet-2",
@@ -30,7 +31,8 @@
           "refId": null,
           "int": "0xa8",
           "intResolution": 8,
-          "signMap": {}
+          "signMap": {},
+          "name": "Octet 2"
         },
         {
           "id": "octet-3",
@@ -40,7 +42,8 @@
           "refId": null,
           "int": "0xa",
           "intResolution": 8,
-          "signMap": {}
+          "signMap": {},
+          "name": "Octet 3"
         },
         {
           "id": "octet-4",
@@ -50,7 +53,8 @@
           "refId": null,
           "int": "0x4d",
           "intResolution": 8,
-          "signMap": {}
+          "signMap": {},
+          "name": "Octet 4"
         },
         {
           "id": "bytes",
@@ -83,7 +87,8 @@
           "refId": null,
           "int": "0x20",
           "intResolution": 8,
-          "signMap": {}
+          "signMap": {},
+          "name": "Address bits"
         },
         {
           "id": "host-bits",
@@ -100,7 +105,8 @@
           "refId": null,
           "int": "0xffffffff",
           "intResolution": 32,
-          "signMap": {}
+          "signMap": {},
+          "name": "All ones"
         },
         {
           "id": "mask",
@@ -168,7 +174,8 @@
           "y": 0,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Network 1"
         },
         {
           "id": "network-octets-1",
@@ -177,7 +184,8 @@
           "y": 122,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Network 2"
         },
         {
           "id": "network-octets-2",
@@ -186,7 +194,8 @@
           "y": 244,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Network 3"
         },
         {
           "id": "network-octets-3",
@@ -195,7 +204,8 @@
           "y": 366,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Network 4"
         },
         {
           "id": "broadcast-octets",
@@ -233,7 +243,8 @@
           "y": 530,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Broadcast 1"
         },
         {
           "id": "broadcast-octets-1",
@@ -242,7 +253,8 @@
           "y": 652,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Broadcast 2"
         },
         {
           "id": "broadcast-octets-2",
@@ -251,7 +263,8 @@
           "y": 774,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Broadcast 3"
         },
         {
           "id": "broadcast-octets-3",
@@ -260,7 +273,8 @@
           "y": 896,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Broadcast 4"
         },
         {
           "id": "one",
@@ -303,7 +317,8 @@
           "y": 1260,
           "monitorType": "number",
           "converters": [],
-          "signed": false
+          "signed": false,
+          "name": "Hosts"
         }
       ],
       "edges": [

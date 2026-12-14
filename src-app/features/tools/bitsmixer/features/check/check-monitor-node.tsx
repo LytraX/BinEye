@@ -413,7 +413,6 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchors}
-      menu
     >
       <CheckMonitorView
         node={node}

@@ -28,7 +28,7 @@ import {
   type NumberInputNode as NumberInputModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { categoryColor } from './node-look';
+import { inputHeader } from './input-header';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import { IntegerInput } from './integer-input';
@@ -73,8 +73,7 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.numberInput.title')}
-      accent={categoryColor('input')}
+      {...inputHeader(node)}
       width={WIDTH}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}

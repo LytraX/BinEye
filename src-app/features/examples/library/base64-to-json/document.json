@@ -19,7 +19,8 @@
           "y": 0,
           "source": "src-message",
           "width": 400,
-          "height": 240
+          "height": 240,
+          "name": "Base64 text"
         },
         {
           "id": "decode",
@@ -57,7 +58,8 @@
               "path": "$.note",
               "type": "text"
             }
-          ]
+          ],
+          "name": "JSON"
         },
         {
           "id": "decode-note",
@@ -76,7 +78,8 @@
           "y": 390,
           "monitorType": "text",
           "width": 420,
-          "height": 180
+          "height": 180,
+          "name": "Note"
         }
       ],
       "edges": [

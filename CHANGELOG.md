@@ -29,6 +29,15 @@ own; their changes are listed under the release they lead to. Versions follow
   toolbar opens the legend. Every port also has a second socket on the node's top or bottom edge, so
   a wire can run straight down: hover a node or drag a wire near it to see them. Earlier versions
   open such a document with the wires on the sides.
+- Words and BitsMixer: name your nodes. Double-click a node's title, or pick Rename… in its menu, to
+  call an input "Key" or a view "Decrypted": in Words a Number, a Switch and the monitors, in
+  BitsMixer the inputs, the views and Save to file. The name stands wherever the title did, the
+  sidebar, a Check, a Diff and a Report included, with the kind's icon beside it, and a view's is
+  the name its data is saved under. Two nodes of a sheet can't have the same name, nor two sheets of
+  a document. A File node still shows its file's name until you give it another. Earlier versions of
+  Words open such a document and drop the names when they save it.
+- Words and BitsMixer: every node's menu has Copy ID, which copies its address in the document
+  (`sheet-1/n3`).
 - Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Save
   that say what they would undo or redo. A whole drag is one step, every edit can be undone, and a sheet
   closed by mistake comes back with its nodes and the links to it. Undoing goes to the sheet where it
@@ -148,11 +157,11 @@ own; their changes are listed under the release they lead to. Versions follow
   browser draws it, and a large SVG sized by its viewBox alone (a map, a drawing) is drawn rather
   than refused. Copy image puts the picture on the clipboard, with the markup too for SVG.
 - BitsMixer: every monitor has a Save button in its bar and Save the data as a file… in its menu,
-  which save the value it shows as
-  a file named after the node upstream, with an extension from its type. A long save shows its
-  progress with a Cancel, and a save that doesn't finish removes its partial file. A value that
-  changes while it's being saved fails the save rather than mixing two values in one file, and
-  the desktop app refuses to save over a file the sheet is reading.
+  which save the value it shows as a file named after the view, or the node upstream, with an
+  extension from its type. A long save shows its progress with a Cancel, and a save that doesn't
+  finish removes its partial file. A value that changes while it's being saved fails the save rather
+  than mixing two values in one file, and the desktop app refuses to save over a file the sheet is
+  reading.
 - BitsMixer: Save to file remembers a destination on this device. Press Write to replace the
   file with the node's current input. Browsers without writable handles download each write.
 - BitsMixer: Generate UUID supports versions 1, 3, 4, 5, 6, 7 and 8, Nil and Max. Analyse UUID

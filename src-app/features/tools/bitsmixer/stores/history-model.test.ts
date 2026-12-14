@@ -31,6 +31,7 @@ import {
   setHistoryByteLimit,
   type HistorySnapshot,
 } from './history';
+import { Rng } from './rng-test-utils';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
@@ -46,32 +47,6 @@ const SEQUENCES = Number(process.env.HISTORY_MODEL_SEQUENCES ?? 1200);
 const FIRST = Number(process.env.HISTORY_MODEL_FIRST ?? 1);
 const EVENTS = 45;
 const viewport = { x: 0, y: 0, zoom: 1 };
-
-class Rng {
-  constructor(private state: number) {}
-  next(): number {
-    this.state = (this.state + 0x6d2b79f5) >>> 0;
-    let t = this.state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
-  int(n: number): number {
-    return Math.floor(this.next() * n);
-  }
-  pick<T>(items: readonly T[]): T {
-    return items[this.int(items.length)];
-  }
-  weighted<T>(items: readonly (readonly [T, number])[]): T {
-    const total = items.reduce((sum, [, w]) => sum + w, 0);
-    let at = this.next() * total;
-    for (const [item, w] of items) {
-      at -= w;
-      if (at < 0) return item;
-    }
-    return items[0][0];
-  }
-}
 
 interface WorkbenchEdit {
   step: number;

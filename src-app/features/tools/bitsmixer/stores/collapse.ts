@@ -7,9 +7,11 @@
  * - the selected nodes move into the definition, at their positions relative to each other; File
  *   nodes, and a definition's own Chain inputs and outputs, stay where they are;
  * - each outside port wired into the selection is one Chain input (a source feeding three selected
- *   inputs is one Chain input fanning out), typed as the wire and named after the source's port; a
- *   wire into a parameter's port is a Chain input wired to that port inside;
- * - each selected port wired out of the selection is one Chain output, named after the port;
+ *   inputs is one Chain input fanning out), typed as the wire and named after the source's port (a
+ *   named input's, by its name); a wire into a parameter's port is a Chain input wired to that port
+ *   inside;
+ * - each selected port wired out of the selection is one Chain output, named after a named view that
+ *   shows its value, else after the port;
  * - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each
  *   end keeps its socket (side or twin);
  * - refused in words, with nothing changed: a wire that leaves the selection and comes back through
@@ -20,8 +22,9 @@
  * left on the instance's; each Chain input dissolves as a reroute does (the wire into the instance
  * reaches every inner receiver), each Chain output the other way; promoted values go into their
  * targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
- * default becomes the node that holds it (an Input, a Number input, a List input). One level:
- * nested instances stay instances.
+ * default becomes the node that holds it (an Input, a Number input, a List input), under the port's
+ * name when someone gave it one. A name the sheet has gets a number. One level: nested instances
+ * stay instances.
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { numberConstantText, numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
@@ -31,6 +34,7 @@ import {
   converterOpFor,
   DECODE_TEXT,
   ENCODE_TEXT,
+  FORMAT_JSON,
 } from '@shared/tools/bitsmixer/projection/converters';
 import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
@@ -45,6 +49,8 @@ import type {
   NumberInputNode,
   ListItemType,
 } from '@shared/tools/bitsmixer/projection/sheet';
+import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
+import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@features/node-canvas/placement/placement';
 import { estimatedSize } from './node-sizes';
 import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
@@ -65,10 +71,17 @@ export interface CollapseRefusal {
   values: Record<string, string | number>;
 }
 
+/** The type of what a newer BinEye's node gives, or takes: this build can't tell which it is */
+export const UNKNOWN = 'unknown';
+
 /** What Collapse asks of the sheet's rules (ports.ts, node-look.ts give the page's) */
 export interface CollapseEnv {
-  /** The type a node's output gives (through reroutes) */
+  /** The type a node's output gives (through reroutes), `UNKNOWN` when this build can't tell */
   outputTypeOf(sheet: FlowSheet, from: PortRef): string;
+  /** The type an input port of a node takes; undefined for a port this build doesn't know */
+  portTypeOf(node: BmUiNode, port: string): string | undefined;
+  /** A type in words, for a refusal */
+  typeWords(type: string): string;
   /** An output port's label: what a Chain input or output made from it is named */
   portLabel(node: BmUiNode, port: string): string;
   /** A node's title, in words */
@@ -131,6 +144,13 @@ const PORT_TYPES = new Set([
   'list<number>',
   'list<bool>',
 ]);
+
+/** The type each converter takes */
+const CONVERTER_TAKES: Readonly<Record<string, string | undefined>> = {
+  [DECODE_TEXT]: 'bytes',
+  [ENCODE_TEXT]: 'text',
+  [FORMAT_JSON]: 'record',
+} satisfies Record<ConverterOp, string>;
 
 const keyOf = (p: PortRef) => `${p.node}\u0000${p.port}`;
 
@@ -230,6 +250,37 @@ function wireComesBack(
   return null;
 }
 
+/** The views that show one value whole: what such a one is called, its value is */
+const SHOWS_VALUE = new Set<BmUiNode['kind']>([
+  'monitor.hex',
+  'monitor.text',
+  'monitor.tree',
+  'monitor.entropy',
+  'monitor.image',
+]);
+
+/** The name of the first named view that shows a port's value, through any reroutes */
+function viewName(
+  edges: readonly BmEdge[],
+  nodes: ReadonlyMap<string, BmUiNode>,
+  from: PortRef
+): string | undefined {
+  const seen = new Set<string>();
+  const ports = [from];
+  for (const port of ports) {
+    for (const edge of edges) {
+      if (edge.from.node !== port.node || edge.from.port !== port.port) continue;
+      const to = nodes.get(edge.to.node);
+      if (!to || seen.has(to.id)) continue;
+      seen.add(to.id);
+      const name = SHOWS_VALUE.has(to.kind) ? givenName(to) : undefined;
+      if (name) return name;
+      if (to.kind === 'reroute') ports.push({ node: to.id, port: 'out' });
+    }
+  }
+  return undefined;
+}
+
 /** An id of the form `<prefix><k>` none of `taken` has */
 function freshId(prefix: string, taken: Set<string>): string {
   let k = 1;
@@ -278,14 +329,43 @@ export function collapseSelection(
   const omitted: string[] = [];
   const instanceId = env.instanceId;
   // Two ports of a side never share a name: "Input", "Input 2"
-  const inNames = new Set<string>();
-  const outNames = new Set<string>();
-  const unique = (name: string, taken: Set<string>) => {
-    let k = 2;
-    let named = name;
-    while (taken.has(named)) named = `${name} ${k++}`;
-    taken.add(named);
-    return named;
+  const inNames: string[] = [];
+  const outNames: string[] = [];
+
+  /**
+   * The types the readers of a port want, through reroutes: what tells the type of a value that
+   * comes from a newer BinEye's node. `crosses` are its wires that go through the chain's port
+   */
+  const typesRead = (from: PortRef, crosses: (e: BmEdge) => boolean): string[] => {
+    const types = new Set<string>();
+    const seen = new Set<string>();
+    const read = (wires: readonly BmEdge[]) => {
+      for (const e of wires) {
+        const to = byId.get(e.to.node);
+        const converter = e.converter?.op;
+        // A converter takes its op's own type, and gives the port another
+        const type = converter ? CONVERTER_TAKES[converter] : to && env.portTypeOf(to, e.to.port);
+        if (!converter && to?.kind === 'reroute') {
+          if (seen.has(to.id)) continue;
+          seen.add(to.id);
+          read(sheet.edges.filter(x => x.from.node === to.id));
+        } else if (type && PORT_TYPES.has(type)) types.add(type);
+      }
+    };
+    const own = keyOf(from);
+    read(sheet.edges.filter(e => keyOf(e.from) === own && crosses(e)));
+    return [...types];
+  };
+
+  /** The newer BinEye's node that an output of unknown type starts at, behind a reroute or a First */
+  const newerSource = (from: PortRef, seen = new Set<string>()): BmUiNode | undefined => {
+    const node = byId.get(from.node);
+    if (!node || node.kind === 'opaque' || seen.has(node.id)) return node;
+    seen.add(node.id);
+    const wire = sheet.edges.find(
+      e => e.to.node === node.id && env.outputTypeOf(sheet, e.from) === UNKNOWN
+    );
+    return wire ? newerSource(wire.from, seen) : node;
   };
 
   // Chain inputs: one per outside port wired in, in the order the wires come
@@ -296,16 +376,33 @@ export function collapseSelection(
     order: number,
     id = freshId('c', taken)
   ): ChainBoundaryNode | CollapseRefusal => {
-    const type = env.outputTypeOf(sheet, from);
-    if (!PORT_TYPES.has(type)) return refusal('type', { node: env.nodeTitle(owner) });
     const input = kind === 'chainInput';
+    let type = env.outputTypeOf(sheet, from);
+    if (type === UNKNOWN) {
+      const wanted = typesRead(from, e => inside.has(e.to.node) === input);
+      if (wanted.length !== 1) {
+        const values = {
+          node: env.nodeTitle(newerSource(from) ?? owner),
+          types: wanted.map(t => env.typeWords(t)).join(', '),
+        };
+        return refusal(wanted.length ? 'readersDiffer' : 'typeUnknown', values);
+      }
+      type = wanted[0];
+    }
+    if (!PORT_TYPES.has(type)) return refusal('type', { node: env.nodeTitle(owner) });
+    const names = input ? inNames : outNames;
+    const name = numberedName(
+      (input ? undefined : viewName(sheet.edges, byId, from)) ?? env.portLabel(owner, from.port),
+      names
+    );
+    names.push(name);
     const raw = {
       id,
       x: 0,
       y: 0,
       type: kind,
       port: `${input ? 'i' : 'o'}${order + 1}`,
-      name: unique(env.portLabel(owner, from.port), input ? inNames : outNames),
+      name,
       order,
       valueType: type as ChainInputNodeDoc['valueType'],
     };
@@ -399,8 +496,9 @@ export function collapseSelection(
       const from = { node: node.id, port: first };
       const made = boundary('chainOutput', from, node, outputOrder);
       if ('key' in made) {
+        const type = env.outputTypeOf(sheet, from);
         omitted.push(
-          `${env.nodeTitle(node)} · ${env.portLabel(node, first)} (${env.outputTypeOf(sheet, from)})`
+          `${env.nodeTitle(node)} · ${env.portLabel(node, first)}${type === UNKNOWN ? '' : ` (${type})`}`
         );
         continue;
       }
@@ -479,10 +577,14 @@ export function collapseAllIds(sheet: CollapseSheet): string[] {
 
 // ---- Expand -------------------------------------------------------------------------------------
 
-/** A conversion a wire's chip runs: its op and every parameter */
+/** A conversion a wire's chip runs: its op, the op's version and every parameter */
 export interface Conversion {
   op: ConverterOp;
+  /** The higher of the document's and this build's */
+  opVersion: number;
   params: Record<string, BmParam>;
+  /** Its version or a parameter is one only a newer build knows: kept, defaults or not */
+  newer: boolean;
 }
 
 export interface ExpandEnv {
@@ -495,12 +597,19 @@ export interface ExpandEnv {
   newSource(form: 'text' | 'hex', value: string, encoding?: string): string;
   /** A node's title, in words */
   nodeTitle(node: BmUiNode): string;
-  /** The type a node's output gives (through reroutes) */
+  /** Whether a port's name is one the app gave it (an input kind's title): no name for a node */
+  isDefaultName(name: string): boolean;
+  /** The type a node's output gives (through reroutes), `UNKNOWN` when this build can't tell */
   outputTypeOf(sheet: FlowSheet, from: PortRef): string;
-  /** The type an input port of a node takes */
+  /** The type an input port of a node takes; undefined for a port this build doesn't know */
   portTypeOf(node: BmUiNode, port: string): string | undefined;
-  /** The conversion a wire's chip runs in its sheet, or null when it has none */
+  /**
+   * The conversion a wire's chip runs in its sheet, or null when it has none or one this build
+   * can't read. One kept as read for the wire's end alone is a conversion like the others
+   */
   converterOf(sheet: FlowSheet, edge: BmEdge): Conversion | null;
+  /** This build's conversion by an op with these parameters */
+  conversion(op: ConverterOp, params: Record<string, BmParam>): Conversion;
   /** A converter's parameters by default (what a chip with nothing stored runs) */
   converterDefaults(op: ConverterOp): Record<string, BmParam>;
   /** An ordinary Decode text or Encode text node with these parameters */
@@ -682,24 +791,36 @@ export function expandInstance(
     }
   }
   const nodes: BmUiNode[] = [];
+  // One set of names on the sheet: what the definition brings into it gives way
+  const names = namesOf(sheet.nodes, storedName, instanceId);
+  const freeName = (name: string) => {
+    const free = numberedName(name, names);
+    names.push(free);
+    return free;
+  };
   for (const n of body) {
     const id = env.newId();
     ids.set(n.id, id);
     added.push(id);
     let made = renamed(n, id, dx, dy);
+    const given = givenName(made);
+    if (given && made.kind !== 'opaque') made = { ...made, name: freeName(given) } as BmUiNode;
     const promoted = promotedValues.get(n.id);
-    if (promoted && (made.kind === 'op' || made.kind === 'chain')) {
-      const params = { ...made.params };
-      const forms = { ...(made.forms ?? {}) };
+    if (promoted?.size && (made.kind === 'op' || made.kind === 'chain' || made.kind === 'opaque')) {
+      const held = (made.kind === 'opaque' ? made.raw : made) as {
+        params?: Record<string, BmParam>;
+        forms?: Record<string, unknown>;
+      };
+      const params = { ...held.params };
+      const forms = { ...held.forms };
       for (const [key, value] of promoted) {
         if (key.startsWith('v:')) params[key.slice(2)] = value as never;
         else forms[key.slice(2)] = value as never;
       }
-      made = {
-        ...made,
-        params,
-        ...(Object.keys(forms).length ? { forms } : {}),
-      } as BmUiNode;
+      const values = { params, ...(Object.keys(forms).length ? { forms } : {}) };
+      // An opaque node's are its document node's, beside all it has that this build doesn't know
+      if (made.kind === 'opaque') made = { ...made, raw: { ...made.raw, ...values } };
+      else made = { ...made, ...values } as BmUiNode;
       if (made.kind === 'chain') made = { ...made, raw: { ...made.raw, params } };
     }
     nodes.push(made);
@@ -747,13 +868,20 @@ export function expandInstance(
     point.made = true;
   };
 
-  /** A chip's stored parameters: those that aren't its defaults */
-  const stored = (c: Conversion) => {
+  /**
+   * A chip as its wire stores it: the parameters that aren't its defaults, and a newer op version.
+   * With an end whose type this build can't tell, all of it, as the document has it
+   */
+  const stored = (c: Conversion, unknownEnd = false) => {
+    const { op, opVersion } = c;
+    if (unknownEnd)
+      return { converter: { op, params: {}, raw: { op, opVersion, params: c.params } } };
     const defaults = env.converterDefaults(c.op);
     const params: Record<string, BmParam> = {};
     for (const [k, v] of Object.entries(c.params))
       if (JSON.stringify(v) !== JSON.stringify(defaults[k])) params[k] = v;
-    return Object.keys(params).length ? { converter: { op: c.op, params } } : {};
+    const versions = c.newer ? { opVersion } : {};
+    return c.newer || Object.keys(params).length ? { converter: { op, params, ...versions } } : {};
   };
 
   /**
@@ -772,11 +900,26 @@ export function expandInstance(
     const receiver = byNewId().get(r.to.to.node) ?? sheet.nodes.find(n => n.id === r.to.to.node);
     return receiver ? env.portTypeOf(receiver, r.to.to.port) : undefined;
   };
+  /** A wire between these types has an end this build can't tell: its chip is kept, not chosen */
+  const unknownEnd = (type: string, takes: string | undefined) =>
+    type === UNKNOWN || takes === undefined;
+  /**
+   * Whether a wire between these types runs `c` (nothing: no conversion) as its own chip. From a
+   * start this build can't tell, a chip is run only into a port that takes what it gives: into one
+   * that takes any type, the value would come as it is
+   */
+  const fits = (type: string, takes: string | undefined, c: Conversion | undefined) => {
+    if (!c || !unknownEnd(type, takes)) return converterOpFor(type, takes) === (c?.op ?? null);
+    if (takes === undefined) return true;
+    return (
+      takes === (c.op === ENCODE_TEXT ? 'bytes' : 'text') ||
+      (c.op === FORMAT_JSON && takes === 'bytes')
+    );
+  };
   /** Whether the new wire's own chip runs exactly what the path ran */
   const oneChip = (r: Receiver) => {
     const steps = [...pendingOf(r.point), ...r.extra];
-    const start = startOf(r.point);
-    return steps.length <= 1 && converterOpFor(start.type, takesOf(r)) === (steps[0]?.op ?? null);
+    return steps.length <= 1 && fits(startOf(r.point).type, takesOf(r), steps[0]);
   };
 
   const connect = (r: Receiver) => {
@@ -811,7 +954,7 @@ export function expandInstance(
         to: { ...r.to.to },
         ...(own(start) ? { fromTwin: true as const } : {}),
         ...(r.to.toTwin ? { toTwin: true as const } : {}),
-        ...(last ? stored(last) : {}),
+        ...(last ? stored(last, unknownEnd(start.type, takesOf(r))) : {}),
       });
       return;
     }
@@ -820,9 +963,8 @@ export function expandInstance(
     let fromTwin = own(point);
     let type = point.type;
     const takes = takesOf(r);
-    const fits = (c: Conversion | undefined) => converterOpFor(type, takes) === (c?.op ?? null);
     let at = r.nodeAt;
-    while (extra.length && (extra.length > 1 || !fits(extra[0]))) {
+    while (extra.length && (extra.length > 1 || !fits(type, takes, extra[0]))) {
       const c = extra[0];
       extra = extra.slice(1);
       const id = env.newId();
@@ -844,9 +986,13 @@ export function expandInstance(
       to: { ...r.to.to },
       ...(fromTwin ? { fromTwin: true as const } : {}),
       ...(r.to.toTwin ? { toTwin: true as const } : {}),
-      ...(extra[0] ? stored(extra[0]) : {}),
+      ...(extra[0] ? stored(extra[0], unknownEnd(type, takes)) : {}),
     });
   };
+
+  /** A wire's converter that this build can't read as a conversion */
+  const unreadable = (e: BmEdge, read: Conversion | null) =>
+    e.converter?.raw && !read ? [e.converter] : [];
 
   // Where each Chain input's value comes from outside: the instance's wire, or its default's node
   const encodedDefaults = new Set<string>();
@@ -865,7 +1011,7 @@ export function expandInstance(
         pending: chip ? [chip] : [],
         ...(wire.fromTwin ? { fromTwin: true as const } : {}),
         at,
-        unknown: wire.converter?.raw ? [wire.converter] : [],
+        unknown: unreadable(wire, chip),
       });
       continue;
     }
@@ -875,7 +1021,7 @@ export function expandInstance(
     }
     const holder = defaultHolder(n, () => env.newId(), at, env);
     if (holder) {
-      nodes.push(holder);
+      nodes.push({ ...holder, ...portName(n) } as BmUiNode);
       added.push(holder.id);
       made.add(holder.id);
       points.set(n.id, {
@@ -886,6 +1032,13 @@ export function expandInstance(
         unknown: [],
       });
     } else points.set(n.id, null);
+  }
+
+  /** The name a Chain input gives the node that holds its default */
+  function portName({ raw }: Extract<BmUiNode, { kind: 'chainInput' }>) {
+    const name = cleanName(raw.name);
+    if (!name || nameProblem(name) || env.isDefaultName(name)) return {};
+    return { name: freeName(name) };
   }
 
   /**
@@ -903,6 +1056,7 @@ export function expandInstance(
     const first = chips[0];
     const encoding =
       first?.op === ENCODE_TEXT &&
+      !first.newer &&
       chips.every(c => JSON.stringify(c) === JSON.stringify(first)) &&
       first.params.bom !== true &&
       first.params.unencodable === 'error' &&
@@ -912,7 +1066,13 @@ export function expandInstance(
         : undefined;
     const same = encoding !== undefined;
     const id = env.newId();
-    nodes.push({ id, ...at, kind: 'input', source: env.newSource('text', text, encoding) });
+    nodes.push({
+      id,
+      ...at,
+      kind: 'input',
+      ...portName(n),
+      source: env.newSource('text', text, encoding),
+    });
     added.push(id);
     made.add(id);
     const point: Point = {
@@ -929,7 +1089,7 @@ export function expandInstance(
     // A leading U+FEFF is the text's own: the decode keeps it
     const params: Record<string, BmParam> = { ...env.converterDefaults(DECODE_TEXT) };
     if (text.startsWith('\uFEFF')) params.bom = 'keep';
-    point.pending = [{ op: DECODE_TEXT, params }];
+    point.pending = [env.conversion(DECODE_TEXT, params)];
     return point;
   }
 
@@ -967,7 +1127,7 @@ export function expandInstance(
     }
     // An encoded text default's Input already holds the bytes the inner chip gave
     const own = innerChip && !(fromInput && encodedDefaults.has(e.from.node)) ? [innerChip] : [];
-    const innerUnknown = e.converter?.raw ? [e.converter] : [];
+    const innerUnknown = unreadable(e, innerChip);
     // A wire from a Chain input that fans out keeps its own socket; a single one, the outside's
     const fromTwin = fromInput && (fanOut.get(e.from.node) ?? 0) > 1 ? !!e.fromTwin : undefined;
     if (port === undefined) {
@@ -1010,7 +1170,7 @@ export function expandInstance(
           fromTwin: fromInput ? fromTwin : !!o.fromTwin,
         },
         nodeAt: { x: at.x + CONVERSION_STEP, y: at.y },
-        unknown: [...output.unknown, ...(o.converter?.raw ? [o.converter] : [])],
+        unknown: [...output.unknown, ...unreadable(o, chip)],
       });
     }
   }

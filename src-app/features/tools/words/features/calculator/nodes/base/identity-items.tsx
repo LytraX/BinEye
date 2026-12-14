@@ -1,0 +1,27 @@
+/** *Rename…* (a kind with a name) and *Copy ID*, for every node's more menu */
+import { useTranslation } from 'react-i18next';
+import { ContextMenu } from '@ui/menu';
+import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
+import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { isNameable } from '@shared/tools/words/domain/node-names';
+import { nodeAddress, renameNode } from '@/words/stores/node-name';
+
+/** Elements, as a menu gives its context to its own items only */
+export function useIdentityItems(node: CalculatorNode | null, close: () => void) {
+  const { t } = useTranslation();
+  const id = node?.id ?? '';
+  const copyId = useCopyIdItem(id, () => nodeAddress(id), close);
+  if (!node) return [];
+  return [
+    <ContextMenu.Item
+      key="rename"
+      label={t('ui.names.rename')}
+      show={isNameable(node)}
+      onAction={() => {
+        close();
+        renameNode(id);
+      }}
+    />,
+    copyId,
+  ];
+}

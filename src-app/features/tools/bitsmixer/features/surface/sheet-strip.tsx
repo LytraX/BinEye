@@ -16,6 +16,7 @@ import { TabStrip, type TabMenuAnchor, useSheetClosePrompt } from '@ui/tab-strip
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { nameTaken } from '@shared/utils/names';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { saveSheetChain } from './save-sheet-chain';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
@@ -77,7 +78,18 @@ export function SheetStrip() {
         closable={tabs.length > 1}
         onClose={id => useSheetsStore.getState().close(id)}
         confirmClose={confirmClose}
-        onRename={(id, name) => useSheetsStore.getState().rename(id, name)}
+        onRename={(id, name) => {
+          const others = useSheetsStore.getState().tabs.filter(tab => tab.id !== id);
+          if (
+            nameTaken(
+              name,
+              others.map(tab => tab.displayName)
+            )
+          )
+            return t('ui.names.sheetTaken', { name });
+          useSheetsStore.getState().rename(id, name);
+          return null;
+        }}
         emptyTitleError={t('ui.sheetTabs.emptyTitle')}
         onMenu={(id, at) => setMenu({ id, at })}
         add={{

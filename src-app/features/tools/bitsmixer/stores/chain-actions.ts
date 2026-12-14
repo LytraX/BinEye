@@ -42,13 +42,15 @@ import { isEffectOp, specOf } from '@/bitsmixer/engine/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
+import { typeWords } from '@/bitsmixer/features/nodes/type-words';
+import { asTr } from '@/bitsmixer/utils/tr';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
 import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
-import { outputTypeOf, portsOf } from './ports';
+import { portsOf } from './ports';
 import { useDocStore } from './doc-store';
 import {
   applyQuietly,
@@ -72,7 +74,7 @@ import {
 } from './open-chain';
 import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
 import { newChainCopy } from './chain-copy';
-import { expandEnvOf } from './expand-env';
+import { expandEnvOf, knownTypeOf, portTypeOf } from './expand-env';
 
 /** A refusal said in the toolbar's message, and on the bar's line inside a definition */
 export function sayRefused(words: string): void {
@@ -153,7 +155,9 @@ function prepareCollapse(
   let nextId = useSheetStore.getState().nextId;
   while (taken.has(`n${nextId}`)) nextId++;
   const result = collapseSelection(sheet, ids, {
-    outputTypeOf,
+    outputTypeOf: knownTypeOf,
+    portTypeOf,
+    typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
     portLabel: outputLabel,
     nodeTitle,
     instanceId: `n${nextId}`,
