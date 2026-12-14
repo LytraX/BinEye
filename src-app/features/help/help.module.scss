@@ -27,6 +27,7 @@ $breakpoint-large: 1200px;
 
 .container {
   --bottom-spacer: 3rem;
+  container: help / size;
   width: 100%;
   height: 100%;
   overflow-y: auto;
@@ -48,6 +49,11 @@ $breakpoint-large: 1200px;
       padding: 10px;
       padding-bottom: var(--bottom-spacer);
     }
+  }
+
+  // The text at its usual width, and a page nav beside it
+  .wide {
+    max-width: 782px;
   }
 }
 

@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
+import '@i18n';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { Help } from './help';
-import { releasedChanges } from './whats-new';
+import { releasedChanges } from './released-changes';
 
 // The real notes are imported (`?raw`: jest.config.ts loads the .md files as their text), so
 // this checks the page names against the real files' headings.
@@ -44,7 +45,32 @@ describe('Help', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('What’s new');
     const [newest] = screen.getAllByRole('heading', { level: 2 });
     expect(newest).toHaveTextContent(/^\d+\.\d+\.\d+ [–-] \d{4}-\d{2}-\d{2}$/);
-    expect(releasedChanges('# Changelog\n\n## Unreleased\n\n- x\n')).toBe('');
+    expect(screen.getByRole('navigation', { name: 'Versions' })).toHaveTextContent('4.2.0');
+  });
+
+  it('cuts the changelog into its released versions and their parts', () => {
+    const text = '# Changelog\n\n## Unreleased\n\n- x\n';
+    expect(releasedChanges(text)).toEqual([]);
+    expect(
+      releasedChanges(
+        `${text}\n## 1.1.0 - 2026-01-02\n\n### Added\n\n- a\n\n## 1.0.0 and earlier\n\nold\n`
+      )
+    ).toEqual([
+      {
+        id: 'v1.1.0',
+        title: '1.1.0 - 2026-01-02',
+        name: '1.1.0',
+        text: '',
+        parts: [{ id: 'v1.1.0-added', title: 'Added', text: '- a' }],
+      },
+      {
+        id: 'v1.0.0',
+        title: '1.0.0 and earlier',
+        name: '1.0.0 and earlier',
+        text: 'old',
+        parts: [],
+      },
+    ]);
   });
 
   it('accepts the full -install name the links use', () => {

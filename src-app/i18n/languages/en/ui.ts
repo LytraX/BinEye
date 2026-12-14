@@ -197,6 +197,9 @@ export default {
     license: 'License',
     installNotes: 'Install notes',
   },
+  help: {
+    versions: 'Versions',
+  },
   updates: {
     title: 'Updates',
     question: 'Check for updates automatically?',
