@@ -51,8 +51,8 @@ export function Help() {
   const goBack = () => (navigationType === 'POP' ? navigate('/') : navigate(-1));
 
   return (
-    <div className={styles.container}>
-      <article>
+    <div className={styles.container} data-page-scroller>
+      <article className={LazyPage && styles.wide}>
         <Button
           size="sm"
           variant="plain"

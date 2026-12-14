@@ -1,0 +1,29 @@
+// The versions at the text's right; a narrow page has no room for them
+.page {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(24px, 4cqi, 56px);
+
+  nav {
+    position: sticky;
+    top: 20px;
+    flex: 0 0 150px;
+    max-height: calc(100cqh - 40px);
+  }
+
+  h2,
+  h3 {
+    scroll-margin-top: 16px;
+  }
+}
+
+.changes {
+  flex: 1;
+  min-width: 0;
+}
+
+@container help (max-width: 640px) {
+  .page nav {
+    display: none;
+  }
+}
