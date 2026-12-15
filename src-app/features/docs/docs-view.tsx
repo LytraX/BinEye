@@ -3,13 +3,14 @@
  * left with the search over them, the open page, and its headings at its right. A narrow window has
  * no room for the headings first, then for the contents, which a button brings over the page.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuMenu, LuX } from 'react-icons/lu';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { docAddress, helpTarget, type DocLanguage } from '@shared/docs/address';
-import { isTypingTarget } from '@utils/typing-target';
+import { LoadFailed } from '@features/help/load-failed';
+import { isTyping } from '@utils/typing-target';
 import { ContentsTree } from './contents-tree';
 import { DocsSearch } from './docs-search';
 import { DocPageView, UnknownPage } from './doc-page';
@@ -30,6 +31,7 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const state = useDocPage(address);
+  const frame = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const contentsButton = useRef<HTMLButtonElement>(null);
@@ -44,15 +46,37 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
     title && (shown?.kind === 'home' ? t('docs.homeWindowTitle') : t('docs.windowTitle', { title }))
   );
 
-  const closeDrawer = useCallback(() => setDrawer(false), []);
-  useEffect(closeDrawer, [pathname, closeDrawer]);
+  const focusPage = () => page.current?.focus({ preventScroll: true });
+  const closeDrawer = useCallback(() => {
+    setDrawer(false);
+    contentsButton.current?.focus();
+  }, []);
 
-  // `/` goes to the search from anywhere but a text field
+  useEffect(() => setDrawer(false), [pathname]);
+  useEffect(() => {
+    if (!drawer || !frame.current) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) closeDrawer();
+    };
+    window.addEventListener('keydown', onKey);
+    // In a window made wide the contents are beside the page again
+    const widened = new ResizeObserver(() => {
+      if (!isDrawn(contentsButton.current)) setDrawer(false);
+    });
+    widened.observe(frame.current);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      widened.disconnect();
+    };
+  }, [drawer, closeDrawer]);
+
+  // `/` goes to the search from anywhere but a text field and a dialog
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
-      setDrawer(true);
+      setDrawer(isDrawn(contentsButton.current));
       // The drawer has to show before its field can take the focus
       requestAnimationFrame(() => {
         searchBox.current?.focus();
@@ -63,19 +87,23 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const focusPage = () => page.current?.focus({ preventScroll: true });
   const go = (to: string) => {
-    closeDrawer();
+    setDrawer(false);
     void navigate(to);
     focusPage();
   };
-  const leaveSearch = () => {
-    closeDrawer();
-    focusPage();
+  const leaveSearch = () => (drawer ? closeDrawer() : focusPage());
+  // A link followed is gone with its page: the focus goes on from the page it opened
+  const onFollowed = (e: MouseEvent) => {
+    // The router's links stop the browser's own way; a new tab's and an outside one's don't
+    const link = (e.target as Element).closest('a');
+    if (!link || !e.defaultPrevented) return;
+    if (drawer && link.pathname === pathname) closeDrawer();
+    else focusPage();
   };
 
   return (
-    <div className={styles.docs}>
+    <div ref={frame} className={styles.docs} onClick={onFollowed}>
       <div className={styles.columns}>
         <div className={styles.bar}>
           <button
@@ -93,11 +121,6 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
         <aside
           className={cc([styles.contents, drawer && styles.open])}
           aria-label={t('docs.contents')}
-          onKeyDown={e => {
-            if (e.key !== 'Escape' || !drawer || e.defaultPrevented) return;
-            closeDrawer();
-            contentsButton.current?.focus();
-          }}
         >
           <div className={styles.contentsHead}>
             <Link
@@ -126,18 +149,16 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
           )}
           {state.kind === 'loading' && <p className={styles.message}>{t('docs.loading')}</p>}
           {state.kind === 'failed' && (
-            <div className={styles.message} role="alert">
-              <p>{t('docs.loadFailed')}</p>
-              <button type="button" className={styles.barButton} onClick={state.retry}>
-                {t('docs.retry')}
-              </button>
-            </div>
+            <LoadFailed />
           )}
         </main>
       </div>
     </div>
   );
 }
+
+/** Whether the window has it: *Contents* is there only where there's no room for them */
+const isDrawn = (element: HTMLElement | null) => !!element?.getClientRects().length;
 
 /** The window's title while the documentation shows; the app's own comes back when it's left */
 function useWindowTitle(title: string | null) {

@@ -1,0 +1,105 @@
+// A guide's picture on its page, and the dialog it opens larger in (picture.tsx)
+.picture {
+  margin: 1.25rem 0;
+
+  button {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    overflow: hidden;
+    cursor: zoom-in;
+    background: none;
+    border: 1px solid var(--joy-palette-neutral-800);
+    border-radius: 8px;
+
+    &:focus-visible {
+      outline: 2px solid var(--joy-palette-focusVisible);
+      outline-offset: 2px;
+    }
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: var(--joy-palette-text-tertiary);
+  }
+}
+
+// Twice, to come before Joy's own padding and largest sizes
+.dialog.dialog {
+  // The window's margin around the dialog, and what the dialog has around the picture
+  --margin: 24px;
+  --sides: 26px;
+  --above-and-below: 68px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: calc(100vw - 2 * var(--margin));
+  max-height: calc(100dvh - 2 * var(--margin));
+  padding: 12px;
+  overflow: hidden;
+
+  @media (max-width: 600px) {
+    --margin: 8px;
+  }
+}
+
+.title {
+  flex: none;
+  min-height: 32px;
+  padding-right: 36px;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--joy-palette-text-secondary);
+}
+
+.frame {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+
+  button {
+    display: block;
+    padding: 0;
+    cursor: zoom-in;
+    background: none;
+    border: 0;
+
+    &:has([data-full]) {
+      cursor: zoom-out;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--joy-palette-focusVisible);
+      outline-offset: -2px;
+    }
+  }
+
+  img {
+    display: block;
+    width: min(
+      var(--picture-width),
+      100vw - 2 * var(--margin) - var(--sides),
+      (100dvh - 2 * var(--margin) - var(--above-and-below)) * var(--picture-ratio)
+    );
+    max-width: none;
+    height: auto;
+
+    &[data-full] {
+      width: var(--picture-width);
+    }
+  }
+}

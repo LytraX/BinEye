@@ -57,6 +57,13 @@ $breakpoint-large: 1200px;
   }
 }
 
+.failed {
+  max-width: 760px;
+  padding: 24px;
+  margin: 0 auto;
+  color: var(--joy-palette-text-tertiary);
+}
+
 .content {
   color: var(--joy-palette-text-tertiary);
 

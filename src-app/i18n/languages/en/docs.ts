@@ -173,8 +173,10 @@ export default {
   foldValue: 'Show fewer lines',
   yourSystem: 'Your system',
   loading: 'Loading…',
-  loadFailed: 'This page didn’t load. Check your connection and try again.',
-  retry: 'Try again',
+  openPicture: '{{caption}}: open it larger',
+  closePicture: 'Close the picture',
+  pictureFull: 'Show the picture at its full size',
+  pictureWhole: 'Show the whole picture',
   unknownTitle: 'Page not found',
   unknownText:
     'The documentation has no page at {{address}}. Search for what you need, or start from the first page.',

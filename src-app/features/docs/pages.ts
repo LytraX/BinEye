@@ -1,5 +1,5 @@
 /** The documentation's pages as the build made them: each group is a file, read at its first use */
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { groups, loadGroup } from 'virtual:bineye-docs';
 import type { DocPage } from '@shared/docs/page';
 
@@ -18,17 +18,12 @@ export type PageState =
   | { kind: 'page'; page: DocPage }
   | { kind: 'unknown' }
   | { kind: 'loading' }
-  | { kind: 'failed'; retry: () => void };
+  | { kind: 'failed' };
 
 export function useDocPage(address: string): PageState {
   const group = groupOf.get(address);
-  // The group that failed, and a count that asks for it again
   const [failed, setFailed] = useState<string | null>(null);
-  const [turn, setTurn] = useState(0);
-  const retry = useCallback(() => {
-    setFailed(null);
-    setTurn(n => n + 1);
-  }, []);
+  const [, setReads] = useState(0);
 
   useEffect(() => {
     if (!group || read.has(group)) return;
@@ -36,7 +31,7 @@ export function useDocPage(address: string): PageState {
     loadGroup[group]().then(
       ({ default: pages }) => {
         read.set(group, pages);
-        if (live) setTurn(n => n + 1);
+        if (live) setReads(n => n + 1);
       },
       (error: unknown) => {
         console.error('the documentation', group, error);
@@ -46,10 +41,10 @@ export function useDocPage(address: string): PageState {
     return () => {
       live = false;
     };
-  }, [group, turn]);
+  }, [group]);
 
   if (!group) return { kind: 'unknown' };
   const page = read.get(group)?.[address];
   if (page) return { kind: 'page', page };
-  return failed === group ? { kind: 'failed', retry } : { kind: 'loading' };
+  return failed === group ? { kind: 'failed' } : { kind: 'loading' };
 }

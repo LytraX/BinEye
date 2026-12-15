@@ -7,11 +7,13 @@ import { installAddress, type InstallPage } from '@shared/docs/address';
 import type { Block } from '@shared/docs/body';
 import { pageHeadings, type DocPage } from '@shared/docs/page';
 import help from '@features/help/help.module.scss';
+import { useStartActions } from '@features/welcome/use-start-actions';
 import { PageNav } from '@ui/page-nav';
 import { detectPlatform } from '@utils/system';
 import { OsPlatforms } from '@utils/types';
 import { categoryStyle } from './category-style';
 import { DocsSearch } from './docs-search';
+import { OpenExample } from './open-example';
 import { Blocks, Run } from './page-body';
 import text from './page-body.module.scss';
 import styles from './doc-page.module.scss';
@@ -26,6 +28,7 @@ interface PageProps {
 export function DocPageView({ page, onChoose }: PageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { openExample } = useStartActions();
   const { title, description, trail, category, kind } = page;
   const body = useMemo(() => readersSystemFirst(page, t('docs.yourSystem')), [page, t]);
   // One heading alone is no list to choose from
@@ -49,13 +52,15 @@ export function DocPageView({ page, onChoose }: PageProps) {
             <Run>{description}</Run>
           </p>
         </header>
-        {kind === 'home' ? (
-          <DocsSearch large onChoose={onChoose}>
+        <OpenExample value={openExample}>
+          {kind === 'home' ? (
+            <DocsSearch large onChoose={onChoose}>
+              <Blocks>{body}</Blocks>
+            </DocsSearch>
+          ) : (
             <Blocks>{body}</Blocks>
-          </DocsSearch>
-        ) : (
-          <Blocks>{body}</Blocks>
-        )}
+          )}
+        </OpenExample>
       </article>
       {headings.length > 1 && (
         <div className={styles.headings}>

@@ -14,8 +14,7 @@
 }
 
 .card,
-.example,
-.picture {
+.example {
   margin: 1.25rem 0;
 }
 
@@ -130,38 +129,5 @@
 
   p:last-child {
     margin-bottom: 0;
-  }
-}
-
-.picture {
-  button {
-    display: block;
-    max-width: 100%;
-    padding: 0;
-    overflow: auto;
-    cursor: zoom-in;
-    background: none;
-    border: 1px solid var(--joy-palette-neutral-800);
-    border-radius: 8px;
-
-    &[aria-pressed='true'] {
-      cursor: zoom-out;
-    }
-  }
-
-  img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-
-    &[data-full] {
-      max-width: none;
-    }
-  }
-
-  figcaption {
-    margin-top: 6px;
-    font-size: 0.875rem;
-    color: var(--joy-palette-text-tertiary);
   }
 }

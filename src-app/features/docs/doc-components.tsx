@@ -3,17 +3,18 @@
  * components.ts has their properties and their text form). A component without a view here doesn't
  * compile.
  */
-import { useState, type ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LuArrowUpRight, LuInfo } from 'react-icons/lu';
 import type { DocComponentData, DocComponentName } from '@shared/docs/components';
 import { opExampleId, readExampleDocument } from '@features/examples';
-import { useStartActions } from '@features/welcome/use-start-actions';
 import { formatShortcut } from '@ui/menu/utils';
 import { categoryStyle } from './category-style';
 import { GraphDrawing } from './drawing';
+import { OpenExample } from './open-example';
 import { Run } from './page-body';
+import { Picture } from './picture';
 import styles from './doc-components.module.scss';
 
 export type DocView<Name extends DocComponentName> = (props: {
@@ -46,7 +47,7 @@ function OpCard({ data: { op, line, drawing } }: { data: DocComponentData['OpCar
 
 function Example({ data: { caption, drawing, open } }: { data: DocComponentData['Example'] }) {
   const { t } = useTranslation();
-  const { openExample } = useStartActions();
+  const openExample = useContext(OpenExample);
   const id = opExampleId(open);
   return (
     <figure className={styles.example} data-doc-example={open}>
@@ -58,7 +59,7 @@ function Example({ data: { caption, drawing, open } }: { data: DocComponentData[
           type="button"
           className={styles.open}
           onClick={() =>
-            void openExample({ id, kind: 'bitsmixer', load: () => readExampleDocument(id) })
+            openExample({ id, kind: 'bitsmixer', load: () => readExampleDocument(id) })
           }
         >
           {t('docs.openExample')}
@@ -80,19 +81,6 @@ function Note({ children }: { children?: ReactNode }) {
       <LuInfo aria-hidden />
       <div>{children}</div>
     </aside>
-  );
-}
-
-/** A picture fits the page; a press shows it at its own size, scrolling in its frame */
-function Picture({ data: { src, caption, width, height } }: { data: DocComponentData['Picture'] }) {
-  const [full, setFull] = useState(false);
-  return (
-    <figure className={styles.picture}>
-      <button type="button" aria-pressed={full} onClick={() => setFull(!full)}>
-        <img src={src} alt={caption} width={width} height={height} data-full={full || undefined} />
-      </button>
-      <figcaption>{caption}</figcaption>
-    </figure>
   );
 }
 

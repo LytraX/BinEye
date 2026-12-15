@@ -93,6 +93,101 @@ it('the contents mark the open page with everything over it unfolded, and fold',
   expect(within(tree()).getByRole('link', { name: 'Set at path' })).toBeInTheDocument();
 });
 
+describe('the focus after a link', () => {
+  const main = () => screen.getByRole('main');
+  const follow = async (link: HTMLElement, to: string) => {
+    act(() => link.focus());
+    fireEvent.click(link);
+    await waitFor(() => expect(place()).toBe(to));
+    expect(main()).toHaveFocus();
+  };
+
+  it('is on the page: from a card, the breadcrumb and the contents', async () => {
+    await show('/help/en/reference/bitsmixer');
+    await follow(within(main()).getByRole('link', { name: /^Encode/ }), `${PAGES}/encode`);
+    await follow(within(main()).getByRole('link', { name: 'Operations' }), PAGES.slice(0, -4));
+    await follow(within(tree()).getByRole('link', { name: 'Windows' }), '/help/en/install/windows');
+  });
+
+  it('stays on a link that goes outside, or opens another tab', async () => {
+    await show('/help/en/install/windows');
+    const [outside] = within(main()).getAllByRole('link', { name: /Store/ });
+    act(() => outside.focus());
+    fireEvent.click(outside);
+    expect(outside).toHaveFocus();
+    const card = within(tree()).getByRole('link', { name: 'Linux' });
+    act(() => card.focus());
+    // The browser's own way: jsdom has no tabs to open
+    window.addEventListener('click', e => e.preventDefault(), { once: true });
+    fireEvent.click(card, { ctrlKey: true });
+    expect(card).toHaveFocus();
+  });
+});
+
+describe('the contents over the page, in a narrow window', () => {
+  // jsdom draws nothing: whether the button is there says how wide the window is
+  let narrow: boolean;
+  beforeEach(() => {
+    narrow = true;
+    jest
+      .spyOn(HTMLElement.prototype, 'getClientRects')
+      .mockImplementation(() => (narrow ? [{}] : []) as unknown as DOMRectList);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const button = () => screen.getByRole('button', { name: 'Contents' });
+  const isOpen = () => button().getAttribute('aria-expanded') === 'true';
+  const openThem = () => {
+    button().focus();
+    fireEvent.click(button());
+    expect(isOpen()).toBe(true);
+  };
+
+  it('close with Escape wherever the focus is, which goes back to the button', async () => {
+    await show('/help/en/');
+    openThem();
+    fireEvent.keyDown(button(), { key: 'Escape' });
+    expect(isOpen()).toBe(false);
+    expect(button()).toHaveFocus();
+    openThem();
+    // Its index loads with the focus
+    await act(async () => {
+      search().focus();
+      await Promise.resolve();
+    });
+    fireEvent.keyDown(search(), { key: 'Escape' });
+    expect(isOpen()).toBe(false);
+    expect(button()).toHaveFocus();
+  });
+
+  it('close with their own button, and the focus goes back', async () => {
+    await show('/help/en/');
+    openThem();
+    fireEvent.click(screen.getByRole('button', { name: 'Close the contents' }));
+    expect(isOpen()).toBe(false);
+    expect(button()).toHaveFocus();
+  });
+
+  it('close when the page already open is pressed', async () => {
+    await show('/help/en/install/linux');
+    openThem();
+    fireEvent.click(within(tree()).getByRole('link', { current: 'page' }));
+    expect(isOpen()).toBe(false);
+    expect(button()).toHaveFocus();
+  });
+
+  it('are opened by /, and not in a wide window', async () => {
+    await show('/help/en/');
+    fireEvent.keyDown(document.body, { key: '/' });
+    expect(isOpen()).toBe(true);
+    fireEvent.keyDown(button(), { key: 'Escape' });
+    narrow = false;
+    fireEvent.keyDown(document.body, { key: '/' });
+    await waitFor(() => expect(search()).toHaveFocus());
+    expect(isOpen()).toBe(false);
+  });
+});
+
 describe('the search', () => {
   const type = async (text: string) => {
     fireEvent.change(search(), { target: { value: text } });

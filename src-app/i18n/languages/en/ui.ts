@@ -207,6 +207,8 @@ export default {
     back: 'Back',
     notFound: 'Page not found',
     notFoundText: 'There is no help page at {{address}}.',
+    loadFailed: 'This page didn’t load. Check your connection and try again.',
+    retry: 'Try again',
     versions: 'Versions',
     license: 'The license',
     thirdParty: 'Third-party notices',
