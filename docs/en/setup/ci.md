@@ -47,9 +47,10 @@ per operation; see [Float Operation Nodes](../architecture/sheets/calculator/nod
 - **When:** pull requests into `master` or a `release/**` branch that change
   `src-app/utils/float/**`, and by hand (**Float full → Run workflow**, or
   `gh workflow run float-full.yml --ref <branch> -f runners=self`).
-- **Where:** only on the self-hosted `bineye-linux` runner ([Self-hosted runners](runners.md)). When
-  the runners choice (the `runners` input, else the `RUNNERS` variable, else `github`) isn't
-  `self`, the job is skipped, so it costs no Actions minutes.
+- **Where:** with the runners choice `self` (the `runners` input, else the `RUNNERS` variable;
+  never for a pull request from a fork), on the self-hosted `bineye-linux` runner
+  ([Self-hosted runners](self-hosted-runners.md)). Otherwise a public repository runs it on
+  GitHub's runner, and a private one skips the job, so it costs no Actions minutes there.
 - **Time:** about 2.5 minutes of jest after `npm ci`; the job stops after 15 minutes.
 
 Locally: `npm run test:float-full` (it sets the variable itself, so it works the same in cmd,

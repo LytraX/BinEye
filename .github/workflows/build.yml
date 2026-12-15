@@ -6,8 +6,9 @@ name: Build
 # Runs on a v* tag (the release), or by hand on any branch with platform toggles (the web app and
 # the .vsix are always built). Nothing is deployed or published here: deploy and publishing are
 # separate manual workflows. Artifacts are kept 7 days.
-# Where the jobs run: GitHub's images, or the self-hosted runners (docs/en/setup/runners.md) - the
-# runners input of a manual run, else the repository variable RUNNERS (a tag push), else github.
+# Where the jobs run: GitHub's images, or the self-hosted runners
+# (docs/en/setup/self-hosted-runners.md) - the runners input of a manual run, else the repository
+# variable RUNNERS (a tag push), else github.
 
 on:
   push:
@@ -33,7 +34,7 @@ on:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable; the web
       # form preselects the first option
       runners:
-        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
 

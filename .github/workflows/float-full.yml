@@ -4,9 +4,11 @@ name: Float full
 # binary16 and bfloat16 pairs, 20,000 cases per operation; FLOAT_OPERATION.md, "The test plan") on
 # pull requests into master or a release branch that change src-app/utils/float, and by hand.
 # `npm test` (checks.yml) runs a seeded stride of the same samples; this runs every case, about
-# 2.5 minutes of jest. It runs only on the self-hosted bineye-linux runner: when the runners choice
-# (the runners input of a manual run, else the repository variable RUNNERS, else github) isn't
-# self, the job is skipped, so it never uses Actions minutes (docs/en/setup/runners.md).
+# 2.5 minutes of jest. Where it runs: the runners choice (the runners input of a manual run, else
+# the repository variable RUNNERS, else github; a pull request from a fork always github) self
+# means the self-hosted bineye-linux runner. Otherwise a public repository runs it on GitHub's
+# runner (free there), and a private one skips the job, so it uses no Actions minutes
+# (docs/en/setup/self-hosted-runners.md).
 
 on:
   pull_request:
@@ -17,7 +19,7 @@ on:
     inputs:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable
       runners:
-        description: Runners (self = the self-hosted ones; github skips the job)
+        description: Runners (self = the self-hosted ones; github skips the job in a private repository)
         type: choice
         options: [github, self]
 
@@ -32,10 +34,10 @@ concurrency:
 jobs:
   float-full:
     name: float-full
-    # Self-hosted only: on github the job is skipped (a skipped job counts as passed on the PR)
-    if: (inputs.runners || vars.RUNNERS || 'github') == 'self'
+    # On github in a private repository the job is skipped (a skipped job counts as passed on the PR)
+    if: ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' || github.event.repository.private == false
     # bineye-linux is Ubuntu 22.04: the tests need Node only, which setup-node brings
-    runs-on: bineye-linux
+    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -48,7 +50,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |

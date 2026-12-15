@@ -8,7 +8,8 @@ name: Checks (C++)
 # that could regress it. It reuses build.yml's linux recipe: the pinned webview fork at WEBVIEW_REF
 # and the vcpkg binary cache. macOS minutes cost x10, so there is no macOS job here; a mac build
 # stays a build.yml concern. Where it runs: the runners input of a manual run, else the repository
-# variable RUNNERS, else github (docs/en/setup/runners.md).
+# variable RUNNERS, else github; a pull request from a fork always on github
+# (docs/en/setup/self-hosted-runners.md).
 
 on:
   pull_request:
@@ -32,7 +33,7 @@ on:
     inputs:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable
       runners:
-        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
 
@@ -54,7 +55,7 @@ jobs:
   linux-compile:
     name: linux-compile
     # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout

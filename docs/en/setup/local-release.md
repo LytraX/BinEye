@@ -10,7 +10,7 @@ npm run build:release -- --portable            # and the portable exe, in build-
 ```
 
 The installer files a release ships still come from CI: `gh workflow run build.yml -f
-runners=self` (see [runners.md](runners.md) and [release.md](release.md)). This build is for
+runners=self` (see [Self-hosted runners](self-hosted-runners.md) and [release.md](release.md)). This build is for
 trying the app.
 
 ## What it does

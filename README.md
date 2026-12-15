@@ -58,7 +58,7 @@ Packaging without a repository link, README images and publishing:
 The full checklist - from a ready `master` to every channel having the version, and the hotfix
 variant: [docs/en/setup/release.md](docs/en/setup/release.md). The build and check workflows can
 run on self-hosted runners instead of GitHub's machines (the `runners` input, the `RUNNERS`
-variable): [docs/en/setup/runners.md](docs/en/setup/runners.md). Building a release by hand:
+variable): [docs/en/setup/self-hosted-runners.md](docs/en/setup/self-hosted-runners.md). Building a release by hand:
 
 ```sh
 cmake --preset=release                    # user preset (see Development); Release, into build-release

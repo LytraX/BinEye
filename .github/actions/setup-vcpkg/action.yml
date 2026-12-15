@@ -2,8 +2,8 @@ name: Set up vcpkg
 description: >
   vcpkg (the tool and its CMake scripts) at a pinned commit, with its binary cache (the files
   provider) kept in the Actions cache - or, on a self-hosted runner that sets BINEYE_VCPKG_CACHE
-  (docs/en/setup/runners.md), in that folder on the runner, which persists between jobs. The
-  ports' versions come from the baseline in vcpkg-configuration.json, the same commit.
+  (docs/en/setup/self-hosted-runners.md), in that folder on the runner, which persists between
+  jobs. The ports' versions come from the baseline in vcpkg-configuration.json, the same commit.
 
 inputs:
   cache-key:
