@@ -1,8 +1,8 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EdgeChip, EdgeValue } from '../edge-frame/edge-frame';
-import { EdgeField, type EdgeFieldProps } from '../edge-field/edge-field';
+import { EdgeField, type EdgeFieldHandle, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import {
   LengthConstraint,
@@ -50,7 +50,8 @@ const SHOWN_BYTES = 64;
  * the value as grouped hex (or text), with HEX and TEXT on the edge (the chosen one lit) and the
  * length, red when the length isn't one the parameter takes. A click edits it in place, in its
  * form; a 32-byte key wraps onto a second line of groups. Typed hex that isn't whole bytes is red
- * as it's typed, and isn't sent.
+ * as it's typed, and isn't sent. HEX or TEXT pressed while editing writes the typed bytes in the
+ * other form.
  */
 export const BytesField: React.FC<BytesFieldProps> = ({
   hex,
@@ -81,6 +82,17 @@ export const BytesField: React.FC<BytesFieldProps> = ({
     },
     [form, hex, onChange]
   );
+  const field = useRef<EdgeFieldHandle>(null);
+  const changeForm = (next: BytesFieldForm) => {
+    if (next === form) return;
+    const typed = field.current?.shown() ?? text;
+    const typedHex = form === 'text' ? parseTextInput(typed) : parseHexInput(typed);
+    // Typed text that isn't hex stays as it is: in the text form it's the value meant
+    field.current?.rewrite(
+      typedHex === null ? typed : next === 'text' ? hexToText(typedHex) : groupHex(typedHex)
+    );
+    onFormChange(next);
+  };
   const lengthHint = useCallback(
     () =>
       constraint === undefined
@@ -91,6 +103,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
 
   return (
     <EdgeField
+      handleRef={field}
       text={text}
       view={() => {
         const shownHex = hex.slice(0, SHOWN_BYTES * 2);
@@ -127,7 +140,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
               disabled={disabled}
               title={t('controls.bytesField.formHint')}
               data-bm-bytes-form="hex"
-              onClick={() => onFormChange('hex')}
+              onClick={() => changeForm('hex')}
             >
               {t('controls.bytesField.hex')}
             </EdgeChip>
@@ -137,7 +150,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
               disabled={disabled}
               title={t('controls.bytesField.formHint')}
               data-bm-bytes-form="text"
-              onClick={() => onFormChange('text')}
+              onClick={() => changeForm('text')}
             >
               {t('controls.bytesField.text')}
             </EdgeChip>

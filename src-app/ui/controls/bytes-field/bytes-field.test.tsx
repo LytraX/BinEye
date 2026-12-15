@@ -1,6 +1,7 @@
 import '@i18n';
+import { useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
-import { BytesField } from './bytes-field';
+import { BytesField, type BytesFieldForm } from './bytes-field';
 
 // The bytes field, edited in place in the edge: in its form (hex or text), the
 // form and length chips on the edge; hex that isn't whole bytes is red as it's typed, not sent
@@ -72,6 +73,81 @@ describe('BytesField', () => {
     expect(text).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(text);
     expect(onFormChange).toHaveBeenCalledWith('text');
+  });
+
+  describe('the form changed while editing', () => {
+    const onChange = jest.fn();
+    const Owner = ({ start, startForm }: { start: string; startForm: BytesFieldForm }) => {
+      const [hex, setHex] = useState(start);
+      const [form, setForm] = useState(startForm);
+      return (
+        <BytesField
+          label="Separator"
+          hex={hex}
+          form={form}
+          onFormChange={setForm}
+          onChange={next => {
+            onChange(next);
+            setHex(next);
+          }}
+        />
+      );
+    };
+    const press = (form: BytesFieldForm) =>
+      fireEvent.click(document.querySelector(`[data-bm-bytes-form=${form}]`) as HTMLElement);
+    const type = (value: string) =>
+      fireEvent.change(editor() as HTMLTextAreaElement, { target: { value } });
+    const enter = () => fireEvent.keyDown(editor() as HTMLTextAreaElement, { key: 'Enter' });
+
+    beforeEach(() => onChange.mockClear());
+
+    it('writes the value in the other form, both ways, and changes nothing', () => {
+      render(<Owner start="2c20" startForm="text" />);
+      fireEvent.click(view());
+      expect(editor()?.value).toBe(', ');
+      press('hex');
+      expect(editor()?.value).toBe('2c20');
+      expect(editor()).toHaveAttribute('aria-invalid', 'false');
+      press('text');
+      expect(editor()?.value).toBe(', ');
+      enter();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(length().textContent).toBe('2 B');
+    });
+
+    it('keeps the bytes typed so far, sent once confirmed', () => {
+      render(<Owner start="2c20" startForm="text" />);
+      fireEvent.click(view());
+      type('; ');
+      press('hex');
+      expect(editor()?.value).toBe('3b20');
+      expect(onChange).not.toHaveBeenCalled();
+      enter();
+      expect(onChange.mock.calls).toEqual([['3b20']]);
+    });
+
+    it('Escape after it puts the value back, in the new form', () => {
+      render(<Owner start="2c20" startForm="text" />);
+      fireEvent.click(view());
+      type('; ');
+      press('hex');
+      fireEvent.keyDown(editor() as HTMLTextAreaElement, { key: 'Escape' });
+      expect(view().textContent).toBe('2c20');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('takes what isn’t hex as text, typed or left red', () => {
+      render(<Owner start="" startForm="hex" />);
+      fireEvent.click(view());
+      type('hello');
+      fireEvent.blur(editor() as HTMLTextAreaElement);
+      expect(view()).toHaveAttribute('aria-invalid', 'true');
+      press('text');
+      expect(editor()?.value).toBe('hello');
+      expect(editor()).toHaveAttribute('aria-invalid', 'false');
+      enter();
+      expect(onChange.mock.calls).toEqual([['68656c6c6f']]);
+    });
   });
 
   it('a wired value is shown, not editable', () => {

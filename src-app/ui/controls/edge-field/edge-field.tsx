@@ -110,6 +110,11 @@ export interface EdgeFieldHandle {
    * editing it replaces the typed text, and the editing goes on
    */
   set: (text: string) => void;
+  /**
+   * The text held (typed, or a draft) written in another form, when the owner changes the form it
+   * is typed in: it goes on being edited and isn't confirmed. Nothing at rest with the value shown
+   */
+  rewrite: (text: string) => void;
 }
 
 /** The rows of the editor in several lines: at least this many, then it grows to the most */
@@ -215,8 +220,21 @@ export function EdgeField({
     },
     [check, editing, onConfirm, text]
   );
-  useImperativeHandle(handleRef, () => ({ shown: () => shownRef.current, set: setText }), [
+  const rewrite = useCallback(
+    (next: string) => {
+      if (!editing && draft === null) return;
+      shownRef.current = next;
+      caretRef.current = next.length;
+      leavingRef.current = false;
+      setDraft(null);
+      setTyped(next);
+      setEditing(true);
+    },
+    [draft, editing]
+  );
+  useImperativeHandle(handleRef, () => ({ shown: () => shownRef.current, set: setText, rewrite }), [
     setText,
+    rewrite,
   ]);
   /** A step key: the new text set; true when it was one */
   const stepKey = (e: React.KeyboardEvent): boolean => {
