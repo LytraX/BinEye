@@ -111,6 +111,9 @@ const config: Config = {
     // from src-shared/ops/, and no engine assets
     '^virtual:bitsmixer-ops$': '<rootDir>/scripts/jest/bitsmixer-ops.ts',
     '^virtual:bitsmixer-engine$': '<rootDir>/scripts/jest/bitsmixer-engine.ts',
+    // The documentation's (scripts/docs/vite-plugin-docs.ts), built in a Node child
+    '^virtual:bineye-docs$': '<rootDir>/scripts/jest/bineye-docs.ts',
+    '^virtual:bineye-docs/(search|examples)$': '<rootDir>/scripts/jest/bineye-docs-$1.ts',
     // The built-in chains' bundle (Vite globs): a stub tests fill (scripts/jest/)
     '(^|/)engine/builtin-chains$': '<rootDir>/scripts/jest/bitsmixer-builtin-chains.ts',
     // The examples' folders (a Vite glob): read from the disk

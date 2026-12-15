@@ -1,0 +1,417 @@
+/**
+ * An op's page, made from the op's own files: its spec, its texts and its examples. Nobody writes
+ * one, so nothing on it can differ from what the op does.
+ */
+import { encodingOf } from '../tools/bitsmixer/encodings/encodings';
+import { numberValueText } from '../tools/bitsmixer/number-value';
+import {
+  visibleValues,
+  type OpExample,
+  type OpParam,
+  type OpPort,
+  type OpSpec,
+  type OpTexts,
+} from '../tools/bitsmixer/op-spec';
+import { hexToBytes } from '../utils/hex';
+import { opAddress, referenceAddress, type DocLanguage } from './address';
+import { opTextRun, type Block, type Field, type Inline } from './body';
+import type { DocComponentData, OpLink } from './components';
+import { exampleDrawing, opDrawing, type DrawingWords, type DrawnOp } from './drawing';
+import type { DocPage } from './page';
+import { fill, type AppTexts, type DocsPageTexts } from './texts';
+
+/** An op's files, as the build reads them */
+export interface DocOp {
+  spec: OpSpec;
+  texts: OpTexts;
+  /** `encode/base64-encode` */
+  folder: string;
+  examples: OpExample[];
+}
+
+export interface OpPageTools {
+  language: DocLanguage;
+  texts: DocsPageTexts;
+  app: AppTexts;
+  ops: ReadonlyMap<string, DocOp>;
+  /** The engine's own errors, by key */
+  engineErrors: Record<string, string>;
+  formatSize: (bytes: number) => string;
+}
+
+/** How many errors show before the page asks to show the rest */
+const ERRORS_SHOWN = 8;
+/** Inputs that differ only by their number are one line from this many on */
+const SPAN = 4;
+
+export function opLink(op: DocOp, language: DocLanguage): OpLink {
+  return {
+    title: op.texts.title,
+    address: opAddress(language, op.folder),
+    category: op.spec.category,
+  };
+}
+
+/** An error value's name as words: the texts' own for it, else its identifier's */
+export function slotWords(name: string, slots: Record<string, string>): string {
+  return slots[name] ?? name.replace(/([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`);
+}
+
+function typeWords(type: string, items: readonly string[] | undefined, app: AppTexts): string {
+  const item = /^list<(\w+)>$/.exec(type)?.[1];
+  const names = item ? [item] : type === 'list' ? items : undefined;
+  if (!names?.length) return app.types[type] ?? type;
+  return fill(app.listOf, { items: names.map(name => app.plural[name]).join(' / ') });
+}
+
+/** A bytes literal's text: hex in pairs, else as it's written */
+function literalText(value: Record<string, string>): string {
+  return 'hex' in value ? value.hex.replace(/(..)(?=.)/g, '$1 ') : (value.text ?? value.base64);
+}
+
+function paramValueText(
+  texts: DocsPageTexts,
+  op: Pick<DrawnOp, 'texts'>,
+  param: OpParam,
+  value: unknown
+): string {
+  const { on, off, empty } = texts.facts;
+  if (typeof value === 'boolean') return value ? on : off;
+  if (typeof value === 'object' && value) {
+    return literalText(value as Record<string, string>) || empty;
+  }
+  const text = String(value);
+  if (param.type === 'enum') return op.texts.params[param.id].values?.[text] ?? text;
+  if (param.type === 'encoding')
+    return op.texts.params[param.id].values?.[text] ?? encodingOf(text)?.name ?? text;
+  if (text === '') return empty;
+  // A break or a tab would be lost among the node's words
+  return /[\n\r\t]/.test(text) ? JSON.stringify(text).slice(1, -1) : text;
+}
+
+export function drawingWords(tools: OpPageTools): DrawingWords {
+  const { texts, app } = tools;
+  return {
+    ...texts.drawing,
+    typeWords: (type, items) => typeWords(type, items, app),
+    paramValue: (op, param, value) => paramValueText(texts, op, param, value),
+    errorWords: (key, values) => errorWords(key, values, tools),
+  };
+}
+
+function errorWords(key: string, values: Record<string, string>, tools: OpPageTools): string {
+  const at = key.lastIndexOf('.errors.');
+  const owner = key.slice(0, at);
+  const name = key.slice(at + '.errors.'.length);
+  const errors =
+    owner === 'engine' ? tools.engineErrors : (tools.ops.get(owner)?.texts.errors ?? {});
+  const text = (values.count === '1' ? errors[`${name}_one`] : undefined) ?? errors[name];
+  if (!text) throw new Error(`no words for the error ${key}`);
+  // Without a value for it, a place keeps its readable name
+  return text
+    .replace(
+      /\{\{(\w+)\}\}/g,
+      (_, v: string) => values[v] ?? `‹${slotWords(v, tools.texts.slots)}›`
+    )
+    .replace(/`/g, '');
+}
+
+const drawnOp = (op: DocOp, language: DocLanguage): DrawnOp => ({
+  spec: op.spec,
+  texts: op.texts,
+  ...(op.spec.internal ? {} : { address: opAddress(language, op.folder) }),
+});
+
+function opOf(tools: OpPageTools): (id: string) => DrawnOp {
+  return id => {
+    const op = tools.ops.get(id);
+    if (!op) throw new Error(`there is no op "${id}"`);
+    return drawnOp(op, tools.language);
+  };
+}
+
+export function opCard(op: DocOp, tools: OpPageTools, own = false): DocComponentData['OpCard'] {
+  const alone = opDrawing(drawnOp(op, tools.language), drawingWords(tools));
+  if (own) delete alone.nodes[0].address;
+  return {
+    op: opLink(op, tools.language),
+    line: own ? null : opTextRun(op.texts.description),
+    drawing: alone,
+  };
+}
+
+export function opExample(
+  op: DocOp,
+  example: OpExample,
+  tools: OpPageTools
+): DocComponentData['Example'] {
+  const caption = op.texts.examples?.[example.id];
+  if (!caption) throw new Error(`${op.spec.id}: the example "${example.id}" has no caption`);
+  return {
+    caption: opTextRun(caption),
+    drawing: exampleDrawing(
+      example,
+      opOf(tools),
+      drawingWords(tools),
+      hex => numberValueText(hexToBytes(hex)) ?? hex
+    ),
+    open: `${op.folder}#${example.id}`,
+  };
+}
+
+/** `16, 24 or 32`, `1 to 72`, `at least 1` */
+function amountWords(
+  amount: number | number[] | { min?: number; max?: number },
+  texts: DocsPageTexts
+): string {
+  const { or, range, atLeast, atMost } = texts.facts;
+  if (typeof amount === 'number') return String(amount);
+  if (Array.isArray(amount)) return listWords(amount.map(String), or);
+  const { min, max } = amount;
+  if (min !== undefined && max !== undefined) return fill(range, { min, max });
+  return min !== undefined ? fill(atLeast, { min }) : fill(atMost, { max: max ?? 0 });
+}
+
+function listWords(items: readonly string[], word: string): string {
+  return items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} ${word} ${items.at(-1)}`;
+}
+
+type Facts = Field['facts'];
+
+function constraintFacts(
+  constraint: OpPort['constraint'],
+  type: string,
+  texts: DocsPageTexts
+): Facts {
+  const { facts } = texts;
+  if (!constraint) return [];
+  const unit = type === 'text' ? facts.characters : facts.bytes;
+  const out: Facts = [];
+  if (constraint.len !== undefined)
+    out.push({ name: facts.length, text: [`${amountWords(constraint.len, texts)} ${unit}`] });
+  if (constraint.width !== undefined)
+    out.push({ name: facts.width, text: [amountWords(constraint.width, texts)] });
+  if (constraint.multipleOf !== undefined)
+    out.push({ name: facts.length, text: [fill(facts.multipleOf, { n: constraint.multipleOf })] });
+  return out;
+}
+
+/** When a parameter or an output is there: "Mode is GCM" */
+function shownFact(op: DocOp, when: OpParam['visibleWhen'], texts: DocsPageTexts): Facts {
+  if (!when) return [];
+  const param = op.spec.params.find(p => p.id === when.param);
+  if (!param) throw new Error(`${op.spec.id}: no parameter "${when.param}"`);
+  const values = visibleValues(when).map(v => paramValueText(texts, op, param, v));
+  return [
+    {
+      name: texts.facts.shownWhen,
+      text: [
+        fill(texts.facts.is, {
+          name: op.texts.params[param.id].label,
+          values: listWords(values, texts.facts.or),
+        }),
+      ],
+    },
+  ];
+}
+
+function portField(op: DocOp, port: OpPort, tools: OpPageTools): Field {
+  const { texts, app } = tools;
+  const { facts } = texts;
+  const { label, tooltip } = op.texts.ports[port.id];
+  const from = port.typeOf && op.texts.ports[port.typeOf]?.label;
+  return {
+    id: `port-${port.id}`,
+    name: label,
+    type: typeWords(port.type, port.items, app),
+    text: opTextRun(tooltip),
+    facts: [
+      ...(port.optional ? [{ name: facts.optional, text: [] }] : []),
+      ...(port.accepts
+        ? [
+            {
+              name: facts.alsoTakes,
+              text: [port.accepts.map(type => typeWords(type, undefined, app)).join(', ')],
+            },
+          ]
+        : []),
+      ...(from ? [{ name: facts.follows, text: [from] }] : []),
+      ...constraintFacts(port.constraint, port.type, texts),
+      ...shownFact(op, port.visibleWhen, texts),
+    ],
+  };
+}
+
+/** The inputs' fields; a run of them that differ only by their number is one */
+function inputFields(op: DocOp, tools: OpPageTools): Field[] {
+  const stem = (port: OpPort) => port.id.replace(/\d+$/, '');
+  const fields: Field[] = [];
+  const { inputs } = op.spec;
+  for (let i = 0; i < inputs.length; ) {
+    let end = i + 1;
+    while (end < inputs.length && stem(inputs[end]) === stem(inputs[i])) end++;
+    const field = portField(op, inputs[i], tools);
+    if (end - i >= SPAN) {
+      const last = op.texts.ports[inputs[end - 1].id].label;
+      fields.push({ ...field, name: fill(tools.texts.facts.span, { first: field.name, last }) });
+    } else {
+      fields.push(field, ...inputs.slice(i + 1, end).map(port => portField(op, port, tools)));
+    }
+    i = end;
+  }
+  return fields;
+}
+
+function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
+  const { texts, app, formatSize } = tools;
+  const { facts } = texts;
+  const own = op.texts.params[param.id];
+  const number = (value: number | string) =>
+    param.unit === 'bytes' ? formatSize(Number(value)) : String(value);
+  const limits: Facts = [];
+  if (param.min !== undefined || param.max !== undefined) {
+    const { min, max } = param;
+    const words =
+      min !== undefined && max !== undefined
+        ? fill(facts.range, { min: number(min), max: number(max) })
+        : min !== undefined
+          ? fill(facts.atLeast, { min: number(min) })
+          : fill(facts.atMost, { max: number(max ?? 0) });
+    limits.push({ name: facts.values, text: [words] });
+  }
+  if (param.alphabet) {
+    const { size, exclude } = param.alphabet;
+    limits.push({
+      name: facts.length,
+      text: [
+        fill(facts.alphabet, { size }) +
+          (exclude ? fill(facts.without, { characters: exclude }) : ''),
+      ],
+    });
+  }
+  if (param.lenBy) {
+    const by = op.texts.params[param.lenBy.param];
+    limits.push({ name: facts.length, text: [fill(facts.lengthBy, { name: by.label })] });
+  }
+  const value =
+    param.unit === 'bytes'
+      ? number(param.default as number)
+      : paramValueText(texts, op, param, param.default);
+  return {
+    id: `param-${param.id}`,
+    name: own.label,
+    type: texts.paramTypes[param.type],
+    text: opTextRun(own.tooltip),
+    ...(param.values && own.values
+      ? { values: param.values.map(id => own.values?.[id] ?? id) }
+      : {}),
+    facts: [
+      { name: facts.default, text: [value] },
+      ...limits,
+      ...constraintFacts(param.constraint, param.type, texts),
+      ...shownFact(op, param.visibleWhen, texts),
+      ...(param.port
+        ? [{ name: facts.wired, text: [typeWords(param.port.type, undefined, app)] }]
+        : []),
+      ...(param.advanced ? [{ name: facts.moreOptions, text: [] }] : []),
+    ],
+  };
+}
+
+const heading = (id: string, text: string): Block => ({
+  kind: 'heading',
+  level: 2,
+  id,
+  children: [text],
+});
+
+export function opPage(op: DocOp, tools: OpPageTools): DocPage {
+  const { language, texts, app, formatSize } = tools;
+  const { spec } = op;
+  const { category } = spec;
+  const params = spec.params.filter(p => !p.internal);
+  const outputs = spec.outputs.filter(p => !p.internal);
+  const slot = (name: string) => slotWords(name, texts.slots);
+  const fields = (id: string, title: string, items: Field[]): Block[] =>
+    items.length ? [heading(id, title), { kind: 'fields', items }] : [];
+  // A plural's other form says the same
+  const errors = Object.entries(op.texts.errors)
+    .filter(([key]) => !/_(zero|one|two|few|many)$/.test(key))
+    .map(([, text]): Block[] => [{ kind: 'paragraph', children: opTextRun(text, slot) }]);
+  const maxInput = spec.limits?.maxInput;
+  const more: { name: string; text: Inline[] }[] = [
+    ...(spec.aliases?.length
+      ? [{ name: texts.op.alsoFoundAs, text: [spec.aliases.join(', ')] }]
+      : []),
+    ...(maxInput ? [{ name: texts.facts.largestInput, text: [formatSize(maxInput)] }] : []),
+    { name: texts.op.since, text: [spec.since] },
+    { name: texts.op.id, text: [{ kind: 'code' as const, children: [spec.id] }] },
+  ];
+  return {
+    address: opAddress(language, op.folder),
+    kind: 'op',
+    section: 'bitsmixer',
+    title: op.texts.title,
+    description: opTextRun(op.texts.description),
+    trail: [
+      { title: texts.sections.bitsmixer.title, address: referenceAddress(language, 'bitsmixer') },
+      {
+        title: app.categories[category],
+        address: referenceAddress(language, 'bitsmixer', 'ops', category),
+      },
+    ],
+    category,
+    search: {
+      aliases: spec.aliases ?? [],
+      id: spec.id,
+      words: [
+        ...new Set(
+          [...spec.inputs.slice(0, SPAN), ...outputs, ...params].flatMap(part => [
+            part.id,
+            (op.texts.ports[part.id] ?? op.texts.params[part.id]).label,
+          ])
+        ),
+      ],
+    },
+    body: [
+      { kind: 'component', name: 'OpCard', data: opCard(op, tools, true) },
+      ...fields('inputs', texts.op.inputs, inputFields(op, tools)),
+      ...fields(
+        'outputs',
+        texts.op.outputs,
+        outputs.map(port => portField(op, port, tools))
+      ),
+      ...fields(
+        'parameters',
+        texts.op.parameters,
+        params.map(param => paramField(op, param, tools))
+      ),
+      ...(op.examples.length
+        ? [
+            heading('examples', texts.op.examples),
+            ...op.examples.map(
+              (example): Block => ({
+                kind: 'component',
+                name: 'Example',
+                data: opExample(op, example, tools),
+              })
+            ),
+          ]
+        : []),
+      ...(errors.length
+        ? [
+            heading('errors', texts.op.errors),
+            { kind: 'list' as const, fold: ERRORS_SHOWN, items: errors },
+          ]
+        : []),
+      heading('more', texts.op.more),
+      {
+        kind: 'table',
+        head: [],
+        rows: more.map(({ name, text }) => [[name], text]),
+      },
+    ],
+  };
+}

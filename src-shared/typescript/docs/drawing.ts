@@ -1,0 +1,271 @@
+/**
+ * A drawn graph: an op alone, or an example's, with its inputs' values and its expected results.
+ * It is the data of the drawing; `drawing-layout.ts` places it and the app draws it.
+ */
+import { paramShown, type OpExample, type OpSpec, type OpTexts } from '../tools/bitsmixer/op-spec';
+import { takesListWhole } from '../tools/bitsmixer/list-types';
+import {
+  isTemplateOp,
+  nodeSpec,
+  templatePagePort,
+  templateSlotOf,
+  templateSlotWord,
+} from '../tools/bitsmixer/projection/template';
+import { fill } from './texts';
+
+export interface DrawnPort {
+  id: string;
+  label: string;
+  /** Its value type, or `list` */
+  type: string;
+  /** The type in words, as the node has it */
+  words: string;
+  /** A list port's item types */
+  items?: readonly string[];
+  /** It takes a list whole, besides its own type */
+  whole?: boolean;
+  wired?: boolean;
+}
+
+export interface DrawnParam {
+  id: string;
+  label: string;
+  /** None when the value comes by a wire */
+  value?: string;
+  /** The type of its port, when a wire gives its value */
+  port?: string;
+}
+
+export interface DrawnValue {
+  form: 'text' | 'hex';
+  text: string;
+}
+
+export interface DrawnNode {
+  id: string;
+  kind: 'op' | 'input' | 'result';
+  title: string;
+  /** An op's category; an input's and a result's nodes have their own colours */
+  category: string;
+  /** An op's page */
+  address?: string;
+  inputs: DrawnPort[];
+  params: DrawnParam[];
+  outputs: DrawnPort[];
+  /** Ports it has and doesn't show, in words */
+  more?: string;
+  value?: DrawnValue;
+  /** The words of the error the example ends in, in place of a value */
+  error?: string;
+}
+
+export interface PortRef {
+  node: string;
+  port: string;
+}
+
+export interface DrawnWire {
+  from: PortRef;
+  to: PortRef;
+}
+
+export interface Drawing {
+  nodes: DrawnNode[];
+  wires: DrawnWire[];
+}
+
+/** What a drawing needs of an op, and the words for it */
+export interface DrawnOp {
+  spec: OpSpec;
+  texts: OpTexts;
+  address?: string;
+}
+
+export interface DrawingWords {
+  input: string;
+  result: string;
+  moreInputs: string;
+  moreOutputs: string;
+  typeWords: (type: string, items?: readonly string[]) => string;
+  paramValue: (op: DrawnOp, param: OpSpec['params'][number], value: unknown) => string;
+  /** An error's words, its key as the engine gives it (`<op id>.errors.<name>`) */
+  errorWords: (key: string, values: Record<string, string>) => string;
+}
+
+/** The outputs a node of several shows at most, when nothing is wired to them */
+const OUTPUTS_SHOWN = 4;
+const INPUTS_SHOWN = 4;
+
+export function portRef(ref: string): PortRef {
+  const [node, port] = ref.split('.');
+  return { node, port };
+}
+
+/**
+ * An example's wires, between the ports its nodes have in the app: Template's are named by its
+ * slots there, and numbered in the engine's graph
+ */
+export function exampleWires({ graph }: OpExample): DrawnWire[] {
+  return graph.wires.map(wire => {
+    const to = portRef(wire.to);
+    const node = graph.nodes[to.node];
+    const port =
+      node.type === 'op' && isTemplateOp(node.op)
+        ? templatePagePort(node.params ?? {}, to.port)
+        : to.port;
+    return { from: portRef(wire.from), to: { node: to.node, port } };
+  });
+}
+
+/** A port's or a parameter's name on a node with these parameters */
+function portLabel({ texts }: DrawnOp, id: string, params: Record<string, unknown>) {
+  const slot = templateSlotOf(id);
+  if (slot !== null) return templateSlotWord(params, slot);
+  return (texts.ports[id] ?? texts.params[id])?.label;
+}
+
+function drawnPort(
+  port: OpSpec['inputs'][number],
+  label: string,
+  words: DrawingWords,
+  wired: boolean
+): DrawnPort {
+  return {
+    id: port.id,
+    label,
+    type: port.type,
+    words: words.typeWords(port.type, port.items),
+    ...(port.items ? { items: port.items } : {}),
+    ...(takesListWhole(port) ? { whole: true } : {}),
+    ...(wired ? { wired } : {}),
+  };
+}
+
+/** An op's node: its ports, those of `wired`, and the parameters set to something else than usual */
+function opNode(
+  id: string,
+  op: DrawnOp,
+  words: DrawingWords,
+  set: Record<string, unknown> = {},
+  wired: ReadonlySet<string> | null = null
+): DrawnNode {
+  const { texts } = op;
+  const spec = nodeSpec(op.spec, set);
+  const isWired = (port: string) => !!wired?.has(port);
+  const pick = <P extends { id: string }>(ports: P[], most: number) =>
+    ports.length <= most ? ports : ports.filter((p, i) => (wired ? isWired(p.id) : i < 2));
+  const visible = spec.outputs.filter(p => !p.internal && paramShown(spec, p, set));
+  const inputs = pick(spec.inputs, INPUTS_SHOWN);
+  const outputs = pick(visible, OUTPUTS_SHOWN);
+  const hidden = [
+    spec.inputs.length > inputs.length &&
+      fill(words.moreInputs, { count: spec.inputs.length - inputs.length }),
+    visible.length > outputs.length &&
+      fill(words.moreOutputs, { count: visible.length - outputs.length }),
+  ].filter(Boolean);
+  return {
+    id,
+    kind: 'op',
+    title: texts.title,
+    category: spec.category,
+    ...(op.address ? { address: op.address } : {}),
+    inputs: inputs.map(p => drawnPort(p, portLabel(op, p.id, set), words, isWired(p.id))),
+    params: spec.params.flatMap((p): DrawnParam[] => {
+      const label = texts.params[p.id].label;
+      if (p.port && isWired(p.id)) return [{ id: p.id, label, port: p.port.type }];
+      if (p.internal || !(p.id in set) || set[p.id] === p.default) return [];
+      return [{ id: p.id, label, value: words.paramValue(op, p, set[p.id]) }];
+    }),
+    outputs: outputs.map(p => drawnPort(p, portLabel(op, p.id, set), words, isWired(p.id))),
+    ...(hidden.length ? { more: hidden.join(', ') } : {}),
+  };
+}
+
+/** An op alone, with its ports */
+export function opDrawing(op: DrawnOp, words: DrawingWords): Drawing {
+  return { nodes: [opNode(op.spec.id, op, words)], wires: [] };
+}
+
+type ExampleInput = Extract<OpExample['graph']['nodes'][string], { type: 'input' }>['value'];
+
+function inputValue(value: ExampleInput): { type: string; value: DrawnValue } {
+  if ('list' in value) {
+    const { type, items } = value.list;
+    const form = items.some(item => 'hex' in item) ? 'hex' : 'text';
+    const text = items.map(item => ('hex' in item ? item.hex : item.text)).join('\n');
+    return { type: `list<${type}>`, value: { form, text } };
+  }
+  const type = value.valueType ?? 'bytes';
+  if ('text' in value) return { type, value: { form: 'text', text: value.text } };
+  return { type, value: { form: 'hex', text: value.hex } };
+}
+
+/**
+ * An example's graph: its inputs with their values, its ops, and a node for each result it
+ * expects, which is named by the example's step. `readNumber` gives a number value's text: an
+ * example holds one as the engine's bytes
+ */
+export function exampleDrawing(
+  example: OpExample,
+  opOf: (id: string) => DrawnOp,
+  words: DrawingWords,
+  readNumber: (hex: string) => string
+): Drawing {
+  const wires = exampleWires(example);
+  const results = example.steps.map((step, i) => {
+    const node = example.graph.nodes[step.request.node];
+    const spec = node.type === 'op' ? opOf(node.op).spec : null;
+    const port = step.request.port ?? spec?.outputs[0].id ?? 'out';
+    const type = spec?.outputs.find(p => p.id === port)?.type ?? 'bytes';
+    const id = `result${i + 1}`;
+    wires.push({ from: { node: step.request.node, port }, to: { node: id, port: 'in' } });
+    return { id, step, type };
+  });
+
+  const nodes = Object.entries(example.graph.nodes).map(([id, node]): DrawnNode => {
+    if (node.type === 'op') {
+      const wired = wires.flatMap(w => [
+        ...(w.from.node === id ? [w.from.port] : []),
+        ...(w.to.node === id ? [w.to.port] : []),
+      ]);
+      return opNode(id, opOf(node.op), words, node.params, new Set(wired));
+    }
+    const { type, value } = inputValue(node.value);
+    // An input is named by what it's wired to, as people name theirs
+    const to = wires.find(w => w.from.node === id)?.to;
+    const target = to && example.graph.nodes[to.node];
+    const title =
+      to && target?.type === 'op'
+        ? (templateSlotOf(to.port) ?? portLabel(opOf(target.op), to.port, {}))
+        : undefined;
+    return {
+      id,
+      kind: 'input',
+      title: title ?? words.input,
+      category: 'input',
+      inputs: [],
+      params: [],
+      outputs: [{ id: 'out', label: '', type, words: words.typeWords(type), wired: true }],
+      value: type === 'number' ? { form: 'text', text: readNumber(value.text) } : value,
+    };
+  });
+
+  for (const { id, step, type } of results) {
+    const { expect } = step;
+    nodes.push({
+      id,
+      kind: 'result',
+      title: step.name,
+      category: 'monitor',
+      inputs: [{ id: 'in', label: '', type, words: words.typeWords(type), wired: true }],
+      params: [],
+      outputs: [],
+      ...(expect.outcome === 'error'
+        ? { error: words.errorWords(expect.error, expect.errorValues ?? {}) }
+        : 'list' in expect
+          ? { value: inputValue({ list: expect.list }).value }
+          : { value: inputValue(expect.out).value }),
+    });
+  }
+  return { nodes, wires };
+}

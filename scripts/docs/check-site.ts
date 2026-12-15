@@ -1,0 +1,135 @@
+/**
+ * What must hold for the documentation as a whole: every public op has its page, no two pages have
+ * one address, every link leads somewhere, and every page says something in its text form with none
+ * of the markup left. Returns the problems found.
+ */
+import { DOC_LANGUAGES, helpTarget } from '../../src-shared/typescript/docs/address';
+import { blocksIn, runsOf, type Block, type Inline } from '../../src-shared/typescript/docs/body';
+import type { DocEntry, DocPage } from '../../src-shared/typescript/docs/page';
+import type { LoadedSite } from './site';
+import { renderText, TEXT_WIDTH } from '../../src-shared/typescript/docs/text';
+import { textColumns } from '../../src-shared/typescript/docs/text-format';
+import { TOOL_ROUTES } from '../../src-shared/typescript/domain/tools';
+
+/** The routes of the app a page may lead to, besides the documentation's own */
+const APP_ROUTES = new Set<string>(['/', '/settings', ...Object.values(TOOL_ROUTES)]);
+
+function* runParts(children: readonly Inline[]): Generator<Exclude<Inline, string>> {
+  for (const child of children) {
+    if (typeof child === 'string') continue;
+    yield child;
+    if (child.kind === 'slot' || child.kind === 'break') continue;
+    yield* runParts(child.children ?? []);
+  }
+}
+
+function runsOfPage(page: DocPage): Inline[][] {
+  return [page.description, ...[...blocksIn(page.body)].flatMap(runsOf)];
+}
+
+/** The anchors of a page: its headings, and its ports and parameters */
+function anchorsOf(body: readonly Block[]): string[] {
+  return [...blocksIn(body)].flatMap(block => {
+    if (block.kind === 'heading') return [block.id];
+    return block.kind === 'fields' ? block.items.map(item => item.id) : [];
+  });
+}
+
+const entriesIn = (entries: readonly DocEntry[]): DocEntry[] =>
+  entries.flatMap(entry => [entry, ...entriesIn(entry.entries ?? [])]);
+
+/** Why a link leads nowhere, or null */
+function linkProblem(
+  href: string,
+  from: string,
+  anchors: ReadonlyMap<string, ReadonlySet<string>>
+): string | null {
+  if (/^https:\/\//.test(href)) return null;
+  const [path, anchor] = href.startsWith('#') ? [from, href.slice(1)] : href.split('#');
+  if (!path.startsWith('/')) return `"${href}" is neither https:// nor an address of the app`;
+  if (APP_ROUTES.has(path)) return null;
+  if (path !== '/help' && !path.startsWith('/help/')) return `there is nothing at ${path}`;
+  const target = helpTarget(path);
+  if (target.kind === 'app') return null;
+  if (target.kind === 'moved') return `${path} is the old address of ${target.address}`;
+  const page = anchors.get(target.address);
+  if (!page) return `there is no page at ${path}`;
+  return !anchor || page.has(anchor) ? null : `${path} has no heading "${anchor}"`;
+}
+
+export function checkSite(site: LoadedSite): string[] {
+  const { ops, slots } = site;
+  const problems: string[] = [];
+  const anchors = new Map<string, ReadonlySet<string>>();
+  for (const page of site.pages) {
+    const { address } = page;
+    if (anchors.has(address)) problems.push(`${address}: two pages have this address`);
+    if (address.includes('.')) problems.push(`${address}: an address has no dots`);
+    const own = anchorsOf(page.body);
+    const twice = own.find((id, i) => own.indexOf(id) !== i);
+    if (twice) problems.push(`${address}: the anchor "${twice}" is there twice`);
+    anchors.set(address, new Set(own));
+  }
+
+  const ids = new Set(site.pages.flatMap(page => page.search.id ?? []));
+  for (const op of ops) {
+    if (!op.internal && !ids.has(op.id)) problems.push(`${op.id}: a public op without a page`);
+    if (op.internal && ids.has(op.id)) problems.push(`${op.id}: an internal op with a page`);
+  }
+
+  const say = (page: DocPage, href: string) => {
+    const problem = linkProblem(href, page.address, anchors);
+    if (problem) problems.push(`${page.address}: ${problem}`);
+  };
+  for (const page of site.pages) {
+    page.trail.forEach(above => say(page, above.address));
+    for (const block of blocksIn(page.body)) {
+      if (block.kind === 'index') block.items.forEach(item => say(page, item.address));
+      if (block.kind === 'component' && 'drawing' in block.data)
+        block.data.drawing.nodes.forEach(node => node.address && say(page, node.address));
+    }
+    for (const part of runsOfPage(page).flatMap(run => [...runParts(run)])) {
+      if (part.kind === 'link') say(page, part.href);
+      // A short identifier says nothing to a reader: the texts have words for it
+      if (
+        part.kind === 'slot' &&
+        part.name.length <= 3 &&
+        !Object.values(slots).includes(part.name)
+      )
+        problems.push(
+          `${page.address}: the error value "${part.name}" has no words (docs.ts, slots)`
+        );
+    }
+    problems.push(...textProblems(page).map(problem => `${page.address}: ${problem}`));
+  }
+
+  const listed = new Set(entriesIn(site.contents).map(entry => entry.address));
+  for (const { address, kind } of site.pages)
+    if (kind !== 'home' && !listed.has(address)) problems.push(`${address}: not in the contents`);
+  for (const entry of [...entriesIn(site.contents), ...site.search]) {
+    const problem = entry.address && linkProblem(entry.address, '', anchors);
+    if (problem) problems.push(`the contents or the search: ${problem}`);
+  }
+  if (!(DOC_LANGUAGES as readonly string[]).includes(site.language))
+    problems.push(`${site.language}: not a language of the documentation`);
+  return problems;
+}
+
+/** What's wrong with a page's text form */
+function textProblems(page: DocPage): string[] {
+  const text = renderText(page);
+  const problems: string[] = [];
+  const [title, , ...rest] = text.split('\n');
+  if (!title.trim()) problems.push('no title in its text form');
+  if (!rest.join('').trim()) problems.push('nothing but a title in its text form');
+  if (/\[object |undefined|\bNaN\b(?!\W*which)/.test(text) && !/NaN/.test(JSON.stringify(page)))
+    problems.push('its text form has a value that isn’t text');
+  if (/\{\{\w+\}\}|<\/?[A-Z]\w+[^>]*\/?>/.test(text) && !/<[A-Z]/.test(JSON.stringify(page.body)))
+    problems.push('its text form has markup left');
+  // Words that can't be cut (an address, a command, a key) may pass the width
+  const long = rest.find(
+    line => textColumns(line) > TEXT_WIDTH && !line.startsWith('    ') && !/\S{41,}/.test(line)
+  );
+  if (long) problems.push(`a line of its text form is wider than ${TEXT_WIDTH}: "${long}"`);
+  return problems;
+}

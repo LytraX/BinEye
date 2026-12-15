@@ -14,6 +14,7 @@ import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
 import { bundledModules } from './scripts/vite/vite-plugin-bundled-modules';
 import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
+import { docs } from './scripts/docs/vite-plugin-docs';
 import { startLoaderHtml } from './src-shared/typescript/ui/start-loader-html';
 import { ENGINE_CACHE } from './src-shared/typescript/tools/bitsmixer/web/engine-cache';
 import {
@@ -72,6 +73,8 @@ export default defineConfig(({ mode }) => {
       react(),
       // BitsMixer's ops registry and its engine's web worker, glue and .wasm (the plugin's header)
       bitsmixer({ vscode }),
+      // The documentation's pages, from the ops' files, the guides and the install notes
+      docs({ vscode }),
       rawPlaugin({
         fileRegex: /\.md$/,
       }),
