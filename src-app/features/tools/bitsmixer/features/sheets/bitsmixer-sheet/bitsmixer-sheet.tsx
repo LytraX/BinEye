@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { showSnack } from '@shared/ui/snack';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
@@ -94,8 +95,7 @@ import { ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { SaveNotice } from './save-notice';
-import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
-import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
+import { toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
@@ -214,13 +214,13 @@ function useSelectionKeys() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
       const store = useSheetStore.getState();
-      if (isBypassKey(e)) {
+      if (isShortcut(e, 'node.bypass')) {
         e.preventDefault();
         if (store.selected.length > 0) toggleBypassOf(store.selected);
-      } else if (isCollapseKey(e)) {
+      } else if (isShortcut(e, 'chain.collapse')) {
         if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
-      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
-        // Alt+R: the quarter turn (the menu's *Turn a quarter*); Alt is what the webview leaves
+      } else if (isShortcut(e, 'reroute.turn')) {
+        // The menu's *Turn a quarter*
         const dots = store.selected.filter(
           id => store.nodes.find(n => n.id === id)?.kind === 'reroute'
         );
@@ -228,31 +228,23 @@ function useSelectionKeys() {
           e.preventDefault();
           store.rotateReroutes(dots);
         }
-      } else if (e.key === 'Escape' && popupOpen()) {
+      } else if (isShortcut(e, 'selection.clear') && popupOpen()) {
         // An open popover or menu takes Escape itself
-      } else if (e.key === 'Escape' && store.selected.length > 0) {
+      } else if (isShortcut(e, 'selection.clear') && store.selected.length > 0) {
         store.clearSelection();
-      } else if (e.key === 'Escape' && isOpen() && !inField(e.target)) {
+      } else if (isShortcut(e, 'chain.leave') && isOpen() && !inField(e.target)) {
         // Inside a chain's definition: up one level, a button focused or not. A field left by
         // Escape keeps the focus, so the next Escape there is the field's, never the level's
         e.preventDefault();
         up();
-      } else if (
-        e.key === 'Enter' &&
-        !e.altKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.shiftKey &&
-        !popupOpen() &&
-        !onControl(e.target)
-      ) {
+      } else if (isShortcut(e, 'chain.open') && !popupOpen() && !onControl(e.target)) {
         // A selected chain instance opens
         const node = onlySelected(store);
         if (node?.kind === 'chain') {
           e.preventDefault();
           openInstance(node.id);
         }
-      } else if (e.key === 'F2' && !popupOpen() && !inField(e.target)) {
+      } else if (isShortcut(e, 'node.rename') && !popupOpen() && !inField(e.target)) {
         // A selected node's name, a chain port's, or an instance's chain's, renamed in place
         const node = onlySelected(store);
         if (node && (node.kind === 'chain' || canRename(node))) {
@@ -308,7 +300,7 @@ function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
   } else if (e.button === 0) {
     // In a field, Shift extends the text's selection: the node stays in the selection it's in
     if (isTyping(target) && store.selected.includes(nodeId)) return;
-    store.select(nodeId, e.shiftKey || e.ctrlKey || e.metaKey);
+    store.select(nodeId, isShortcut(e, 'selection.add'));
   }
 }
 

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuMenu, LuX } from 'react-icons/lu';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { docAddress, helpTarget, type DocLanguage } from '@shared/docs/address';
 import { LoadFailed } from '@features/help/load-failed';
 import { isTyping } from '@utils/typing-target';
@@ -73,7 +74,7 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
   // `/` goes to the search from anywhere but a text field and a dialog
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      if (!isShortcut(e, 'docs.search') || isTyping(e.target)) return;
       if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
       setDrawer(isDrawn(contentsButton.current));

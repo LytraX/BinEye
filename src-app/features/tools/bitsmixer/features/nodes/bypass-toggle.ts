@@ -9,18 +9,6 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { bypassToggle } from '@/bitsmixer/stores/bypass';
 
 /**
- * The shortcut: Alt+B (B for bypass). Not the app's, Words' or VS Code's: VS Code binds Ctrl+B
- * (the side bar) and Ctrl+Shift+B (build), and its webview passes Alt+B to the page; a letter on
- * its own is kept for typing into a selected node (bitsmixer-nodes.md 4.6). Matched by the key's
- * place (`KeyB`), so macOS's Option+B (which types ∫) is the same key
- */
-export const BYPASS_KEYS = ['Alt', 'B'];
-
-export function isBypassKey(e: KeyboardEvent): boolean {
-  return e.code === 'KeyB' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
-}
-
-/**
  * The quiet notice after a toggle that skipped nodes: how many, and what they can't do (bypass,
  * or repeat), until it fades
  */

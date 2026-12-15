@@ -6,6 +6,7 @@ import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuPin } from 'react-icons/lu';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { PinnedIcon, RowAction, type SidebarEntry, type SidebarSlots } from './ops-sidebar-parts';
 import styles from './ops-sidebar.module.scss';
 
@@ -78,7 +79,7 @@ export function SidebarRow<E extends SidebarEntry>({
           if (!e.repeat) onAdd(entry, e.currentTarget);
         }
         // P pins or unpins the focused entry
-        if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (isShortcut(e, 'entry.pin')) {
           e.preventDefault();
           onTogglePin(entry.key);
         }

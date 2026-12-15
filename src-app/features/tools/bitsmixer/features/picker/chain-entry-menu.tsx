@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 import type { ListedChain } from '@/bitsmixer/stores/chain-list';
 import { chainActions, openListed } from '@/bitsmixer/features/library/chain-menu';
@@ -33,7 +34,7 @@ export function ChainEntryMenu({
       ))}
       <ContextMenu.Item
         label={t(pinned ? 'ui.opsSidebar.unpin' : 'ui.opsSidebar.pin')}
-        keys={['P']}
+        keys={shortcutKeys('entry.pin')}
         onAction={run(onPin)}
       />
     </ContextMenu>

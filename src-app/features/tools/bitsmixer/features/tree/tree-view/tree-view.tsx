@@ -13,6 +13,7 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState 
 import { useTranslation } from 'react-i18next';
 import { LuPin } from 'react-icons/lu';
 import cc from 'classcat';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { rowAnchor } from '@ui/popover/row-anchor';
 import {
   FORMAT,
@@ -187,7 +188,7 @@ function TreeViewComponent({
     const item = row ? record.item(row.item) : undefined;
     const anchor =
       e.currentTarget.querySelector<HTMLElement>(`[data-bm-tree-row="${at}"]`) ?? e.currentTarget;
-    if (row && item && onRowMenu && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) {
+    if (row && item && onRowMenu && isShortcut(e, 'menu.open')) {
       e.preventDefault();
       e.stopPropagation();
       openRowMenu(row, item, anchor);

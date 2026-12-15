@@ -9,6 +9,7 @@
  * docs/en/architecture/node-canvas/README.md.
  */
 import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffect } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { HintLayer, layers } from '@ui/layers';
 import { useNodeCanvasEngine } from '../engine/engine-context';
@@ -273,7 +274,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     // The wheel rule (wheel-rule.ts): what's under the pointer scrolls when it can, else zoom
     const gesture: WheelGesture = { last: -Infinity, scrolled: false };
     const handleWheel = (e: WheelEvent) => {
-      const scroller = e.ctrlKey
+      const zooms = isShortcut(e, 'canvas.zoom');
+      const scroller = zooms
         ? null
         : scrollerFor(
             e.target instanceof Element ? e.target : null,
@@ -282,7 +284,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             e.deltaY,
             el => getComputedStyle(el as Element)
           );
-      const action = wheelAction(gesture, e.timeStamp, e.ctrlKey, scroller !== null);
+      const action = wheelAction(gesture, e.timeStamp, zooms, scroller !== null);
       if (action === 'scroll') return;
       e.preventDefault();
       if (action === 'hold') return;

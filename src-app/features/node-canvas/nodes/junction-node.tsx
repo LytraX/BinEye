@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
@@ -131,7 +132,11 @@ export function JunctionDot({
           Math.min(other + 360 - JUNCTION_MIN_SEPARATION, accumulated + delta)
         );
         lastPointerAngle = next;
-        snapped = snapJunctionAngle(accumulated, other, event.shiftKey ? 15 : 45);
+        snapped = snapJunctionAngle(
+          accumulated,
+          other,
+          isShortcut(event, 'reroute.fine') ? 15 : 45
+        );
         setDraft({ port, angle: snapped });
       },
       options

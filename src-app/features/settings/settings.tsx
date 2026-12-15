@@ -8,6 +8,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { QuietLine, SettingsLayout, type NavGroup } from '@ui/settings-page';
 import { isVSCode } from '@utils/system';
 import {
@@ -67,7 +68,7 @@ export function Settings() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (!isShortcut(e, 'settings.close') || e.defaultPrevented) return;
       // An open menu takes Escape for itself
       if (document.querySelector('[role="menu"]')) return;
       e.preventDefault();

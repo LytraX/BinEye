@@ -10,6 +10,7 @@
  * A pan once started ends on Space's keyup wherever the focus has gone meanwhile.
  */
 import { RefObject, useEffect, useRef } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
 import { isTyping } from '@utils/typing-target';
 
@@ -50,7 +51,7 @@ export function useSpacePan(
       target instanceof Element && !container.contains(target) && !!target.closest(CONTROL);
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space') return;
+      if (!isShortcut(e, 'canvas.pan')) return;
       if (!panning && (isTyping(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target)))
         return;
       const control = controlOutside(e.target);
@@ -65,7 +66,7 @@ export function useSpacePan(
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || !panning) return;
+      if (!isShortcut(e, 'canvas.pan') || !panning) return;
       panning = false;
       e.preventDefault();
       if (controlOutside(e.target)) e.stopPropagation();

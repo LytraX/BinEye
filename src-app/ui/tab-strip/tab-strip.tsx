@@ -19,6 +19,7 @@
 import React, { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { LuPin, LuPlus, LuX } from 'react-icons/lu';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import {
   boundedHint,
   HintOverlay,
@@ -222,7 +223,7 @@ export function TabStrip({
       onActivate(id);
     } else if (e.key === 'Delete' && close) {
       requestClose(id);
-    } else if (onMenu && ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) {
+    } else if (onMenu && isShortcut(e, 'menu.open')) {
       onMenu(id, e.currentTarget as HTMLElement);
     } else {
       handled = false;

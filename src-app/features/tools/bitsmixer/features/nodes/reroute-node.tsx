@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { themeColor } from '@shared/theme/theme';
@@ -56,7 +57,7 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
           .getState()
           .setRerouteDirections(id, port === 'in' ? { angleIn: angle } : { angleOut: angle })
       }
-      turnKeys={['Alt', 'R']}
+      turnKeys={shortcutKeys('reroute.turn')}
       deleteLabel={t('tools.bitsmixer.nodes.reroute.delete')}
       onDelete={() => useSheetStore.getState().removeNode(node.id)}
       onClick={onClick}
