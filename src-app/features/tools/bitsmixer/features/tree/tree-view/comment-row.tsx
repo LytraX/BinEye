@@ -3,6 +3,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { FORMAT, type RecordItem } from '@shared/tools/bitsmixer/record/record';
 import type { TreeRow } from '../tree-rows';
 import type { RecordView } from '../use-record';
@@ -80,7 +81,7 @@ export function CommentRow({
         open(e.currentTarget, { x: e.clientX, y: e.clientY });
       }}
       onKeyDown={e => {
-        if (!(e.shiftKey && e.key === 'F10') && e.key !== 'ContextMenu') return;
+        if (!isShortcut(e, 'menu.open')) return;
         e.preventDefault();
         e.stopPropagation();
         open(e.currentTarget);

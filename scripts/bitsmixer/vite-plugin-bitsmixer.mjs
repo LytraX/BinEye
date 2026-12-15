@@ -55,7 +55,10 @@ export function engineBuild(env = process.env) {
   return fs.existsSync(glue) && fs.existsSync(wasm) ? { dir, glue, wasm } : null;
 }
 
-/** The ops module's source: the specs sorted by id, and the texts' tree (the chains' too) */
+/**
+ * The ops module's source: the specs sorted by id, the ops' folders, and the texts' tree (the
+ * chains' too)
+ */
 export function opsModuleSource() {
   const ops = loadOps(OPS_DIR);
   const specs = ops.map(o => o.spec).sort((a, b) => a.id.localeCompare(b.id));
@@ -66,6 +69,7 @@ export function opsModuleSource() {
   );
   return [
     `export const opSpecs = ${JSON.stringify(specs)};`,
+    `export const opFolders = ${JSON.stringify(Object.fromEntries(ops.map(o => [o.spec.id, o.rel])))};`,
     `export const bitsmixerTexts = ${JSON.stringify(texts)};`,
     '',
   ].join('\n');

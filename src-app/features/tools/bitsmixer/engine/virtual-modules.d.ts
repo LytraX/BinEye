@@ -7,6 +7,8 @@ declare module 'virtual:bitsmixer-ops' {
 
   /** Every op's spec (src-shared/ops/<category>/<op>/op.json), sorted by id */
   export const opSpecs: OpSpec[];
+  /** Every op's folder below src-shared/ops/ (`encode/base64-encode`), by its id */
+  export const opFolders: Record<string, string>;
   /**
    * Every op's texts, the engine's own and the built-in chains', as one tree (`ops.<id>`,
    * `engine.errors`, `chains.<id>` while a chain ships)

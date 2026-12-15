@@ -4,6 +4,7 @@
  * change.
  */
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import '@i18n';
 import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
@@ -59,7 +60,8 @@ const renderFrame = (id: string) =>
   render(
     <BmNodeFrame {...propsOf(id)} title="Hex view" accent="#000" connectionDefinitions={[]}>
       body
-    </BmNodeFrame>
+    </BmNodeFrame>,
+    { wrapper: MemoryRouter }
   );
 /** A right-click; whether the browser's own menu was kept away */
 function rightClick(target: Element): boolean {
@@ -84,7 +86,9 @@ describe('a node’s header', () => {
     });
     const id = add({ kind: 'file' });
     act(() => useSheetStore.getState().setSource(id, 'src-1'));
-    render(<FileNode {...(propsOf(id) as React.ComponentProps<typeof FileNode>)} />);
+    render(<FileNode {...(propsOf(id) as React.ComponentProps<typeof FileNode>)} />, {
+      wrapper: MemoryRouter,
+    });
     const glyph = document.querySelector(
       `[data-bm-node-header="${id}"] [data-bm-source-state="missing"]`
     );
@@ -108,6 +112,7 @@ describe('a node’s header', () => {
     const { unmount } = renderFrame(id);
     rightClick(title(id));
     expect(screen.getByRole('menuitem', { name: /^Rename…/ })).toBeTruthy();
+    expect(screen.getAllByRole('menuitem').at(-1)).toHaveTextContent('Documentation');
     unmount();
 
     jest.useFakeTimers();

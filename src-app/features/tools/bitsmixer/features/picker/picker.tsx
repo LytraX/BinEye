@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis, LuPlus } from 'react-icons/lu';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { OpsSidebar } from '@features/node-canvas/picker/ops-sidebar';
 import {
@@ -129,7 +130,7 @@ export function Picker() {
         },
         // Its menu: the context menu key, or Shift+F10
         onKeyDown: e => {
-          if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+          if (isShortcut(e, 'menu.open')) {
             e.preventDefault();
             keyMenu.current = entry.key;
             setMenu({ entry, at: e.currentTarget });

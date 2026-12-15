@@ -4,7 +4,7 @@
  * from its spec (bitsmixer-nodes.md 2.2); nothing here is op-specific.
  */
 import i18n from 'i18next';
-import { bitsmixerTexts, opSpecs } from 'virtual:bitsmixer-ops';
+import { bitsmixerTexts, opFolders, opSpecs } from 'virtual:bitsmixer-ops';
 import { bypassPair, isBypassPair, repeatPair, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
@@ -20,6 +20,11 @@ export function allOps(): readonly OpSpec[] {
 
 export function specOf(opId: string): OpSpec | undefined {
   return SPECS.get(opId);
+}
+
+/** The folder that defines an op, `<category>/<name>`: what its page is named by */
+export function opFolderOf(opId: string): string | undefined {
+  return opFolders[opId];
 }
 
 /** The op acts outside the sheet (it sends or writes), so nothing runs it on its own */

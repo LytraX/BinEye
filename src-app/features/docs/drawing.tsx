@@ -14,7 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import cc from 'classcat';
-import type { Drawing, DrawnNode, DrawnPort } from '@shared/docs/drawing';
+import type { Drawing, DrawnNode, DrawnPort, DrawnValue } from '@shared/docs/drawing';
 import { layoutGraph } from '@shared/docs/drawing-layout';
 import {
   DRAWING_GAP,
@@ -225,12 +225,14 @@ function Strips({ ports }: { ports: readonly DrawnPort[] }) {
 function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
   const { lines, folds } = shownLines(node, open);
+  const looks = node.value?.looks;
   const count = folds && !open ? shownLines(node, true).lines.length : lines.length;
   return (
     <>
       {node.error === undefined ? (
         <pre className={styles.value}>
-          {lines.join('\n')}
+          {node.value?.src && <img className={styles.picture} src={node.value.src} alt="" />}
+          {looks ? <LookRows lines={lines} looks={looks} /> : lines.join('\n')}
           {node.value?.note && <span className={styles.note}>{`\n${node.value.note}`}</span>}
         </pre>
       ) : (
@@ -247,6 +249,21 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
       )}
     </>
   );
+}
+
+/** A view's rows, those that stand out in their colours */
+function LookRows({
+  lines,
+  looks,
+}: {
+  lines: readonly string[];
+  looks: NonNullable<DrawnValue['looks']>;
+}) {
+  return lines.map((line, i) => (
+    <span key={i} className={cc([styles.line, looks[i] && styles[looks[i]]])}>
+      {line}
+    </span>
+  ));
 }
 
 interface PortProps {

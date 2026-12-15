@@ -35,6 +35,11 @@
     overflow-wrap: break-word;
   }
 
+  // A row a link or the search leads to
+  tr:target {
+    background-color: color-mix(in srgb, var(--joy-palette-primary-500) 12%, transparent);
+  }
+
   // A row's name keeps its place when the value beside it is a word or a sign
   th[scope='row'] {
     width: 27%;

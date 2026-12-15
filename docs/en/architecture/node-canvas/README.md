@@ -492,7 +492,8 @@ opens: what the shapes mean, a free port against a wired one, the sides' colours
 port. The frame, the last three parts and their texts (`ui.ports.legend`) are shared; a tool gives
 the rows of its own shapes (`LegendRow`, `LegendShape`, `LegendStrip`, `LegendNote`,
 `LegendState`) and the two grounds they're drawn on, so only what a tool has is listed: BitsMixer's
-types, lists and converter chip, Words' number, one bit and mapper link.
+types, lists and converter chip, Words' number, one bit and mapper link. The panel ends with a link
+to the tool's documentation, not in VS Code.
 
 ### Placing new nodes
 
@@ -568,8 +569,8 @@ The handle length is `min(abs(dx) × 0.5, 100)`.
 drag guide. Hover or selection reveals the knobs. Each drag tracks its pointer across the window so the socket and wire can follow
 the snapped angle even as the handle moves. Knobs snap at 45?, or 15°
 with Shift. Each stops 45° from the other socket. The tool receives the angle on release.
-The body still moves the node. A right-click offers *Turn a quarter*, *Reset directions* and
-*Delete*. The tool supplies the turn, reset and delete actions and can specify the shortcut
+The body still moves the node. A right-click offers *Turn a quarter*, *Reset directions*,
+*Copy ID*, *Documentation* (the tool gives its page's address) and *Delete*. The tool supplies the turn, reset and delete actions and can specify the shortcut
 and delete label.
 
 **Connection direction.** Output drags and picked-up wires seek receivers. An empty-input drag

@@ -27,6 +27,7 @@ src-shared/typescript/
   domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts,
                       tools.ts (the tools' identifiers and routes)
   host/               the desktop host's bindings
+  shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))
   docs/               the documentation's page model, its drawings and its plain text, without React
                       or DOM (DOCS.md)
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
@@ -105,6 +106,22 @@ First look at what the tools there already have that the new one can share: the 
 the canvas, the host's parts. What it can share moves out of the tool it's in, to a top-level
 folder, and then both use it. The tools' list is `domain/tools.ts`: a new one is added there, and
 the typecheck names the records and switches that need an answer for it.
+
+## To add a shortcut
+
+`src-shared/typescript/shortcuts/shortcuts.ts` has every shortcut of the app: where it works, and
+what it's pressed with, also on a Mac where that differs.
+
+1. Its entry in `SPECS`, under the place it works in.
+2. What it does, in `src-app/i18n/languages/en/docs-shortcuts.ts`. It doesn't compile without.
+3. Its handler asks `isShortcut(event, id)`, and the menu that shows it `shortcutKeys(id)`. Undo and
+   redo go through `ShortcutManager.registerListed`.
+4. Its presses in `shortcuts.test.ts`, with the Mac's keys.
+
+The documentation's page and its search have it from the list. The plain keys of a control (a
+field's Enter, a list's arrows) stay in its handler, and `control-keys.ts` lists them for the page. VS
+Code has its own keys for its commands (`src-vscode/package.json`); the test holds them equal to the
+list's.
 
 ## In every file
 

@@ -4,7 +4,7 @@
  * (`Drawing.tool`).
  */
 import type { ReactNode } from 'react';
-import { LuHash, LuLink, LuToggleLeft } from 'react-icons/lu';
+import { LuComponent, LuHash, LuLink, LuListTree, LuToggleLeft } from 'react-icons/lu';
 import type { Tool } from '@shared/domain/tools';
 import type { DrawnNode, DrawnPort } from '@shared/docs/drawing';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
@@ -12,7 +12,7 @@ import { themeColor } from '@shared/theme/theme';
 import type { ExampleKind } from '@features/examples';
 import type { PortGlyph, PortSubtype } from '@features/node-canvas/geometry/ports';
 import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
-import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
+import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { portGlyph } from '@/bitsmixer/features/nodes/port-glyph';
 import { nodeHeaderTextColor } from '@/words/features/calculator/node-types/node-colors';
 import { PORT_GLYPHS, type PortCarries } from '@/words/features/calculator/node-types/port-shapes';
@@ -34,6 +34,13 @@ export interface ToolLook {
   openLabel: 'docs.openExample.bitsmixer' | 'docs.openExample.words';
 }
 
+const BITSMIXER_ICONS: Readonly<Record<string, typeof LuHash>> = {
+  ...INPUT_ICONS,
+  chainInput: LuComponent,
+  chainOutput: LuComponent,
+  tree: LuListTree,
+};
+
 const WORDS_ICONS: Readonly<Record<string, typeof LuHash>> = {
   ...MONITOR_ICONS,
   number: LuHash,
@@ -46,9 +53,13 @@ export const TOOL_LOOKS: Record<Tool, ToolLook> = {
     sheet: themeColor('tools.bitsmixer.sheet.background'),
     ground: themeColor('tools.bitsmixer.nodes.background'),
     wire: themeColor('tools.bitsmixer.nodes.line'),
-    headerText: ({ kind }) =>
-      themeColor(`tools.bitsmixer.nodes.${kind === 'result' ? 'monitorText' : 'text'}`),
-    icon: ({ kind, value, outputs }, className) => {
+    headerText: ({ category }) =>
+      themeColor(`tools.bitsmixer.nodes.${category === 'monitor' ? 'monitorText' : 'text'}`),
+    icon: ({ kind, icon, value, outputs }, className) => {
+      if (icon === '') return null;
+      if (icon && isMonitorKind(icon)) return <MonitorIcon kind={icon} className={className} />;
+      const Own = icon === undefined ? undefined : BITSMIXER_ICONS[icon];
+      if (Own) return <Own className={className} aria-hidden />;
       if (kind === 'op') return null;
       if (kind === 'result')
         return (

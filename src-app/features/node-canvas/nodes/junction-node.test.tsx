@@ -1,11 +1,17 @@
 import { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { MemoryRouter, useLocation } from 'react-router';
 import { i18n } from '@i18n';
 import { NodeCanvasEngineProvider } from '../engine/engine-context';
 import { JunctionDot } from './junction-node';
 
 void i18n;
+
+/** The address the app is at */
+function Place() {
+  return <output data-testid="place">{useLocation().pathname}</output>;
+}
 
 function setup() {
   const onDragStart = jest.fn();
@@ -22,15 +28,19 @@ function setup() {
     activePortKey: null,
     invalidPorts: new Set<string>(),
     menu: { turn, reset, address: id => `sheet-1/${id}` },
+    page: '/help/en/reference/words/calculator/wiring/reroute',
     onDelete,
     onAngleChange: jest.fn(),
     deleteLabel: 'Delete reroute',
     onClick,
   };
   const utils = render(
-    <NodeCanvasEngineProvider>
-      <JunctionDot {...props} />
-    </NodeCanvasEngineProvider>
+    <MemoryRouter initialEntries={['/tools/words']}>
+      <NodeCanvasEngineProvider>
+        <JunctionDot {...props} />
+      </NodeCanvasEngineProvider>
+      <Place />
+    </MemoryRouter>
   );
   const dot = utils.container.querySelector('[data-junction]') as HTMLElement;
   return { ...utils, dot, onDragStart, onClick, turn, reset, onDelete };
@@ -78,5 +88,22 @@ describe('the junction dot inside its NodeShell', () => {
     fireEvent.contextMenu(dot);
     pressItem('Reset directions');
     expect(reset).toHaveBeenCalledWith('d1');
+  });
+
+  it('its Documentation, before Delete, opens the Reroute’s page and closes the menu', () => {
+    const { dot } = setup();
+    fireEvent.contextMenu(dot);
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
+      'Turn a quarter',
+      'Reset directions',
+      'Copy ID',
+      'Documentation',
+      'Delete reroute',
+    ]);
+    pressItem('Documentation');
+    expect(screen.getByTestId('place')).toHaveTextContent(
+      '/help/en/reference/words/calculator/wiring/reroute'
+    );
+    expect(screen.queryByRole('menuitem')).toBeNull();
   });
 });

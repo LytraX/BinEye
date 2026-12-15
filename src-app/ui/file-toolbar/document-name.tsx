@@ -8,6 +8,7 @@ import { Tooltip } from '@mui/joy';
 import { enqueueSnackbar } from 'notistack';
 import { LuCheck } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { hasDesktopHost, revealFile } from '@shared/tools/bitsmixer/client/desktop';
 import { useCopyText } from '@ui/copy-feedback';
 import { ContextMenu } from '@ui/menu';
@@ -39,12 +40,7 @@ export function DocumentName({ name, path, hint, data }: DocumentNameProps) {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    const opens =
-      e.key === 'Enter' ||
-      e.key === ' ' ||
-      e.key === 'ContextMenu' ||
-      (e.key === 'F10' && e.shiftKey);
-    if (!opens) return;
+    if (e.key !== 'Enter' && e.key !== ' ' && !isShortcut(e, 'menu.open')) return;
     e.preventDefault();
     setAt(e.currentTarget);
   };

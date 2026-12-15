@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuListTree } from 'react-icons/lu';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TreeNode as TreeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import {
@@ -208,7 +209,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     )
       return;
     const key = event.key;
-    if (!capture && (key === 'ContextMenu' || (event.shiftKey && key === 'F10')) && selected) {
+    if (!capture && isShortcut(event, 'menu.open') && selected) {
       const button = outlineRow(
         listRef.current,
         TREE_ROW_ATTRIBUTE,
@@ -221,7 +222,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       button.click();
       return;
     }
-    if (capture && key === 'ArrowRight' && selected && !readOnly) {
+    if (capture && isShortcut(event, 'tree.nest') && selected && !readOnly) {
       const current = byId.get(selected);
       const siblings = current?.parent && children.get(current.parent.id);
       const target = current && siblings?.[current.index - 1];
@@ -236,8 +237,10 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       });
       return;
     }
-    if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Enter') return;
-    if (key === 'Enter' && (capture || event.target !== listRef.current)) return;
+    const down = capture ? isShortcut(event, 'tree.down') : key === 'ArrowDown';
+    const up = capture ? isShortcut(event, 'tree.up') : key === 'ArrowUp';
+    if (!up && !down && (capture || key !== 'Enter')) return;
+    if (key === 'Enter' && event.target !== listRef.current) return;
     event.preventDefault();
     event.stopPropagation();
     const at = visible.findIndex(entry => entry.row.id === selected);
@@ -246,7 +249,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       if (current && !readOnly) setEditing({ row: current.row.id, request: ++sequence.current });
       return;
     }
-    const by = key === 'ArrowDown' ? 1 : -1;
+    const by = down ? 1 : -1;
     if (capture) {
       if (current?.parent && !readOnly)
         edit({

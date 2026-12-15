@@ -43,6 +43,7 @@ import {
 import { hexCopyText, parseHexPaste } from './paste';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 /** The padding above the rows and below them: the Text view's top padding */
 const PAD_Y = 3;
@@ -249,10 +250,10 @@ function HexEditorComponent({
       return;
     }
     // The sheet's undo and redo keys go on to the window; the editor's other keys stay in it
-    if (mod && 'zZyY'.includes(e.key) && e.key.length === 1) return;
+    if (mod && ['z', 'y'].includes(letterOf(e))) return;
     // The canvas's own keys (Delete removes a node) never see the editor's
     e.stopPropagation();
-    if (mod && (e.key === 'a' || e.key === 'A')) {
+    if (mod && letterOf(e) === 'a') {
       e.preventDefault();
       apply(st => selectAll(st, bytes), false);
       return;

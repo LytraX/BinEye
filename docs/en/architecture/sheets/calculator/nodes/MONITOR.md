@@ -22,7 +22,7 @@ nothing. There are four: the Number, Color, Bits and LED monitors. They are kind
 - **Component:** `MonitorNode` (`features/calculator/nodes/monitor/`) for all four, through each
   kind's `view.component`. It reads the value from the props the sheet passes.
 - **More menu** (`MonitorNodeMoreMenu`): "Copy All Values", the formats picker (titled
-  "Formats", as on the bits sheet toolbar; Number monitor only), "Rename…", "Copy ID", "Remove". The
+  "Formats", as on the bits sheet toolbar; Number monitor only), "Rename…", "Copy ID", "Documentation", "Remove". The
   Endianness Converter uses the same menu (without formats or a name,
   [Converter](CONVERTER.md#endianness-converter-converterendianness)), and so does the
   [Switch](OPERATION.md#10-the-switch-node).
@@ -63,7 +63,7 @@ ignored, as the Number node's "Copy Value" does.
   on top of the compact number view's own `compactNumberState`, `compactNumberText` and
   `compactNumberLabels`.
 - **Empty state:** `noValue`. The sign label is hidden with the rows (there is nothing to toggle).
-- **More menu:** Copy All Values, the formats picker (with Reset and Clear), Rename…, Copy ID, Remove.
+- **More menu:** Copy All Values, the formats picker (with Reset and Clear), Rename…, Copy ID, Documentation, Remove.
 - **Copy text:** `<label>: <value>` per row, the labels joined with spaces and upper-cased, as the
   view shows them:
 
@@ -79,7 +79,7 @@ ignored, as the Number node's "Copy Value" does.
 - **Display:** the input's first 32-bit color (bits 0–31; R is the low byte, then G, B, A): a color
   circle, the color without and with alpha, and the R, G, B, A values as 8-bit unsigned decimals.
 - **Empty state:** `noValue`, or `noColorData` for an input under 32 bits.
-- **More menu:** Copy All Values, Rename…, Copy ID, Remove.
+- **More menu:** Copy All Values, Rename…, Copy ID, Documentation, Remove.
 - **Copy text:** the color as `#rrggbbaa`, then the four values as the node shows them:
 
   ```text
@@ -112,7 +112,7 @@ ignored, as the Number node's "Copy Value" does.
   hover highlight, and the cursor stays the default one. The canvas has `role="img"` and the label
   `Bits (<n> bits)`.
 - **Empty state:** `noValue` (no grid).
-- **More menu:** Copy All Values, Rename…, Copy ID, Remove (no formats or sign).
+- **More menu:** Copy All Values, Rename…, Copy ID, Documentation, Remove (no formats or sign).
 - **Copy text:** the width and the bits, most significant first, in groups of 8:
 
   ```text
@@ -151,7 +151,7 @@ wires kept).
   "Color", then the Joy `Select` the Integer Words Composer uses, borderless, a swatch beside each
   name. It is an action control, marked `data-export="skip"`. The store action is
   `setLedMonitorColor` (`updateLedMonitorColor` in the calculator store).
-- **More menu:** Copy All Values, Rename…, Copy ID, Remove.
+- **More menu:** Copy All Values, Rename…, Copy ID, Documentation, Remove.
 - **Copy text:** the chip's value, `null` (the item disabled) without a value:
 
   ```text

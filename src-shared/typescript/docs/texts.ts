@@ -4,7 +4,9 @@
  */
 import type { PARAM_TYPES } from '../tools/bitsmixer/op-spec';
 import type { AppPage, InstallPage } from './address';
+import type { KeyNames } from './keys';
 import type { SectionId } from './sections';
+import type { SettingsPageTexts } from './settings-page';
 
 export interface DocsPageTexts {
   home: { title: string; description: string; install: string };
@@ -66,10 +68,14 @@ export interface DocsPageTexts {
   opSlots: Record<string, Record<string, string>>;
   opsCount: string;
   opsCountOne: string;
-  /** A node's settings */
+  /** A node's settings, and what it takes at most */
   settings: string;
+  limits: string;
   nodesCount: string;
   nodesCountOne: string;
+  /** The keys and gestures that aren't called what the browser calls them */
+  keyNames: KeyNames;
+  settingsPage: SettingsPageTexts;
 }
 
 /** The texts of the app the pages use as they are */
@@ -80,6 +86,15 @@ export interface AppTexts {
   /** "list of {{items}}", and each item type's plural */
   listOf: string;
   plural: Record<string, string>;
+}
+
+/** An app's text by its key, as the app's own `t` finds it; a key without one throws */
+export function textAt(texts: unknown, key: string): string {
+  const text = key
+    .split('.')
+    .reduce<unknown>((at, name) => (at as Record<string, unknown> | undefined)?.[name], texts);
+  if (typeof text !== 'string') throw new Error(`there is no text "${key}"`);
+  return text;
 }
 
 /** Fills a text's `{{name}}` places */

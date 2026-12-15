@@ -1,0 +1,16 @@
+/**
+ * A node's page in the documentation: an op's, or its kind's; null for a chain, which has none, and
+ * for what this version doesn't know.
+ */
+import { opAddress, referenceAddress } from '@shared/docs/address';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { opFolderOf, specOf } from '@/bitsmixer/engine/ops';
+import { NODE_ENTRIES, NODE_PAGES } from './node-entries';
+
+export function nodePage(node: BmUiNode): string | null {
+  if (node.kind === 'chain' || node.kind === 'opaque') return null;
+  if (node.kind !== 'op')
+    return referenceAddress('en', 'bitsmixer', NODE_PAGES, NODE_ENTRIES[node.kind].page);
+  const folder = opFolderOf(node.op);
+  return folder && !specOf(node.op)?.internal ? opAddress('en', folder) : null;
+}

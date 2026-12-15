@@ -1,8 +1,8 @@
 /**
- * What must hold for the documentation as a whole: every public op and every node of Words has its
- * page, its description and what else it needs, no two pages have one address, every link leads
- * somewhere, and every page says something in its text form with none of the markup left. Returns
- * the problems found.
+ * What must hold for the documentation as a whole: every public op and every other node has its
+ * page, its description and what else it needs, every shortcut its row, no two pages have one
+ * address, every link leads somewhere, and every page says something in its text form with none of
+ * the markup left. Returns the problems found.
  */
 import { DOC_LANGUAGES, helpTarget } from '../../src-shared/typescript/docs/address';
 import {
@@ -13,6 +13,7 @@ import {
   type Inline,
 } from '../../src-shared/typescript/docs/body';
 import type { DocEntry, DocPage } from '../../src-shared/typescript/docs/page';
+import { SHORTCUT_ROWS, shortcutsAddress } from '../../src-shared/typescript/docs/shortcuts-page';
 import type { LoadedSite } from './site';
 import { renderText, TEXT_WIDTH } from '../../src-shared/typescript/docs/text';
 import { textColumns } from '../../src-shared/typescript/docs/text-format';
@@ -34,10 +35,11 @@ function runsOfPage(page: DocPage): Inline[][] {
   return [page.description, ...[...blocksIn(page.body)].flatMap(runsOf)];
 }
 
-/** The anchors of a page: its headings, and its ports and parameters */
+/** The anchors of a page: its headings, its fields, and the rows of its lists */
 function anchorsOf(body: readonly Block[]): string[] {
   return [...blocksIn(body)].flatMap(block => {
     if (block.kind === 'heading') return [block.id];
+    if (block.kind === 'table') return block.rowIds ?? [];
     return block.kind === 'fields' ? block.items.map(item => item.id) : [];
   });
 }
@@ -64,7 +66,8 @@ export function errorWordProblems(
 }
 
 /**
- * What a tool's nodes miss. Each has a page with a description, an example that shows a value, and
+ * What a tool's nodes miss. Each has a page with a description, an example that shows a value
+ * (unless it can't: `withoutExample`), and
  * words for every port and setting; so has a sheet, which a page without nodes says itself
  */
 export function nodeProblems({
@@ -92,7 +95,7 @@ export function nodeProblems({
           const miss = (what: string) => problems.push(`${tool}/${node.key}: ${what}`);
           if (!pageOf.has(`${tool}/${node.key}`)) miss('a node without a page');
           if (!node.description.trim()) miss('a node without a description');
-          if (!node.examples.length) miss('a node without an example');
+          if (!node.examples.length && !node.withoutExample) miss('a node without an example');
           for (const { name, type } of [...node.inputs, ...node.outputs, ...node.settings])
             if (!name.trim() || !type.trim()) miss(`"${name}" says nothing`);
           for (const { name, text } of node.settings)
@@ -107,6 +110,23 @@ export function nodeProblems({
       }
     }
   return problems;
+}
+
+/** The shortcuts without a row on their page, and the rows that don't say what theirs does */
+export function shortcutProblems({ pages, language }: Pick<LoadedSite, 'pages' | 'language'>) {
+  const page = pages.find(({ address }) => address === shortcutsAddress(language));
+  const rows = new Map(
+    [...blocksIn(page?.body ?? [])].flatMap(block =>
+      block.kind === 'table'
+        ? (block.rowIds ?? []).map((id, i) => [id, block.rows[i]] as const)
+        : []
+    )
+  );
+  return [...SHORTCUT_ROWS].flatMap(([id, row]) => {
+    const cells = rows.get(row);
+    if (!cells) return [`${id}: a shortcut without a row`];
+    return plainText(cells[0]).trim() ? [] : [`${id}: a row that misses its words`];
+  });
 }
 
 /** The drawn wires of a page that start or end on no port of their node */
@@ -171,7 +191,7 @@ export function checkSite(site: LoadedSite): string[] {
     if (op.internal && ids.has(op.id)) problems.push(`${op.id}: an internal op with a page`);
   }
 
-  problems.push(...nodeProblems(site));
+  problems.push(...nodeProblems(site), ...shortcutProblems(site));
 
   for (const page of site.pages)
     for (const port of looseWires(page.body))

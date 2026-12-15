@@ -6,7 +6,7 @@
  */
 import type { DocNode } from '../../src-shared/typescript/docs/nodes-reference';
 import type { DocPage } from '../../src-shared/typescript/docs/page';
-import { errorWordProblems, nodeProblems } from './check-site';
+import { errorWordProblems, nodeProblems, shortcutProblems } from './check-site';
 
 const values = { 'bytes.an.op': ['a', 'offset'], 'bytes.other.op': ['offset'] };
 
@@ -96,4 +96,21 @@ describe('a node of a tool', () => {
   ])('%s is a problem', (_, found, words) => {
     expect(found).toEqual([expect.stringMatching(words)]);
   });
+});
+
+it('a shortcut needs its row, with what it does and its keys', () => {
+  const row = (text: string) => [[text], ['Ctrl+Z']];
+  const problems = (rowIds: string[], text = 'Undo') =>
+    shortcutProblems({
+      language: 'en',
+      pages: [
+        {
+          address: '/help/en/reference/shortcuts',
+          body: [{ kind: 'table', head: [], rows: rowIds.map(() => row(text)), rowIds }],
+        } as unknown as DocPage,
+      ],
+    });
+  expect(problems([])).toContain('history.undo: a shortcut without a row');
+  expect(problems(['history-undo']).join()).not.toContain('history.undo');
+  expect(problems(['history-undo'], '')).toContain('history.undo: a row that misses its words');
 });

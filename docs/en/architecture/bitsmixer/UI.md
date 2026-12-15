@@ -182,7 +182,7 @@ a still track.
 
 | Module                     | What                                                                                                                                                                                                      | Under Jest                                             |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `virtual:bitsmixer-ops`    | every op's `op.json` (`opSpecs`, by id) and the texts' tree (`bitsmixerTexts`: `ops.<id>` and `engine.errors`, `op-texts.ts`), read from `src-shared/ops/` at build time. A new op needs no UI code       | `scripts/jest/bitsmixer-ops.ts` reads the same folders |
+| `virtual:bitsmixer-ops`    | every op's `op.json` (`opSpecs`, by id), its folder (`opFolders`) and the texts' tree (`bitsmixerTexts`: `ops.<id>` and `engine.errors`, `op-texts.ts`), read from `src-shared/ops/` at build time. A new op needs no UI code       | `scripts/jest/bitsmixer-ops.ts` reads the same folders |
 | `virtual:bitsmixer-engine` | the URLs of the engine's worker (Vite bundles `src-shared/typescript/tools/bitsmixer/web/engine-worker.ts` as a module worker), its Emscripten glue and its `.wasm`, copied into `dist/` as hashed assets | `null` (`scripts/jest/bitsmixer-engine.ts`)            |
 
 The glue and the `.wasm` come from the engine's WebAssembly build (`build-engine.mjs --wasm
@@ -5227,7 +5227,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   (`selectOnMouseDown`), since a header's drag stops the event. In a field, Shift extends the
   text's selection, not the node's. A selected node has a quiet outline (`nodes.selected`).
 - **The shortcut: Alt+B** on the selected nodes (`bypass-toggle.ts`, matched by the key's place,
-  `KeyB`, so macOS's Option+B is the same key). Chosen as no one else's: the app and Words have no
+  `KeyB`, in the app's list, STRUCTURE.md "To add a shortcut"; so macOS's Option+B is the same key). Chosen as no one else's: the app and Words have no
   Alt+B; VS Code binds Ctrl+B (the side bar) and Ctrl+Shift+B (build) but not Alt+B, and its
   webview passes it to the page (checked in Insiders 1.147, task 122); a letter on its own stays
   free for typing into a selected node (keyboard insertion, 4.6). Never while typing in a field.

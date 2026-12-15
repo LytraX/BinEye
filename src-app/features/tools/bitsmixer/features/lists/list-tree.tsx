@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuCopy, LuPin } from 'react-icons/lu';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { rowAnchor } from '@ui/popover/row-anchor';
 import { CopyIndicator } from '@ui/copy-feedback';
@@ -291,7 +292,7 @@ export function ListTree({
                 tabIndex={i === (selected ?? first) ? 0 : -1}
                 onClick={() => pick(i)}
                 onKeyDown={e => {
-                  if (row && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) {
+                  if (row && isShortcut(e, 'menu.open')) {
                     e.preventDefault();
                     e.stopPropagation();
                     openMenu(i, e.currentTarget);

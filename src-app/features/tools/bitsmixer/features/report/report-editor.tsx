@@ -16,6 +16,7 @@ import {
   LuTable,
 } from 'react-icons/lu';
 import { type Token, type Tokens } from 'marked';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { TextField } from '@ui/controls/text-field/text-field';
@@ -332,10 +333,10 @@ export function ReportEditor({
     setReportOption(node.id, occurrence, key, value);
   }
   const keys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (readOnly || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-    const command = ({ b: 'bold', i: 'italic', k: 'link' } as const)[
-      event.key.toLowerCase() as 'b' | 'i' | 'k'
-    ];
+    if (readOnly) return;
+    const command = (['bold', 'italic', 'link'] as const).find(name =>
+      isShortcut(event, `report.${name}`)
+    );
     if (!command) return;
     event.preventDefault();
     event.stopPropagation();
@@ -569,7 +570,7 @@ export function ReportEditor({
             area.title = mark?.dataset.warning ?? '';
           }}
           onKeyDown={event => {
-            if (event.altKey && event.key === 'Enter') {
+            if (isShortcut(event, 'report.slot')) {
               event.preventDefault();
               chooseOccurrence(event.currentTarget);
             } else keys(event);

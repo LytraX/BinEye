@@ -59,7 +59,8 @@ export type Block =
   | { kind: 'list'; start?: number; fold?: number; items: Block[][] }
   | { kind: 'code'; text: string }
   | { kind: 'quote'; children: Block[] }
-  | { kind: 'table'; head: Inline[][]; rows: Inline[][][] }
+  /** `rowIds`: each row's anchor on the page */
+  | { kind: 'table'; head: Inline[][]; rows: Inline[][][]; rowIds?: string[] }
   | { kind: 'rule' }
   | { kind: 'fields'; items: Field[] }
   | { kind: 'index'; look: 'cards' | 'rows'; items: IndexItem[] }

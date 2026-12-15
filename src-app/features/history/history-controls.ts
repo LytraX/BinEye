@@ -4,6 +4,7 @@
  * window has them there too.
  */
 import { useEffect } from 'react';
+import { SHORTCUTS } from '@shared/shortcuts/shortcuts';
 import { ShortcutManager, shortcutManager } from '@services/shortcut-manager';
 import { isMacOS, isVSCode } from '@utils/system';
 import {
@@ -16,14 +17,15 @@ import {
 import type { HistoryDirection } from './history';
 import { followGestures, type GestureHistory } from './history-gestures';
 import { keepHistoryMenu, type MenuHistory } from './history-menu';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
 
 const mac = isMacOS || (typeof navigator !== 'undefined' && /Mac/.test(navigator.platform));
 
 export function historyKeys(direction: HistoryDirection): string {
-  const modifier = mac ? 'Cmd' : 'Ctrl';
-  return direction === 'undo' ? modifier + '+Z' : modifier + '+Shift+Z';
+  const [way] = SHORTCUTS[`history.${direction}`].keys;
+  return mac ? way.replace('Ctrl', 'Cmd') : way;
 }
 
 /** Whether a key is undo's or redo's, on any system */
@@ -31,13 +33,10 @@ export function isHistoryKey(event: {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+  key: string;
   code: string;
 }): boolean {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    (event.code === 'KeyZ' || event.code === 'KeyY')
-  );
+  return (event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(letterOf(event));
 }
 
 /** Fields whose typing makes one history step */
@@ -111,7 +110,7 @@ export function createHistoryControls({
     const chord = (event: KeyboardEvent) => {
       if (!history.typingTarget()) return;
       if (!(event.ctrlKey || event.metaKey || event.altKey)) return;
-      if (!event.altKey && TEXT_EDIT_KEYS.has(event.key.toLowerCase())) return;
+      if (!event.altKey && TEXT_EDIT_KEYS.has(letterOf(event))) return;
       if (['Control', 'Meta', 'Alt', 'Shift'].includes(event.key)) return;
       history.flush();
     };
@@ -160,10 +159,9 @@ export function createHistoryControls({
       !textField(event.target) &&
       (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
     const off = [
-      manager.registerKey(['ctrl', 'z'], () => run('undo'), keyAllowed),
-      manager.registerKey(['ctrl', 'shift', 'z'], () => run('redo'), keyAllowed),
+      manager.registerListed('history.undo', () => run('undo'), keyAllowed, mac),
+      manager.registerListed('history.redo', () => run('redo'), keyAllowed, mac),
     ];
-    if (!mac) off.push(manager.registerKey(['ctrl', 'y'], () => run('redo'), keyAllowed));
     return () => {
       for (const stop of off) stop();
     };

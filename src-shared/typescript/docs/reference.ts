@@ -3,7 +3,7 @@
  * the contents. `REFERENCES` in site.ts has one builder for each kind of reference.
  */
 import type { Block } from './body';
-import type { DocEntry, DocPage } from './page';
+import type { DocEntry, DocPage, DocSearchEntry } from './page';
 
 export interface ToolReference {
   /** What the section's page says of it, under the guides */
@@ -15,6 +15,15 @@ export interface ToolReference {
 
 /** Where a page of the section is: the section first */
 export type Trail = DocPage['trail'];
+
+/** A page made from one of the app's lists, under *The app* */
+export interface ListPage {
+  page: DocPage;
+  /** What the section's page says of it */
+  line: string;
+  /** Its rows, each found by itself */
+  search: DocSearchEntry[];
+}
 
 /** Fewer characters than this before a mark can be a bare name: "HKDF (RFC 5869) with HMAC" */
 const LEAST_LINE = 25;

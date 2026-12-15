@@ -1,9 +1,11 @@
-/** *Rename…* (a kind with a name) and *Copy ID*, for every node's more menu */
+/** *Rename…* (a kind with a name), *Copy ID* and *Documentation*, for every node's more menu */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isNameable } from '@shared/tools/words/domain/node-names';
+import { documentationItem } from '@features/node-canvas/nodes/documentation-item';
+import { nodePage } from '../../node-types/node-page';
 import { nodeAddress, renameNode } from '@/words/stores/node-name';
 
 /** Elements, as a menu gives its context to its own items only */
@@ -23,5 +25,6 @@ export function useIdentityItems(node: CalculatorNode | null, close: () => void)
       }}
     />,
     copyId,
+    documentationItem(nodePage(node), close),
   ];
 }

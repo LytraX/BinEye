@@ -1,11 +1,13 @@
 /**
  * The reference of a tool that works with nodes on sheets, from the tool's own description of them
- * (`NodesReference`): a page for each node, each group and each kind of sheet. Words' is made in
- * src-app/features/tools/words/features/docs/.
+ * (`NodesReference`): a page for each node, each group and each kind of sheet. A tool makes its own in
+ * src-app/features/tools/<tool>/features/docs/.
  */
 import type { Tool } from '../domain/tools';
 import { referenceAddress, type DocLanguage } from './address';
-import { fieldsPart, heading, opTextRun, type Block, type Field } from './body';
+import type { KeyNames } from './keys';
+import { shortcutNamed } from './shortcuts-page';
+import { fieldsPart, heading, opTextRun, type Block, type Field, type Inline } from './body';
 import type { DocComponentData, PageLink } from './components';
 import type { Drawing } from './drawing';
 import type { DocPage, DocSearchWords } from './page';
@@ -22,10 +24,11 @@ export interface DocNodePort {
   when?: string;
 }
 
-/** Something to set on a node */
+/** Something to set or to press on a node */
 export interface DocNodeSetting {
   id: string;
   name: string;
+  /** What it's chosen from, or where it is on the node */
   type: string;
   text: string;
   /** The values it's chosen from, in words */
@@ -55,9 +58,15 @@ export interface DocNode {
   inputs: DocNodePort[];
   outputs: DocNodePort[];
   settings: DocNodeSetting[];
+  /** What it's for, after its description, a paragraph each */
+  about?: string[];
+  /** What it takes and shows at most */
+  limits?: string[];
   /** The node alone */
   drawing: Drawing;
   examples: DocNodeExample[];
+  /** What it does needs the reader's own files, so no example can show it */
+  withoutExample?: boolean;
 }
 
 export interface DocNodeGroup {
@@ -75,12 +84,16 @@ export interface DocSheet {
   line: string;
   search: DocSearchWords;
   groups: DocNodeGroup[];
+  /** Its nodes' addresses are right below its own, without their group's */
+  flat?: boolean;
   /** What its page says before the groups */
   body: Block[];
 }
 
 export interface NodesReference {
   tool: Tool;
+  /** The heading over what a node has to set, where it isn't *Settings* */
+  settingsTitle?: string;
   sheets: DocSheet[];
 }
 
@@ -102,9 +115,18 @@ const placedNodes = ({ sheets }: NodesReference): Placed[] =>
 
 const linkOf = (tool: Tool, language: DocLanguage, { sheet, group, node }: Placed): PageLink => ({
   title: node.title,
-  address: referenceAddress(language, tool, sheet.name, group.name, node.name),
+  address: referenceAddress(
+    language,
+    tool,
+    sheet.name,
+    ...(sheet.flat ? [] : [group.name]),
+    node.name
+  ),
   category: node.category,
 });
+
+export const hasNode = (reference: NodesReference, key: string): boolean =>
+  placedNodes(reference).some(({ node }) => node.key === key);
 
 /** A node by its key, as a guide names it */
 export function nodeCard(
@@ -134,15 +156,31 @@ export const nodeDocuments = (reference: NodesReference): Record<string, unknown
     )
   );
 
-function nodeBody(tool: Tool, page: PageLink, node: DocNode, texts: DocsPageTexts): Block[] {
+/** A node's text as a run; `{{keys:tree.up}}` is a shortcut by its id, as the reader's system has it */
+const nodeTextRun = (text: string, names: KeyNames): Inline[] =>
+  text
+    .split(/\{\{keys:([\w.]+)\}\}/)
+    .flatMap((part, i): Inline[] =>
+      i % 2
+        ? [{ kind: 'component', name: 'Keys', data: shortcutNamed(part, names) }]
+        : opTextRun(part)
+    );
+
+function nodeBody(
+  { tool, settingsTitle }: NodesReference,
+  page: PageLink,
+  node: DocNode,
+  texts: DocsPageTexts
+): Block[] {
   const { facts } = texts;
+  const run = (text: string) => nodeTextRun(text, texts.keyNames);
   const ports = (side: 'in' | 'out', list: readonly DocNodePort[]) =>
     list.map(
       ({ id, name, type, text, when }): Field => ({
         id: `${side}-${id}`,
         name,
         type,
-        text: opTextRun(text),
+        text: run(text),
         facts: when ? [{ name: facts.shownWhen, text: [when] }] : [],
       })
     );
@@ -151,23 +189,33 @@ function nodeBody(tool: Tool, page: PageLink, node: DocNode, texts: DocsPageText
       id: `setting-${id}`,
       name,
       type,
-      text: opTextRun(text),
+      text: run(text),
       ...(values ? { values } : {}),
       facts: usual === undefined ? [] : [{ name: facts.default, text: [usual] }],
     })
   );
   return [
     { kind: 'component', name: 'NodeCard', data: { page, line: null, drawing: node.drawing } },
+    ...(node.about ?? []).map((text): Block => ({ kind: 'paragraph', children: run(text) })),
     ...fieldsPart('inputs', texts.op.inputs, ports('in', node.inputs)),
     ...fieldsPart('outputs', texts.op.outputs, ports('out', node.outputs)),
-    ...fieldsPart('settings', texts.settings, settings),
+    ...fieldsPart('settings', settingsTitle ?? texts.settings, settings),
+    ...(node.limits?.length
+      ? [
+          heading('limits', texts.limits),
+          {
+            kind: 'list' as const,
+            items: node.limits.map((text): Block[] => [{ kind: 'paragraph', children: run(text) }]),
+          },
+        ]
+      : []),
     ...(node.examples.length ? [heading('examples', texts.op.examples)] : []),
     ...node.examples.map(
       (example): Block => ({
         kind: 'component',
         name: 'Example',
         data: {
-          caption: opTextRun(example.caption),
+          caption: run(example.caption),
           drawing: example.drawing,
           open: exampleName(tool, node, example),
         },
@@ -252,7 +300,7 @@ export function nodesReference(
         id: node.key,
         words: [...new Set(parts.map(part => part.name))],
       },
-      body: nodeBody(tool, link, node, texts),
+      body: nodeBody(reference, link, node, texts),
     };
   };
 

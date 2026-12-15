@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 
 interface ConnectionEdgeProps {
@@ -62,7 +63,7 @@ function ConnectionEdgeComponent({
             onEdgeGesture(e);
           }}
           onClick={e => {
-            if (!e.altKey) return;
+            if (!isShortcut(e, 'wire.reroute')) return;
             e.stopPropagation();
             onEdgeGesture(e);
           }}

@@ -13,6 +13,7 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState 
 import { useTranslation } from 'react-i18next';
 import { LuPin } from 'react-icons/lu';
 import cc from 'classcat';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { rowAnchor } from '@ui/popover/row-anchor';
 import {
   FORMAT,
@@ -33,6 +34,7 @@ import { INDENT, TREE_ROW_HEIGHT, treeRowsFor } from './row-layout';
 import { rangesOf } from './row-text';
 import { COMMENT_READ, CommentRow } from './comment-row';
 import { RowContent } from './row-content';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 export interface TreeViewProps {
   width: number;
@@ -187,13 +189,13 @@ function TreeViewComponent({
     const item = row ? record.item(row.item) : undefined;
     const anchor =
       e.currentTarget.querySelector<HTMLElement>(`[data-bm-tree-row="${at}"]`) ?? e.currentTarget;
-    if (row && item && onRowMenu && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) {
+    if (row && item && onRowMenu && isShortcut(e, 'menu.open')) {
       e.preventDefault();
       e.stopPropagation();
       openRowMenu(row, item, anchor);
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && letterOf(e) === 'c') {
       if (selectedRow !== null && row && item && anchor) onCopy?.(row, item, targetOf(anchor));
       e.preventDefault();
       e.stopPropagation();

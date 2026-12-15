@@ -195,6 +195,20 @@ describe('the search', () => {
   };
   const marked = () => screen.getByRole('option', { selected: true }).textContent;
 
+  it.each([
+    ['ctrl+g', 'Collapse the selection into a chain'],
+    ['cmd+g', 'Collapse the selection into a chain'],
+    ['undo the last', 'Undo the last change'],
+    ['alt+b', 'Bypass the selected nodes'],
+    ['embed added', 'Embed added files up to'],
+  ])('finds a shortcut or a setting: %s', async (text, title) => {
+    await show('/help/en/');
+    await type(text);
+    expect(marked()).toContain(title);
+    fireEvent.keyDown(search(), { key: 'Enter' });
+    await waitFor(() => expect(place()).toMatch(/reference\/(shortcuts|settings)#/));
+  });
+
   it('opens with /, not while something is typed', async () => {
     await show('/help/en/');
     fireEvent.keyDown(document.body, { key: '/' });

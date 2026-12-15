@@ -144,7 +144,8 @@ const drawnOp = (op: DocOp, language: DocLanguage): DrawnOp => ({
   ...(op.spec.internal ? {} : { address: opAddress(language, op.folder) }),
 });
 
-function opOf(tools: OpPageTools): (id: string) => DrawnOp {
+/** An op by its id, as a drawing needs it */
+export function opOf(tools: OpPageTools): (id: string) => DrawnOp {
   return id => {
     const op = tools.ops.get(id);
     if (!op) throw new Error(`there is no op "${id}"`);

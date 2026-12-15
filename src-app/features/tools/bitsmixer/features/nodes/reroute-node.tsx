@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { themeColor } from '@shared/theme/theme';
@@ -7,6 +8,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodeAddress } from '@/bitsmixer/stores/node-name';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { nodePage } from './node-page';
 import { nodePortHover } from './port-hover';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -51,12 +53,13 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
         reset: id => useSheetStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),
         address: nodeAddress,
       }}
+      page={nodePage(node)}
       onAngleChange={(id, port, angle) =>
         useSheetStore
           .getState()
           .setRerouteDirections(id, port === 'in' ? { angleIn: angle } : { angleOut: angle })
       }
-      turnKeys={['Alt', 'R']}
+      turnKeys={shortcutKeys('reroute.turn')}
       deleteLabel={t('tools.bitsmixer.nodes.reroute.delete')}
       onDelete={() => useSheetStore.getState().removeNode(node.id)}
       onClick={onClick}

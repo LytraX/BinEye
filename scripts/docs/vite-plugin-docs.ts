@@ -30,7 +30,7 @@ const DOCUMENTATION = /[\\/]features[\\/]help[\\/]documentation\.ts$/;
 
 /** The chunk a page is in: a category's page and its ops' or nodes' are in one, named by its address */
 function groupOf({ kind, address, trail }: DocPage): string {
-  if (kind === 'guide' || kind === 'install') return kind;
+  if (kind === 'guide' || kind === 'install' || kind === 'list') return kind;
   const category = kind === 'category' ? address : trail.at(-1)?.address;
   if (!category || !['category', 'op', 'node'].includes(kind)) return 'index';
   return category.slice(category.indexOf(REFERENCE) + REFERENCE.length);

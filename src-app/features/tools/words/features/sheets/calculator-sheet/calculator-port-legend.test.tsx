@@ -2,12 +2,13 @@
  * The calculator's legend of the ports: what each shape carries, a free and a wired port, the two
  * sides and an invalid port, drawn by the canvas's own port component.
  */
+import { MemoryRouter } from 'react-router';
 import { fireEvent, render } from '@testing-library/react';
 import { themeColor } from '@shared/theme/theme';
 import { CalculatorPortLegend } from './calculator-port-legend';
 
 it('has a row for each thing a port says', () => {
-  const { container } = render(<CalculatorPortLegend />);
+  const { container } = render(<CalculatorPortLegend />, { wrapper: MemoryRouter });
   const button = container.querySelector('[data-port-legend-button]') as HTMLElement;
   expect(button.getAttribute('aria-label')).toBe('What the ports mean');
   fireEvent.click(button);

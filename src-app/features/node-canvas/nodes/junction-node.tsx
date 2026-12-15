@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
@@ -9,6 +10,7 @@ import { JUNCTION_MIN_SEPARATION, type JunctionDirections } from '@shared/format
 import { CopyIndicator } from '@ui/copy-feedback';
 import { junctionMenuItems, type JunctionMenuActions } from './junction-menu';
 import { useCopyIdItem } from './copy-id-item';
+import { documentationItem } from './documentation-item';
 import type { CanvasNode } from './types';
 import { normalizeAngle } from '@shared/format/common/junction';
 import styles from './junction-node.module.scss';
@@ -38,6 +40,8 @@ export interface JunctionDotProps {
   onClick?: (e: React.MouseEvent, nodeId: string) => void;
   onAngleChange: (nodeId: string, port: JunctionPort, angle: number) => void;
   menu: JunctionMenuActions;
+  /** Its page in the documentation */
+  page: string | null;
   onDelete: () => void;
   /** *Turn a quarter* with this shortcut worded beside it, or `null` for none */
   turnKeys?: string[] | null;
@@ -63,6 +67,7 @@ export function JunctionDot({
   zIndex,
   onClick,
   menu,
+  page,
   onDelete,
   onAngleChange,
   turnKeys,
@@ -131,7 +136,11 @@ export function JunctionDot({
           Math.min(other + 360 - JUNCTION_MIN_SEPARATION, accumulated + delta)
         );
         lastPointerAngle = next;
-        snapped = snapJunctionAngle(accumulated, other, event.shiftKey ? 15 : 45);
+        snapped = snapJunctionAngle(
+          accumulated,
+          other,
+          isShortcut(event, 'reroute.fine') ? 15 : 45
+        );
         setDraft({ port, angle: snapped });
       },
       options
@@ -244,6 +253,7 @@ export function JunctionDot({
             menu,
             turnKeys ?? null,
             copyId,
+            documentationItem(page, () => setMenuAt(null)),
             deleteLabel ?? t('ui.junction.delete'),
             onDelete,
             () => setMenuAt(null)

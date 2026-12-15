@@ -1,8 +1,10 @@
+import { isShortcut, type ShortcutId } from '@shared/shortcuts/shortcuts';
+
 export class ShortcutManager {
   private shortcuts: Map<string, { shortcut: string[]; callback: () => void; namespace: string }>;
-  private exact = new Map<
-    string,
-    { callback: () => void; when: (event: KeyboardEvent) => boolean }
+  private listed = new Map<
+    ShortcutId,
+    { callback: () => void; when: (event: KeyboardEvent) => boolean; onMac: boolean }
   >();
   private sequenceBuffer: string[];
   private sequenceTimeout: number | null;
@@ -18,17 +20,18 @@ export class ShortcutManager {
     this.shortcuts.set(key, { shortcut, callback, namespace });
   }
 
-  registerKey(
-    shortcut: string[],
+  /** A shortcut of the app's list, by its id; `when` says whether a press of it counts */
+  registerListed(
+    id: ShortcutId,
     callback: () => void,
-    when: (event: KeyboardEvent) => boolean
+    when: (event: KeyboardEvent) => boolean,
+    onMac = false
   ): () => void {
-    const key = shortcut.join('+');
-    const entry = { callback, when };
-    this.exact.set(key, entry);
-    // The key can be another tool's by now
+    const entry = { callback, when, onMac };
+    this.listed.set(id, entry);
+    // It can be another tool's by now
     return () => {
-      if (this.exact.get(key) === entry) this.exact.delete(key);
+      if (this.listed.get(id) === entry) this.listed.delete(id);
     };
   }
 
@@ -65,10 +68,10 @@ export class ShortcutManager {
 
     if (keys.length === 0 || keys[keys.length - 1] === keys[0]) return;
 
-    const exact = this.exact.get(keys.join('+'));
-    if (exact?.when(e)) {
+    for (const [id, { callback, when, onMac }] of this.listed) {
+      if (!isShortcut(e, id, onMac) || !when(e)) continue;
       e.preventDefault();
-      exact.callback();
+      callback();
       this.sequenceBuffer = [];
       return;
     }

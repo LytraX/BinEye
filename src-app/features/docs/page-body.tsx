@@ -153,7 +153,7 @@ function List({ start, fold, items }: Extract<Block, { kind: 'list' }>) {
   );
 }
 
-function Table({ head, rows }: Extract<Block, { kind: 'table' }>) {
+function Table({ head, rows, rowIds }: Extract<Block, { kind: 'table' }>) {
   return (
     <div className={styles.frame}>
       <table>
@@ -170,7 +170,7 @@ function Table({ head, rows }: Extract<Block, { kind: 'table' }>) {
         )}
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i}>
+            <tr key={i} id={rowIds?.[i]}>
               {row.map((cell, k) =>
                 // Without a heading row, the first cell names its row
                 k === 0 && head.length === 0 ? (

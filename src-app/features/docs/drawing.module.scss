@@ -168,6 +168,36 @@
   border-radius: 0;
 }
 
+.line {
+  display: block;
+  margin: 0 -12px;
+  padding: 0 12px;
+
+  &:empty::before {
+    content: ' ';
+  }
+
+  &.good {
+    color: var(--joy-palette-success-300);
+  }
+
+  &.bad {
+    color: var(--joy-palette-danger-300);
+  }
+
+  &.quiet {
+    color: var(--joy-palette-text-tertiary);
+  }
+}
+
+.picture {
+  display: block;
+  // With its margin, PICTURE in drawing-size.ts
+  height: 96px;
+  margin: 0 auto 12px;
+  image-rendering: pixelated;
+}
+
 .error {
   background-color: rgb(0 0 0 / 22%);
   padding: 8px 12px;

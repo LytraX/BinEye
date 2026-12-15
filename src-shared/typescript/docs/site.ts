@@ -20,7 +20,9 @@ import {
   type DocSectionEntry,
 } from './page';
 import type { ToolReference, Trail } from './reference';
-import { referenceOf, SECTIONS, type ReferenceKind, type SectionId } from './sections';
+import { referencesOf, SECTIONS, type ReferenceKind, type SectionId } from './sections';
+import { settingsPage } from './settings-page';
+import { shortcutsPage, type ShortcutsTexts } from './shortcuts-page';
 
 /** A page somebody wrote, read from its file */
 export interface WrittenPage {
@@ -43,6 +45,10 @@ export interface SiteSource extends OpsSource {
   nodes: readonly NodesReference[];
   guides: readonly Guide[];
   installNotes: Record<InstallPage, WrittenPage>;
+  shortcuts: ShortcutsTexts;
+  /** The app's texts as its own keys find them: `ui`, `tools` */
+  screen: unknown;
+  privacyPolicy: string;
 }
 
 export interface DocSite {
@@ -81,11 +87,17 @@ export function buildSite(source: SiteSource): DocSite {
   ];
 
   const references = new Map(
-    SECTIONS.flatMap(section => {
-      const kind = referenceOf(section);
-      return kind ? [[section, REFERENCES[kind](source, section, trailOf(section))] as const] : [];
-    })
+    SECTIONS.map(section => [
+      section,
+      referencesOf(section).map(kind => REFERENCES[kind](source, section, trailOf(section))),
+    ])
   );
+
+  /** The pages made from the app's lists */
+  const lists = [
+    shortcutsPage(language, source.shortcuts, texts.keyNames, trailOf('app')),
+    settingsPage(source, trailOf('app')),
+  ];
 
   /** The pages of the app's own that the documentation only leads to */
   const appPages = APP_PAGES.map(name => ({
@@ -132,7 +144,10 @@ export function buildSite(source: SiteSource): DocSite {
           address: installAddress(language, name),
         }));
       case 'app':
-        return appPages;
+        return [
+          ...lists.map(({ page: { title, address }, line }) => ({ title, address, line })),
+          ...appPages,
+        ];
       default:
         return [];
     }
@@ -159,7 +174,7 @@ export function buildSite(source: SiteSource): DocSite {
           ...sectionItems(section),
         ],
       },
-      ...(references.get(section)?.summary ?? []),
+      ...(references.get(section) ?? []).flatMap(reference => reference.summary),
     ],
   });
 
@@ -206,8 +221,13 @@ export function buildSite(source: SiteSource): DocSite {
       );
     }
     if (section === 'app')
-      entries.push(...appPages.map(({ title, address }) => ({ title, address })));
-    entries.push(...(references.get(section)?.entries ?? []));
+      entries.push(
+        ...[...lists.map(({ page }) => page), ...appPages].map(({ title, address }) => ({
+          title,
+          address,
+        }))
+      );
+    entries.push(...(references.get(section) ?? []).flatMap(reference => reference.entries));
     return {
       section,
       title: sectionTitle(section),
@@ -221,9 +241,11 @@ export function buildSite(source: SiteSource): DocSite {
     ...SECTIONS.map(sectionPage),
     ...installPages,
     ...guidePages,
-    ...[...references.values()].flatMap(reference => reference.pages),
+    ...[...references.values()].flat().flatMap(reference => reference.pages),
+    ...lists.map(({ page }) => page),
   ];
-  return { language, pages, contents, search: searchIndex(pages) };
+  const search = [...searchIndex(pages), ...lists.flatMap(list => list.search)];
+  return { language, pages, contents, search };
 }
 
 /** What the search looks through: every page, and the headings of those somebody wrote */
