@@ -26,7 +26,7 @@ Worked with `2.0.0`; substitute the version.
   privacy policy, and About and Support, which only the site has) and the start screen's own texts (`i18n/languages/en/start-screen.ts`): every link answers, and nothing names an old
   version, date or post. They ship inside every package (and the site serves the copy of the
   last deploy), so whatever the release carries stays until the next release. Point a link that
-  goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 17).
+  goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 18).
 
 ## Cut the release
 
@@ -166,7 +166,11 @@ Worked with `2.0.0`; substitute the version.
 
     The Store can hold the first release of a new name for review. Afterwards:
     `https://snapcraft.io/bineye` shows 2.0.0 on `stable` and `sudo snap install bineye` gets it.
-17. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
+17. [ ] A GitHub release that carries the AppImage carries
+    `BinEye-2.0.0-appimage-runtime-sources.tar.xz` too (both are in the run's `BinEye-2.0.0-linux`
+    artifact): libfuse's license asks for its source in the same place. On the site, `deploy.yml`
+    puts it there.
+18. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
     `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
     Then point `https://lytrax.io/go/bineye-blog` (the welcome screen's "Blog post") at the new
     post: a Cloudflare redirect rule in the zone `lytrax.io`, **Rules → Redirect Rules** (the

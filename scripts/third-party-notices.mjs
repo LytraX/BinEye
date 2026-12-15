@@ -19,7 +19,7 @@
 //   packages, the icon sets inside react-icons, data, and what the installers and packages add.
 //
 // The license list is check-licenses.mjs's. The run fails on a package without a license, a text or
-// a place on that list. A component marked "undecided" doesn't fail it: every run names it.
+// a place on that list (the Visual C++ runtime's is NOTICE.md's additional permission).
 //
 // --check needs npm's packages only, so it can't read a vcpkg port. It sees what moves one: another
 // baseline, a new dependency in vcpkg.json, another version in a file a component's "pin" names,
@@ -30,6 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   ALLOWED,
+  ALLOWED_BY_PERMISSION,
   ALLOWED_FONTS,
   ALLOWED_SEPARATE,
   allowed,
@@ -70,7 +71,6 @@ const SHIPS = {
 };
 
 const errors = [];
-const undecided = [];
 
 // ---- npm ----------------------------------------------------------------------------------------
 
@@ -365,10 +365,12 @@ const licenseName = c =>
 
 function verify(components) {
   for (const c of components) {
-    const list = { font: ALLOWED_FONTS, separate: ALLOWED_SEPARATE }[c.kind] ?? ALLOWED;
+    const list =
+      { font: ALLOWED_FONTS, separate: ALLOWED_SEPARATE, permitted: ALLOWED_BY_PERMISSION }[
+        c.kind
+      ] ?? ALLOWED;
     const name = `${c.name} ${c.version}`;
     if (!c.license) errors.push(`${name} names no license`);
-    else if (c.undecided) undecided.push(`${name}: ${c.undecided}`);
     else if (!allowed(c.license, list) || (c.take && !allowed(c.take, list)))
       errors.push(`${name}: ${c.license} isn't on check-licenses.mjs's list`);
     const free = /^(CC0-1\.0|LicenseRef-Public-Domain)$/.test(c.license ?? '');
@@ -450,7 +452,7 @@ function firstDifference(now, want) {
 
 // ---- the run ------------------------------------------------------------------------------------
 
-/** Everything that ships, with its license's text; fills `errors` and `undecided` */
+/** Everything that ships, with its license's text; fills `errors` */
 export function collect(records) {
   const data = JSON.parse(read(COMPONENTS));
   const npm = npmComponents(records, data.icons).map(c =>
@@ -475,7 +477,6 @@ export function records(folder) {
 }
 
 function finish(done) {
-  for (const u of undecided) console.log(`UNDECIDED ${u}`);
   for (const e of errors) console.error(`FAILED ${e}`);
   if (!errors.length) console.log(done);
   process.exit(errors.length ? 1 : 0);

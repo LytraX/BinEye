@@ -191,6 +191,14 @@ jobs:
             found=$(find "$a" -type f -name "$file" | head -1)
             if [ -n "$found" ]; then cp "$found" "$d/"; else echo "Not in this run: $file"; fi
           done
+          # The AppImage never goes up without the sources of its runtime and libfuse (the LGPL asks
+          # for them in the same place). They are in SHA256SUMS, without a redirect or a place in
+          # latest.json
+          if [ -f "$d/BinEye-$VERSION-linux-x64.AppImage" ]; then
+            sources=$(find "$a" -type f -name "BinEye-$VERSION-appimage-runtime-sources.tar.xz" | head -1)
+            [ -n "$sources" ] || { echo "::error::The run's AppImage has no BinEye-$VERSION-appimage-runtime-sources.tar.xz"; exit 1; }
+            cp "$sources" "$d/"
+          fi
           [ -n "$(ls -A "$d")" ] || rmdir "$d"
 
           if [ -d "$d" ]; then

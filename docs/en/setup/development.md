@@ -152,7 +152,7 @@ the snap are off (macOS's minutes cost ten times Linux's). The first job runs `s
 | `BinEye-<v>-windows` | x64: `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same windows-2022 runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
-| `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
+| `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1), `BinEye-<v>-appimage-runtime-sources.tar.xz` (the sources of its runtime and of libfuse, which the LGPL asks for beside it) |
 | `BinEye-<v>-snap-app` | the snap's staging dir (`usr/` and the `VERSION` file) - the input of the snap job, not for download |
 | `BinEye-<v>-snap` | `bineye_<v>_amd64.snap` (strict, core24 with the GNOME extension; packed on the runner with the pinned snapcraft, from the AppImage's binary; starts-checked on the runner) |
 
@@ -162,7 +162,7 @@ at a pinned commit in `.github/actions/setup-vcpkg`, the same commit as the base
 macOS job fails if the binaries' `minos` or the plist's `LSMinimumSystemVersion` isn't the target
 in `cmake/BinEyeMacOS.cmake`, or if the build log shows code or a library built for a newer macOS.
 The pinned versions (actions by commit SHA, runner images, the webview fork's commit,
-`appimagetool` and the AppImage runtime with their SHA-256, `snapcraft` with its store revision URL
+`appimagetool`, the AppImage runtime and the sources of the runtime and its libfuse with their SHA-256, `snapcraft` with its store revision URL
 and the store's SHA3-384) are at the top of the workflow;
 Dependabot proposes action updates once a month.
 
@@ -189,7 +189,7 @@ What goes where (the docroot of the target site):
 | --- | --- |
 | `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/help`), not files on the server |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
-| `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
+| `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
 | `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `win-arm64-installer`, `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |

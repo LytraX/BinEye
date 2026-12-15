@@ -359,10 +359,15 @@
       "name": "Microsoft Visual C++ runtime",
       "version": "(of the Visual Studio that builds BinEye)",
       "license": "LicenseRef-Microsoft-Distributable-Code",
+      "kind": "permitted",
       "ships": "windows-packages",
       "home": "https://visualstudio.microsoft.com/license-terms/",
       "text": "microsoft-visual-cpp-runtime.txt",
-      "undecided": "its DLLs come beside the app in the installer and the MSIX, under terms that can't be combined with the AGPL; it needs an additional permission (section 7) or another way to bring them"
+      "pin": {
+        "file": "NOTICE.md",
+        "text": "**Microsoft Visual C++ runtime.** As an additional permission under section 7"
+      },
+      "note": "distributed under the additional permission in NOTICE.md (term 4)"
     },
     {
       "name": "NSIS",
@@ -395,7 +400,11 @@
       "ships": "appimage",
       "home": "https://github.com/libfuse/libfuse",
       "text": "lgpl-2.1.txt",
-      "note": "Copyright (C) Miklos Szeredi and the libfuse contributors. The runtime's source, its build scripts and the patch, which make the same program with another libfuse: https://github.com/AppImage/type2-runtime/tree/20251108"
+      "note": "Copyright (C) Miklos Szeredi and the libfuse contributors. Its source, with the runtime's own, its build scripts and the patch, which make the same program with another libfuse, is beside the AppImage, in the same folder and release: BinEye-<version>-appimage-runtime-sources.tar.xz",
+      "pin": {
+        "file": ".github/workflows/build.yml",
+        "text": "/fuse-3.15.0.tar.xz"
+      }
     },
     {
       "name": "squashfuse",

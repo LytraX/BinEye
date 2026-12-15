@@ -45,6 +45,15 @@ export const ALLOWED_FONTS = new Set([...ALLOWED, 'OFL-1.1']);
  */
 export const ALLOWED_SEPARATE = new Set([...ALLOWED, 'LGPL-2.1-only', 'GPL-3.0-only', 'CPL-1.0']);
 
+/**
+ * For what NOTICE.md's additional permission (term 4) lets BinEye be distributed with: the Visual
+ * C++ runtime's DLLs beside the Windows app
+ */
+export const ALLOWED_BY_PERMISSION = new Set([
+  ...ALLOWED,
+  'LicenseRef-Microsoft-Distributable-Code',
+]);
+
 /** Whether an SPDX expression is allowed: OR needs one side, AND both, WITH an allowed base */
 export function allowed(expr, list = ALLOWED) {
   const tokens = expr.match(/\(|\)|[^\s()]+/g) ?? [];
