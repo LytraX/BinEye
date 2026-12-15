@@ -9,8 +9,8 @@ still going for the older commit.
 | Workflow | When | What |
 | --- | --- | --- |
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
-| **Checks C++** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, or the engine and its ops | the desktop app compiled on Ubuntu 22.04; 30 minutes |
-| **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licences; the engine and its vectors natively (Linux, Windows) and as WebAssembly; AddressSanitizer and ThreadSanitizer; a short fuzz run. Every op is fuzzed longer once a week |
+| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, or the engine and its ops | the desktop app compiled on Ubuntu 22.04; 30 minutes |
+| **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux, Windows) and as WebAssembly; AddressSanitizer and ThreadSanitizer; a short fuzz run. Every op is fuzzed longer once a week |
 | **Float full** (`float-full.yml`) | a change under `src-app/utils/float` | every case of the float core's sample plan (below) |
 
 The build of a release (`build.yml`), the deploy and the publishing workflows never run on a pull
@@ -28,7 +28,7 @@ request: [Development](development.md#release).
    ([ENGINE.md, How to add an op](../architecture/bitsmixer/ENGINE.md#how-to-add-an-op), "Versions").
 6. The web app and the extension are built.
 7. `node scripts/third-party-notices.mjs --check`: `THIRD-PARTY-NOTICES.txt` lists every package
-   in the two builds, each under a licence BinEye can ship.
+   in the two builds, each under a license BinEye can ship.
 
 Locally, `npm run check` runs step 3; the others run the same way from the repository's root.
 
