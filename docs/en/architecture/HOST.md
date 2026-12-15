@@ -205,7 +205,7 @@ the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
 ### The trust model
 
 The page is **trusted**. Everything that runs in the webview is our own `src-app` build, served by
-the embedded server at the [UI's origin](#the-ui-s-origin); there are no third-party scripts, no
+the embedded server at the [UI's origin](#the-uis-origin); there are no third-party scripts, no
 user-installed extensions, and no content scripts. That is a deliberate decision, not an
 oversight, and it is what lets `readFile` and `writeFile` take any path: they are used by the app's
 own document open/save/export code (the native-dialog-backed paths go through `showOpenDialog` /

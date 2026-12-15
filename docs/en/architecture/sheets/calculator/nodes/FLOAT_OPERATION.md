@@ -945,7 +945,7 @@ In the node table, the `operation` row's fields become:
 
 > | `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?`, `format?`,
 > `targetFormat?`, `rounding?`, `unsigned?` | … (the existing text, then:) The float operations
-> (`float-add` … `float-convert`, see [Float Operation Nodes](../sheets/calculator/nodes/FLOAT_OPERATION.md))
+> (`float-add` … `float-convert`, see [Float Operation Nodes](FLOAT_OPERATION.md))
 > add four fields. `format` is the float format the node reads its operands in (and `int-to-float`
 > writes in): `e4m3`, `e5m2`, `binary16`, `bfloat16`, `binary32`, `binary64`, `binary128` or
 > `binary256`; absent means Auto, the format of the value at `input-a`. `targetFormat` is the format

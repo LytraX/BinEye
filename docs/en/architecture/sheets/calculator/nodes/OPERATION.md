@@ -400,7 +400,7 @@ and the value text in the widest case are what T3 measures in the browser.
 ### Width
 
 The result width is the width of the **widest data operand** - except on the six operations that
-can overflow it, which grow first, see [Grow and Wrap](#grow-and-wrap) below. Amount ports do not
+can overflow it, which grow first, see **Grow and Wrap** below. Amount ports do not
 count.
 
 | Operation group | Result width |
