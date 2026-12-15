@@ -179,6 +179,6 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
 | Every example of Words gives what it says, computed by the app's evaluator | `examples.test.ts` in `words/features/docs/` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
-| Every example, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
+| Every example of BitsMixer, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
 
 Run the last one when an example, the drawing's layout or the way an example opens changes.

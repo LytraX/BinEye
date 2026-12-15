@@ -15,7 +15,7 @@ import type { WordsTexts } from './words-of';
 /** A name as the app writes it, kept on one line: its spaces don't break */
 const code = (text: string): Inline => ({
   kind: 'code',
-  children: [text.replaceAll(' ', '\u00a0')],
+  children: [text.replace(/ /g, '\u00a0')],
 });
 
 export interface Picture {

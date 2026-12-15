@@ -122,19 +122,22 @@ export function exampleGraph(node: CalculatorNode, example: NodeExample): Exampl
 
 const HEADER = 24;
 /** A row of another format under a Number's or a monitor's value */
-const FORMAT_ROW = 30;
+const FORMAT_ROW = 54;
+/** How much wider a Number and a monitor are when the value's bits take two halves of a row */
+const WIDE = 154;
 const GAP = { x: 90, y: 40 };
 
-/** About what the app's node takes; its ports are at their share of its body */
-function sizeOf(node: CalculatorNode): NodeSize {
+/** About what the app's node takes with a value of `bits`; its ports are at their share of its body */
+function sizeOf(node: CalculatorNode, bits: number): NodeSize {
   const kind = kindOf(node);
   if (!kind) return { ...ORIGIN, width: 0, height: 0, portY: () => 0 };
   const { width, height } = KIND_LOOKS[kind].minSize;
   const formats = 'converters' in node ? (node.converters?.length ?? 0) : 0;
   const ports = portsOf(node);
   const whole = height + formats * FORMAT_ROW;
+  const wide = bits > 16 && (kind === 'number' || kind === 'monitor.number');
   return {
-    width,
+    width: wide ? width + WIDE : width,
     height: whole,
     portY: id => HEADER + (ports.find(p => p.id === id)?.y ?? 0.5) * (whole - HEADER),
   };
@@ -161,10 +164,16 @@ export function exampleDocument(
     })),
   ];
   const byId = new Map(nodes.map(n => [n.id, n]));
+  const { inputs = {}, results = {}, holds } = example;
+  const bitsOf: Readonly<Record<string, number | undefined>> = {
+    [NODE_ID]: holds?.bits,
+    ...Object.fromEntries(Object.entries(inputs).map(([id, word]) => [sourceId(id), word.bits])),
+    ...Object.fromEntries(Object.entries(results).map(([id, word]) => [resultId(id), word.bits])),
+  };
   const { places } = layoutGraph(
     [...byId.keys()],
     edges,
-    id => sizeOf(byId.get(id) as CalculatorNode),
+    id => sizeOf(byId.get(id) as CalculatorNode, bitsOf[id] ?? 0),
     GAP
   );
   const sheet: CalculatorSheetV2 = {
