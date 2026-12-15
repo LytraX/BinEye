@@ -1,7 +1,7 @@
 /**
- * The Check monitor's rows (docs/local/plans/bitsmixer-check-monitor.md, UI.md "The Check
- * monitor"): what a row is, what each type of value offers, why a row can't be checked, and the
- * hidden ops a row becomes in the engine's graph. Pure, so it's tested whole.
+ * The Check monitor's rows (UI.md, "The Check monitor"): what a row is, what each type of value
+ * offers, why a row can't be checked, and the hidden ops a row becomes in the engine's graph. Pure,
+ * so it's tested whole.
  *
  * - **A row is `[what] [is] [against]`:** an input (its letter) or a property of one (size,
  *   length, count, an item, a path), a test, and a value typed or another input. A list's items (or

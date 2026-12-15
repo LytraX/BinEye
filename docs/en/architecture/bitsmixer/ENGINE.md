@@ -928,8 +928,7 @@ Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's defa
   (`extraSpace`, `nameOther`, `escapeOther`, `numberOther`, `consumeOther`), and so do the errors'
   words (`failAt`, `unexpectedByte`, ...). A multi-byte character outside a string (JSON5's white
   space, an identifier's letter, a comment's) is checked as UTF-8 and decided once whole (`Cp`).
-- **Speed** (the parser's bench, `docs/local/tasks/127-bitsmixer-json5-comments/scripts/bench`;
-  Xeon w7-3465X, best of 3, five runs before and after interleaved):
+- **Speed** (the parser's bench; Xeon w7-3465X, best of 3, five runs before and after interleaved):
 
   | | Before | After |
   | --- | --- | --- |
@@ -2008,7 +2007,7 @@ text out (RFC 4180), UTF-8 without a BOM.
 ## Trees: built and changed (task 180)
 
 The Tree node builds a record from rows; Set at path, Delete at path
-and Merge change one. The spec is `docs/local/specs/bitsmixer-trees.md`.
+and Merge change one.
 
 ### One layout writer: JSON text, then Parse JSON's items
 
@@ -3404,7 +3403,7 @@ before, on every machine.
 
 ## The Check monitor's ops (task 134)
 
-The Check monitor (UI.md, "The Check monitor"; `docs/local/plans/bitsmixer-check-monitor.md`)
+The Check monitor (UI.md, "The Check monitor")
 evaluates nothing itself: each of its rows is a few hidden ops in the engine's graph, and
 a summary op gives the node's two outputs. The task added the ops the rows need, public where
 they're useful on their own, with vectors from Python's standard library
@@ -3494,7 +3493,7 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 
 ## The Diff monitor's ops (task 206)
 
-The Diff monitor (UI.md, "The Diff monitor"; `docs/local/plans/bitsmixer-diff.md`) compares two
+The Diff monitor (UI.md, "The Diff monitor") compares two
 values by line or by byte. Its ops are **internal** (not in the picker): the monitor runs them
 hidden (`projection/diff.ts`): the line diff (`<monitor>~diff`), the byte diff (`<monitor>~bytes`),
 and a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outputs.
@@ -4111,7 +4110,6 @@ scrypt once each. MB/s; natively on the Xeon w7-3465X (Windows), WebAssembly in 
 - **Where WebAssembly is faster** (BLAKE2b, Adler-32, scrypt): the native Windows build is MSVC's,
   which doesn't vectorise those loops; Emscripten's clang does, with SIMD128 on. BLAKE2 has no
   assembly in OpenSSL on any platform.
-- Logs: `docs/local/tasks/136-bitsmixer-hashes-kdfs/logs/bench-hash-*.json`.
 
 ### The WebAssembly growth
 
@@ -8782,7 +8780,7 @@ iterations), twice, went past libFuzzer's `-timeout`.
 
 ## Chains
 
-`chain.h`, `chain.cpp`; the decisions are `docs/local/specs/bitsmixer-chains.md`, section 3. A
+`chain.h`, `chain.cpp`. A
 **chain** is an op made from a sheet: a definition with *Chain input* and *Chain output* nodes. The
 engine runs every origin's chain the same way (built in, library, this document): it gets the
 definition the document embeds, through the graph form. An instance on single values that doesn't

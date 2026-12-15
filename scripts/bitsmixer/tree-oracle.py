@@ -5,7 +5,7 @@ Python's standard library only (json, base64, struct, tomllib). Run apart from t
 writes every expected value from the cases' own templates, slot values, paths and trees:
 
 - **Build** (record.tree.build): the expected text of each template and its slots, laid out by
-  this file's own reading of the spec (docs/local/specs/bitsmixer-trees.md 4): the kinds, names
+  this file's own reading of the trees' rules: the kinds, names
   and name slots, literals, value slots by type, the bytes rules, the missing rules, text with
   slots, one item per list item, the errors and the limits. The engine's record, formatted by
   Format JSON minified, must equal it byte for byte; json.loads of the text is checked here too.

@@ -1,5 +1,5 @@
-// The Check monitor's summary (internal; docs/local/plans/bitsmixer-check-monitor.md 4
-// and 6): its rows' bools in, *passed* and *failures* out.
+// The Check monitor's summary (internal; UI.md, "The Check monitor"): its rows' bools in,
+// *passed* and *failures* out.
 // - Row 1 .. Row 64 (a variadic input, expanded by the op table's generator): the page wires each
 //   checked row's last hidden op to Row k, k from 1 to `rows`. They're absentWhenFailed: a row
 //   whose ops fail arrives absent instead of failing the summary, and an absent row counts as not

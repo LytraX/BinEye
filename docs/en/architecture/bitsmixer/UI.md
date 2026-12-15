@@ -3789,8 +3789,7 @@ template, so it stays inside the chain_.
 ## The Check monitor (task 134)
 
 `features/check/` (the node, its pickers, its words), `stores/check.ts` (the rows, what each type
-offers, the hidden graph), `stores/check-results.ts`; the design is
-`docs/local/plans/bitsmixer-check-monitor.md`. A monitor (kind `monitor.check`, the picker's
+offers, the hidden graph), `stores/check-results.ts`. A monitor (kind `monitor.check`, the picker's
 _Monitors_, `LuListChecks`) that checks the values wired into it, each row passed or failed, and
 gives out _passed_ (`bool`) and _failures_ (`number`). It evaluates nothing itself: each row is
 hidden ops (ENGINE.md, "The Check monitor's ops").

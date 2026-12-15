@@ -1,5 +1,5 @@
 {
-  "source": "Made (task 120) from RFC 8259 (2: the grammar's tokens and whitespace; 4: names, and duplicate names; 6: numbers; 7: strings and escapes; 8.1: UTF-8, its BOM) and BitsMixer's limits (bitsmixer-nodes.md 5.3). Accepted cases: the record from Python 3's json module (scripts/bitsmixer/json-oracle.py). Errors: the error each one is, with its line, column (in characters) and byte offset worked out from the offset the case names (docs/local/tasks/120-bitsmixer-json-tree/scripts/gen-json-vectors.py); json-oracle.py checks that Python refuses each one too",
+  "source": "Made (task 120) from RFC 8259 (2: the grammar's tokens and whitespace; 4: names, and duplicate names; 6: numbers; 7: strings and escapes; 8.1: UTF-8, its BOM) and BitsMixer's limits (bitsmixer-nodes.md 5.3). Accepted cases: the record from Python 3's json module (scripts/bitsmixer/json-oracle.py). Errors: the error each one is, with its line, column (in characters) and byte offset worked out from the offset the case names; json-oracle.py checks that Python refuses each one too",
   "made": true,
   "cases": [
     {

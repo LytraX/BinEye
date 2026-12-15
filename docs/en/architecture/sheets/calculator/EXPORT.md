@@ -44,7 +44,7 @@ Nothing is left out or covered for being secret.
 
 ### What was compared
 
-The prototype (task 24 evidence: `docs/local/tasks/24-export-architecture-spec/`) loaded a sheet
+The prototype (task 24) loaded a sheet
 with every kind, empty states and red ports (`all-kinds.words.bineye`) into Chrome Beta 157 over
 CDP, and exported it three ways:
 
