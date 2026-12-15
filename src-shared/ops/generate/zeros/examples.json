@@ -1,0 +1,36 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "eight-zeros",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "zeros": {
+            "type": "op",
+            "op": "generate.fill.zeros",
+            "opVersion": 1,
+            "params": {
+              "size": 8
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "zeros"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

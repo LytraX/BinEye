@@ -11,5 +11,8 @@
       "tooltip": "A 64-bit unsigned integer. Press Generate to store a new seed."
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "same-seed": "Seed 42 gives these bytes every time, so a test can run again with the same data; seed 43 gives others."
+  }
 }

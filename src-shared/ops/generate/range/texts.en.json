@@ -24,5 +24,10 @@
     "stepZero": "Step is 0: the list would never reach To",
     "tooMany": "From {{from}} to {{to}} by {{step}} is {{count}} items, past a list's 16,777,216",
     "tooWide": "An item, {{value}}, needs more than 1024 bits"
+  },
+  "examples": {
+    "steps": "To is in the list when a step lands on it: 10 is there in steps of 3, and not in steps of 4.",
+    "counting-down": "Counting down needs a negative step: from 3 to 1 with the step 1, the list is empty.",
+    "tenths": "With a fraction in Step the items are 64-bit floats, and in those 3 × 0.1 isn't quite 0.3."
   }
 }

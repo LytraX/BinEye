@@ -22,5 +22,10 @@
     },
     "count": { "label": "Count", "tooltip": "How many numbers, up to 134,217,728" }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "steps-of-16": "Five numbers from 0 in steps of 16, a byte each; the bytes are shown in hex, where 16 is 10.",
+    "wraps": "A byte goes up to 255 (FF), and the number after it is 0 again.",
+    "byte-order": "1, 2 and 3 as words of 16 bits, with the low byte of each first or last."
+  }
 }

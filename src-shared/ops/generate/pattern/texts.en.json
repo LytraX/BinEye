@@ -11,5 +11,9 @@
     },
     "size": { "label": "Size", "tooltip": "How many bytes, up to 1 GiB" }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "cut-at-the-size": "Four bytes don't fill ten evenly: the third DE AD BE EF is cut after two.",
+    "one-byte": "A pattern of one byte fills the size with it: FF is what erased flash memory usually holds."
+  }
 }
