@@ -35,6 +35,18 @@ Security problems don't go in an issue: [SECURITY.md](SECURITY.md).
 The maintainer may change a pull request before merging it, or close it when it doesn't fit
 BinEye, with a short reason.
 
+## Commit messages
+
+[Conventional Commits](https://www.conventionalcommits.org): `type(scope): what changed`.
+
+- **Types:** `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
+- **Scope**, optional: the part it touches, such as `bitsmixer`, `calculator`, `words`, `desktop`,
+  `vscode`, `windows`, `macos`, `linux`.
+- **The subject** is one change in plain words, at most 100 characters, with no full stop. Reasons
+  and details go in the body, after an empty line.
+
+For example: `fix(bitsmixer): same error offset for a damaged zstd block however it is read`.
+
 ## AI tools
 
 AI tools are fine. Whoever opens the pull request has read it, has run it, and answers for it.
