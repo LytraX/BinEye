@@ -3,7 +3,7 @@
  * one, so nothing on it can differ from what the op does.
  */
 import { encodingOf } from '../tools/bitsmixer/encodings/encodings';
-import { numberValueText } from '../tools/bitsmixer/number-value';
+import { numberValueText, readNumber } from '../tools/bitsmixer/number-value';
 import {
   visibleValues,
   type OpExample,
@@ -17,7 +17,14 @@ import { hexToBytes } from '../utils/hex';
 import { opAddress, referenceAddress, type DocLanguage } from './address';
 import { fieldsPart, heading, opTextRun, type Block, type Field, type Inline } from './body';
 import type { DocComponentData, PageLink } from './components';
-import { exampleDrawing, isHexValue, opDrawing, type DrawingWords, type DrawnOp } from './drawing';
+import {
+  exampleDrawing,
+  isHexValue,
+  opDrawing,
+  type DrawingWords,
+  type DrawnNumber,
+  type DrawnOp,
+} from './drawing';
 import type { DocPage } from './page';
 import { fill, type AppTexts, type DocsPageTexts } from './texts';
 
@@ -121,6 +128,18 @@ export function drawingWords(tools: OpPageTools): DrawingWords {
   };
 }
 
+/** A number value's text, and the width and sign it has when they were chosen, as they decide results */
+function drawnNumber(hex: string, { signed, unsigned }: DocsPageTexts['drawing']): DrawnNumber {
+  const bytes = hexToBytes(hex);
+  const number = readNumber(bytes);
+  return {
+    text: numberValueText(bytes) ?? hex,
+    ...(number?.kind === 'integer' && number.widthChosen
+      ? { note: fill(number.signed ? signed : unsigned, { bits: number.width }) }
+      : {}),
+  };
+}
+
 function errorWords(key: string, values: Record<string, string>, tools: OpPageTools): string {
   const at = key.lastIndexOf('.errors.');
   const owner = key.slice(0, at);
@@ -172,11 +191,8 @@ export function opExample(
   if (!caption) throw new Error(`${op.spec.id}: the example "${example.id}" has no caption`);
   return {
     caption: opTextRun(caption),
-    drawing: exampleDrawing(
-      example,
-      opOf(tools),
-      drawingWords(tools),
-      hex => numberValueText(hexToBytes(hex)) ?? hex
+    drawing: exampleDrawing(example, opOf(tools), drawingWords(tools), hex =>
+      drawnNumber(hex, tools.texts.drawing)
     ),
     open: `${op.folder}#${example.id}`,
   };

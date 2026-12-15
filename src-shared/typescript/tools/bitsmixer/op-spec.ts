@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { readInt } from '../../format/common/int-value';
+import { exampleInputProblem, mixesForms } from './example-input';
 
 /** The value types of a port (bitsmixer-nodes.md 1.1) */
 export const VALUE_TYPES = ['bytes', 'text', 'number', 'bool', 'record', 'list', 'image'] as const;
@@ -1057,7 +1058,8 @@ export type OpExamples = z.infer<typeof opExamplesSchema>;
 /**
  * The rules of an op's examples a JSON Schema can't say: each id once, a caption in the texts for
  * each and an example for each caption, the op itself in every graph, wires and requests that name
- * the graph's nodes, each step name once in its example, inputs of at most MAX_EXAMPLE_INPUT bytes.
+ * the graph's nodes, each step name once in its example, inputs of at most MAX_EXAMPLE_INPUT bytes
+ * that an input node can give, and no list of texts and hex mixed.
  * With `opVersions` (every op's version by id), an op a graph runs must exist at that version or an
  * earlier one. Returns the problems found (empty when valid)
  */
@@ -1089,6 +1091,8 @@ export function checkOpExamples(
         if (bytes > MAX_EXAMPLE_INPUT) {
           say(`"${ex.id}": the input ${id} holds ${bytes} bytes, more than ${MAX_EXAMPLE_INPUT}`);
         }
+        const problem = exampleInputProblem(v);
+        if (problem) say(`"${ex.id}": the input ${id}: ${problem}`);
       } else if (opVersions) {
         const version = opVersions.get(n.op);
         if (version === undefined) say(`"${ex.id}": ${id} runs ${n.op}, which isn't an op`);
@@ -1109,6 +1113,9 @@ export function checkOpExamples(
       names.add(st.name);
       if (!nodes[st.request.node]) {
         say(`"${ex.id}": the step "${st.name}" requests no node of the graph`);
+      }
+      if ('list' in st.expect && mixesForms(st.expect.list)) {
+        say(`"${ex.id}": the step "${st.name}" expects a list with items as text and as hex`);
       }
     }
   }

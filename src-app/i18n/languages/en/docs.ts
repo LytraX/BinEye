@@ -104,6 +104,8 @@ const page: DocsPageTexts = {
     result: 'Result',
     moreOutputs: '{{count}} more outputs',
     moreInputs: '{{count}} more inputs',
+    signed: '{{bits}} bits, signed',
+    unsigned: '{{bits}} bits, unsigned',
   },
   // Each is true in every op that uses the name; `opSlots` has an op's own
   slots: {

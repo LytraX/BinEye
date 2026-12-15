@@ -257,4 +257,88 @@ describe('in plain text', () => {
     expect(text).toContain('  Other: false\n');
     expect(text).toMatch(/ {2}Offsets:\s+0\n\s+6\n/);
   });
+
+  it('a number of a chosen width says which', () => {
+    const value = (hex: string) => ({ outcome: 'value', out: { hex } });
+    const example = {
+      id: 'one',
+      source: 'by hand',
+      graph: {
+        nodes: {
+          data: { type: 'input', value: { hex: '000308009c', valueType: 'number' } },
+          run: { type: 'op', op: 'bytes.an.op', opVersion: 1 },
+        },
+        wires: [{ from: 'data.out', to: 'run.in' }],
+      },
+      steps: [
+        { name: 'Size', request: { node: 'run', port: 'size' }, expect: value('00021000e803') },
+      ],
+    } as unknown as OpExample;
+    const of = op('bytes.an.op', { examples: [example] });
+    const spec = { ...of.spec, outputs: [{ id: 'size', type: 'number' }] } as OpSpec;
+    const texts = { ...of.texts, ports: { in: PORT, size: PORT } };
+    const text = renderText(page({ ...of, spec, texts }));
+    expect(text).toContain(': -100 (8 bits, signed)\n');
+    expect(text).toContain('  Size: 1000 (16 bits, unsigned)\n');
+  });
+
+  it('an output that follows an input has the type that reaches it', () => {
+    const of = op('bytes.an.op', {});
+    const follows = {
+      ...of.spec,
+      inputs: [{ id: 'in', type: 'list' }],
+      outputs: [
+        { id: 'out', type: 'bytes', typeOf: 'in' },
+        { id: 'rest', type: 'list', typeOf: 'in' },
+      ],
+    } as OpSpec;
+    const step = (node: string, port: string, expect: object) => ({
+      name: `${node} ${port}`,
+      request: { node, port },
+      expect: { outcome: 'value', ...expect },
+    });
+    const example = {
+      id: 'one',
+      source: 'by hand',
+      graph: {
+        nodes: {
+          sizes: {
+            type: 'input',
+            value: { list: { type: 'number', items: [{ hex: '0000080007' }] } },
+          },
+          flags: { type: 'input', value: { list: { type: 'bool', items: [{ hex: '01' }] } } },
+          first: { type: 'op', op: 'bytes.an.op', opVersion: 1 },
+          second: { type: 'op', op: 'bytes.an.op', opVersion: 1 },
+          third: { type: 'op', op: 'bytes.an.op', opVersion: 1 },
+        },
+        wires: [
+          { from: 'sizes.out', to: 'first.in' },
+          { from: 'first.rest', to: 'second.in' },
+          { from: 'flags.out', to: 'third.in' },
+        ],
+      },
+      steps: [
+        step('second', 'out', { out: { hex: '00001000e803' } }),
+        step('third', 'out', { out: { hex: '01' } }),
+      ],
+    } as unknown as OpExample;
+    const shownPage = page({
+      ...of,
+      spec: follows,
+      texts: { ...of.texts, ports: { in: PORT, out: PORT, rest: PORT }, examples: { one: 'One' } },
+      examples: [example],
+    });
+    const text = renderText(shownPage);
+    expect(text).toContain('  second out: 1000\n');
+    expect(text).toContain('  third out: true\n');
+    const drawn = shownPage.body.flatMap(block =>
+      block.kind === 'component' && block.name === 'Example' ? block.data.drawing.nodes : []
+    );
+    const types = (id: string) =>
+      drawn.find(node => node.id === id)?.outputs.map(port => [port.id, port.type]);
+    expect(types('second')).toEqual([
+      ['out', 'number'],
+      ['rest', 'list<number>'],
+    ]);
+  });
 });

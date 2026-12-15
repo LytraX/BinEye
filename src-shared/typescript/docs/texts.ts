@@ -61,7 +61,15 @@ export interface DocsPageTexts {
     or: string;
   };
   paramTypes: Record<(typeof PARAM_TYPES)[number], string>;
-  drawing: { input: string; result: string; moreOutputs: string; moreInputs: string };
+  drawing: {
+    input: string;
+    result: string;
+    moreOutputs: string;
+    moreInputs: string;
+    /** A number's chosen width and reading */
+    signed: string;
+    unsigned: string;
+  };
   /** A readable name for each value an error fills in; the rest are read from their own names */
   slots: Record<string, string>;
   /** An op's own names, by its id, for the values that `slots` would name wrongly there */
