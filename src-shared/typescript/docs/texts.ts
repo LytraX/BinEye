@@ -66,6 +66,10 @@ export interface DocsPageTexts {
   opSlots: Record<string, Record<string, string>>;
   opsCount: string;
   opsCountOne: string;
+  /** A node's settings */
+  settings: string;
+  nodesCount: string;
+  nodesCountOne: string;
 }
 
 /** The texts of the app the pages use as they are */

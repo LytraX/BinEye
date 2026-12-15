@@ -1,4 +1,5 @@
 import { SelectorNode } from '../../nodes/selector/selector-node';
+import { KIND_LOOKS } from '../kind-looks';
 import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { bitRangeSelectorModel, BitRangeSelectorNode } from './model';
@@ -12,15 +13,6 @@ export const bitRangeSelectorDefinition: NodeKindDefinition<
   view: {
     component: SelectorNode,
     titleKey: NODE_TITLE_KEYS['selector.bit-range'],
-    colorToken: 'selector',
-    minSize: { width: 280, height: 176 },
+    ...KIND_LOOKS['selector.bit-range'],
   },
-  palette: [
-    {
-      group: 'selector',
-      order: 2,
-      labelKey: 'tools.words.nodes.selectorBitRange',
-      options: () => undefined,
-    },
-  ],
 };

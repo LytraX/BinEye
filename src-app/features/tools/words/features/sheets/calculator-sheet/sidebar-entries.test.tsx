@@ -271,8 +271,20 @@ describe('the ports', () => {
   });
 
   it('a name shortened for its row is whole in the hover', () => {
-    const { title, description } = entryOf('composer.integer-words');
-    expect([title, description]).toEqual(['Words Composer', 'Integer Words Composer']);
+    const { title, fullName } = entryOf('composer.integer-words');
+    expect([title, fullName]).toEqual(['Words Composer', 'Integer Words Composer']);
+  });
+
+  it('what the node does is in the hover, one to three sentences of it', () => {
+    for (const { key, hover = '' } of entries) {
+      const sentences = hover.split(/(?<=[.?])\s+(?=\p{Lu}|\d)/u).length;
+      expect([key, sentences >= 1 && sentences <= 3, /[`{}]/.test(hover)]).toEqual([
+        key,
+        true,
+        false,
+      ]);
+    }
+    expect(new Set(entries.map(entry => entry.hover)).size).toBe(entries.length);
   });
 
   it('a row with a symbol has the symbol alone', () => {

@@ -2,7 +2,7 @@
  * An entry's row: its colour bar, its title and note, its pin, with the tool's slots in their
  * places.
  */
-import type { CSSProperties, MouseEvent } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuPin } from 'react-icons/lu';
@@ -38,8 +38,12 @@ export function SidebarRow<E extends SidebarEntry>({
 }) {
   const { t } = useTranslation();
   const own = slots.rowProps?.(entry);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  // A narrow panel cuts the title: then the hover has it whole too
+  const [cut, setCut] = useState(false);
   const title = [
-    entry.description,
+    entry.fullName ?? (cut && entry.title),
+    entry.hover ?? entry.description,
     entry.noteHint ?? entry.note,
     t('ui.opsSidebar.addHint'),
     t(pinned ? 'ui.opsSidebar.unpinHint' : 'ui.opsSidebar.pinHint'),
@@ -58,6 +62,10 @@ export function SidebarRow<E extends SidebarEntry>({
       data-picker-entry={entry.key}
       data-picker-pinned={pinned || undefined}
       data-picker-nav
+      onMouseEnter={() => {
+        const shown = titleRef.current;
+        setCut(!!shown && shown.scrollWidth > shown.clientWidth);
+      }}
       onMouseDown={e => onPress(e, entry)}
       onKeyDown={e => {
         if (e.target !== e.currentTarget) return;
@@ -79,7 +87,9 @@ export function SidebarRow<E extends SidebarEntry>({
       <EntryMark entry={entry} slots={slots} />
       {slots.title?.(entry) ?? (
         <span className={styles.titles}>
-          <span className={styles.title}>{entry.title}</span>
+          <span ref={titleRef} className={styles.title}>
+            {entry.title}
+          </span>
           {entry.note && <span className={styles.note}>{entry.note}</span>}
         </span>
       )}

@@ -6,6 +6,8 @@
   bit (a Switch, a compare, a flag), a square a mapper's link. A wired port is bright and a free one
   faded, and its hover says in words what it takes or gives and what it's wired to. The toolbar's
   `?` opens the legend, and the sidebar's rows show their ports too.
+- **The calculator's sidebar says what each node and operation does** when you point at it, and what to
+  watch for in widths, signs and overflow. The buttons under a number have their names on hover too.
 - **Name your nodes:** double-click the title of a Number, a Switch or a monitor of the calculator,
   or pick Rename… in its menu. Two nodes of a sheet can't have the same name, nor two sheets of a
   document. Earlier versions open such a document and drop the names when they save it. Every node's

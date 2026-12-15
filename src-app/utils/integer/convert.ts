@@ -33,6 +33,12 @@ const BASE_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw
 export const MIN_BASE = 2;
 export const MAX_BASE = BASE_DIGITS.length;
 
+/** The names a document has for the bases: `A2` to `A64` */
+export const BASE_FORMATS: readonly string[] = Array.from(
+  { length: MAX_BASE - MIN_BASE + 1 },
+  (_, i) => `A${MIN_BASE + i}`
+);
+
 /** Whether integers can be printed in `base`: an integer from 2 to 64 */
 export function isSupportedBase(base: number): boolean {
   return Number.isInteger(base) && base >= MIN_BASE && base <= MAX_BASE;

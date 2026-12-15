@@ -1,9 +1,9 @@
 /**
- * The node type registry: every node kind's definition (model, view, palette). See
+ * The node type registry: every node kind's definition (model and view). See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  *
- * It imports the kinds' components, so only the sheet, its sidebar and the minimap read it. Code
- * without React (evaluator, validity, store) uses models.ts.
+ * It imports the kinds' components, so only the sheet and the minimap read it. Code without React
+ * (evaluator, validity, store, the sidebar's list) uses models.ts.
  */
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { CreateOptionsOf, kindOf, NodeKind, NodeOfKind } from './models';

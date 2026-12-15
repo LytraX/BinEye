@@ -1,4 +1,5 @@
 import { ComposerNode } from '../../nodes/composer/composer-node';
+import { KIND_LOOKS } from '../kind-looks';
 import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { colorRGBAComposerModel, ColorRGBAComposerNode } from './model';
@@ -12,15 +13,6 @@ export const colorRGBAComposerDefinition: NodeKindDefinition<
   view: {
     component: ComposerNode,
     titleKey: NODE_TITLE_KEYS['composer.color-rgba'],
-    colorToken: 'composer',
-    minSize: { width: 210, height: 283 },
+    ...KIND_LOOKS['composer.color-rgba'],
   },
-  palette: [
-    {
-      group: 'composer',
-      order: 1,
-      labelKey: 'tools.words.nodes.composerColorRGBA',
-      options: () => undefined,
-    },
-  ],
 };

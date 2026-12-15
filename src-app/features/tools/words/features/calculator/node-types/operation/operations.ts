@@ -835,13 +835,19 @@ export function absolute(a: ComputedValue, wrapping = false): OperationOutcome {
 
 /**
  * `min` / `max` compare by value — each operand stands for exactly one integer (Compare) — and
- * hand the chosen operand back whole: its pattern widened to the result width by its own sign,
- * with the result sign from the "any data operand is signed" rule. Equal values return A.
+ * give the chosen one's value, signed when any data operand is. The width is the widest operand's,
+ * unless the value doesn't fit there with that sign (an unsigned 255 chosen over a signed byte):
+ * then it grows as a sum does. A 1024-bit value that a signed result can't hold stays unsigned.
  */
 function extreme(a: Value, b: Value, takesFirst: (va: bigint, vb: bigint) => boolean): Value {
   const chosen = takesFirst(operandValue(a), operandValue(b)) ? a : b;
-  const bits = widthOf([a, b]);
-  return { value: widen(chosen, bits, 'sign'), bits, signed: a.signed || b.signed };
+  const value = operandValue(chosen);
+  const widest = widthOf([a, b]);
+  if (!a.signed && !b.signed) return { value, bits: widest, signed: false };
+  const bits = [widest, ...GROW_WIDTHS].find(w => w >= widest && signedRangeHolds(value, w));
+  return bits === undefined
+    ? { value, bits: widest, signed: false }
+    : { value: wrap(value, bits), bits, signed: true };
 }
 
 export function min(a: ComputedValue, b: ComputedValue): OperationOutcome {

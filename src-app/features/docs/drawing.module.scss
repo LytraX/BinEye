@@ -29,6 +29,13 @@
   line-height: 18px;
 }
 
+// A wire's bend: a circle with its ports on its edge
+.dot {
+  background-color: var(--node-ground);
+  border: 1px solid var(--category);
+  border-radius: 50%;
+}
+
 .header {
   box-sizing: border-box;
   display: flex;
@@ -71,10 +78,23 @@
   border: 1px solid var(--category);
   border-top: 0;
   border-radius: 0 0 8px 8px;
+  // A value's own background ends with the node's corners
+  overflow: hidden;
 }
 
 .rows {
   padding: 6px 0 3px;
+}
+
+// A gate's symbol, beside the first row, as quiet as on the node
+.mark {
+  position: absolute;
+  top: 30px;
+  right: 8px;
+  display: flex;
+  color: var(--joy-palette-text-secondary);
+  opacity: 0.6;
+  fill: var(--category);
 }
 
 .row {
@@ -122,6 +142,15 @@
   color: var(--joy-palette-text-primary);
   white-space: nowrap;
   border-top: 1px solid var(--joy-palette-neutral-800);
+}
+
+// A name alone stands by its port
+.strip.bare {
+  justify-content: flex-end;
+}
+
+.note {
+  color: var(--joy-palette-text-tertiary);
 }
 
 .frame pre.value {

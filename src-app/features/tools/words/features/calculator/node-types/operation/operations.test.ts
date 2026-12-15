@@ -1359,6 +1359,46 @@ describe('min / max', () => {
     expect(the(min(v(0xffn, 8, true), v(0n, 16)).value).signed).toBe(true);
   });
 
+  it('every pair of bytes, of any sign, gives the true value', () => {
+    for (const [as, bs] of [
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ])
+      for (let i = 0; i < 256; i++)
+        for (let j = 0; j < 256; j++) {
+          const a = v(BigInt(i), 8, as);
+          const b = v(BigInt(j), 8, bs);
+          const [x, y] = [as && i > 127 ? i - 256 : i, bs && j > 127 ? j - 256 : j];
+          const low = the(min(a, b).value);
+          const high = the(max(a, b).value);
+          if (read(low) !== BigInt(Math.min(x, y)) || read(high) !== BigInt(Math.max(x, y)))
+            throw new Error(`${x} and ${y}: ${read(low)}, ${read(high)}`);
+        }
+  });
+
+  it('grow when the sign of the result leaves no room for the value', () => {
+    // 255 beside a signed byte: as the sum of the two, 16 bits signed
+    expect(the(max(v(255n, 8), v(5n, 8, true)).value)).toEqual({
+      value: 255n,
+      bits: 16,
+      signed: true,
+    });
+    // A signed 16-bit neighbour leaves it room
+    expect(the(max(v(255n, 8), v(5n, 16, true)).value).bits).toBe(16);
+    expect(the(max(v(127n, 8), v(5n, 8, true)).value).bits).toBe(8);
+    // One bit stays one bit between unsigned values
+    expect(the(max(v(1n, 1), v(0n, 1)).value)).toEqual({ value: 1n, bits: 1, signed: false });
+    // Nothing is wider than 1024 bits: the value stays, unsigned
+    const top = 1n << 1023n;
+    expect(the(max(v(top, 1024), v(5n, 8, true)).value)).toEqual({
+      value: top,
+      bits: 1024,
+      signed: false,
+    });
+  });
+
   it('equal values return A', () => {
     const out = min(v(5n, 8), v(5n, 16));
     expect(the(out.value).bits).toBe(16);

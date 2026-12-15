@@ -1,11 +1,13 @@
 /**
  * The documentation's part of the app's build (docs/en/architecture/DOCS.md): virtual modules made
- * from the ops' files, the guides and the install notes.
+ * from the ops' files, Words' nodes, the guides and the install notes.
  *
  * - `virtual:bineye-docs`: the contents, and for each page how to load it. Pages are grouped, an
- *   op category, the guides or the install notes in one chunk, which loads when one of them opens.
+ *   op category, a group of Words' nodes, the guides or the install notes in one chunk, which loads
+ *   when one of them opens.
  * - `virtual:bineye-docs/search`: the search's index, which loads at the first use.
- * - `virtual:bineye-docs/examples`: the ops' examples as BitsMixer documents, for the first one opened.
+ * - `virtual:bineye-docs/examples`: the examples as documents of their tools, for the first one
+ *   opened.
  *
  * A problem in a page stops the build. VS Code's app has no documentation view yet: there the
  * module `features/help/documentation.ts` shows the install notes alone.
@@ -22,11 +24,16 @@ const PAGES_ID = `${ROOT_ID}/pages/`;
 const SEARCH_ID = `${ROOT_ID}/search`;
 const EXAMPLES_ID = `${ROOT_ID}/examples`;
 
+const REFERENCE = '/reference/';
+
 const DOCUMENTATION = /[\\/]features[\\/]help[\\/]documentation\.ts$/;
 
-/** The chunk a page is in */
-function groupOf(page: DocPage): string {
-  return page.category ?? (page.kind === 'guide' || page.kind === 'install' ? page.kind : 'index');
+/** The chunk a page is in: a category's page and its ops' or nodes' are in one, named by its address */
+function groupOf({ kind, address, trail }: DocPage): string {
+  if (kind === 'guide' || kind === 'install') return kind;
+  const category = kind === 'category' ? address : trail.at(-1)?.address;
+  if (!category || !['category', 'op', 'node'].includes(kind)) return 'index';
+  return category.slice(category.indexOf(REFERENCE) + REFERENCE.length);
 }
 
 /** A group's pages as a module; a picture's place is taken by its import, which has its address */
@@ -45,6 +52,8 @@ function pagesModule(pages: readonly DocPage[]): string {
 
 export function docs({ vscode }: { vscode: boolean }): Plugin {
   let site: Promise<LoadedSite> | null = null;
+  /** What the pages were last made from, besides the folders that are all theirs */
+  let files: ReadonlySet<string> = new Set();
   let building = false;
   const isOurs = (id: string) =>
     [ROOT_ID, SEARCH_ID, EXAMPLES_ID].includes(id) || id.startsWith(PAGES_ID);
@@ -58,7 +67,8 @@ export function docs({ vscode }: { vscode: boolean }): Plugin {
       // A file of the pages that changes, or a new guide: everything is read again at the next load
       const again = (file: string) => {
         const at = path.relative(REPO, file).split(path.sep).join('/');
-        if (!/^(docs\/\w+\/(guides|setup)|src-shared\/ops)\//.test(at)) return;
+        const own = /^(docs\/\w+\/(guides|setup)|src-shared\/ops)\//.test(at);
+        if (!own && !files.has(path.resolve(file))) return;
         site = null;
         const graph = server.moduleGraph;
         const modules = [...graph.idToModuleMap].filter(([id]) => isOurs(id.replace('\0', '')));
@@ -81,7 +91,9 @@ export function docs({ vscode }: { vscode: boolean }): Plugin {
       if (!id.startsWith(`\0${ROOT_ID}`)) return null;
       if (!site) {
         site = loadSite();
-        const problems = checkSite(await site);
+        const loaded = await site;
+        files = new Set(loaded.files);
+        const problems = checkSite(loaded);
         const words = `the documentation:\n${problems.join('\n')}`;
         if (problems.length && building) this.error(words);
         if (problems.length) this.warn(words);

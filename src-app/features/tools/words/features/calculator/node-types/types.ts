@@ -94,7 +94,7 @@ export type NodeKindView<N> = Kinds.NodeKindView<WordsNodeKinds, N>;
 /** A sidebar entry that creates a node of the kind */
 export type PaletteItem<O> = Kinds.PaletteItem<WordsNodeKinds, O> & WordsNodeKinds['paletteItem'];
 
-/** Everything about one node kind: its model plus view and palette */
+/** Everything about one node kind: its model plus view */
 export type NodeKindDefinition<
   K extends string = string,
   N extends CalculatorNode = CalculatorNode,

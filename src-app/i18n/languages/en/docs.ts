@@ -204,6 +204,9 @@ const page: DocsPageTexts = {
   },
   opsCount: '{{count}} operations',
   opsCountOne: '1 operation',
+  settings: 'Settings',
+  nodesCount: '{{count}} nodes',
+  nodesCountOne: '1 node',
 };
 
 export default {
@@ -214,7 +217,8 @@ export default {
   onThisPage: 'On this page',
   search: 'Search the documentation',
   searchEmpty: 'Nothing found for “{{query}}”',
-  searchHint: 'Try an operation’s name, such as Base64, or a word of a guide’s heading.',
+  searchHint:
+    'Try an operation’s name, such as Base64 or Shift left, or a word of a guide’s heading.',
   clearSearch: 'Clear the search',
   searchFailed: 'The search didn’t load. Check your connection and type again.',
   results: 'Search results',
@@ -222,7 +226,7 @@ export default {
   unfoldEntry: 'Unfold {{title}}',
   homeWindowTitle: 'BinEye documentation',
   windowTitle: '{{title}} - BinEye documentation',
-  openExample: 'Open in BitsMixer',
+  openExample: { bitsmixer: 'Open in BitsMixer', words: 'Open in Words' },
   showAll: 'Show all {{count}}',
   showLess: 'Show fewer',
   showValue: 'Show all {{count}} lines',

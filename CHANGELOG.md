@@ -15,9 +15,13 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Added
 
 - Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer
-  operation with its inputs, parameters and errors, its examples drawn and ready to open in
-  BitsMixer, first guides for both tools, and the install notes, with a search over all of it. It
-  works offline too.
+  operation with its inputs, parameters and errors, every node and operation of Words' calculator
+  with its inputs, outputs and settings, and the bits sheet's operations and formats. The examples
+  are drawn and open in their tool. There are first guides for both tools and the install notes, and
+  a search over all of it. It works offline too.
+- Words: the calculator sidebar's hover says what each node and operation does, and what to watch
+  for in widths, signs and overflow. The buttons under a number in the bits sheet have their names
+  on hover too.
 - A new start screen: start with numbers, a calculator sheet or BitsMixer, open a file of either, or
   open one of seven examples from its picture. The examples work offline too.
   Each opens as a new document of your own: change it as you like, and Save asks where to keep it.
@@ -462,6 +466,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Words: Maximum gives the larger number when one input is signed and the other isn't. An unsigned 255
+  beside a signed 8-bit number came out as -1; it is 255 now, at 16 bits.
 - Words: a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port. It
   was refused before, though the mapper's port lit up.
 - Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.

@@ -14,6 +14,11 @@ export interface SidebarEntry extends SidebarSearchEntry {
   /** Its group's key */
   group: string;
   color: string;
+  /** Its name whole, when the title is one shortened for the row */
+  fullName?: string;
+  /** What the hover says it does, for a tool whose search doesn't look in those words; else it's the
+   * description */
+  hover?: string;
   /** A line under the title: how the entry is used */
   note?: string;
   /** The note's longer words, in the entry's hover (the note's own when not given) */

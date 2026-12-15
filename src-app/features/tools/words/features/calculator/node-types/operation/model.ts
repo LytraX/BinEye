@@ -54,6 +54,11 @@ export function operationNameKey(operation: BitOperation): TranslationKey {
   return `tools.words.nodes.operationNames.${operation}`;
 }
 
+/** What the operation does: the sidebar's hover and the documentation's page */
+export function operationDescriptionKey(operation: BitOperation): TranslationKey {
+  return `tools.words.nodes.operationDescriptions.${operation}`;
+}
+
 export interface DynamicInputCountDefinition {
   supportsDynamicInputs: boolean;
   minInputs: number;
@@ -194,7 +199,7 @@ const ARITHMETIC_PORT_TOOLTIPS: Partial<
   [BitOperations.Mul]: {
     a: 'tools.words.nodes.operationPort.firstValue',
     b: 'tools.words.nodes.operationPort.secondValue',
-    output: 'tools.words.nodes.operationPort.lowHalf',
+    output: 'tools.words.nodes.operationPort.product',
   },
   [BitOperations.Div]: {
     a: 'tools.words.nodes.operationPort.dividend',
@@ -261,11 +266,11 @@ const BITS_PORT_TOOLTIPS: Partial<
   },
   [BitOperations.HighestBit]: {
     a: 'tools.words.nodes.operationPort.value',
-    output: 'tools.words.nodes.operationPort.count',
+    output: 'tools.words.nodes.operationPort.highestPlace',
   },
   [BitOperations.Parity]: {
     a: 'tools.words.nodes.operationPort.value',
-    output: 'tools.words.nodes.operationPort.count',
+    output: 'tools.words.nodes.operationPort.oddOrEven',
   },
   [BitOperations.BitTest]: {
     a: 'tools.words.nodes.operationPort.value',

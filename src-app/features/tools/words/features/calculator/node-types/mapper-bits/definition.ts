@@ -1,4 +1,5 @@
 import { MapperNode } from '../../nodes/mapper/mapper-node';
+import { KIND_LOOKS } from '../kind-looks';
 import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { bitsMapperModel, BitsMapperNode } from './model';
@@ -8,15 +9,6 @@ export const bitsMapperDefinition: NodeKindDefinition<'mapper.bits', BitsMapperN
   view: {
     component: MapperNode,
     titleKey: NODE_TITLE_KEYS['mapper.bits'],
-    colorToken: 'mapper',
-    minSize: { width: 360, height: 158 },
+    ...KIND_LOOKS['mapper.bits'],
   },
-  palette: [
-    {
-      group: 'mapper',
-      order: 0,
-      labelKey: 'tools.words.nodes.mapperBits',
-      options: () => undefined,
-    },
-  ],
 };

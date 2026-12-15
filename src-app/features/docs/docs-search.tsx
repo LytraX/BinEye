@@ -18,6 +18,7 @@ import cc from 'classcat';
 import { LuSearch, LuX } from 'react-icons/lu';
 import { Link } from 'react-router';
 import { categoryStyle } from './category-style';
+import { NodeSymbol } from './page-body';
 import { searchable, searchDocs, type DocHit } from './search';
 import styles from './docs-search.module.scss';
 
@@ -185,7 +186,15 @@ export function DocsSearch({
                   choose(entry.address);
                 }}
               >
-                <span className={styles.title}>{entry.title}</span>
+                <span className={styles.title}>
+                  {entry.title}
+                  {entry.symbol && (
+                    <>
+                      {' '}
+                      <NodeSymbol>{entry.symbol}</NodeSymbol>
+                    </>
+                  )}
+                </span>
                 <span className={styles.place}>{entry.place}</span>
               </Link>
             </li>

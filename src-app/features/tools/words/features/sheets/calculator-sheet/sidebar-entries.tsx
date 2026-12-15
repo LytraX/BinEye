@@ -74,7 +74,8 @@ export function calculatorGroups(t: Translate): SidebarGroupSpec[] {
 
 export function calculatorEntries(t: Translate): CalculatorEntry[] {
   return paletteEntries().map(palette => {
-    const { key, group, labelKey, nameKey, aliasesKey, colorToken, dividerBefore } = palette;
+    const { key, group, labelKey, nameKey, descriptionKey, aliasesKey, colorToken, dividerBefore } =
+      palette;
     const mnemonic = nameKey && t(labelKey);
     const others = aliasesKey ? t(aliasesKey).split(',') : [];
     const name = t(nameKey ?? labelKey);
@@ -90,8 +91,10 @@ export function calculatorEntries(t: Translate): CalculatorEntry[] {
         ...(rowName ? [name] : []),
         ...others.map(word => word.trim()),
       ],
-      // In the row's hover: the name whole, where a narrow panel cuts it
-      description: name,
+      ...(rowName ? { fullName: name } : {}),
+      // The hover's words alone: a search finds an entry by its names
+      description: '',
+      hover: t(descriptionKey),
       group,
       color: nodeAccentColor(colorToken),
       dividerBefore,

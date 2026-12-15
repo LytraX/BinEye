@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Prints a page of the documentation as plain text.
 //
-//   node scripts/docs/text.mjs <page or op id>
+//   node scripts/docs/text.mjs <page, op id or node>
 //
 // <page>: its address, or the end of it (install/windows, words/bits-sheet); an op by its id
-// (encode.base64.encode). Without one, the addresses of all pages. --json prints every page as the
+// (encode.base64.encode), a node of Words' calculator by its key (operation.shift-left,
+// selector.bit-range). Without one, the addresses of all pages. --json prints every page as the
 // build makes it: docs-pages.test.tsx draws them.
 import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
 
@@ -20,7 +21,7 @@ if (name === '--json') {
 } else {
   const wanted = name.replace(/\/+$/, '');
   const page =
-    pages.find(p => p.search.id === name && p.kind === 'op') ??
+    pages.find(p => p.search.id === name && (p.kind === 'op' || p.kind === 'node')) ??
     pages.find(p => p.address.replace(/\/$/, '') === wanted) ??
     pages.find(p => p.address.endsWith(`/${wanted.replace(/^\//, '')}`));
   if (page) process.stdout.write(renderText(page));

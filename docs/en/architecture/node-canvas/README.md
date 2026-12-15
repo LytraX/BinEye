@@ -421,14 +421,16 @@ fills in `NodeKindTypes` once:
 | `paletteItem` | `numberSheet` (a Number Link entry asks for a sheet first) and `mark` (an icon in place of the row's colour bar) |
 
 and uses `NodeKindModel<T, K, N, O>` (create, ports, compute, value, detail, invalid ports),
-`NodeKindDefinition<T, K, N, O>` (the model plus `view`, `palette` and `copyText`),
+`NodeKindDefinition<T, K, N, O>` (the model plus `view` and `copyText`),
 `KindNodeProps<T>` (a kind component's props), `NodeKindView<T, N>`, `PaletteItem<T, O>` and
 `MoreMenuProps`. Function members are methods, so a definition typed with its own node fits the
 registry's generic one. The registry itself (which kinds exist, `kindOf`, `definitionOf`) and the
 evaluator are the tool's.
 
-`kinds/palette.ts` lists what the definitions can create: `paletteEntriesOf(definition, extra)`
-gives a kind's entries, with the tool's own fields from `extra`. The tool puts them in its groups and
+`kinds/palette.ts` lists what can be created: `paletteEntriesOf({ model, items, colorToken, minSize },
+extra)` gives a kind's entries, with the tool's own fields from `extra`. Every item has a
+`descriptionKey`, the words of its row's hover. It needs no components, so a tool's list can be read
+outside the app (Words' documentation is made from it). The tool puts them in its groups and
 hands them to [the operations sidebar](#the-operations-sidebar). An entry's `key` is its kind, with
 the item's `variant` after a dot (`operation.add`); the user's pins are kept by it, so it never
 changes.

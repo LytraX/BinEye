@@ -40,9 +40,11 @@ export interface Field {
 /** A page another page lists */
 export interface IndexItem {
   title: string;
+  /** The mark its subject goes by in the app */
+  symbol?: string;
   address: string;
   line: string;
-  /** What it's of: an op's category, by which it has its colour */
+  /** What it's of: an op's category or a node's group, by which it has its colour */
   category?: string;
   /** The section it opens, by which it has its icon */
   section?: SectionId;
@@ -63,6 +65,18 @@ export type Block =
   | { kind: 'index'; look: 'cards' | 'rows'; items: IndexItem[] }
   | ComponentUse<Block[]>;
 
+/** A heading of the second level, for the parts of a page that the build makes */
+export const heading = (id: string, text: string): Block => ({
+  kind: 'heading',
+  level: 2,
+  id,
+  children: [text],
+});
+
+/** A part of fields under its heading, or nothing when it has none */
+export const fieldsPart = (id: string, title: string, items: Field[]): Block[] =>
+  items.length ? [heading(id, title), { kind: 'fields', items }] : [];
+
 /** The words of a run of text, without its markup */
 export function plainText(children: readonly Inline[]): string {
   return children
@@ -74,7 +88,7 @@ export function plainText(children: readonly Inline[]): string {
         case 'break':
           return ' ';
         case 'component':
-          return child.name === 'Op' ? child.data.title : plainText(child.children ?? []);
+          return 'title' in child.data ? child.data.title : plainText(child.children ?? []);
         default:
           return plainText(child.children);
       }

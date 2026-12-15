@@ -80,18 +80,22 @@ store all along, and its ports now draw them.
 | `node-types/types.ts` | The shapes: the library's generic ones (`features/node-canvas/kinds/types.ts`) filled in with Words' kinds (`WordsNodeKinds`: `ComputedValue`, the compute and validity contexts, `NodeColorToken`, `PaletteGroup`, the palette item's `numberSheet` and `mark`), under Words' names: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeInputs` | (types only) |
 | `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
 | `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
-| `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view and palette | `registry.ts` |
-| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, a node's colour (`nodeColorToken`), `nodeMinSize` | sheet, sidebar, minimap, palette |
+| `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus its view | `registry.ts` |
+| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, a node's colour (`nodeColorToken`), `nodeMinSize` | sheet, sidebar, minimap |
+| `node-types/kind-looks.ts` | `KIND_LOOKS`: each kind's colour and the size of a new node, without its component | definitions, `palette.ts` |
+| `node-types/operation/palette.ts` | The operations' sidebar items, with their groups, icons and colours (`OPERATION_PALETTE`, `operationColor`) | `palette.ts`, the operation's definition |
 | `node-types/node-colors.ts` | `NodeColorToken`, `nodeAccentColor`, `nodeHeaderTextColor` ([Colours](#colours)) | definitions, components, sidebar, minimap |
 | `node-types/port-shapes.ts` | What each port carries and its shape (`portCarries`, `shapedPorts`, [Port shapes](#port-shapes)) | `NodeBody`, the ports' hovers, the sidebar's rows |
 | `node-types/node-titles.ts` | `nodeTitle`: a node's name as its header shows it, for the hover of a port wired to it | the ports' hovers |
-| `node-types/palette.ts` | `PALETTE_GROUPS` and `paletteEntries()`: what the operations sidebar lists, built from the definitions' `palette` (with the library's `paletteEntriesOf`, `features/node-canvas/kinds/palette.ts`) | `sheets/calculator-sheet/sidebar-entries.tsx` |
+| `node-types/palette.ts` | `PALETTE_GROUPS`, `PALETTE_ITEMS` (each kind's items) and `paletteEntries()`: what the operations sidebar lists (with the library's `paletteEntriesOf`, `features/node-canvas/kinds/palette.ts`) | `sheets/calculator-sheet/sidebar-entries.tsx`, the documentation |
 
 Two lists, because the models must load without React (jest runs the evaluator and validity tests
-without a DOM stylesheet loader) and the definitions import components.
+without a DOM stylesheet loader) and the definitions import components. The palette is on the models'
+side: it imports no component, because the documentation is built from it in Node.
 
 **Import rule.** A definition imports its component, so a component (and anything a component
-imports at load time) must not import `registry.ts` or `palette.ts`: that would be an import cycle.
+imports at load time) must not import `registry.ts`: that would be an import cycle. `palette.ts`, `kind-looks.ts` and
+`operation/palette.ts` must not import a component or a definition.
 Components import their own kind's model (or `models.ts`) and get the rest as props. Kind modules
 may import `models.ts` but must only use it inside functions (it imports them).
 
@@ -106,7 +110,7 @@ definition missing a required field doesn't compile.
 | Field | Used by | Does |
 | --- | --- | --- |
 | `kind` | everything | the kind id (the key in both lists) |
-| `create(at, options)` | the operations sidebar (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
+| `create(at, options)` | the operations sidebar (through `palette.ts`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
 | `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](../../node-canvas/README.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
@@ -145,9 +149,10 @@ disabled) or `undefined` (the kind has no `copyText`: no item). A menu component
 registry (see the import rule above), so this is how it gets the kind's text. The monitors define
 it ([Monitor](nodes/MONITOR.md#copy-all-values)).
 
-### Palette (`palette?`)
+### Palette
 
-The operations sidebar's entries that create the kind. Each `PaletteItem` has:
+The operations sidebar's entries that create the kind: its items in `PALETTE_ITEMS`
+(`node-types/palette.ts`), an operation's in `operation/palette.ts`. Each `PaletteItem` has:
 
 - `group`, and `order` within it; `dividerBefore` draws a thin line before the entry;
 - `labelKey`, the entry's text. An operation also has `nameKey`: its text is then the name, and the
@@ -155,6 +160,10 @@ The operations sidebar's entries that create the kind. Each `PaletteItem` has:
 - `variant`, when the kind has more than one entry: the entry's key is the kind, or
   `<kind>.<variant>` (`operation.add`, `number.link`). **The pins are kept by it, so it never
   changes**;
+- `descriptionKey`, what it does, in one to three sentences (`tools.words.nodes.descriptions`, an
+  operation's in `operationDescriptions`): the row's hover and the first lines of its page in the
+  documentation. What it does first, then what is easy to get wrong: widths, signs, overflow. It is
+  required: an item or an operation without one doesn't compile;
 - `aliasesKey`, other words the search finds it by, separated by commas (`+` finds Add);
 - `colorToken`, when the entry isn't the kind's colour;
 - `mark`, an icon in place of the row's colour bar: the monitors' and the Number Link's, the same as
@@ -162,7 +171,7 @@ The operations sidebar's entries that create the kind. Each `PaletteItem` has:
 - `options(sheetId)`, the `create` options. A `numberSheet` entry (Number Link) first asks for a
   number sheet, beside its row or where it was dropped, and passes the one chosen.
 
-A kind without `palette` can't be created from the sidebar.
+Every kind has at least one item: `PALETTE_ITEMS` is typed by `NodeKind`.
 
 The groups and their order are in `palette.ts` (`PALETTE_GROUPS`); one without entries isn't shown:
 
@@ -255,7 +264,7 @@ A node's colour says what it does, and it's BitsMixer's where the two tools mean
 
 The node's header and frame, its sidebar row, its minimap box and its icon's tint are all drawn in
 it. An operation's token is its sidebar group's (`GROUP_COLORS`, `OPERATION_COLORS` in the
-operation's `definition.ts`).
+operation's `palette.ts`).
 
 ## Adding a kind
 
@@ -279,7 +288,7 @@ own). Each step says where.
    component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
 2. **The kind's folder** `node-types/monitor-led/`:
    - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?` with its `invalidReason?`;
-   - `definition.ts`: `...model`, `view`, `palette`;
+   - `definition.ts`: `...model` and `view`, with the kind's colour and size from `KIND_LOOKS`;
    - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
      item);
    - its ports in `port-shapes.test.ts`, and a rule in `port-shapes.ts` when one is always one bit.
@@ -297,12 +306,20 @@ own). Each step says where.
    a new canvas component registers its vector drawer with `registerCanvasExport(canvas, draw)` in
    the effect that draws it, without hover state (a canvas without one is exported as a bitmap, with
    a development warning).
-3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
-   reports a missing definition or field.
-4. **Text:** the i18n keys (title, sidebar label and other search words, empty-state text) in
+3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`, one in
+   `kind-looks.ts`, and its sidebar item in `palette.ts`. The compiler reports a missing one.
+4. **Text:** the i18n keys (title, description, sidebar label and other search words, empty-state
+   text) in
    `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today. No
    user-visible text is hard-coded, `aria-label`s included (export takes its text from the
    screen); console messages and thrown errors stay in English.
+
+   **Its page in the documentation** comes from these and from
+   `src-app/features/tools/words/features/docs/`: at least one example in `examples.ts`, with its
+   caption in `i18n/languages/en/docs-words.ts`, the words of a port whose hover has none, and its
+   settings in `settings.ts`. A kind or an operation without an example doesn't compile, and
+   `npm run check-docs` names what else is missing
+   ([Words' reference](../../DOCS.md#words-reference)).
 5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
 6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
    add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the
@@ -340,7 +357,7 @@ existing files and 4 new ones, plus tests:
 - tests: the codec test, the edit functions' and the document store's tests, and the kind's
   `selector-bit-range.test.ts`;
 - nothing in `models.ts`, `registry.ts`, `palette.ts`, the toolbar, the menus, drag-drop, the
-  minimap or `export-sheet.ts`: the palette entry is one item in `definition.ts`.
+  minimap or `export-sheet.ts` (a kind's sidebar item was in its `definition.ts` then).
 
 Port tooltips (`description`, the same task) were shared work: `connection-helpers.ts`,
 `connection-dot.tsx`, `base-node.tsx` (the port type and the last two are the node canvas

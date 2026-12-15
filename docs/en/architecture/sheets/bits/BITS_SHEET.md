@@ -21,6 +21,7 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx`, `float-view.ts` (a block's float lines, label strip and hover texts; the class tag and the exact-value hover are `src-app/ui/controls/compact-number/shared/float-text.ts`, shared with the compact number view) |
 | `src-app/utils/float/` | The float core: the formats (`formats.ts`), decode and classify (`decode.ts`), the shortest and exact texts (`text.ts`), parsing rounded to nearest, ties to even (`parse.ts`), `nextUp`/`nextDown` and the step (`neighbours.ts`); `printToFloat` and `validateFloatNumber` for the callers |
 | `src-app/ui/controls/hint-tooltip/` | The hover texts of the float lines, the step items and the label strip: a Joy `Tooltip` mounted only while it shows, on an anchor laid over the hovered element; its text is made then. Elements without a hover text have nothing of it |
+| `features/bitnum/bits-sheet-items.ts` | What the sheet offers: an integer's operations, the formats and the rows, with their names. The block toolbar is made from it, and the documentation's page of the bits sheet |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks); `geometry.ts`: boxes, thumb, ratio ↔ px |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
@@ -157,6 +158,9 @@ From top to bottom:
    | shift-left | `<< 1` (top bit dropped) |
    | shift-right | `>> 1`: a signed word fills with its top bit (arithmetic), an unsigned word with 0 (logical) **(R5b, Q3)** |
    | shift-right-unsigned | `>>> 1`, filling with 0 |
+
+   The buttons come from `BITS_SHEET_OPERATIONS` (`bits-sheet-items.ts`); each says its name in its
+   hover and to a screen reader (`tools.words.bitsSheet.operations`).
 
    A word with a float line (see [Float lines](#float-lines)) has two more items at the end,
    **one float down** (↓) and **one float up** (↑), in the format of its first float line: IEEE

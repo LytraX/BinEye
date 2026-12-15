@@ -1,5 +1,5 @@
-// The documentation's examples on the real engine (docs/en/architecture/DOCS.md, "Checks"): opens
-// every op's page, presses *Open in BitsMixer* on each example and compares what the document's
+// The documentation's BitsMixer examples on the real engine (docs/en/architecture/DOCS.md,
+// "Checks"): opens every op's page, presses *Open in BitsMixer* on each example and compares what the document's
 // nodes give with the op's examples.json. Run it by hand, with the dev server up, when the drawing,
 // the document it makes, an example or an op it uses changes.
 //
@@ -22,10 +22,15 @@ const only = options.only && options.only.split(',');
 
 const { loadSite } = await importRepo('scripts/docs/site.ts');
 const { pages } = await loadSite();
-/** Every example shown: its page, its place in it and its steps */
+/** Every example of an op shown: its page, its place in it and its steps */
 const examples = pages.flatMap(({ address, body }) =>
   body
-    .filter(block => block.kind === 'component' && block.name === 'Example')
+    .filter(
+      block =>
+        block.kind === 'component' &&
+        block.name === 'Example' &&
+        block.data.drawing.tool === 'bitsmixer'
+    )
     .map(({ data: { open } }, at) => {
       const [folder, id] = open.split('#');
       const file = join(ROOT, 'src-shared/ops', folder, 'examples.json');

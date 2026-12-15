@@ -24,7 +24,7 @@
   }
 }
 
-// A category's and an op's page have the category's colour under the title
+// A category's, an op's and a node's page have the category's colour under the title
 .coloured {
   padding-left: 18px;
   border-left: 4px solid var(--category);
@@ -59,8 +59,8 @@
   line-height: 1.5;
 }
 
-// An op's says a lot, so it's in the text's size
-.article[data-docs-kind='op'] .description {
+// An op's and a node's say a lot, so they're in the text's size
+.article:is([data-docs-kind='op'], [data-docs-kind='node']) .description {
   font-size: 1rem;
 }
 

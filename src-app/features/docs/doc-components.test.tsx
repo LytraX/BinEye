@@ -34,7 +34,8 @@ it('of two examples pressed one after the other, the last one opens alone', asyn
     return Promise.resolve();
   });
   const page = docsSite().pages.find(
-    ({ body }) =>
+    ({ kind, body }) =>
+      kind === 'op' &&
       body.filter(block => block.kind === 'component' && block.name === 'Example').length > 1
   );
   if (!page) throw new Error('no page has two examples');

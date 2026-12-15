@@ -1,4 +1,5 @@
 import { SelectorNode } from '../../nodes/selector/selector-node';
+import { KIND_LOOKS } from '../kind-looks';
 import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { integerWordsSelectorModel, IntegerWordsSelectorNode } from './model';
@@ -12,15 +13,6 @@ export const integerWordsSelectorDefinition: NodeKindDefinition<
   view: {
     component: SelectorNode,
     titleKey: NODE_TITLE_KEYS['selector.integer-words'],
-    colorToken: 'selector',
-    minSize: { width: 280, height: 84 },
+    ...KIND_LOOKS['selector.integer-words'],
   },
-  palette: [
-    {
-      group: 'selector',
-      order: 0,
-      labelKey: 'tools.words.nodes.selectorIntegerWords',
-      options: () => undefined,
-    },
-  ],
 };

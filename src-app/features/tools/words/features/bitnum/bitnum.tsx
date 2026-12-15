@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { i18n } from '@i18n';
 import { BitIntResolution } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { RenderPortal } from '@ui/render-portal';
@@ -8,7 +9,8 @@ import { BitnumOperationIcon } from '@/words/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/words/ui/num-toolbar';
 import { TbArrowNarrowDown, TbArrowNarrowUp } from 'react-icons/tb';
 import { converterFloatVariant } from '@utils/integer/convert';
-import { floatStepLabel, floatStepTitle } from './float-view';
+import { BITS_SHEET_OPERATIONS, operationNameKey } from './bits-sheet-items';
+import { floatStepTitle } from './float-view';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { NumContainer, SET_BIT_COLOR } from './num-container';
 import { NumberInput } from './number-input';
@@ -97,46 +99,34 @@ function BitNumComponent({
             signed={signed}
           />
           <NumToolbar focused={isFocused} visibleTools={bits <= 8 ? 5 : undefined}>
-            <NumToolbar.Item onClick={handleOperationButtonPress('none')}>
-              <BitnumOperationIcon op="none" />
-            </NumToolbar.Item>
-            <NumToolbar.Item onClick={handleOperationButtonPress('all')}>
-              <BitnumOperationIcon op="all" />
-            </NumToolbar.Item>
-            <NumToolbar.Item onClick={handleOperationButtonPress('random')}>
-              <BitnumOperationIcon op="random" />
-            </NumToolbar.Item>
-            <NumToolbar.Item onClick={handleOperationButtonPress('bitwise-not')}>
-              <BitnumOperationIcon op="bitwise-not" />
-            </NumToolbar.Item>
-            <NumToolbar.Item onClick={handleOperationButtonPress('shift-left')}>
-              <BitnumOperationIcon op="shift-left" />
-            </NumToolbar.Item>
-            <NumToolbar.Item onClick={handleOperationButtonPress('shift-right')}>
-              <BitnumOperationIcon op="shift-right" />
-            </NumToolbar.Item>
-            <NumToolbar.Item onClick={handleOperationButtonPress('shift-right-unsigned')}>
-              <BitnumOperationIcon op="shift-right-unsigned" />
-            </NumToolbar.Item>
-            {/* One float down and up, in the first float format that applies to the word */}
-            {floatFormat && (
-              <NumToolbar.Item
-                onClick={handleFloatStep('down')}
-                hint={() => floatStepTitle(floatFormat, intValue, 'down')}
-                label={floatStepLabel('down')}
-              >
-                <TbArrowNarrowDown />
-              </NumToolbar.Item>
-            )}
-            {floatFormat && (
-              <NumToolbar.Item
-                onClick={handleFloatStep('up')}
-                hint={() => floatStepTitle(floatFormat, intValue, 'up')}
-                label={floatStepLabel('up')}
-              >
-                <TbArrowNarrowUp />
-              </NumToolbar.Item>
-            )}
+            {BITS_SHEET_OPERATIONS.map(operation => {
+              if (operation !== 'float-down' && operation !== 'float-up') {
+                return (
+                  <NumToolbar.Item
+                    key={operation}
+                    onClick={handleOperationButtonPress(operation)}
+                    hint={() => i18n.t(operationNameKey(operation))}
+                    label={i18n.t(operationNameKey(operation))}
+                  >
+                    <BitnumOperationIcon op={operation} />
+                  </NumToolbar.Item>
+                );
+              }
+
+              // One float down and up, in the first float format that applies to the word
+              const direction = operation === 'float-down' ? 'down' : 'up';
+
+              return floatFormat ? (
+                <NumToolbar.Item
+                  key={operation}
+                  onClick={handleFloatStep(direction)}
+                  hint={() => floatStepTitle(floatFormat, intValue, direction)}
+                  label={i18n.t(operationNameKey(operation))}
+                >
+                  {direction === 'down' ? <TbArrowNarrowDown /> : <TbArrowNarrowUp />}
+                </NumToolbar.Item>
+              ) : null;
+            })}
           </NumToolbar>
           {showBases &&
             converters.length > 0 &&

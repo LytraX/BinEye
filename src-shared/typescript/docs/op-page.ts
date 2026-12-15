@@ -15,8 +15,8 @@ import {
 import { SIZE_UNITS } from '../tools/bitsmixer/projection/repeat-form';
 import { hexToBytes } from '../utils/hex';
 import { opAddress, referenceAddress, type DocLanguage } from './address';
-import { opTextRun, type Block, type Field, type Inline } from './body';
-import type { DocComponentData, OpLink } from './components';
+import { fieldsPart, heading, opTextRun, type Block, type Field, type Inline } from './body';
+import type { DocComponentData, PageLink } from './components';
 import { exampleDrawing, isHexValue, opDrawing, type DrawingWords, type DrawnOp } from './drawing';
 import type { DocPage } from './page';
 import { fill, type AppTexts, type DocsPageTexts } from './texts';
@@ -58,7 +58,7 @@ export function exactSize(bytes: number): string {
 /** The ends of what a whole number can be here: as a parameter's limit they stand for none */
 const NO_LIMIT: readonly unknown[] = [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
 
-export function opLink(op: DocOp, language: DocLanguage): OpLink {
+export function opLink(op: DocOp, language: DocLanguage): PageLink {
   return {
     title: op.texts.title,
     address: opAddress(language, op.folder),
@@ -156,7 +156,7 @@ export function opCard(op: DocOp, tools: OpPageTools, own = false): DocComponent
   const alone = opDrawing(drawnOp(op, tools.language), drawingWords(tools));
   if (own) delete alone.nodes[0].address;
   return {
-    op: opLink(op, tools.language),
+    page: opLink(op, tools.language),
     line: own ? null : opTextRun(op.texts.description),
     drawing: alone,
   };
@@ -352,13 +352,6 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
   };
 }
 
-const heading = (id: string, text: string): Block => ({
-  kind: 'heading',
-  level: 2,
-  id,
-  children: [text],
-});
-
 export function opPage(op: DocOp, tools: OpPageTools): DocPage {
   const { language, texts, app } = tools;
   const { spec } = op;
@@ -366,8 +359,6 @@ export function opPage(op: DocOp, tools: OpPageTools): DocPage {
   const params = spec.params.filter(p => !p.internal);
   const outputs = spec.outputs.filter(p => !p.internal);
   const slot = (name: string) => slotWords(spec.id, name, texts);
-  const fields = (id: string, title: string, items: Field[]): Block[] =>
-    items.length ? [heading(id, title), { kind: 'fields', items }] : [];
   // A plural's other form says the same, and so can the errors of different causes
   const errorTexts = new Set(
     Object.entries(op.texts.errors)
@@ -414,13 +405,13 @@ export function opPage(op: DocOp, tools: OpPageTools): DocPage {
     },
     body: [
       { kind: 'component', name: 'OpCard', data: opCard(op, tools, true) },
-      ...fields('inputs', texts.op.inputs, inputFields(op, tools)),
-      ...fields(
+      ...fieldsPart('inputs', texts.op.inputs, inputFields(op, tools)),
+      ...fieldsPart(
         'outputs',
         texts.op.outputs,
         outputs.map(port => portField(op, port, tools))
       ),
-      ...fields(
+      ...fieldsPart(
         'parameters',
         texts.op.parameters,
         params.map(param => paramField(op, param, tools))

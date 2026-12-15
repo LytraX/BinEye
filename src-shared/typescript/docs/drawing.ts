@@ -2,6 +2,7 @@
  * A drawn graph: an op alone, or an example's, with its inputs' values and its expected results.
  * It is the data of the drawing; `drawing-layout.ts` places it and the app draws it.
  */
+import type { Tool } from '../domain/tools';
 import { paramShown, type OpExample, type OpSpec, type OpTexts } from '../tools/bitsmixer/op-spec';
 import { takesListWhole } from '../tools/bitsmixer/list-types';
 import {
@@ -16,7 +17,7 @@ import { fill } from './texts';
 export interface DrawnPort {
   id: string;
   label: string;
-  /** Its value type, or `list` */
+  /** What it carries, by which it has its shape: a value's type, or `list` */
   type: string;
   /** The type in words, as the node has it */
   words: string;
@@ -41,14 +42,21 @@ export interface DrawnParam {
 export interface DrawnValue {
   form: 'text' | 'hex';
   text: string;
+  /** What else is known of it, on a quiet line of its own: "16 bits, unsigned" */
+  note?: string;
 }
 
 export interface DrawnNode {
   id: string;
-  kind: 'op' | 'input' | 'result';
+  /** `dot`: a wire's bend, a circle without words */
+  kind: 'op' | 'input' | 'result' | 'dot';
   title: string;
-  /** An op's category; an input's and a result's nodes have their own colours */
+  /** An op's category or a node's group; an input's and a result's nodes have their own colours */
   category: string;
+  /** The header's icon, by the tool's name for it, where the kind alone doesn't say which */
+  icon?: string;
+  /** The symbol in the body's corner (a gate's), by the tool's name for it */
+  mark?: string;
   /** An op's page */
   address?: string;
   inputs: DrawnPort[];
@@ -72,6 +80,8 @@ export interface DrawnWire {
 }
 
 export interface Drawing {
+  /** Whose nodes they are: the app draws them in its colours, icons and port shapes */
+  tool: Tool;
   nodes: DrawnNode[];
   wires: DrawnWire[];
 }
@@ -160,7 +170,10 @@ function opNode(
   const isWired = (port: string) => !!wired?.has(port);
   const pick = <P extends { id: string }>(ports: P[], most: number) =>
     ports.length <= most ? ports : ports.filter((p, i) => (wired ? isWired(p.id) : i < 2));
-  const visible = spec.outputs.filter(p => !p.internal && paramShown(spec, p, set));
+  const visible = spec.outputs.filter(
+    // An output that isn't listed shows when the example wires it
+    p => isWired(p.id) || (!p.internal && paramShown(spec, p, set))
+  );
   const inputs = pick(spec.inputs, INPUTS_SHOWN);
   const outputs = pick(visible, OUTPUTS_SHOWN);
   const hidden = [
@@ -191,7 +204,7 @@ function opNode(
 
 /** An op alone, with its ports */
 export function opDrawing(op: DrawnOp, words: DrawingWords): Drawing {
-  return { nodes: [opNode(op.spec.id, op, words)], wires: [] };
+  return { tool: 'bitsmixer', nodes: [opNode(op.spec.id, op, words)], wires: [] };
 }
 
 type ExampleInput = Extract<OpExample['graph']['nodes'][string], { type: 'input' }>['value'];
@@ -275,5 +288,5 @@ export function exampleDrawing(
           : { value: inputValue(expect.out).value }),
     });
   }
-  return { nodes, wires };
+  return { tool: 'bitsmixer', nodes, wires };
 }

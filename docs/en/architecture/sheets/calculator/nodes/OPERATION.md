@@ -405,7 +405,8 @@ count.
 
 | Operation group | Result width |
 | --- | --- |
-| logic, `min`, `max`, `mod` | widest data operand |
+| logic, `mod` | widest data operand |
+| `min`, `max` | widest data operand, or the next width that holds the value with the result's sign |
 | `add`, `sub`, `mul`, `div`, `negate`, `absolute` | Grow: the smallest width that holds the exact result; Wrap: widest data operand (`negate`, `absolute`: A) |
 | shifts, rotate | A |
 | counting (`popcount`, `leading-zeros`, `trailing-zeros`, `highest-bit`) | A |
@@ -453,8 +454,11 @@ their smallest width, so a fixed result width throws answers away: `20 × 64` at
   node body](#6-the-node-body) - and keeps the rule above: compute at the widest data operand's
   width (`negate`, `absolute`: A), with the same sign rule as now, and `overflow` says when the
   exact result is not the stored one.
-- `mod`, `min` and `max` never exceed the widest operand, so there is nothing to grow into and
-  they carry no switch.
+- `mod` never exceeds the widest operand, so there is nothing to grow into and it carries no switch.
+- `min` and `max` give one of their operands, and it can still need more room: the result is signed
+  when either operand is, and an unsigned `255` chosen over a signed byte doesn't fit 8 signed bits.
+  It is then `255` at 16 bits, as the sum of the two would be. At 1024 bits, where nothing is wider,
+  the value stays and the result is unsigned. They carry no switch.
 
 Grow mode has no flag ports: see [Flags](#flags).
 
@@ -631,7 +635,8 @@ settles for them, so that spec 2 does not have to reopen them:
 
 All of them are signed when either operand is signed. `add`, `sub`, `mul`, `div`, `negate` and
 `absolute` choose their width by [Grow and Wrap](#width) - Grow by default, Wrap on the node's
-switch - and `mod`, `min` and `max` take the widest operand's width. The labels are upper-case
+switch -, `mod` takes the widest operand's width, and `min` and `max` too unless the value needs more.
+The labels are upper-case
 mnemonics like `AND` / `OR` / `XOR` (F6), so the header tells them apart; the palette entry pairs
 each with its name (`ADD Add`).
 
@@ -644,8 +649,8 @@ each with its name (`ADD Add`).
 | `mod` | `MOD` | A, B, out | remainder, sign follows A | widest | plan |
 | `negate` | `NEG` | A, out, flags | `-A` | grow; A with Wrap | plan |
 | `absolute` | `ABS` | A, out, flags | `\|A\|` | grow; A with Wrap | plan |
-| `min` | `MIN` | A, B, out | the smaller operand | widest | plan |
-| `max` | `MAX` | A, B, out | the larger operand | widest | plan |
+| `min` | `MIN` | A, B, out | the smaller operand | widest, or what holds it | plan |
+| `max` | `MAX` | A, B, out | the larger operand | widest, or what holds it | plan |
 
 `mod` is Euclidean-free and follows the dividend, the way BigInt and C both do: `-7 % 2` is `-1`.
 That falls out of `q = trunc(A / B); r = A - q * B`, which is how both are computed here.
@@ -1028,7 +1033,7 @@ mark: their row's text is the port's label.
   dot, unticking removes it, and the node grows in height to hold the rows.
 - **No value:** `?`, as today.
 
-The minimum size stays `360 x 146` (`node-types/operation/definition.ts:24`) and the word labels are what
+The minimum size stays `360 x 146` (`node-types/kind-looks.ts`) and the word labels are what
 that size has to absorb: they claim the first 68 px of the width, as measured in [The labels
 fit](#the-labels-fit), which leaves the result display about the 290 px it has today, and the flag labels
 on the right edge cost under 20 px each. What the three new controls add to the node's **height** cannot
@@ -1382,9 +1387,8 @@ exception: that menu already carries the only item a Switch has, and the sheet m
 once. A one-item `SwitchNodeMoreMenu` is the alternative, if a monitor's menu on an input node reads wrong
 in the tree.
 
-The palette is not a step of the checklist, because `palette` rides on `definition.ts`: one entry in the
-`number` group at `order: 2`, after Number (0) and Number Link (1)
-(`node-types/number/definition.ts:17-33`).
+The palette (`node-types/palette.ts`) has one entry for it in the `number` group at `order: 2`, after
+Number (0) and Number Link (1).
 
 ```
 bar 0, as proposed:  [ Number ][ Number Link ][ Switch ] ( Mapper v )( Selector v )( Composer v )( Converter v )( Monitor v )

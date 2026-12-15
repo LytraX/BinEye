@@ -389,7 +389,7 @@ spec's work.
 | `menu.module.scss` | the column (73 px, centred) and the chip class |
 | `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts`; since task 110 their fields are the node canvas library's, `features/node-canvas/kinds/`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
 | `palette-menu.tsx:63-69` | an entry with a `nameKey` renders `symbol` = its icon or a chip of `t(labelKey)`, and `label` = `t(nameKey)` |
-| operation `definition.ts` | `icon` on the gates, the composites, the shifts and the rotates |
+| `operation/palette.ts` | `icon` on the gates, the composites, the shifts and the rotates |
 
 ---
 
@@ -736,7 +736,7 @@ Reused keys: `operationPort.value`, `result`, `firstValue`, `secondValue`, and t
 | Step | Files |
 | --- | --- |
 | stored form | `src-shared/typescript/format/words/schema.ts` (`known`), `src-shared/typescript/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
-| model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `definition.ts` (the Logic menu entries and icons) |
+| model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `palette.ts` (the Logic entries and icons) |
 | body | `nodes/operator/gate-icon.tsx` (new); `operator-node.tsx` (the corner `span`, the carry row and its anchor ref, MUX's minimum height); `operator-node.module.scss` (the corner class). Nothing else in the body changes |
 | export | no code ([Implementation form](#implementation-form-and-the-export)) |
 | menus | `src-app/ui/menu/types.ts`, `menu-item.tsx`, `menu.module.scss` (the symbol column and the chip); `node-types/types.ts`, `palette.ts` (`icon` on entries); `sheets/calculator-sheet/palette-menu.tsx` |

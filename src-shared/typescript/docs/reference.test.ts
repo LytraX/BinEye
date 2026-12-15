@@ -1,5 +1,5 @@
 /** The line a list of pages has for an op */
-import { firstSentence } from './site';
+import { firstSentence } from './reference';
 
 it.each([
   ['Joins a list. With a separator.', 'Joins a list'],

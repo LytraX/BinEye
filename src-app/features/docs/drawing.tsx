@@ -1,5 +1,5 @@
 /**
- * A graph drawn as the app's nodes look: an op alone, or an example with its values. Its places and
+ * A graph drawn as the app's nodes look: a node alone, or an example with its values. Its places and
  * sizes are computed (src-shared/typescript/docs/drawing-layout.ts), so nothing is measured and
  * nothing runs; a value that folds lays the graph out again.
  */
@@ -14,29 +14,29 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import cc from 'classcat';
-import { themeColor } from '@shared/theme/theme';
 import type { Drawing, DrawnNode, DrawnPort } from '@shared/docs/drawing';
 import { layoutGraph } from '@shared/docs/drawing-layout';
-import { DRAWING_GAP, drawnSize, ERROR_COLUMNS, shownLines } from '@shared/docs/drawing-size';
-import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import {
+  DRAWING_GAP,
+  drawnSize,
+  ERROR_COLUMNS,
+  shownLines,
+  stripsOf,
+} from '@shared/docs/drawing-size';
 import { wrapWords } from '@shared/docs/text-format';
 import { getCurvedPath } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
-import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
-import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
-import { portGlyph } from '@/bitsmixer/features/nodes/port-glyph';
 import { categoryStyle } from './category-style';
+import { TOOL_LOOKS, type ToolLook } from './tool-look';
 import styles from './drawing.module.scss';
 
-const GROUND = themeColor('tools.bitsmixer.nodes.background');
-const FRAME_STYLE = {
-  '--sheet-ground': themeColor('tools.bitsmixer.sheet.background'),
-  '--node-ground': GROUND,
-  // The outline of a list's port is drawn on this one (connection-dot.tsx)
-  '--node-background-color': GROUND,
-} as CSSProperties;
-const headerText = (kind: DrawnNode['kind']) =>
-  themeColor(`tools.bitsmixer.nodes.${kind === 'result' ? 'monitorText' : 'text'}`);
+const frameStyle = ({ sheet, ground }: ToolLook) =>
+  ({
+    '--sheet-ground': sheet,
+    '--node-ground': ground,
+    // The outline of a list's port is drawn on this one (connection-dot.tsx)
+    '--node-background-color': ground,
+  }) as CSSProperties;
 const PORT_RADIUS = 6;
 /** The graph's own padding on both sides, as in drawing.module.scss */
 const SIDE_PADDING = 44;
@@ -62,7 +62,8 @@ function useScale(frame: RefObject<HTMLDivElement | null>, width: number): numbe
 const errorLines = (node: DrawnNode) =>
   node.error === undefined ? [] : wrapWords(node.error, ERROR_COLUMNS);
 
-export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }) {
+export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Drawing }) {
+  const look = TOOL_LOOKS[tool];
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const { sizes, layout } = useMemo(() => {
     const sizes = new Map(
@@ -89,7 +90,7 @@ export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }
   };
 
   return (
-    <div ref={frame} className={styles.frame} style={FRAME_STYLE} data-doc-drawing>
+    <div ref={frame} className={styles.frame} style={frameStyle(look)} data-doc-drawing>
       <div className={styles.graph} style={{ width: layout.width, height: layout.height, zoom }}>
         <svg className={styles.wires} width={layout.width} height={layout.height} aria-hidden>
           {wires.map(wire => (
@@ -99,7 +100,7 @@ export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }
                 { ...end(wire.from, 'out'), relativeX: 1 },
                 { ...end(wire.to, 'in'), relativeX: 0 }
               )}
-              stroke={themeColor('tools.bitsmixer.nodes.line')}
+              stroke={look.wire}
               fill="none"
               strokeLinecap="round"
             />
@@ -115,16 +116,25 @@ export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }
               style={{ ...categoryStyle(node.category), left: x, top: y, width, height }}
               data-doc-node={node.id}
             >
-              <Header node={node} />
-              <div className={styles.body}>
-                {node.kind === 'op' ? (
-                  <OpRows node={node} />
-                ) : (
-                  <Value node={node} open={open.has(node.id)} onToggle={() => toggle(node.id)} />
-                )}
-              </div>
+              {node.kind !== 'dot' && (
+                <>
+                  <Header node={node} look={look} />
+                  <div className={styles.body}>
+                    {node.kind === 'op' && <Rows node={node} look={look} />}
+                    {(node.kind !== 'op' || node.value) && (
+                      <Value
+                        node={node}
+                        open={open.has(node.id)}
+                        onToggle={() => toggle(node.id)}
+                      />
+                    )}
+                    <Strips ports={stripsOf(node)} />
+                  </div>
+                </>
+              )}
               {node.inputs.map(port => (
                 <Port
+                  look={look}
                   key={port.id}
                   port={port}
                   side="in"
@@ -136,6 +146,7 @@ export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }
                 ({ id, port }) =>
                   port && (
                     <Port
+                      look={look}
                       key={id}
                       port={{ id, label: '', type: port, words: '' }}
                       side="in"
@@ -146,6 +157,7 @@ export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }
               )}
               {node.outputs.map(port => (
                 <Port
+                  look={look}
                   key={port.id}
                   port={port}
                   side="out"
@@ -161,65 +173,53 @@ export function GraphDrawing({ drawing: { nodes, wires } }: { drawing: Drawing }
   );
 }
 
-function Header({ node }: { node: DrawnNode }) {
+function Header({ node, look }: { node: DrawnNode; look: ToolLook }) {
   const title = (
     <span className={styles.title} title={node.title}>
       {node.title}
     </span>
   );
   return (
-    <div className={styles.header} style={{ color: headerText(node.kind) }}>
-      <KindIcon node={node} />
+    <div className={styles.header} style={{ color: look.headerText(node) }}>
+      {look.icon(node, styles.icon)}
       {node.address ? <Link to={node.address}>{title}</Link> : title}
     </div>
   );
 }
 
-function KindIcon({ node: { kind, value, outputs } }: { node: DrawnNode }) {
-  if (kind === 'op') return null;
-  if (kind === 'result')
-    return (
-      <MonitorIcon
-        kind={value?.form === 'hex' ? 'monitor.hex' : 'monitor.text'}
-        className={styles.icon}
-      />
-    );
-  const { type } = outputs[0];
-  const Icon =
-    INPUT_ICONS[type === 'number' ? 'input.number' : itemOf(type) ? 'input.list' : 'input'];
-  return <Icon className={styles.icon} aria-hidden />;
-}
-
-function OpRows({ node }: { node: DrawnNode }) {
+function Rows({ node, look }: { node: DrawnNode; look: ToolLook }) {
   return (
-    <>
-      <div className={styles.rows}>
-        {node.inputs.map(port => (
-          <div key={port.id} className={styles.row}>
-            <span>{port.label}</span>
-            <span className={styles.type}>{port.words}</span>
-          </div>
-        ))}
-        {node.params.map(param => (
-          <div key={param.id} className={styles.row}>
-            <span>{param.label}</span>
-            {param.value !== undefined && (
-              <span className={styles.param} title={param.value}>
-                {param.value}
-              </span>
-            )}
-          </div>
-        ))}
-        {node.more && <div className={cc([styles.row, styles.type])}>{node.more}</div>}
-      </div>
-      {node.outputs.map(port => (
-        <div key={port.id} className={styles.strip}>
+    <div className={styles.rows}>
+      {node.mark && <span className={styles.mark}>{look.mark(node.mark)}</span>}
+      {node.inputs.map(port => (
+        <div key={port.id} className={styles.row}>
           <span>{port.label}</span>
           <span className={styles.type}>{port.words}</span>
         </div>
       ))}
-    </>
+      {node.params.map(param => (
+        <div key={param.id} className={styles.row}>
+          <span>{param.label}</span>
+          {param.value !== undefined && (
+            <span className={styles.param} title={param.value}>
+              {param.value}
+            </span>
+          )}
+        </div>
+      ))}
+      {node.more && <div className={cc([styles.row, styles.type])}>{node.more}</div>}
+    </div>
   );
+}
+
+/** The outputs, each on a strip of its own under the rest */
+function Strips({ ports }: { ports: readonly DrawnPort[] }) {
+  return ports.map(({ id, label, words }) => (
+    <div key={id} className={cc([styles.strip, !words && styles.bare])}>
+      {label && <span>{label}</span>}
+      {words && <span className={styles.type}>{words}</span>}
+    </div>
+  ));
 }
 
 function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onToggle: () => void }) {
@@ -229,7 +229,10 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
   return (
     <>
       {node.error === undefined ? (
-        <pre className={styles.value}>{lines.join('\n')}</pre>
+        <pre className={styles.value}>
+          {lines.join('\n')}
+          {node.value?.note && <span className={styles.note}>{`\n${node.value.note}`}</span>}
+        </pre>
       ) : (
         <div className={styles.error}>
           {errorLines(node).map((line, i) => (
@@ -242,16 +245,12 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
           {open ? t('docs.foldValue') : t('docs.showValue', { count })}
         </button>
       )}
-      {node.kind === 'input' && (
-        <div className={styles.strip}>
-          <span className={styles.type}>{node.outputs[0].words}</span>
-        </div>
-      )}
     </>
   );
 }
 
 interface PortProps {
+  look: ToolLook;
   port: DrawnPort;
   side: 'in' | 'out';
   y: number;
@@ -259,16 +258,14 @@ interface PortProps {
   wired: boolean;
 }
 
-function Port({ port, side, y, wired }: PortProps) {
-  const { glyph, stacked } = portGlyph(port.type, !!port.whole, port.items);
+function Port({ look, port, side, y, wired }: PortProps) {
   return (
     <span className={cc([styles.port, styles[side]])} style={{ top: y } as CSSProperties}>
       <PortShape
         type={side === 'in' ? 'receiver' : 'transmitter'}
-        glyph={glyph}
-        stacked={stacked}
+        {...look.port(port)}
         wired={wired}
-        ground={GROUND}
+        ground={look.ground}
         radius={PORT_RADIUS}
         placement="placed"
       />

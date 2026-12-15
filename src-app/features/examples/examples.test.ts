@@ -13,7 +13,7 @@ import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest
 import { selectSheetValues } from '@/words/features/calculator/hooks/sheet-values';
 import { closeDocument, openExampleDocument, useDocumentStore } from '@/words/stores';
 import { LIBRARY } from '../../../scripts/jest/examples-library';
-import { EXAMPLE_KINDS, examples, opExampleId, readExampleDocument } from '.';
+import { EXAMPLE_KINDS, examples, docExampleId, readExampleDocument } from '.';
 import { listExamples } from './examples';
 
 const file = (id: string, name: string) => join(LIBRARY, id, name);
@@ -78,9 +78,9 @@ it('the featured one is first, then each kind by its order', () => {
 it('a document is read by its id: the library’s, an op’s by its page’s name, or none', async () => {
   const [{ id }] = examples;
   expect(await readExampleDocument(id)).toEqual(json(id, 'document.json'));
-  const op = await readExampleDocument(opExampleId('record/path-set#set-member'));
+  const op = await readExampleDocument(docExampleId('record/path-set#set-member'));
   expect(op).toMatchObject({ tool: 'bitsmixer', sheets: [{ displayName: 'Set at path' }] });
-  expect(await readExampleDocument(opExampleId('record/path-set#atari'))).toBeNull();
+  expect(await readExampleDocument(docExampleId('record/path-set#atari'))).toBeNull();
   expect(await readExampleDocument('atari')).toBeNull();
 });
 
