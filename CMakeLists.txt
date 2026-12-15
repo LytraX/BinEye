@@ -662,9 +662,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # ARM64 is 0xAA64. A silent run (/S) skips the message box (/SD) and quits all the same. The
   # x64 installer stays as is: its exe runs on ARM64 Windows under
   # emulation, as it has since the beginning.
+  # The backslashes are doubled because CPack's generated config holds this text in quotes, where
+  # CMake 4 refuses an unknown escape.
   if(BINEYE_ARCH STREQUAL "arm64")
     set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [[
-      ReadRegStr $0 HKLM 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'PROCESSOR_ARCHITECTURE'
+      ReadRegStr $0 HKLM 'SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment' 'PROCESSOR_ARCHITECTURE'
       StrCmp $0 'ARM64' bineye_arm64_ok
       System::Call 'kernel32::IsWow64Process2(p -1, *i.r1, *i.r2)i.r3'
       IntOp $2 $2 & 0xFFFF
