@@ -17,9 +17,6 @@ import { OPS_DIR } from './lib/ops.mjs';
 import { importRepo } from './lib/ts-hooks.mjs';
 
 const ALLOWLIST = [
-  'analyse.bytes.entropy',
-  'analyse.bytes.frequency',
-  'analyse.format.detect',
   'cipher.aes.decrypt',
   'cipher.aes.encrypt',
   'cipher.blowfish.decrypt',

@@ -1,0 +1,81 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "letters-of-a-word",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "banana",
+              "valueType": "text"
+            }
+          },
+          "counts": {
+            "type": "op",
+            "op": "analyse.bytes.frequency",
+            "opVersion": 1
+          },
+          "a": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": 97
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": 98
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "counts.in"
+          },
+          {
+            "from": "counts.counts",
+            "to": "a.in"
+          },
+          {
+            "from": "counts.counts",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "a, byte 97",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080003"
+            }
+          }
+        },
+        {
+          "name": "b, byte 98",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080001"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

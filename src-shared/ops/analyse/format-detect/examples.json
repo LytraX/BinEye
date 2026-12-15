@@ -1,0 +1,139 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "png-or-none",
+      "source": "by hand: the PNG signature and the start of its IHDR",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d49484452"
+            }
+          },
+          "note": {
+            "type": "input",
+            "value": {
+              "text": "Buy milk",
+              "valueType": "text"
+            }
+          },
+          "known": {
+            "type": "op",
+            "op": "analyse.format.detect",
+            "opVersion": 1
+          },
+          "unknown": {
+            "type": "op",
+            "op": "analyse.format.detect",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "known.in"
+          },
+          {
+            "from": "note.out",
+            "to": "unknown.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A PNG",
+          "request": {
+            "node": "known",
+            "port": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "png"
+            }
+          }
+        },
+        {
+          "name": "A note",
+          "request": {
+            "node": "unknown",
+            "port": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-letters",
+      "source": "by hand: the DOS header's signature alone",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "MZ is on the label",
+              "valueType": "text"
+            }
+          },
+          "detect": {
+            "type": "op",
+            "op": "analyse.format.detect",
+            "opVersion": 1
+          },
+          "strength": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$.matches[0].strength"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "detect.in"
+          },
+          {
+            "from": "detect.matches",
+            "to": "strength.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Format",
+          "request": {
+            "node": "detect",
+            "port": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "mz"
+            }
+          }
+        },
+        {
+          "name": "Strength",
+          "request": {
+            "node": "strength"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "weak"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
