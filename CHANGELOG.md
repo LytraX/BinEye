@@ -298,7 +298,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BinEye is open source, under the GNU AGPL, version 3: the source code is at
   https://github.com/LytraX/BinEye, and bugs and ideas go to its issues. What you make with BinEye
   stays yours. Settings, under General, links the source code and the notices of the software
-  BinEye includes; the license and the notices also come with every download.
+  BinEye includes; the license and the notices also come with every download. The Windows installer
+  shows the notice to read, with nothing to accept.
 
 ### Changed
 

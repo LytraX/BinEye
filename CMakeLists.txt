@@ -611,8 +611,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # A string (NSIS's DisplayVersion in Apps & features): the full version
   set(CPACK_PACKAGE_VERSION "${BINEYE_VERSION}")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
-  # The installer's license page: the notice (NOTICE.md as plain text), not the license's 660
-  # lines, and where the full text is. UTF-8 with a BOM: without it, NSIS reads the text in the
+  # The installer's notice: NOTICE.md as plain text, not the license's 660 lines, and where the
+  # full text is. It stands on CPack's license page, which BinEye's own wording makes a page to read
+  # and press Next on (the MUI_LICENSEPAGE_* defines below): the AGPL asks nobody to accept it to
+  # use the program (section 9). UTF-8 with a BOM: without it, NSIS reads the text in the
   # system's code page (file(WRITE) on Windows writes the line ends as CRLF)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/NOTICE.md")
   file(READ "${CMAKE_SOURCE_DIR}/NOTICE.md" _notice)
@@ -623,8 +625,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     "beside BinEye.exe, with NOTICE.md and THIRD-PARTY-NOTICES.txt. BinEye also shows them "
     "in Settings, About.\n")
   string(ASCII 239 187 191 _bom)
-  file(WRITE "${CMAKE_BINARY_DIR}/installer-license.txt" "${_bom}${_notice}")
-  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/installer-license.txt")
+  file(WRITE "${CMAKE_BINARY_DIR}/installer-notice.txt" "${_bom}${_notice}")
+  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/installer-notice.txt")
   set(CPACK_PACKAGE_FILE_NAME "BinEye-${BINEYE_VERSION}-${BINEYE_WIN_ARCH}-installer")
 
   # NSIS specific settings
@@ -662,10 +664,17 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     ]])
   endif()
 
-  # User-level install (no admin required)
+  # User-level install (no admin required), and the notice's page: nothing to accept. NSIS has its
+  # own strings in the installer's language for the button (^NextBtn) and the line under the text
+  # (^ClickNext)
   set(CPACK_NSIS_DEFINES "
     RequestExecutionLevel user
     InstallDir \\\"$LOCALAPPDATA\\\\BinEye\\\"
+    !define MUI_PAGE_HEADER_TEXT \\\"About BinEye\\\"
+    !define MUI_PAGE_HEADER_SUBTEXT \\\"BinEye is free software. This is for your information: there is nothing to accept.\\\"
+    !define MUI_LICENSEPAGE_TEXT_TOP \\\"The notice. Press Page Down to see the rest of it.\\\"
+    !define MUI_LICENSEPAGE_TEXT_BOTTOM \\\"$(^ClickNext)\\\"
+    !define MUI_LICENSEPAGE_BUTTON \\\"$(^NextBtn)\\\"
   ")
   set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "BinEye")
 
