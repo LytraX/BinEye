@@ -107,6 +107,17 @@ $breakpoint-large: 1200px;
     border-top: var(--line);
   }
 
+  // A plain-text file (the license, the notices): its own line breaks, a long line wraps on a
+  // narrow page instead of scrolling sideways
+  pre.plainText {
+    font-family: var(--joy-fontFamily-code, monospace);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-x: visible;
+  }
+
   pre {
     color: var(--joy-palette-text-primary);
     background: var(--joy-palette-background-level1);

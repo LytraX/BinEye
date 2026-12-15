@@ -195,10 +195,16 @@ export default {
     mayBeCleared: 'The browser may clear what is stored on this device when space runs low.',
     privacy: 'Privacy policy',
     license: 'License',
+    sourceCode: 'Source code',
+    thirdParty: 'Third-party notices',
+    freeSoftware:
+      'BinEye is free software under the GNU AGPL, version 3. What you make with it is yours.',
     installNotes: 'Install notes',
   },
   help: {
     versions: 'Versions',
+    license: 'The license',
+    thirdParty: 'Third-party notices',
   },
   updates: {
     title: 'Updates',

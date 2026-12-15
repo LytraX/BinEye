@@ -1,7 +1,9 @@
 /**
  * General: the app-wide settings (how BinEye is updated), then About: the version,
- * where the settings are kept on the web, and the license, the privacy policy and the install
- * notes that already exist (docs/en/app, the Help pages).
+ * where the settings are kept on the web, the license line, and the links: what's new, the privacy
+ * policy, the license, the source code, the third-party notices and the install notes. The source
+ * code link is on every host, the web app's included: the AGPL asks that people who use BinEye over
+ * a network can find it.
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +16,7 @@ import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settin
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
 import { isStoragePersisted } from '@utils/store/persistent-storage';
 import pkg from '@root/package.json';
-import { PRIVACY_POLICY_URL } from './links';
+import { PRIVACY_POLICY_URL, SOURCE_CODE_URL } from './links';
 import { GENERAL_SECTION, registerSettingsSection } from './registry';
 
 /** The install notes of the host the app runs on */
@@ -60,10 +62,15 @@ export function GeneralSection() {
             </Typography>
           </Typography>
           <StorageLine />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', mt: 1.5, fontSize: 'sm' }}>
+          <Box sx={{ mt: 1.5 }}>
+            <QuietLine>{t('ui.settings.freeSoftware')}</QuietLine>
+          </Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', mt: 1, fontSize: 'sm' }}>
             {link('/help/whats-new', t('ui.updates.whatsNew'))}
             {link(PRIVACY_POLICY_URL, t('ui.settings.privacy'))}
             {link('/help/license', t('ui.settings.license'))}
+            {link(SOURCE_CODE_URL, t('ui.settings.sourceCode'))}
+            {link('/help/third-party', t('ui.settings.thirdParty'))}
             {link(installNotes(), t('ui.settings.installNotes'))}
           </Box>
         </SettingGroup>
