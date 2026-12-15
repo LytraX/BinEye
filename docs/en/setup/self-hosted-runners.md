@@ -29,7 +29,7 @@ Every job's `runs-on` picks a GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `win
 3. Neither set: `github`.
 
 **A public repository and a pull request from a fork always run on GitHub's runners**, whatever
-`RUNNERS` says. The workflows with a `pull_request` trigger use the same condition for their choice:
+`RUNNERS` says (one scheduled job aside, below). The workflows with a `pull_request` trigger use the same condition for their choice:
 
 ```yaml
 ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github')
@@ -37,7 +37,9 @@ Every job's `runs-on` picks a GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `win
 
 `build.yml` has no pull requests and checks only `github.event.repository.private`. A scheduled
 run's event carries no repository, so `bitsmixer-engine.yml` also accepts
-`github.event_name == 'schedule'` there: a schedule runs only the default branch's own code.
+`github.event_name == 'schedule'` there: a schedule runs only the default branch's own code. In a
+public repository that weekly run is the one job `RUNNERS=self` would still send to a self-hosted
+runner, so leave `RUNNERS` unset there.
 
 `float-full.yml` (the float core's full sample plan) differs in one way: when the choice is
 `github`, a public repository runs it on GitHub's runner, and a private one skips it (it shows as
