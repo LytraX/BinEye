@@ -1,5 +1,5 @@
 /** The contents: the sections with their pages, folding, the open page marked */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuChevronRight } from 'react-icons/lu';
@@ -107,6 +107,14 @@ function Entry({
   const inner = useId();
   const folds = !!entries?.length;
   const open = folds && unfolded.has(id);
+  const here = to === address;
+  // The open page's title has nowhere to lead: it folds, and the page and the focus stay
+  const foldHere = (e: MouseEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onToggle(id);
+  };
   return (
     <li>
       <div
@@ -126,11 +134,15 @@ function Entry({
           </button>
         )}
         {to ? (
-          <Link to={to} aria-current={to === address ? 'page' : undefined}>
+          <Link
+            to={to}
+            aria-current={here ? 'page' : undefined}
+            onClick={folds && here ? foldHere : undefined}
+          >
             {title}
           </Link>
         ) : (
-          <span>{title}</span>
+          <span onClick={folds ? () => onToggle(id) : undefined}>{title}</span>
         )}
       </div>
       {open && (

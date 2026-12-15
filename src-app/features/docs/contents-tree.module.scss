@@ -49,6 +49,12 @@
     background-color: var(--joy-palette-neutral-plainHoverBg);
   }
 
+  // A section's title, which folds it
+  span {
+    cursor: pointer;
+    user-select: none;
+  }
+
   a:focus-visible {
     outline: 2px solid var(--joy-palette-focusVisible);
     outline-offset: -2px;
