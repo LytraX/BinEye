@@ -55,7 +55,7 @@ jobs:
   linux-compile:
     name: linux-compile
     # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout

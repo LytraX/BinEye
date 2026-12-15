@@ -35,9 +35,9 @@ jobs:
   float-full:
     name: float-full
     # On github in a private repository the job is skipped (a skipped job counts as passed on the PR)
-    if: ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' || github.event.repository.private == false
+    if: ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' || github.event.repository.private == false
     # bineye-linux is Ubuntu 22.04: the tests need Node only, which setup-node brings
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -50,7 +50,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |

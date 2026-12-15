@@ -6,8 +6,8 @@ own machines instead, as self-hosted GitHub Actions runners: their jobs then use
 (GitHub counts Windows minutes x2 and macOS minutes x10). `deploy.yml`, `publish-extension.yml` and
 `publish-snap.yml` always run on GitHub's runners.
 
-The public repository uses GitHub's runners only. Never set `RUNNERS` to `self` in a public
-repository: a self-hosted runner there would run code that anyone can propose.
+The public repository uses GitHub's runners only: a self-hosted runner there would run code that
+anyone can propose. The workflows hold to this even when `RUNNERS` says `self` (below).
 
 ## Choosing GitHub or the runners
 
@@ -28,12 +28,16 @@ Every job's `runs-on` picks a GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `win
    pull-request checks and the weekly fuzz run.
 3. Neither set: `github`.
 
-**A pull request from a fork always runs on GitHub's runners**, whatever `RUNNERS` says. Every
-workflow with a `pull_request` trigger uses the same condition for its choice:
+**A public repository and a pull request from a fork always run on GitHub's runners**, whatever
+`RUNNERS` says. The workflows with a `pull_request` trigger use the same condition for their choice:
 
 ```yaml
-((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github')
+((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github')
 ```
+
+`build.yml` has no pull requests and checks only `github.event.repository.private`. A scheduled
+run's event carries no repository, so `bitsmixer-engine.yml` also accepts
+`github.event_name == 'schedule'` there: a schedule runs only the default branch's own code.
 
 `float-full.yml` (the float core's full sample plan) differs in one way: when the choice is
 `github`, a public repository runs it on GitHub's runner, and a private one skips it (it shows as

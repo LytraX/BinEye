@@ -96,7 +96,7 @@ jobs:
     name: spec
     # Not on the weekly schedule: that one is the fuzz job's long run
     if: github.event_name != 'schedule'
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -109,7 +109,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |
@@ -169,10 +169,10 @@ jobs:
       # cost 10x, so a run on GitHub's runners leaves it out
       matrix:
         include: >-
-          ${{ fromJSON(((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self'
+          ${{ fromJSON((((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self'
           && '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"},{"os":"macos","self":"bineye-macos","hosted":"macos-15"}]'
           || '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"}]') }}
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && matrix.self || matrix.hosted }}
+    runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && matrix.self || matrix.hosted }}
     timeout-minutes: 60
     defaults:
       run:
@@ -223,8 +223,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine-timings.json
-          key: bm-engine-timings-native-${{ matrix.os }}-${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: bm-engine-timings-native-${{ matrix.os }}-${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-
+          key: bm-engine-timings-native-${{ matrix.os }}-${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-native-${{ matrix.os }}-${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-
 
       # The core, the vectors (chunk boundaries, determinism), the graph scenarios and the
       # evaluator's own tests, and the trimmed OpenSSL's algorithms
@@ -268,7 +268,7 @@ jobs:
     # Not on the weekly schedule: that one is the fuzz job's long run
     if: github.event_name != 'schedule'
     needs: native
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     # About 5 minutes to the size step, then about half a minute a build on the self-hosted
     # runner: a few changed ops take about 10 minutes in all. Every op's size (the manual
     # run's sizes: all) builds the engine once per op, about 85 minutes
@@ -285,7 +285,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       # The size step reads what changed as code, comments aside: TypeScript's parser for TS files
       - name: Install packages
@@ -323,8 +323,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine-timings.json
-          key: bm-engine-timings-wasm-${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: bm-engine-timings-wasm-${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-
+          key: bm-engine-timings-wasm-${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-wasm-${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-
 
       - name: The vectors in WebAssembly
         run: |
@@ -381,12 +381,12 @@ jobs:
       fail-fast: false
       matrix:
         sanitize: [thread, address]
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     # clang 18 or newer, as for the fuzz job below
     env:
-      CC: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang-20' || 'clang-18' }}
-      CXX: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
+      CC: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang-20' || 'clang-18' }}
+      CXX: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -430,8 +430,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine-timings.json
-          key: bm-engine-timings-${{ matrix.sanitize }}-${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: bm-engine-timings-${{ matrix.sanitize }}-${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-
+          key: bm-engine-timings-${{ matrix.sanitize }}-${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-${{ matrix.sanitize }}-${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') }}-
 
       - name: Every suite
         env:
@@ -459,15 +459,15 @@ jobs:
   # - a crash's input is uploaded as an artifact, also when the job is stopped by its limit.
   fuzz:
     name: fuzz
-    runs-on: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 300 || 45 }}
     # clang 18 or newer: AddressSanitizer before LLVM 18 can die as it starts on kernels that
     # randomise with 32 bits (Ubuntu 22.04's clang 14 did, on bineye-linux). bineye-linux has
     # clang-20 from apt.llvm.org beside the system's 14 (docs/en/setup/self-hosted-runners.md);
     # GitHub's ubuntu-24.04 image ships clang-18.
     env:
-      CC: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang-20' || 'clang-18' }}
-      CXX: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
+      CC: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang-20' || 'clang-18' }}
+      CXX: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -480,7 +480,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       # The plan reads what changed as code, comments aside: TypeScript's parser for TS files
       - name: Install Node packages

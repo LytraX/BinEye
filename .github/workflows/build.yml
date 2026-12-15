@@ -70,7 +70,7 @@ env:
 jobs:
   version:
     name: version
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -107,7 +107,7 @@ jobs:
   web:
     name: web
     needs: version
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -120,7 +120,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |
@@ -142,7 +142,7 @@ jobs:
   vsix:
     name: vsix
     needs: version
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -155,9 +155,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
           cache-dependency-path: >-
-            ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self'
+            ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self'
             && format('package-lock.json{0}src-vscode/package-lock.json', fromJSON('"\n"')) || '' }}
 
       - name: Install packages
@@ -203,7 +203,7 @@ jobs:
     # NSIS as x64. The windows-11-arm runner (works in private repos since 2026-01) gets no use:
     # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
     # Self-hosted: both architectures queue on the one bineye-windows runner, one after the other
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-windows' || 'windows-2022' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2022' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -346,7 +346,7 @@ jobs:
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -449,7 +449,7 @@ jobs:
     if: github.ref_type == 'tag' || inputs.linux
     # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer.
     # bineye-linux is Ubuntu 22.04 too
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -587,7 +587,7 @@ jobs:
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
     # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image. bineye-snap is
     # Ubuntu 24.04 with systemd and snapd, in WSL
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
     # Pack took about a minute in runs 42106908324 and 42108171606; 30 leaves room for a slow
     # store download of the SDK build-snap and the start check's content snaps
     timeout-minutes: 30
