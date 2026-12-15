@@ -30,5 +30,9 @@
   "errors": {
     "patternEmpty": "Find is empty: type the bytes to find (hex or text)",
     "limitMatches": "More than {{limit}} matches: raise Most matches, or find a longer run of bytes"
+  },
+  "examples": {
+    "offsets": "FF D8 starts a JPEG picture: the second one is at offset 6, counted from 0.",
+    "overlapping": "After a match the search goes on past it, or with Overlapping from its second byte."
   }
 }

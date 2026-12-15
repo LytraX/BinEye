@@ -18,5 +18,9 @@
   },
   "errors": {
     "notWholeWords": "The bytes are {{size}} long, not a whole number of {{width}}-byte words"
+  },
+  "examples": {
+    "little-to-big": "The number 1000 with its lowest byte first, then with its highest first.",
+    "word-size": "Word says how many bytes are one number: the same eight bytes as pairs, and as groups of four."
   }
 }

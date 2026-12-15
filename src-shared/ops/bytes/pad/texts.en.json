@@ -17,5 +17,9 @@
     },
     "block": { "label": "Block", "tooltip": "The block size in bytes (16 for AES, 8 for DES)" }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "pkcs7": "Two bytes are missing in the block of 8, so two bytes of value 2 are added.",
+    "full-block": "The bytes fill their block already: PKCS #7 adds a whole one, so it can be removed again, and Zeros adds nothing."
+  }
 }

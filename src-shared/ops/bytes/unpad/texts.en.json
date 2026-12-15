@@ -20,5 +20,10 @@
   "errors": {
     "notWholeBlocks": "The bytes are {{size}} long, not a whole number of {{block}}-byte blocks",
     "badPadding": "The last block's padding isn't valid for this scheme and block size"
+  },
+  "examples": {
+    "pkcs7": "The last byte, 02, says that two bytes are padding.",
+    "not-padding": "The last byte, 41, is more than a block of 8 can have: the bytes have no padding, or were decrypted with a wrong key.",
+    "zeros-of-the-data": "Zeros can't tell its padding from the data: the two bytes 01 00 lose their own zero too."
   }
 }

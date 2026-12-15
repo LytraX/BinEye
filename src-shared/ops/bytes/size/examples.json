@@ -1,0 +1,45 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "bytes-not-characters",
+      "source": "by hand, from UTF-8 (RFC 3629)",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "5 €",
+              "valueType": "text"
+            }
+          },
+          "size": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "size.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Size",
+          "request": {
+            "node": "size"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080005"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,5 +6,8 @@
     "out": { "label": "Size", "tooltip": "The bytes, an integer (0 for an empty value)" }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "bytes-not-characters": "Three characters and five bytes: € takes three bytes in UTF-8."
+  }
 }

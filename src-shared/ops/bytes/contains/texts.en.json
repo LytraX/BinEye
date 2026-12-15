@@ -22,5 +22,9 @@
   },
   "errors": {
     "patternEmpty": "Find is empty: give the bytes to look for"
+  },
+  "examples": {
+    "png-signature": "A PNG file starts with these eight bytes, whatever its name says.",
+    "where": "25 50 44 46 is %PDF: it is in the text but not at its start, so Where changes the answer."
   }
 }

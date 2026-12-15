@@ -13,5 +13,9 @@
   },
   "errors": {
     "notWholeUnits": "{{size}} bytes aren't a whole number of {{unit}}-byte units"
+  },
+  "examples": {
+    "text": "The last byte comes first.",
+    "unit": "With a unit of 4 the two halves change places, and the four bytes of each keep their order."
   }
 }

@@ -1,0 +1,130 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "pkcs7",
+      "source": "by hand, from RFC 5652",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "42696e4579650202"
+            }
+          },
+          "unpad": {
+            "type": "op",
+            "op": "bytes.pad.unpad",
+            "opVersion": 1,
+            "params": {
+              "block": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "unpad.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "unpad"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not-padding",
+      "source": "by hand, from RFC 5652",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "1f8ac34e90d72b41"
+            }
+          },
+          "unpad": {
+            "type": "op",
+            "op": "bytes.pad.unpad",
+            "opVersion": 1,
+            "params": {
+              "block": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "unpad.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Not padding",
+          "request": {
+            "node": "unpad"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bytes.pad.unpad.errors.badPadding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zeros-of-the-data",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0100000000000000"
+            }
+          },
+          "unpad": {
+            "type": "op",
+            "op": "bytes.pad.unpad",
+            "opVersion": 1,
+            "params": {
+              "scheme": "zeros",
+              "block": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "unpad.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "unpad"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

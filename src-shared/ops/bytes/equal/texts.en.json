@@ -16,5 +16,9 @@
       "tooltip": "On: the letters A–Z match a–z, and nothing else: bytes aren't text, so é and É still differ. To compare as Unicode text, decode the bytes first (Decode text) and use Compare text's Ignore case"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "look-alike": "Both look like é, but one is C3 A9 and the other 65 CC 81, so they aren't equal.",
+    "checksum-case": "One checksum written in two cases is equal only with Ignore ASCII case."
+  }
 }

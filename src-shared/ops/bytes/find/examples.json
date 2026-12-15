@@ -1,0 +1,164 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "offsets",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ffd801020304ffd80506"
+            }
+          },
+          "find": {
+            "type": "op",
+            "op": "bytes.find.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "ffd8"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "find.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Offsets",
+          "request": {
+            "node": "find",
+            "port": "offsets"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080006"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Count",
+          "request": {
+            "node": "find",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080002"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "overlapping",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "aaaa",
+              "valueType": "text"
+            }
+          },
+          "apart": {
+            "type": "op",
+            "op": "bytes.find.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "6161"
+              }
+            }
+          },
+          "over": {
+            "type": "op",
+            "op": "bytes.find.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "6161"
+              },
+              "overlapping": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "apart.in"
+          },
+          {
+            "from": "data.out",
+            "to": "over.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Apart",
+          "request": {
+            "node": "apart",
+            "port": "offsets"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080002"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Overlapping",
+          "request": {
+            "node": "over",
+            "port": "offsets"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080001"
+                },
+                {
+                  "hex": "0000080002"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
