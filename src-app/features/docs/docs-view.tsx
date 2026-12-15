@@ -148,9 +148,7 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
             <UnknownPage address={pathname} home={docAddress(language)} onChoose={go} />
           )}
           {state.kind === 'loading' && <p className={styles.message}>{t('docs.loading')}</p>}
-          {state.kind === 'failed' && (
-            <LoadFailed />
-          )}
+          {state.kind === 'failed' && <LoadFailed />}
         </main>
       </div>
     </div>

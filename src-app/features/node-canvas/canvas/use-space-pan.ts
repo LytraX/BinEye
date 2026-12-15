@@ -51,10 +51,7 @@ export function useSpacePan(
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
-      if (
-        !panning &&
-        (isTyping(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target))
-      )
+      if (!panning && (isTyping(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target)))
         return;
       const control = controlOutside(e.target);
       if (control && !panning && !over) return;

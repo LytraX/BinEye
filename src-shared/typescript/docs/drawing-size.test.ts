@@ -29,8 +29,6 @@ it('other long text is cut to the node’s width', () => {
   const lines = valueLines({ form: 'text', text });
   expect(lines.length).toBeGreaterThan(1);
   expect(lines.join('')).toBe(text);
-  expect(drawnSize(result(text)).width).toBeGreaterThan(
-    Math.max(...lines.map(textColumns)) * 7.2
-  );
+  expect(drawnSize(result(text)).width).toBeGreaterThan(Math.max(...lines.map(textColumns)) * 7.2);
   expect(drawnSize(result(text)).width).toBeLessThanOrEqual(304);
 });

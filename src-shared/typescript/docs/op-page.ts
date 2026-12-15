@@ -346,9 +346,7 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
       ...limits,
       ...constraintFacts(param.constraint, param.type, texts),
       ...shownFact(op, param.visibleWhen, texts),
-      ...(param.port
-        ? [{ name: facts.wired, text: [portTypes(param.port, texts, app)] }]
-        : []),
+      ...(param.port ? [{ name: facts.wired, text: [portTypes(param.port, texts, app)] }] : []),
       ...(param.advanced ? [{ name: facts.moreOptions, text: [] }] : []),
     ],
   };

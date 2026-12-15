@@ -273,8 +273,7 @@ export async function readGuide(
         `"${line}": a line here is one of ${FRONT_NAMES.join(', ')}`
       );
     if (name in values) throw new PageError(file, i + 2, `the guide's ${name} is there twice`);
-    const markup =
-      name === 'title' || name === 'description' ? await markupIn(file, value) : null;
+    const markup = name === 'title' || name === 'description' ? await markupIn(file, value) : null;
     if (markup)
       throw new PageError(file, i + 2, `the ${name} has ${markup}: it shows as it is written`);
     values[name] = value;

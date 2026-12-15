@@ -64,7 +64,9 @@ function PictureDialog({ data, onClose }: { data: PictureData; onClose: () => vo
       <ModalDialog
         className={styles.dialog}
         aria-labelledby={title}
-        style={{ '--picture-width': `${width}px`, '--picture-ratio': width / height } as CSSProperties}
+        style={
+          { '--picture-width': `${width}px`, '--picture-ratio': width / height } as CSSProperties
+        }
         data-docs-picture
       >
         <ModalClose aria-label={t('docs.closePicture')} />

@@ -36,7 +36,6 @@ import {
   CATEGORY_ORDER,
   opExamplesSchema,
   type OpSpec,
-  type OpTexts,
 } from '../../src-shared/typescript/tools/bitsmixer/op-spec';
 import docsEn from '../../src-app/i18n/languages/en/docs';
 import bitsmixerEn from '../../src-app/i18n/languages/en/tools/bitsmixer';

@@ -7,10 +7,10 @@ import { LoadFailed } from './load-failed';
 
 class LoadError extends Error {}
 
-class LoadBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
-  state = { error: null as unknown };
+class LoadBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
 
-  static getDerivedStateFromError(error: unknown) {
+  static getDerivedStateFromError(error: Error) {
     return { error };
   }
 
