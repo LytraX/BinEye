@@ -13,4 +13,5 @@ Bugs and feature requests go to the [issues on GitHub](https://github.com/LytraX
 ### Source Code
 
 BinEye is free software under the GNU AGPL, version 3. The source code is at
-[github.com/LytraX/BinEye](https://github.com/LytraX/BinEye), and pull requests are welcome.
+[github.com/LytraX/BinEye](https://github.com/LytraX/BinEye), and pull requests are welcome:
+[how to contribute](https://github.com/LytraX/BinEye/blob/master/CONTRIBUTING.md).

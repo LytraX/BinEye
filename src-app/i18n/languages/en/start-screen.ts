@@ -18,5 +18,5 @@ export default {
   downloads: 'Downloads',
   support: 'Support',
   supportText:
-    'Bugs and ideas go to the [issues on GitHub](https://github.com/LytraX/BinEye/issues); questions and talk are welcome in [BinEye on Reddit](https://www.reddit.com/r/LytraX/comments/1ogxnpn/bineye/).\n\nBinEye is free software under the GNU AGPL, version 3. Its [source code](https://github.com/LytraX/BinEye) is open, and pull requests are welcome.',
+    'Bugs and ideas go to the [issues on GitHub](https://github.com/LytraX/BinEye/issues); questions and talk are welcome in [BinEye on Reddit](https://www.reddit.com/r/LytraX/comments/1ogxnpn/bineye/).\n\nBinEye is free software under the GNU AGPL, version 3. Its [source code](https://github.com/LytraX/BinEye) is open, and [pull requests](https://github.com/LytraX/BinEye/blob/master/CONTRIBUTING.md) are welcome.',
 };
