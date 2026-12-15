@@ -1,6 +1,6 @@
 /**
  * Reads everything the documentation is made of and builds it: the ops by their own loader
- * (scripts/bitsmixer/lib/ops.mjs), Words' nodes by Words' own list of them (words-reference.ts), the
+ * (scripts/bitsmixer/lib/ops.mjs), the tools' nodes by each tool's own list (node-references.ts), the
  * guides (docs/<language>/guides), the install notes (docs/<language>/setup) and the app's texts.
  */
 import fs from 'node:fs';
@@ -16,14 +16,17 @@ import {
 } from '../../src-shared/typescript/docs/address';
 import type { DocSource } from '../../src-shared/typescript/docs/components';
 import {
+  drawingWords,
   opCard,
   opExample,
   opLink,
+  opOf as drawnOpOf,
   type DocOp,
   type OpPageTools,
 } from '../../src-shared/typescript/docs/op-page';
 import { exampleDocument } from '../../src-shared/typescript/docs/example-document';
 import {
+  hasNode,
   nodeCard,
   nodeDocuments,
   type NodesReference,
@@ -44,7 +47,7 @@ import {
 import docsEn from '../../src-app/i18n/languages/en/docs';
 import bitsmixerEn from '../../src-app/i18n/languages/en/tools/bitsmixer';
 import { PageError, readGuide, readNote, type WrittenLink } from './markdown';
-import { readWordsReference } from './words-reference';
+import { makeBitsmixerReference, makeWordsReference } from './node-references';
 
 const TEXTS: Record<DocLanguage, { page: DocsPageTexts; app: AppTexts }> = {
   en: {
@@ -118,11 +121,28 @@ function readOps(files: string[]): Map<string, DocOp> {
 
 /** What every page is made with */
 interface PageTools extends OpPageTools {
-  words: NodesReference;
+  nodes: readonly NodesReference[];
 }
 
-/** What the components of the page `file` name */
+/**
+ * A node's card by the key a page names it with: `monitor.hex`, or `words/reroute` where two tools
+ * have one of the name and the page isn't in the section of either
+ */
+function nodeNamed(name: string, section: string, { nodes, language }: PageTools) {
+  const [, tool, key] = /^(?:(\w+)\/)?(.+)$/.exec(name) ?? [];
+  const all = nodes.filter(of => (!tool || of.tool === tool) && hasNode(of, key));
+  const found = all.length > 1 ? all.filter(of => of.tool === section) : all;
+  if (!all.length) throw new Error(`there is no node "${name}"`);
+  if (found.length !== 1)
+    throw new Error(
+      `"${name}" is a node of ${all.map(of => of.tool).join(' and ')}: write ${all[0].tool}/${name}`
+    );
+  return nodeCard(found[0], language, key);
+}
+
+/** What the components of the page `file` name; its folder is its section */
 function sourceOf(file: string, tools: PageTools, files: string[]): DocSource {
+  const section = path.basename(path.dirname(file));
   const opOf = (id: string): DocOp => {
     const op = tools.ops.get(id);
     if (!op || op.spec.internal) throw new Error(`there is no op "${id}"`);
@@ -131,8 +151,8 @@ function sourceOf(file: string, tools: PageTools, files: string[]): DocSource {
   return {
     opLink: id => opLink(opOf(id), tools.language),
     opCard: id => opCard(opOf(id), tools),
-    nodeLink: key => nodeCard(tools.words, tools.language, key).page,
-    nodeCard: key => nodeCard(tools.words, tools.language, key),
+    nodeLink: key => nodeNamed(key, section, tools).page,
+    nodeCard: key => nodeNamed(key, section, tools),
     example: (id, name) => {
       const op = opOf(id);
       const example = op.examples.find(e => e.id === name);
@@ -204,19 +224,23 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
   const { page: texts, app } = TEXTS[language];
   const docs = path.join(REPO, 'docs', language);
   const picture = path.join(docs, 'guides', 'words', BITS_SHEET_PICTURE);
-  const { reference: words, files: wordsFiles } = await readWordsReference(
-    language,
-    pictureOf(picture)
-  );
-  files.push(picture, ...wordsFiles);
-  const tools: PageTools = {
+  const opTools: OpPageTools = {
     language,
     texts,
     app,
-    words,
     ops: readOps(files),
     engineErrors: loadEngineTexts().errors,
   };
+  const made = [
+    await makeWordsReference(language, pictureOf(picture)),
+    await makeBitsmixerReference(language, {
+      opOf: drawnOpOf(opTools),
+      words: drawingWords(opTools),
+    }),
+  ];
+  files.push(picture, ...made.flatMap(of => of.files));
+  const nodes = made.map(of => of.reference);
+  const tools: PageTools = { ...opTools, nodes };
   const notes = await Promise.all(
     INSTALL_PAGES.map(async (name): Promise<[InstallPage, WrittenPage]> => {
       const file = path.join(docs, 'setup', `${name}-install.md`);
@@ -228,10 +252,8 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
       return [name, note];
     })
   );
-  const nodes = [words];
   const site = buildSite({
     ...tools,
-    nodes,
     categoryOrder: CATEGORY_ORDER,
     guides: await readGuides(path.join(docs, 'guides'), tools, files, written),
     installNotes: Object.fromEntries(notes) as Record<InstallPage, WrittenPage>,

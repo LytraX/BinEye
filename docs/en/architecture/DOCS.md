@@ -14,6 +14,7 @@ install note from the file GitHub shows.
 | BitsMixer's reference, a category | `/help/en/reference/bitsmixer`, `…/ops/<category>` | the ops' folders |
 | An op | `/help/en/reference/bitsmixer/ops/<category>/<folder>` | `op.json`, `texts.en.json` and `examples.json` in its folder |
 | Words' calculator, a group | `/help/en/reference/words/calculator`, `…/<group>` | the sidebar's groups (`PALETTE_GROUPS`) |
+| BitsMixer's nodes that aren't ops | `/help/en/reference/bitsmixer/nodes`, `…/<name>` | the picker's entry, the node's model and its example ([BitsMixer's nodes](#bitsmixers-nodes)) |
 | A node or an operation | `/help/en/reference/words/calculator/<group>/<name>` | its entry in the sidebar, its model, and its example ([Words' reference](#words-reference)) |
 | The bits sheet | `/help/en/reference/words/bits-sheet` | the list its toolbar is made from (`bits-sheet-items.ts`) |
 
@@ -54,7 +55,7 @@ With the dev server up, a changed guide, note or op shows at the next load of th
 
 `src-app/features/tools/words/features/docs/` describes Words' nodes as data (`NodesReference`), and
 `nodes-reference.ts` makes the pages. Only the build runs it: it imports by the app's aliases, so
-`scripts/docs/words-reference.ts` loads it with Vite's runner. None of what it imports may import a
+`scripts/docs/node-references.ts` loads it with Vite's runner. None of what it imports may import a
 component.
 
 | On the page | Comes from |
@@ -69,6 +70,27 @@ component.
 doesn't load them. An example's results are worked out by hand or with another implementation, never
 copied from the calculator; `examples.test.ts` computes each with the app's evaluator and opens its
 document.
+
+### BitsMixer's nodes
+
+`src-app/features/tools/bitsmixer/features/docs/` describes the nodes that aren't ops (File, Input,
+the views, Tree, a chain's ports) the same way, as BitsMixer's second reference. The list of them is
+`NODE_ENTRIES` (`features/nodes/node-entries.ts`), which the picker, the sidebar and the search read too.
+
+| On the page | Comes from |
+| --- | --- |
+| Title, group, colour, description, search words | the entry in `NODE_ENTRIES` |
+| Ports | the node as a sheet makes it, so a row of it that adds a port has it on the page |
+| Header, toolbar and menu | `controls.ts`: the app's own names of what is there; what each does is in `docs-bitsmixer.ts` |
+| What it's for, limits | `docs-bitsmixer.ts`. A limit's number is the constant the app uses |
+| Example | `examples.ts`: the nodes, their wires and what each view shows |
+
+To add a node kind:
+
+1. Its entry in `NODE_ENTRIES`, with its group and its page's address.
+2. Its controls in `controls.ts`, its texts in `docs-bitsmixer.ts`, and its example in `examples.ts`.
+
+Without any of these it doesn't compile. A node without an example says so there (`withoutExample`).
 
 ### The drawings
 
@@ -130,8 +152,8 @@ A guide stays a text, so it has limits, and the check names the file and line of
 | --- | --- |
 | `<Op id="encode.hex.decode" />` | the op's name, a link to its page; it stands in a line of text |
 | `<OpCard id="…" />` | the op's node with its ports, and what it does |
-| `<Operation id="shift-left" />`, `<Node id="selector.bit-range" />` | the name of an operation or a node of the calculator, a link to its page; it stands in a line of text |
-| `<NodeCard id="operation.shift-left" />` | a calculator node with its ports, and what it does |
+| `<Operation id="shift-left" />`, `<Node id="selector.bit-range" />` | the name of an operation or a node of any tool, a link to its page (`words/…` or `bitsmixer/…` before a name both tools have); it stands in a line of text |
+| `<NodeCard id="operation.shift-left" />` | a node of any tool with its ports, and what it does |
 | `<Example op="…" id="…" />` | one of the op's examples, drawn, with *Open in BitsMixer* |
 | `<Keys keys="Ctrl+S" />` | a shortcut, as the reader's system writes it; it stands in a line of text |
 | `<Note>…</Note>` | a remark in a frame |
@@ -178,7 +200,8 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every node, operation and bits sheet operation has a page or a row, a description and an example; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
 | Every example of Words gives what it says, computed by the app's evaluator | `examples.test.ts` in `words/features/docs/` |
+| Every example of BitsMixer's other nodes has a valid document with the nodes drawn | `docs-pages.test.tsx` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
-| Every example of BitsMixer, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
+| Every example of BitsMixer, opened from its page, gives the results it says; a view in a node's example shows what is drawn | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
 
 Run the last one when an example, the drawing's layout or the way an example opens changes.

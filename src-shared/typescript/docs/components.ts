@@ -25,7 +25,7 @@ interface Card {
 export interface DocComponentData {
   /** An op's name, a link to its page */
   Op: PageLink;
-  /** A calculator node's name, and an operation's: links to their pages */
+  /** A node's name, and a calculator operation's: links to their pages */
   Node: PageLink;
   Operation: PageLink;
   OpCard: Card;
@@ -46,7 +46,10 @@ export type DocComponentName = keyof DocComponentData;
 export interface DocSource {
   opLink: (id: string) => PageLink;
   opCard: (id: string) => DocComponentData['OpCard'];
-  /** A node of the calculator, by its key in the sidebar's list (`selector.bit-range`) */
+  /**
+   * A node by its tool's key (`selector.bit-range`, `monitor.hex`); where two tools have one of that
+   * name, the guide's own tool's, or `words/reroute` to say which
+   */
   nodeLink: (key: string) => PageLink;
   nodeCard: (key: string) => DocComponentData['NodeCard'];
   example: (op: string, id: string) => DocComponentData['Example'];
@@ -112,6 +115,7 @@ function drawingText(drawing: Drawing, width: number): string[] {
       ...node.params
         .filter(p => p.value !== undefined)
         .flatMap(p => indent(namedValue(hexName(p.label, p.hex), p.value ?? '', inner - 2))),
+      ...(node.value ? indent(valueText(node.value).split('\n')) : []),
     ]);
   });
 }

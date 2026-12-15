@@ -1,7 +1,7 @@
 /** Words' texts as the documentation's build reads them: by key, as the app's own `t` does */
 import type { TranslationKey } from '@i18n';
 import type { DocLanguage } from '@shared/docs/address';
-import { fill } from '@shared/docs/texts';
+import { fill, textAt } from '@shared/docs/texts';
 import type { PortDescription } from '@features/node-canvas/geometry/ports';
 import docsEn, { type WordsDocsTexts } from '@i18n/languages/en/docs-words';
 import wordsEn from '@i18n/languages/en/tools/words';
@@ -21,10 +21,7 @@ export function wordsTexts(language: DocLanguage): WordsTexts {
   return {
     docs,
     t: (key, values) => {
-      const text = key
-        .split('.')
-        .reduce<unknown>((at, name) => (at as Record<string, unknown> | undefined)?.[name], app);
-      if (typeof text !== 'string') throw new Error(`there is no text "${key}"`);
+      const text = textAt(app, key);
       return values ? fill(text, values) : text;
     },
   };

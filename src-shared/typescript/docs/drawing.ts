@@ -39,9 +39,19 @@ export interface DrawnParam {
   port?: string;
 }
 
+/** How a row stands out from the others */
+export type RowLook = 'good' | 'bad' | 'quiet';
+
 export interface DrawnValue {
-  form: 'text' | 'hex';
+  /**
+   * `rows`: lines as a view lays them out, never wrapped; `picture`: an image, with `text` under it
+   */
+  form: 'text' | 'hex' | 'rows' | 'picture';
   text: string;
+  /** The rows that stand out, by their numbers from 0 */
+  looks?: Readonly<Record<number, RowLook>>;
+  /** A picture's address */
+  src?: string;
   /** What else is known of it, on a quiet line of its own: "16 bits, unsigned" */
   note?: string;
 }
@@ -53,7 +63,7 @@ export interface DrawnNode {
   title: string;
   /** An op's category or a node's group; an input's and a result's nodes have their own colours */
   category: string;
-  /** The header's icon, by the tool's name for it, where the kind alone doesn't say which */
+  /** The header's icon, by the tool's name for it, where the kind alone doesn't say which; `''`: none */
   icon?: string;
   /** The symbol in the body's corner (a gate's), by the tool's name for it */
   mark?: string;
@@ -158,7 +168,7 @@ export const isHexValue = (value: unknown): boolean =>
   typeof value === 'object' && !!value && 'hex' in value && !!value.hex;
 
 /** An op's node: its ports, those of `wired`, and the parameters set to something else than usual */
-function opNode(
+export function opNode(
   id: string,
   op: DrawnOp,
   words: DrawingWords,

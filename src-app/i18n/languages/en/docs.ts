@@ -205,6 +205,7 @@ const page: DocsPageTexts = {
   opsCount: '{{count}} operations',
   opsCountOne: '1 operation',
   settings: 'Settings',
+  limits: 'Limits',
   nodesCount: '{{count}} nodes',
   nodesCountOne: '1 node',
 };

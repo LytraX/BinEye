@@ -1,9 +1,11 @@
 // The documentation's BitsMixer examples on the real engine (docs/en/architecture/DOCS.md,
-// "Checks"): opens every op's page, presses *Open in BitsMixer* on each example and compares what the document's
-// nodes give with the op's examples.json. Run it by hand, with the dev server up, when the drawing,
+// "Checks"): opens every page with one, presses *Open in BitsMixer* on each example and compares what
+// the document's nodes give with the op's examples.json, and what the views of a node's example show
+// with its drawing.
+// Run it by hand, with the dev server up, when the drawing,
 // the document it makes, an example or an op it uses changes.
 //
-// Usage: node scripts/docs/check-examples.mjs [--only bits/xor,encode/json] [--port N]
+// Usage: node scripts/docs/check-examples.mjs [--only bits/xor,encode/json,monitor.check] [--port N]
 //   [--chrome path] [--url http://localhost:5173] [--headless]
 
 import { readFileSync } from 'node:fs';
@@ -22,7 +24,9 @@ const only = options.only && options.only.split(',');
 
 const { loadSite } = await importRepo('scripts/docs/site.ts');
 const { pages } = await loadSite();
-/** Every example of an op shown: its page, its place in it and its steps */
+/** What a node's example is called before its key: the tool's own, where an op's has its folder */
+const NODES = 'bitsmixer/';
+/** Every example shown: its page, its place in it, and an op's steps or a node's drawing */
 const examples = pages.flatMap(({ address, body }) =>
   body
     .filter(
@@ -31,8 +35,10 @@ const examples = pages.flatMap(({ address, body }) =>
         block.name === 'Example' &&
         block.data.drawing.tool === 'bitsmixer'
     )
-    .map(({ data: { open } }, at) => {
+    .map(({ data: { open, drawing } }, at) => {
       const [folder, id] = open.split('#');
+      if (folder.startsWith(NODES))
+        return { address, at, folder: folder.slice(NODES.length), open, drawing };
       const file = join(ROOT, 'src-shared/ops', folder, 'examples.json');
       const { examples: all } = JSON.parse(readFileSync(file, 'utf8'));
       return { address, at, folder, open, steps: all.find(example => example.id === id).steps };
@@ -40,8 +46,11 @@ const examples = pages.flatMap(({ address, body }) =>
     .filter(({ folder }) => !only || only.includes(folder))
 );
 
-/** In the page: opens the example, waits for the engine and reads what each step asks for */
-async function run(address, open, steps) {
+/**
+ * In the page: opens the example, waits for the engine and reads what each step asks for, or what
+ * each of the `views` shows once it shows what's wanted (or never does)
+ */
+async function run(address, open, steps, views) {
   const wait = ms => new Promise(done => setTimeout(done, ms));
   const until = async (what, find) => {
     for (let i = 0; i < 400; i++) {
@@ -67,8 +76,38 @@ async function run(address, open, steps) {
   });
   // The sheet is the example's own once it has all its nodes
   await until('nodes', () =>
-    steps.every(step => useSheetStore.getState().nodes.some(node => node.id === step.request.node))
+    [...steps.map(step => step.request.node), ...views.map(view => view.id)].every(id =>
+      useSheetStore.getState().nodes.some(node => node.id === id)
+    )
   );
+  // A view that draws its rows on a canvas keeps them beside it (`bmRows`)
+  const shown = id => {
+    const node = document.querySelector(`[data-node-canvas-node="${id}"]`);
+    const rows = [...(node?.querySelectorAll('canvas') ?? [])].flatMap(
+      canvas => canvas.bmRows ?? []
+    );
+    const ascii = hex =>
+      hex.replace(/../g, byte => {
+        const code = parseInt(byte, 16);
+        return code >= 32 && code < 127 ? String.fromCharCode(code) : '.';
+      });
+    // As a person reads them: a hex row's offset, bytes and text, a difference's two line numbers and line
+    const lines = rows.map(row =>
+      row.hex !== undefined
+        ? `${row.offset.toString(16).padStart(8, '0')} ${row.hex} ${ascii(row.hex)}`
+        : row.kind !== undefined
+          ? [row.a, row.b].map(at => (at === null ? '' : at + 1)).join('') + row.text
+          : JSON.stringify(row)
+    );
+    return [node?.innerText, ...lines].join(' ').replace(/\s+/g, '');
+  };
+  const seen = [];
+  for (const { id, wanted } of views) {
+    const missing = () => wanted.filter(words => !shown(id).includes(words));
+    await until('value', () => !missing().length).catch(() => undefined);
+    seen.push(...missing().map(words => `${id} misses ${words} in ${shown(id)}`));
+  }
+  if (views.length) return seen;
   const client = await runtime.engineClient();
   const values = [];
   for (const { request, expect } of steps) {
@@ -97,6 +136,23 @@ async function run(address, open, steps) {
     );
   }
   return values;
+}
+
+/** What each view of a node's example has to show, without its spaces, and its marks apart */
+function viewsOf({ nodes }) {
+  return nodes
+    .filter(({ category, value }) => category === 'monitor' && value)
+    .map(({ id, value }) => ({
+      id,
+      wanted:
+        value.form === 'hex'
+          ? [value.text]
+          : value.text
+              .split('\n')
+              .flatMap(line => line.split(/\s{2,}|[▾✓✗−+=·…“”{}"]|\bstarts with\b/))
+              .map(words => words.replace(/\s+/g, ''))
+              .filter(words => words && !/\.$/.test(words)),
+    }));
 }
 
 const wanted = ({ expect }) => {
@@ -130,13 +186,14 @@ try {
       break;
     await sleep(200);
   }
-  for (const { address, open, steps } of examples) {
+  for (const { address, open, steps = [], drawing } of examples) {
+    const views = drawing ? viewsOf(drawing) : [];
     const got = await page
       .evaluate(
-        `(${run})(${JSON.stringify(address)}, ${JSON.stringify(open)}, ${JSON.stringify(steps)})`
+        `(${run})(${JSON.stringify(address)}, ${JSON.stringify(open)}, ${JSON.stringify(steps)}, ${JSON.stringify(views)})`
       )
       .catch(error => [String(error.message)]);
-    const right = steps.every((step, i) => got[i] === wanted(step));
+    const right = drawing ? !got.length : steps.every((step, i) => got[i] === wanted(step));
     if (!right) wrong++;
     console.log(`${right ? 'ok   ' : 'WRONG'} ${open}`);
     if (!right) console.log(`      expected ${steps.map(wanted)}\n      got      ${got}`);

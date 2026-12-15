@@ -1,6 +1,7 @@
 /**
  * Every page of the documentation draws in the app, and what *Open in BitsMixer* opens is what each
- * example says; Words' examples have their own test, beside them. `npm run check-docs` has the rest: the links, the text forms, the guides' limits.
+ * example says; Words' examples have their own test, beside them. `npm run check-docs` has the rest:
+ * the links, the text forms, the guides' limits.
  */
 import '.';
 import { render } from '@testing-library/react';
@@ -71,8 +72,12 @@ describe('an example as a document', () => {
     for (const { open } of examples) expect(documents).toHaveProperty([open]);
   });
 
-  it('each is a valid document with a monitor for each result, apart from each other', () => {
-    for (const { open, drawing } of examples.filter(e => e.drawing.tool === 'bitsmixer')) {
+  const inBitsmixer = examples.filter(({ drawing }) => drawing.tool === 'bitsmixer');
+  /** An example on the page of a node that isn't an op: named after the tool, not an op's folder */
+  const ofNode = ({ open }: { open: string }) => open.startsWith('bitsmixer/');
+
+  it("an op's is a valid document with a monitor for each result, apart from each other", () => {
+    for (const { open, drawing } of inBitsmixer.filter(example => !ofNode(example))) {
       const read = parseManifest(documents[open]);
       if (!read.success) throw new Error(`${open}: ${JSON.stringify(read)}`);
       const [sheet] = read.manifest.sheets;
@@ -84,6 +89,21 @@ describe('an example as a document', () => {
       ]);
       const places = sheet.nodes.map(node => `${node.x},${node.y}`);
       expect([open, new Set(places).size]).toEqual([open, sheet.nodes.length]);
+    }
+  });
+
+  it("a node's is a valid document with every node drawn", () => {
+    const ofNodes = inBitsmixer.filter(ofNode);
+    expect(ofNodes.length).toBeGreaterThan(0);
+    for (const { open, drawing } of ofNodes) {
+      const read = parseManifest(documents[open]);
+      if (!read.success) throw new Error(`${open}: ${JSON.stringify(read)}`);
+      const chains = (read.manifest.chains ?? []) as { sheet: { nodes: { id: string }[] } }[];
+      const nodes = [...read.manifest.sheets, ...chains.map(chain => chain.sheet)].flatMap<{
+        id: string;
+      }>(of => of.nodes);
+      const missing = drawing.nodes.filter(drawn => !nodes.some(node => node.id === drawn.id));
+      expect([open, missing.map(node => node.id)]).toEqual([open, []]);
     }
   });
 });

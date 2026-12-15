@@ -14,6 +14,8 @@ export const BODY_TOP = 6;
 export const BODY_BOTTOM = 4;
 export const LINE = 18;
 export const VALUE_PADDING = 8;
+/** A picture above the line that says what it is */
+export const PICTURE = 108;
 /** The line that shows or folds a long value's rest */
 export const FOLD_ROW = 24;
 /** A wire's bend */
@@ -39,6 +41,7 @@ const VALUE_WIDTH = { least: 150, most: 304 };
 
 /** A value's lines as a node shows them: hex in pairs, a long line cut, text art whole */
 export function valueLines({ form, text }: DrawnValue): string[] {
+  if (form === 'rows' || form === 'picture') return text.split('\n');
   if (form === 'text') return wrapValue(text, VALUE_COLUMNS);
   return text.split('\n').flatMap(hex => {
     const pairs = hex.match(/../g) ?? [];
@@ -79,7 +82,11 @@ function valueSize(node: DrawnNode, open: boolean, errorLines: number) {
     ? [...valueLines(node.value), ...(note ? [note] : [])].map(textColumns)
     : [ERROR_COLUMNS];
   return {
-    height: 2 * VALUE_PADDING + count * LINE + (folds ? FOLD_ROW : 0),
+    height:
+      2 * VALUE_PADDING +
+      count * LINE +
+      (folds ? FOLD_ROW : 0) +
+      (node.value?.form === 'picture' ? PICTURE : 0),
     width: Math.max(...columns) * MONO + 26,
   };
 }
@@ -98,6 +105,7 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
       (node.more ? ROW : 0) +
       BODY_BOTTOM +
       (node.value ? value.height : 0);
+    const rowsWidth = node.value?.form === 'rows' ? value.width : 0;
     const width = Math.max(
       titleWidth(node),
       node.value ? value.width : 0,
@@ -110,7 +118,8 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
       )
     );
     return {
-      width: clamp(width, OP_WIDTH.least, OP_WIDTH.most),
+      // Rows aren't wrapped, so the node is as wide as they are
+      width: clamp(width, OP_WIDTH.least, Math.max(OP_WIDTH.most, rowsWidth)),
       height: body + strips.length * STRIP,
       portY: (port, side) =>
         side === 'in'
@@ -118,7 +127,8 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
           : body + stripY(port),
     };
   }
-  const most = isTextArt(node.value?.text ?? '') ? Infinity : VALUE_WIDTH.most;
+  const whole = node.value?.form === 'rows' || isTextArt(node.value?.text ?? '');
+  const most = whole ? Infinity : VALUE_WIDTH.most;
   return {
     width: clamp(
       Math.max(Math.min(titleWidth(node), VALUE_TITLE_MOST), value.width),

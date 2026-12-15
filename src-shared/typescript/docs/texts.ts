@@ -66,8 +66,9 @@ export interface DocsPageTexts {
   opSlots: Record<string, Record<string, string>>;
   opsCount: string;
   opsCountOne: string;
-  /** A node's settings */
+  /** A node's settings, and what it takes at most */
   settings: string;
+  limits: string;
   nodesCount: string;
   nodesCountOne: string;
 }
@@ -80,6 +81,15 @@ export interface AppTexts {
   /** "list of {{items}}", and each item type's plural */
   listOf: string;
   plural: Record<string, string>;
+}
+
+/** An app's text by its key, as the app's own `t` finds it; a key without one throws */
+export function textAt(texts: unknown, key: string): string {
+  const text = key
+    .split('.')
+    .reduce<unknown>((at, name) => (at as Record<string, unknown> | undefined)?.[name], texts);
+  if (typeof text !== 'string') throw new Error(`there is no text "${key}"`);
+  return text;
 }
 
 /** Fills a text's `{{name}}` places */

@@ -20,7 +20,7 @@ import {
   type DocSectionEntry,
 } from './page';
 import type { ToolReference, Trail } from './reference';
-import { referenceOf, SECTIONS, type ReferenceKind, type SectionId } from './sections';
+import { referencesOf, SECTIONS, type ReferenceKind, type SectionId } from './sections';
 
 /** A page somebody wrote, read from its file */
 export interface WrittenPage {
@@ -81,10 +81,10 @@ export function buildSite(source: SiteSource): DocSite {
   ];
 
   const references = new Map(
-    SECTIONS.flatMap(section => {
-      const kind = referenceOf(section);
-      return kind ? [[section, REFERENCES[kind](source, section, trailOf(section))] as const] : [];
-    })
+    SECTIONS.map(section => [
+      section,
+      referencesOf(section).map(kind => REFERENCES[kind](source, section, trailOf(section))),
+    ])
   );
 
   /** The pages of the app's own that the documentation only leads to */
@@ -159,7 +159,7 @@ export function buildSite(source: SiteSource): DocSite {
           ...sectionItems(section),
         ],
       },
-      ...(references.get(section)?.summary ?? []),
+      ...(references.get(section) ?? []).flatMap(reference => reference.summary),
     ],
   });
 
@@ -207,7 +207,7 @@ export function buildSite(source: SiteSource): DocSite {
     }
     if (section === 'app')
       entries.push(...appPages.map(({ title, address }) => ({ title, address })));
-    entries.push(...(references.get(section)?.entries ?? []));
+    entries.push(...(references.get(section) ?? []).flatMap(reference => reference.entries));
     return {
       section,
       title: sectionTitle(section),
@@ -221,7 +221,7 @@ export function buildSite(source: SiteSource): DocSite {
     ...SECTIONS.map(sectionPage),
     ...installPages,
     ...guidePages,
-    ...[...references.values()].flatMap(reference => reference.pages),
+    ...[...references.values()].flat().flatMap(reference => reference.pages),
   ];
   return { language, pages, contents, search: searchIndex(pages) };
 }
