@@ -173,7 +173,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then site=https://bineye.lytrax.io; else site=https://bineye-next.lytrax.io; fi
-          npx --no-install vsce package --allow-missing-repository \
+          npx --no-install vsce package \
             --baseImagesUrl "$site/downloads/$VERSION/vscode/" --out "bineye-$VERSION.vsix"
           unzip -p "bineye-$VERSION.vsix" extension/readme.md | grep -oE '!\[[^]]*\]\([^)]*\)'
           # The license (LICENSE.md: the notice and the license), the notice and the third-party notices

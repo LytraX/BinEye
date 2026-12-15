@@ -18,11 +18,11 @@ confinement: strict
 # LICENSE.txt's SPDX id, one that snapd knows (its metadata check is case-sensitive)
 license: AGPL-3.0-only
 website: https://bineye.lytrax.io
-source-code: https://github.com/clytras/BinEyeApp
-issues: https://github.com/clytras/BinEyeApp/issues
+source-code: https://github.com/LytraX/BinEye
+issues: https://github.com/LytraX/BinEye/issues
 # snapd's metadata check wants a contact on the snap itself (the website and issues links are not
 # enough) - the issues page is where BinEye's support actually happens
-contact: https://github.com/clytras/BinEyeApp/issues
+contact: https://github.com/LytraX/BinEye/issues
 
 # The version is package.json's, never typed in this file: whoever stages snap/app writes its
 # VERSION file (the linux job of build.yml does) and the bineye part hands it to the metadata

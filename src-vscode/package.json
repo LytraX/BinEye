@@ -28,8 +28,13 @@
   "publisher": "lytrax",
   "license": "AGPL-3.0-only",
   "homepage": "https://bineye.lytrax.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LytraX/BinEye.git",
+    "directory": "src-vscode"
+  },
   "bugs": {
-    "url": "https://www.reddit.com/r/LytraX/comments/1ogxnpn/bineye/"
+    "url": "https://github.com/LytraX/BinEye/issues"
   },
   "private": true,
   "type": "commonjs",
@@ -347,7 +352,7 @@
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "vscode:prepublish": "npm run --prefix .. build:vscode",
     "package": "npm run check-types && node esbuild.js --production",
-    "vsix": "vsce package --allow-missing-repository --no-rewrite-relative-links"
+    "vsix": "vsce package --no-rewrite-relative-links"
   },
   "devDependencies": {
     "@types/node": "^24.7.0",

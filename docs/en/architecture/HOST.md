@@ -754,9 +754,11 @@ is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also l
 extension has no runtime dependencies, everything it imports is bundled.
 
 **Packaging** (in `src-vscode`): `npm run vsix -- --out <file>` runs `vsce package
---allow-missing-repository --no-rewrite-relative-links`. The repository is private, so the manifest
-has no `repository` and vsce can't turn the README's relative image links (`images/*.png`) into
-URLs. VS Code doesn't show relative images in an extension's README either, even when the files are
+--no-rewrite-relative-links`. The manifest's `repository` is the source repository (it gives the
+listing its repository link), so without that flag vsce would turn the README's relative image links
+(`images/*.png`) into raw URLs of its `src-vscode` folder on GitHub, which hold the default branch's
+files, not this version's; the flag leaves them relative. VS Code doesn't show relative images in an
+extension's README either, even when the files are
 in the package (its sanitizer drops the `src`), so the local package shows the README without its
 images, and `images/` is left out of it. For the Marketplace and Open VSX the images must be at a
 public https URL, so `build.yml` packages with `vsce package --baseImagesUrl
@@ -766,7 +768,9 @@ public https URL, so `build.yml` packages with `vsce package --baseImagesUrl
 with the downloads. `downloads/` rather than `/assets/` (the app's hashed files): the server's
 rewrite and the service worker leave `downloads/` alone, so a missing image is a 404 and not the
 app's `index.html` with a 200, and a later clean-up of old hashed assets can't touch them. The folder
-is per version, so an older Marketplace version's README keeps its images.
+is per version, so an older Marketplace version's README keeps its images. `--baseImagesUrl` wins
+over the repository for images; a relative link to anything else would become a GitHub URL of the
+repository (the README has none).
 
 **Publishing** (`.github/workflows/publish-extension.yml`, by hand after the production deploy;
 steps in [README, Publishing the extension](../../../README.md#publishing-the-extension-publish-extensionyml)):
