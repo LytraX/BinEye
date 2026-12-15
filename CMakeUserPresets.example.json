@@ -7,7 +7,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-        "WEBVIEW_SOURCE_DIR": "D:/Forks/webview"
+        "WEBVIEW_SOURCE_DIR": "C:/path/to/webview"
       }
     },
     {
@@ -17,7 +17,7 @@
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "CMAKE_WIN32_EXECUTABLE": "ON",
-        "WEBVIEW_SOURCE_DIR": "D:/Forks/webview"
+        "WEBVIEW_SOURCE_DIR": "C:/path/to/webview"
       }
     },
     {
@@ -28,7 +28,7 @@
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "CMAKE_WIN32_EXECUTABLE": "ON",
         "VCPKG_TARGET_TRIPLET": "x64-windows-static",
-        "WEBVIEW_SOURCE_DIR": "D:/Forks/webview",
+        "WEBVIEW_SOURCE_DIR": "C:/path/to/webview",
         "BUILD_PORTABLE": "ON"
       }
     }

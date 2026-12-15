@@ -71,14 +71,13 @@ Worked with `2.0.0`; substitute the version.
    `bineye-2.0.0-vsix` (and `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
    The tag's run uses the self-hosted runners when the repository variable `RUNNERS` is `self`
    (the machines must be on, or its jobs wait in the queue): see [Self-hosted runners](self-hosted-runners.md).
-7. [ ] Test the artifacts on the machines - this PC (portable exe) and the clean Hyper-V VM
-   **"Windows 10 MSIX packaging environment"** (no VC++ runtime: installer, portable exe and the
-   MSIX, signed with `scripts/sign-msix.ps1` for sideloading), the **Win11 ARM64** VM (loopbus
-   guest `win11arm`: the arm64 portable, installer and MSIX natively, the x64 installer emulated),
-   `ssh LtrxMM` (Apple Silicon: the arm64 zip natively, the x64 zip under Rosetta), the Hyper-V VM
-   **Ubuntu 24.04** (`ssh LtrxUbuntuVM`, the AppImage; and the snap, installed straight from the
-   artifact with `sudo snap install --dangerous bineye_2.0.0_amd64.snap`). Each one opens the
-   1.5.4 fixture document:
+7. [ ] Test the artifacts on these machines: a Windows x64 PC (the portable exe); a clean Windows 10
+   machine without the VC++ runtime (the installer, the portable exe and the MSIX, signed with
+   `scripts/sign-msix.ps1` for sideloading); a Windows 11 ARM64 machine (the arm64 portable,
+   installer and MSIX natively, the x64 installer emulated); a Mac with Apple Silicon (the arm64 zip
+   natively, the x64 zip under Rosetta); an Ubuntu 24.04 machine (the AppImage, and the snap,
+   installed straight from the artifact with `sudo snap install --dangerous
+   bineye_2.0.0_amd64.snap`). Each one opens the 1.5.4 fixture document:
 
    ```sh
    gh run download <run id> --dir <folder>

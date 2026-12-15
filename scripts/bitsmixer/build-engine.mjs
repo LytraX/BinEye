@@ -8,7 +8,7 @@
 //
 // - vcpkg: --vcpkg or VCPKG_ROOT; the packages come from the repo's vcpkg.json ("engine" feature).
 // - Windows: run from a VS x64 developer prompt, or this script takes vcvars64.bat's environment.
-// - WebAssembly: Emscripten from EMSDK (or --emsdk), e.g. C:\Dev\emsdk with 7.0.0 active.
+// - WebAssembly: Emscripten from EMSDK (or --emsdk), e.g. an emsdk checkout with 7.0.0 active.
 // - The op table's generator runs with the Node that runs this script.
 // - BINEYE_CCACHE: path to ccache, for a fresh build directory or --reconfigure.
 // - --fuzz: libFuzzer + AddressSanitizer (MSVC, or clang: CC=clang CXX=clang++).

@@ -165,7 +165,7 @@ jobs:
     if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
-      # macOS only on the self-hosted runners (bineye-macos, the Mac mini): GitHub's macOS minutes
+      # macOS only on the self-hosted runners (bineye-macos, a Mac): GitHub's macOS minutes
       # cost 10x, so a run on GitHub's runners leaves it out
       matrix:
         include: >-

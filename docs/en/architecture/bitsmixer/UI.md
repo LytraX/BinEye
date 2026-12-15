@@ -2031,7 +2031,7 @@ for a linked file, an embedded one, and an Input node's loaded file:
   (`__bmReveal`, HOST.md "Files") and VS Code (`revealFileInOS`, VSCODE.md "Links"), through
   `features/document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this
   session or an approved link. **A path it doesn't know asks** (task 126), in the popover, with
-  the links' _Allow_: "Show D:\Projects\AccessConverter in the file manager?" (a network path's
+  the links' _Allow_: "Show C:\Work\AccessConverter in the file manager?" (a network path's
   question adds that opening it sends the user's sign-in there). _Allow_ approves the path for
   this document, as a link's _Allow_ does, then the host is asked again and decides; a refusal
   after that is a red line.

@@ -97,7 +97,7 @@ Downloaded on **2026-12-13**; read by `scripts/bitsmixer/pq-vectors.py` (`--acvp
 ## Task 140: the compression formats' own test files
 
 The formats' test files come from the source archives vcpkg downloads for the libraries the engine
-builds (`C:/Dev/vcpkg/downloads`, 2026-11-24), read as data, never run: their files are opened by
+builds (the `downloads` folder of a local vcpkg, 2026-11-24), read as data, never run: their files are opened by
 `scripts/bitsmixer/compress-oracle.py --standards <dir>` after the archives are unpacked there. The
 SHA-256 of each archive, its first 16 hex digits:
 
