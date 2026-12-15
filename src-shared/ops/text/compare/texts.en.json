@@ -17,5 +17,9 @@
       "tooltip": "On: upper and lower case compare equal, by Unicode's simple case folding (one character to one, every script: K, k and the Kelvin sign match; ß and SS don't), as Contains text and the regex ops fold. < and > compare the folded code points. No locale"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "numbers-in-text": "item10 comes before item9: character by character, 1 is before 9.",
+    "ignore-case": "Upper and lower case are different characters, unless Ignore case is on."
+  }
 }

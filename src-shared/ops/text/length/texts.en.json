@@ -6,5 +6,9 @@
     "out": { "label": "Length", "tooltip": "Its code points, an integer (0 for an empty text)" }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "characters-and-bytes": "Length counts characters, Size the bytes: in UTF-8 ï takes two, and € three.",
+    "combining-accent": "Both look like é, but the second is an e and an accent of its own: two characters."
+  }
 }

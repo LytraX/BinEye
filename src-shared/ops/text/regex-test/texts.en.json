@@ -49,5 +49,9 @@
     "patternTooLarge": "The pattern is too large for RE2's memory limit (8 MiB a pattern): a large repeat count on a group makes a large program. Make it smaller",
     "byteChar": "{{fragment}} at character {{at}} isn't a byte: on bytes, a pattern's characters are bytes (U+0000 to U+00FF). Write a byte as \\xNN, or decode the bytes first and match the text",
     "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})"
+  },
+  "examples": {
+    "part-or-whole": "A pattern matches anywhere in the text, unless ^ and $ make it the whole of it.",
+    "line-start": "^ is the text's start only; with Multi-line it is every line's."
   }
 }

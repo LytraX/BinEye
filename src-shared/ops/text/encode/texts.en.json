@@ -26,5 +26,9 @@
   },
   "errors": {
     "unencodable": "{{encoding}} can't hold {{char}} ({{codePoint}}), at offset {{offset}} of the text"
+  },
+  "examples": {
+    "two-encodings": "The same é is two bytes in UTF-8 and one in Windows-1252.",
+    "cannot-hold": "Latin-1 has no €: that is an error, or what you choose in its place."
   }
 }

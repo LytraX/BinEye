@@ -21,5 +21,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "title-and-first": "Title raises every word's first letter, Upper first only the text's; both lower the rest.",
+    "sharp-s": "In upper case ß becomes SS, so the text gets longer."
+  }
 }

@@ -1,0 +1,205 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "numbers",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "3 apples, 12 pears",
+              "valueType": "text"
+            }
+          },
+          "find": {
+            "type": "op",
+            "op": "text.regex.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": "\\d+"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "find.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Values",
+          "request": {
+            "node": "find",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "3"
+                },
+                {
+                  "text": "12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Count",
+          "request": {
+            "node": "find",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080002"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "greedy",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "<b>one</b> <b>two</b>",
+              "valueType": "text"
+            }
+          },
+          "greedy": {
+            "type": "op",
+            "op": "text.regex.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": "<b>.*</b>"
+            }
+          },
+          "lazy": {
+            "type": "op",
+            "op": "text.regex.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": "<b>.*?</b>"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "greedy.in"
+          },
+          {
+            "from": "data.out",
+            "to": "lazy.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "One match",
+          "request": {
+            "node": "greedy",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "<b>one</b> <b>two</b>"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Two matches",
+          "request": {
+            "node": "lazy",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "<b>one</b>"
+                },
+                {
+                  "text": "<b>two</b>"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "width=640 height=480",
+              "valueType": "text"
+            }
+          },
+          "find": {
+            "type": "op",
+            "op": "text.regex.find",
+            "opVersion": 1,
+            "params": {
+              "pattern": "(\\w+)=(\\d+)",
+              "group": "2"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "find.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Values",
+          "request": {
+            "node": "find",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "640"
+                },
+                {
+                  "text": "480"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

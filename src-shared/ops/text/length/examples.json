@@ -1,0 +1,134 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "characters-and-bytes",
+      "source": "by hand, from UTF-8 (RFC 3629)",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "naïve 5 €",
+              "valueType": "text"
+            }
+          },
+          "length": {
+            "type": "op",
+            "op": "text.measure.length",
+            "opVersion": 1
+          },
+          "size": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "length.in"
+          },
+          {
+            "from": "data.out",
+            "to": "size.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Length",
+          "request": {
+            "node": "length"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080009"
+            }
+          }
+        },
+        {
+          "name": "Size",
+          "request": {
+            "node": "size"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000008000c"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "combining-accent",
+      "source": "by hand: U+00E9, and U+0065 with U+0301",
+      "graph": {
+        "nodes": {
+          "one": {
+            "type": "input",
+            "value": {
+              "text": "é",
+              "valueType": "text"
+            }
+          },
+          "two": {
+            "type": "input",
+            "value": {
+              "text": "é",
+              "valueType": "text"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "text.measure.length",
+            "opVersion": 1
+          },
+          "second": {
+            "type": "op",
+            "op": "text.measure.length",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "one.out",
+            "to": "first.in"
+          },
+          {
+            "from": "two.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "One character",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080001"
+            }
+          }
+        },
+        {
+          "name": "Two characters",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080002"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

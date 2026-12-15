@@ -134,21 +134,6 @@ const ALLOWLIST = [
   'pq.mlkem.keygen',
   'record.path.query',
   'record.xml.to-json',
-  'text.case.change',
-  'text.compare.compare',
-  'text.encoding.decode',
-  'text.encoding.detect',
-  'text.encoding.encode',
-  'text.encoding.fix-mojibake',
-  'text.measure.length',
-  'text.pad.pad',
-  'text.regex.find',
-  'text.regex.replace',
-  'text.regex.test',
-  'text.replace.literal',
-  'text.test.contains',
-  'text.test.utf8',
-  'text.trim.trim',
 ];
 
 const { checkOpDocs } = await importRepo('scripts/bitsmixer/lib/op-docs.ts');

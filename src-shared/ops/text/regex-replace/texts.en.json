@@ -64,5 +64,9 @@
     "replacementDollar": "{{fragment}} at character {{at}} of the replacement: a $ starts a group ($1, $0, or a name in curly brackets); write $$ for a dollar sign",
     "replacementGroup": "{{fragment}} at character {{at}} of the replacement names no group of the pattern",
     "replacementByte": "{{fragment}} at character {{at}} isn't a byte: on bytes, the replacement's characters are bytes as the pattern's are (U+0000 to U+00FF)"
+  },
+  "examples": {
+    "swap-groups": "$1, $2 and $3 are what the brackets matched, here written in another order.",
+    "dollar-sign": "$$ writes a dollar sign, and $0 the whole match after it."
   }
 }

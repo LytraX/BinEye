@@ -32,5 +32,10 @@
   },
   "errors": {
     "invalid": "Not valid {{encoding}}: the bytes {{bytes}} at offset {{offset}}"
+  },
+  "examples": {
+    "greek-code-page": "A Greek word from an old file: one byte a letter, in Windows-1253.",
+    "wrong-encoding": "In UTF-8 the byte E9 alone is no character: it becomes �, or an error if you choose; in Windows-1252 it is é.",
+    "byte-order-mark": "FF FE at the start says UTF-16, which wins over the encoding set, UTF-8."
   }
 }

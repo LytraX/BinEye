@@ -1,0 +1,176 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "greek-code-page",
+      "source": "by hand, from the Windows-1253 table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "cae1ebe7ecddf1e1"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "windows-1253"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Καλημέρα"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-encoding",
+      "source": "by hand, from UTF-8 (RFC 3629) and the Windows-1252 table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "436166e9"
+            }
+          },
+          "utf8": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          },
+          "error": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1,
+            "params": {
+              "invalid": "error"
+            }
+          },
+          "right": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "windows-1252"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "utf8.in"
+          },
+          {
+            "from": "data.out",
+            "to": "error.in"
+          },
+          {
+            "from": "data.out",
+            "to": "right.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As UTF-8",
+          "request": {
+            "node": "utf8"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Caf�"
+            }
+          }
+        },
+        {
+          "name": "With Error chosen",
+          "request": {
+            "node": "error"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "text.encoding.decode.errors.invalid",
+            "errorValues": {
+              "encoding": "UTF-8",
+              "bytes": "e9",
+              "offset": "3"
+            }
+          }
+        },
+        {
+          "name": "As Windows-1252",
+          "request": {
+            "node": "right"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Café"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "byte-order-mark",
+      "source": "by hand, from the byte order mark's rule",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "fffe48006900"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Hi"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

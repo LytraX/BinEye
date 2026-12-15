@@ -1,0 +1,118 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "file-ending",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "holiday.JPG",
+              "valueType": "text"
+            }
+          },
+          "exact": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": ".jpg",
+              "where": "end"
+            }
+          },
+          "ignoring": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": ".jpg",
+              "where": "end",
+              "ignoreCase": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "exact.in"
+          },
+          {
+            "from": "data.out",
+            "to": "ignoring.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As written",
+          "request": {
+            "node": "exact"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Ignoring case",
+          "request": {
+            "node": "ignoring"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-pattern",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "version 125",
+              "valueType": "text"
+            }
+          },
+          "contains": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": "1.5"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "contains.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Contains 1.5",
+          "request": {
+            "node": "contains"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "all-or-first",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "2026-12-15",
+              "valueType": "text"
+            }
+          },
+          "all": {
+            "type": "op",
+            "op": "text.replace.literal",
+            "opVersion": 1,
+            "params": {
+              "find": "-",
+              "with": "/"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "text.replace.literal",
+            "opVersion": 1,
+            "params": {
+              "find": "-",
+              "with": "/",
+              "which": "first"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "all.in"
+          },
+          {
+            "from": "data.out",
+            "to": "first.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "All",
+          "request": {
+            "node": "all"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2026/12/15"
+            }
+          }
+        },
+        {
+          "name": "First",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2026/12-15"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "remove",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "1,250,000",
+              "valueType": "text"
+            }
+          },
+          "remove": {
+            "type": "op",
+            "op": "text.replace.literal",
+            "opVersion": 1,
+            "params": {
+              "find": ","
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "remove.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Without commas",
+          "request": {
+            "node": "remove"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1250000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

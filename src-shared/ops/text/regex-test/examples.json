@@ -1,0 +1,140 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "part-or-whole",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "room 12",
+              "valueType": "text"
+            }
+          },
+          "part": {
+            "type": "op",
+            "op": "text.regex.test",
+            "opVersion": 1,
+            "params": {
+              "pattern": "\\d+"
+            }
+          },
+          "whole": {
+            "type": "op",
+            "op": "text.regex.test",
+            "opVersion": 1,
+            "params": {
+              "pattern": "^\\d+$"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "part.in"
+          },
+          {
+            "from": "data.out",
+            "to": "whole.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digits in it",
+          "request": {
+            "node": "part"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "Digits only",
+          "request": {
+            "node": "whole"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "line-start",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "id: 7\nname: tea",
+              "valueType": "text"
+            }
+          },
+          "single": {
+            "type": "op",
+            "op": "text.regex.test",
+            "opVersion": 1,
+            "params": {
+              "pattern": "^name"
+            }
+          },
+          "multi": {
+            "type": "op",
+            "op": "text.regex.test",
+            "opVersion": 1,
+            "params": {
+              "pattern": "^name",
+              "multiLine": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "single.in"
+          },
+          {
+            "from": "data.out",
+            "to": "multi.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "At the text start",
+          "request": {
+            "node": "single"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "At a line start",
+          "request": {
+            "node": "multi"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

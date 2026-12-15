@@ -1,0 +1,138 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "numbers-in-text",
+      "source": "by hand, from the code points",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "item10",
+              "valueType": "text"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "item9",
+              "valueType": "text"
+            }
+          },
+          "before": {
+            "type": "op",
+            "op": "text.compare.compare",
+            "opVersion": 1,
+            "params": {
+              "operation": "lt"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "before.a"
+          },
+          {
+            "from": "b.out",
+            "to": "before.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A before B",
+          "request": {
+            "node": "before"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ignore-case",
+      "source": "by hand, from the code points",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "README.txt",
+              "valueType": "text"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "readme.TXT",
+              "valueType": "text"
+            }
+          },
+          "exact": {
+            "type": "op",
+            "op": "text.compare.compare",
+            "opVersion": 1
+          },
+          "ignoring": {
+            "type": "op",
+            "op": "text.compare.compare",
+            "opVersion": 1,
+            "params": {
+              "ignoreCase": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "exact.a"
+          },
+          {
+            "from": "b.out",
+            "to": "exact.b"
+          },
+          {
+            "from": "a.out",
+            "to": "ignoring.a"
+          },
+          {
+            "from": "b.out",
+            "to": "ignoring.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As written",
+          "request": {
+            "node": "exact"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Ignoring case",
+          "request": {
+            "node": "ignoring"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

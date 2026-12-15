@@ -1,0 +1,93 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "leading-zeros",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "42",
+              "valueType": "text"
+            }
+          },
+          "pad": {
+            "type": "op",
+            "op": "text.pad.pad",
+            "opVersion": 1,
+            "params": {
+              "length": 5,
+              "fill": "0"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "pad.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Five characters",
+          "request": {
+            "node": "pad"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "00042"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "never-cut",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "1234567",
+              "valueType": "text"
+            }
+          },
+          "pad": {
+            "type": "op",
+            "op": "text.pad.pad",
+            "opVersion": 1,
+            "params": {
+              "length": 5,
+              "fill": "0"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "pad.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Unchanged",
+          "request": {
+            "node": "pad"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1234567"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

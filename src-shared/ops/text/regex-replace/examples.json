@@ -1,0 +1,93 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "swap-groups",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "15/12/2026",
+              "valueType": "text"
+            }
+          },
+          "replace": {
+            "type": "op",
+            "op": "text.regex.replace",
+            "opVersion": 1,
+            "params": {
+              "pattern": "(\\d+)/(\\d+)/(\\d+)",
+              "with": "$3-$2-$1"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "replace.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Year first",
+          "request": {
+            "node": "replace"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2026-12-15"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "dollar-sign",
+      "source": "by hand, and with Python's re",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "tea 3, cake 5",
+              "valueType": "text"
+            }
+          },
+          "replace": {
+            "type": "op",
+            "op": "text.regex.replace",
+            "opVersion": 1,
+            "params": {
+              "pattern": "\\d+",
+              "with": "$$$0"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "replace.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Prices",
+          "request": {
+            "node": "replace"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea $3, cake $5"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
