@@ -38,5 +38,9 @@
     "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
     "alphabetPad": "The custom alphabet has {{char}}, the padding: it can’t be a letter too",
     "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  },
+  "examples": {
+    "whole-group": "Five bytes fill a group of eight characters, so there is no padding.",
+    "padding": "Two bytes need only four of a group's eight characters: four = fill it, unless Padding is off."
   }
 }

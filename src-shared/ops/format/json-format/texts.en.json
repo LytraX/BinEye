@@ -46,5 +46,10 @@
     "xmlTree": "XML has no single JSON form (its elements, attributes and mixed content map onto JSON in several ways), so Format JSON doesn't write one. XML to JSON writes it by a convention you choose; Query (XPath) or the pins give its values",
     "htmlTree": "HTML has no single JSON form (its elements, attributes and mixed content map onto JSON in several ways), so Format JSON doesn't write one. XML to JSON writes it by a convention you choose; Query (CSS selectors or XPath) or the pins give its values",
     "bytesItem": "Item {{path}} is bytes, and JSON has no bytes: set Bytes items to Base64"
+  },
+  "examples": {
+    "pretty-and-minified": "Only the white space between values changes: 1.50 keeps its zero in both.",
+    "from-yaml": "A YAML tree is written by JSON's rules: names in quotes, 0x1F as 31, and no comment.",
+    "list": "A list is written as an array, with its texts as strings."
   }
 }

@@ -1,0 +1,103 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "network-mask",
+      "source": "by hand: FF keeps a byte, 00 clears it",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "c000024d"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "ffffff00"
+            }
+          },
+          "and": {
+            "type": "op",
+            "op": "bits.logic.and",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "and.in"
+          },
+          {
+            "from": "key.out",
+            "to": "and.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Network",
+          "request": {
+            "node": "and"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "c0000200"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeated-key",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "3a7fc4"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "0f"
+            }
+          },
+          "and": {
+            "type": "op",
+            "op": "bits.logic.and",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "and.in"
+          },
+          {
+            "from": "key.out",
+            "to": "and.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Low four bits",
+          "request": {
+            "node": "and"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0a0f04"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

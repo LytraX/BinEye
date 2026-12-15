@@ -1,0 +1,107 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "utf-8",
+      "source": "by hand: the text was written as UTF-8 (RFC 3629)",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "436166c3a9"
+            }
+          },
+          "detect": {
+            "type": "op",
+            "op": "text.encoding.detect",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "detect.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Encoding",
+          "request": {
+            "node": "detect"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "utf-8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "short-text",
+      "source": "by hand, from the op's rule: each reading is three letters of one script, and Windows-1251 comes before Windows-1253",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "eae1e9"
+            }
+          },
+          "detect": {
+            "type": "op",
+            "op": "text.encoding.detect",
+            "opVersion": 1
+          },
+          "greek": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "windows-1253"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "detect.in"
+          },
+          {
+            "from": "data.out",
+            "to": "greek.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Encoding",
+          "request": {
+            "node": "detect"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "windows-1251"
+            }
+          }
+        },
+        {
+          "name": "Read as Windows-1253",
+          "request": {
+            "node": "greek"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "και"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

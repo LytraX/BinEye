@@ -1,0 +1,132 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "decimal-comma",
+      "source": "by hand, the float's bytes from Python's struct",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "1.234,56",
+              "valueType": "text"
+            }
+          },
+          "number": {
+            "type": "op",
+            "op": "bridge.text.to-number",
+            "opVersion": 1,
+            "params": {
+              "mark": "comma",
+              "group": "dot"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "number.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Number",
+          "request": {
+            "node": "number"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000ad7a3703d4a9340"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hex",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "0xFF",
+              "valueType": "text"
+            }
+          },
+          "number": {
+            "type": "op",
+            "op": "bridge.text.to-number",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "number.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Number",
+          "request": {
+            "node": "number"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00000800ff"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "unit",
+      "source": "by hand, from the op's rule",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "12kg",
+              "valueType": "text"
+            }
+          },
+          "number": {
+            "type": "op",
+            "op": "bridge.text.to-number",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "number.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With a unit",
+          "request": {
+            "node": "number"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bridge.text.to-number.errors.notNumber",
+            "errorValues": {
+              "text": "12kg",
+              "found": "k",
+              "position": "3"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

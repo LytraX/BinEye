@@ -44,5 +44,9 @@
   },
   "errors": {
     "sameMarks": "The decimal mark and the group separator are both “{{mark}}”: choose another separator"
+  },
+  "examples": {
+    "group-separator": "With a dot as the decimal mark, 1,250 is a number only when the comma is set as the group separator.",
+    "hex-and-unit": "0x1F is a number, and 12 kg isn't: cut the unit first."
   }
 }

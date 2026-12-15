@@ -5,6 +5,7 @@
 import type { Tool } from '../domain/tools';
 import { paramShown, type OpExample, type OpSpec, type OpTexts } from '../tools/bitsmixer/op-spec';
 import { takesListWhole } from '../tools/bitsmixer/list-types';
+import { isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
 import {
   isTemplateOp,
   nodeSpec,
@@ -202,7 +203,7 @@ export function opNode(
     params: spec.params.flatMap((p): DrawnParam[] => {
       const label = texts.params[p.id].label;
       if (p.port && isWired(p.id)) return [{ id: p.id, label, port: p.port.type }];
-      if (p.internal || !(p.id in set) || set[p.id] === p.default) return [];
+      if (p.internal || !(p.id in set) || isDefaultValue(p, set[p.id])) return [];
       const value = set[p.id];
       const hex = isHexValue(value) ? { hex: true } : {};
       return [{ id: p.id, label, value: words.paramValue(op, p, value), ...hex }];
@@ -219,28 +220,51 @@ export function opDrawing(op: DrawnOp, words: DrawingWords): Drawing {
 
 type ExampleInput = Extract<OpExample['graph']['nodes'][string], { type: 'input' }>['value'];
 
-function inputValue(value: ExampleInput): { type: string; value: DrawnValue } {
-  if ('list' in value) {
-    const { type, items } = value.list;
-    const form = items.some(item => 'hex' in item) ? 'hex' : 'text';
-    const text = items.map(item => ('hex' in item ? item.hex : item.text)).join('\n');
-    return { type: `list<${type}>`, value: { form, text } };
-  }
+type ExampleItem = { text: string } | { hex: string };
+type ReadNumber = (hex: string) => string;
+
+/**
+ * A value as the app shows one of its type: a number and a true or false, which an example holds as
+ * the engine's bytes, as words, and any other as it's written
+ */
+function itemValue(type: string, item: ExampleItem, readNumber: ReadNumber): DrawnValue {
+  if ('text' in item) return { form: 'text', text: item.text };
+  if (type === 'number') return { form: 'text', text: readNumber(item.hex) };
+  if (type === 'bool') return { form: 'text', text: item.hex === '00' ? 'false' : 'true' };
+  return { form: 'hex', text: item.hex };
+}
+
+function listValue(
+  { type, items }: Extract<ExampleInput, { list: unknown }>['list'],
+  readNumber: ReadNumber
+): DrawnValue {
+  const values = items.map(item => itemValue(type, item, readNumber));
+  return {
+    form: values.some(({ form }) => form === 'hex') ? 'hex' : 'text',
+    text: values.map(({ text }) => text).join('\n'),
+  };
+}
+
+function inputValue(
+  value: ExampleInput,
+  readNumber: ReadNumber
+): { type: string; value: DrawnValue } {
+  if ('list' in value)
+    return { type: `list<${value.list.type}>`, value: listValue(value.list, readNumber) };
   const type = value.valueType ?? 'bytes';
-  if ('text' in value) return { type, value: { form: 'text', text: value.text } };
-  return { type, value: { form: 'hex', text: value.hex } };
+  return { type, value: itemValue(type, value, readNumber) };
 }
 
 /**
  * An example's graph: its inputs with their values, its ops, and a node for each result it
- * expects, which is named by the example's step. `readNumber` gives a number value's text: an
- * example holds one as the engine's bytes
+ * expects, which is named by the example's step. `readNumber` gives a number value's text from the
+ * engine's bytes
  */
 export function exampleDrawing(
   example: OpExample,
   opOf: (id: string) => DrawnOp,
   words: DrawingWords,
-  readNumber: (hex: string) => string
+  readNumber: ReadNumber
 ): Drawing {
   const wires = exampleWires(example);
   const results = example.steps.map((step, i) => {
@@ -261,7 +285,7 @@ export function exampleDrawing(
       ]);
       return opNode(id, opOf(node.op), words, node.params, new Set(wired));
     }
-    const { type, value } = inputValue(node.value);
+    const { type, value } = inputValue(node.value, readNumber);
     // An input is named by what it's wired to, as people name theirs
     const to = wires.find(w => w.from.node === id)?.to;
     const target = to && example.graph.nodes[to.node];
@@ -277,7 +301,7 @@ export function exampleDrawing(
       inputs: [],
       params: [],
       outputs: [{ id: 'out', label: '', type, words: words.typeWords(type), wired: true }],
-      value: type === 'number' ? { form: 'text', text: readNumber(value.text) } : value,
+      value,
     };
   });
 
@@ -294,8 +318,8 @@ export function exampleDrawing(
       ...(expect.outcome === 'error'
         ? { error: words.errorWords(expect.error, expect.errorValues ?? {}) }
         : 'list' in expect
-          ? { value: inputValue({ list: expect.list }).value }
-          : { value: inputValue(expect.out).value }),
+          ? { value: listValue(expect.list, readNumber) }
+          : { value: itemValue(type, expect.out, readNumber) }),
     });
   }
   return { tool: 'bitsmixer', nodes, wires };

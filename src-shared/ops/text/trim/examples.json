@@ -1,0 +1,89 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "white-space",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "  tea  and  milk \n",
+              "valueType": "text"
+            }
+          },
+          "trim": {
+            "type": "op",
+            "op": "text.trim.trim",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "trim.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Trimmed",
+          "request": {
+            "node": "trim"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea  and  milk"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "these-characters",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "--[Menu]--",
+              "valueType": "text"
+            }
+          },
+          "trim": {
+            "type": "op",
+            "op": "text.trim.trim",
+            "opVersion": 1,
+            "params": {
+              "what": "these",
+              "characters": "-[]"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "trim.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Trimmed",
+          "request": {
+            "node": "trim"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Menu"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

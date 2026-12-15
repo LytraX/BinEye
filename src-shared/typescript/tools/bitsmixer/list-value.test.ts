@@ -91,10 +91,20 @@ describe('the number value', () => {
       width: 16,
       signed: true,
     });
-    const f = new Uint8Array(12);
-    f.set([1, 1, 64, 0]);
-    new DataView(f.buffer).setFloat64(4, 19.99, true);
-    expect(numberValueText(f)).toBe('19.99');
+    const floatText = (value: number) => {
+      const f = new Uint8Array(12);
+      f.set([1, 1, 64, 0]);
+      new DataView(f.buffer).setFloat64(4, value, true);
+      return numberValueText(f);
+    };
+    // A whole float isn't the integer of its digits
+    expect([19.99, 20, -3, -0, 1e21].map(floatText)).toEqual([
+      '19.99',
+      '20.0',
+      '-3.0',
+      '-0.0',
+      '1e+21',
+    ]);
   });
 
   it('refuses a kind it doesn’t know: 2 is the reserved decimal, never read as another', () => {

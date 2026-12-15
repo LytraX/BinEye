@@ -1,0 +1,153 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "tables",
+      "source": "by hand, from TOML 1.0",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "{\"server\": {\n \"host\":\n \"192.0.2.1\",\n \"port\": 8080},\n\"title\": \"Menu\"}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "toml": {
+            "type": "op",
+            "op": "format.toml.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "toml.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As TOML",
+          "request": {
+            "node": "toml"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "title = \"Menu\"\n\n[server]\nhost = \"192.0.2.1\"\nport = 8080\n"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "list-of-maps",
+      "source": "by hand, from TOML 1.0",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "{\"cup\": [\n{\"size\": \"small\"},\n{\"size\": \"large\"}\n]}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "toml": {
+            "type": "op",
+            "op": "format.toml.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "toml.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As TOML",
+          "request": {
+            "node": "toml"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[[cup]]\nsize = \"small\"\n\n[[cup]]\nsize = \"large\"\n"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-null",
+      "source": "by hand, from TOML 1.0",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "{\"cup\": {\n  \"size\": null\n}}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "toml": {
+            "type": "op",
+            "op": "format.toml.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "toml.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A null",
+          "request": {
+            "node": "toml"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "format.toml.format.errors.nullValue",
+            "errorValues": {
+              "path": "$['cup']['size']"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

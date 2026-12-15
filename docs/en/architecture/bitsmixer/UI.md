@@ -1829,7 +1829,7 @@ op-specific. Top to bottom:
   _Decode text_ chip ("The converter on a wire", below). An input whose spec `accepts` another
   type takes it as it is too.
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
-  hover text (`HoverHint`), the control right. The `advanced` ones fold under _More options_;
+  hover text (`HoverHint`), the control right. The `advanced` ones fold under _More options_, which names the changed ones while it is folded;
   `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
   several (`in`, task 132: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
   cache key the same way). A parameter with a `port` has its type's port at the row's left edge,

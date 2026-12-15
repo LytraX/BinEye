@@ -1,0 +1,176 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "token-header",
+      "source": "by hand, six bits a character by RFC 4648's tables",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "eyJhbGciOiJIUzI1NiJ9",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": {
+              "alphabet": "url"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The JSON",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\"alg\":\"HS256\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing-padding",
+      "source": "by hand, six bits a character by RFC 4648's tables",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Qml0cw",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1
+          },
+          "strict": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": {
+              "strict": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "data.out",
+            "to": "strict.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Bits"
+            }
+          }
+        },
+        {
+          "name": "Under Strict",
+          "request": {
+            "node": "strict"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.base64.decode.errors.missingPadding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-alphabet",
+      "source": "by hand, six bits a character by RFC 4648's tables",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "--__",
+              "valueType": "text"
+            }
+          },
+          "standard": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1
+          },
+          "url": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": {
+              "alphabet": "url"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "standard.in"
+          },
+          {
+            "from": "data.out",
+            "to": "url.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Read as standard",
+          "request": {
+            "node": "standard"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.base64.decode.errors.invalidCharacter",
+            "errorValues": {
+              "byte": "2d",
+              "offset": "0"
+            }
+          }
+        },
+        {
+          "name": "Read as URL",
+          "request": {
+            "node": "url"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "fbefff"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

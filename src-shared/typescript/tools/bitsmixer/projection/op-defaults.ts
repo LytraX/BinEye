@@ -24,3 +24,15 @@ export function defaultParam(p: OpParam): BmParam {
       return '';
   }
 }
+
+/** Whether a value is the parameter's default; a bytes one's is compared by its hex */
+export function isDefaultValue(p: OpParam, value: unknown): boolean {
+  const usual = defaultParam(p);
+  const hex = hexOf(value);
+  return hex === null ? value === usual : hex === hexOf(usual);
+}
+
+const hexOf = (value: unknown): string | null =>
+  typeof value === 'object' && value !== null && 'hex' in value
+    ? String(value.hex).toLowerCase()
+    : null;

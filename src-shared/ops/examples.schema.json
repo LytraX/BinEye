@@ -121,7 +121,15 @@
                             "anyOf": [
                               { "type": "boolean" },
                               { "type": "number" },
-                              { "type": "string" }
+                              { "type": "string" },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "hex": { "type": "string", "pattern": "^([0-9a-fA-F]{2})*$" }
+                                },
+                                "required": ["hex"],
+                                "additionalProperties": false
+                              }
                             ]
                           }
                         }

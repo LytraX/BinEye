@@ -93,6 +93,25 @@ it('the contents mark the open page with everything over it unfolded, and fold',
   expect(within(tree()).getByRole('link', { name: 'Set at path' })).toBeInTheDocument();
 });
 
+it.each([
+  ['Install', 'Windows'],
+  ['Nodes', 'Wiring'],
+])('the open page’s title folds what is under it in the contents: %s', async (title, inside) => {
+  await show('/help/en/reference/shortcuts');
+  const link = (name: string) => within(tree()).getByRole('link', { name });
+  const isShown = () => within(tree()).queryByRole('link', { name: inside }) !== null;
+  // The first press opens the page; the next ones fold and unfold
+  fireEvent.click(link(title));
+  await waitFor(() => expect(link(title)).toHaveAttribute('aria-current', 'page'));
+  expect(isShown()).toBe(true);
+  const open = place();
+  fireEvent.click(link(title));
+  expect(isShown()).toBe(false);
+  fireEvent.click(link(title));
+  expect(isShown()).toBe(true);
+  expect(place()).toBe(open);
+});
+
 describe('the focus after a link', () => {
   const main = () => screen.getByRole('main');
   const follow = async (link: HTMLElement, to: string) => {

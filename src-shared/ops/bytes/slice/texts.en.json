@@ -16,5 +16,10 @@
       "tooltip": "How many bytes to take from the offset; when negative, the range stops that many bytes before the end (-20: all but the last 20)"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "offset-and-length": "Offsets count from 0, so the month of this date starts at 5.",
+    "from-the-end": "A negative offset counts from the end: here, the last 3 bytes.",
+    "past-the-end": "A range past the end stops there: a shorter result or an empty one, never an error."
+  }
 }

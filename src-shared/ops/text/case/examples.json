@@ -1,0 +1,112 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "title-and-first",
+      "source": "by hand, from the op's rule",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "don't PANIC, ada",
+              "valueType": "text"
+            }
+          },
+          "title": {
+            "type": "op",
+            "op": "text.case.change",
+            "opVersion": 1,
+            "params": {
+              "to": "title"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "text.case.change",
+            "opVersion": 1,
+            "params": {
+              "to": "upperFirst"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "title.in"
+          },
+          {
+            "from": "data.out",
+            "to": "first.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Title",
+          "request": {
+            "node": "title"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Don't Panic, Ada"
+            }
+          }
+        },
+        {
+          "name": "Upper first",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Don't panic, ada"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sharp-s",
+      "source": "by hand, from Unicode's SpecialCasing",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Straße",
+              "valueType": "text"
+            }
+          },
+          "upper": {
+            "type": "op",
+            "op": "text.case.change",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "upper.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Upper case",
+          "request": {
+            "node": "upper"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "STRASSE"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

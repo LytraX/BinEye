@@ -16,5 +16,9 @@
       "tooltip": "How many places to rotate; rotating by the value's size or more wraps around"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "left": "The first three bytes leave the start and come back at the end.",
+    "wraps-around": "Six bytes rotated by 7 are rotated by 1."
+  }
 }

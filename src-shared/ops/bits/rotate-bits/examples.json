@@ -1,0 +1,113 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "comes-back",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "81"
+            }
+          },
+          "rotate": {
+            "type": "op",
+            "op": "bits.rotate.bits",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "rotate.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Left by 1",
+          "request": {
+            "node": "rotate"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "03"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "byte-order",
+      "source": "by hand: 0x12345678 becomes 0x34567812, and 0x78563412 becomes 0x56341278",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "12345678"
+            }
+          },
+          "big": {
+            "type": "op",
+            "op": "bits.rotate.bits",
+            "opVersion": 1,
+            "params": {
+              "amount": 8,
+              "width": "w32"
+            }
+          },
+          "little": {
+            "type": "op",
+            "op": "bits.rotate.bits",
+            "opVersion": 1,
+            "params": {
+              "amount": 8,
+              "width": "w32",
+              "order": "little"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "big.in"
+          },
+          {
+            "from": "data.out",
+            "to": "little.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Big-endian",
+          "request": {
+            "node": "big"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "34567812"
+            }
+          }
+        },
+        {
+          "name": "Little-endian",
+          "request": {
+            "node": "little"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "78123456"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

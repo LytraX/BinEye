@@ -1,0 +1,134 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "plus",
+      "source": "by hand, from RFC 3986 and the form encoding's rules",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "tea+%26+milk",
+              "valueType": "text"
+            }
+          },
+          "url": {
+            "type": "op",
+            "op": "encode.url.decode",
+            "opVersion": 1
+          },
+          "form": {
+            "type": "op",
+            "op": "encode.url.decode",
+            "opVersion": 1,
+            "params": {
+              "plus": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "url.in"
+          },
+          {
+            "from": "data.out",
+            "to": "form.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As a plus",
+          "request": {
+            "node": "url"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea+&+milk"
+            }
+          }
+        },
+        {
+          "name": "From form data",
+          "request": {
+            "node": "form"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea & milk"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lone-percent",
+      "source": "by hand, from RFC 3986",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "100% caf%C3%A9",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.url.decode",
+            "opVersion": 1
+          },
+          "strict": {
+            "type": "op",
+            "op": "encode.url.decode",
+            "opVersion": 1,
+            "params": {
+              "strict": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "data.out",
+            "to": "strict.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "100% café"
+            }
+          }
+        },
+        {
+          "name": "Under Strict",
+          "request": {
+            "node": "strict"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.url.decode.errors.badEscape",
+            "errorValues": {
+              "offset": "3"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

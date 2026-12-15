@@ -9322,9 +9322,11 @@ Every example is a test, so the documentation can never show a result the engine
   its op (`examples`), failing the op's tests with the file's path when it doesn't fit.
 - **Written for a person:** inputs are literal text where the op takes text, or bytes that are
   text; hex only when the point is binary; each input at most 1 KiB. The op carries only the
-  parameters the example is about. A parser before it or a formatter after it (Parse JSON before
-  Set at path, Format JSON after it; Number to text after a count) keeps the input and the output
-  text.
+  parameters the example is about; a bytes parameter's value is `{ "hex": "…" }`, as a document has
+  it. A number, given or expected, and a bool expected are the engine's bytes in hex ("The number value"), and
+  the documentation shows it as `1000` or `true`. A parser before it or a formatter after it (Parse
+  JSON before Set at path, Format JSON after it; Number to text after a count) keeps the input and
+  the output text.
 - **The captions:** `texts.en.json`'s `examples.<id>`, one sentence each: what the example shows.
 - **The expected outputs are never copied from the engine:** they are written by hand, or made by
   the op's oracle where it has one, and `source` says which.

@@ -1,0 +1,179 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "pretty-and-minified",
+      "source": "by hand, from RFC 8259",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "{\"item\": \"tea\",\n\"price\":1.50}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "pretty": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          },
+          "minified": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "pretty.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "minified.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Pretty",
+          "request": {
+            "node": "pretty"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"item\": \"tea\",\n  \"price\": 1.50\n}"
+            }
+          }
+        },
+        {
+          "name": "Minified",
+          "request": {
+            "node": "minified"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\"item\":\"tea\",\"price\":1.50}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "from-yaml",
+      "source": "by hand, from YAML 1.2 and RFC 8259",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "# Monday\nitem: tea\ncode: 0x1F\nhot: true",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.yaml.parse",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSON",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"item\": \"tea\",\n  \"code\": 31,\n  \"hot\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "source": "by hand, from RFC 8259",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "tea"
+                  },
+                  {
+                    "text": "milk"
+                  }
+                ]
+              }
+            }
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "An array",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[\"tea\",\"milk\"]"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

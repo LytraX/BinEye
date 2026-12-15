@@ -1,0 +1,122 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "png-signature",
+      "source": "by hand, from PNG's signature",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d49484452"
+            }
+          },
+          "png": {
+            "type": "op",
+            "op": "bytes.test.contains",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "89504e470d0a1a0a"
+              },
+              "where": "start"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "png.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Is a PNG",
+          "request": {
+            "node": "png"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "where",
+      "source": "by hand, from ASCII",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "mail: %PDF-1.7",
+              "valueType": "text"
+            }
+          },
+          "anywhere": {
+            "type": "op",
+            "op": "bytes.test.contains",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "25504446"
+              }
+            }
+          },
+          "start": {
+            "type": "op",
+            "op": "bytes.test.contains",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "25504446"
+              },
+              "where": "start"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "anywhere.in"
+          },
+          {
+            "from": "data.out",
+            "to": "start.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Anywhere",
+          "request": {
+            "node": "anywhere"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "At the start",
+          "request": {
+            "node": "start"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

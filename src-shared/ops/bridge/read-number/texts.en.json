@@ -39,5 +39,10 @@
   },
   "errors": {
     "tooFew": "{{need}} bytes are needed at offset {{offset}}, and there are {{have}}"
+  },
+  "examples": {
+    "byte-order": "The same two bytes are 1000 with the lowest byte first, and 59395 with the highest first.",
+    "signed": "FF is 255, or -1 when the top bit is the sign.",
+    "png-width": "A PNG's width is at offset 16, four bytes with the highest first: 640."
   }
 }

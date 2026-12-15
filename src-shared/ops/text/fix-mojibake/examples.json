@@ -1,0 +1,117 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "cafe",
+      "source": "by hand, from UTF-8 (RFC 3629) and the Windows-1252 table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "CafÃ©",
+              "valueType": "text"
+            }
+          },
+          "fix": {
+            "type": "op",
+            "op": "text.encoding.fix-mojibake",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "fix.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "fix",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Café"
+            }
+          }
+        },
+        {
+          "name": "What was fixed",
+          "request": {
+            "node": "fix",
+            "port": "what"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "UTF-8 read as Windows-1252"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chosen-encodings",
+      "source": "by hand, from the ISO-8859-1 and Windows-1253 tables",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "ÊáëçìÝñá",
+              "valueType": "text"
+            }
+          },
+          "fix": {
+            "type": "op",
+            "op": "text.encoding.fix-mojibake",
+            "opVersion": 1,
+            "params": {
+              "wrong": "iso-8859-1",
+              "right": "windows-1253"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "fix.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "fix",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Καλημέρα"
+            }
+          }
+        },
+        {
+          "name": "What was fixed",
+          "request": {
+            "node": "fix",
+            "port": "what"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "read as ISO-8859-1, now Windows-1253"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

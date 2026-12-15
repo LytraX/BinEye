@@ -1,0 +1,135 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "look-alike",
+      "source": "by hand, from UTF-8 (RFC 3629)",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "é",
+              "valueType": "text"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "é",
+              "valueType": "text"
+            }
+          },
+          "equal": {
+            "type": "op",
+            "op": "bytes.test.equal",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "equal.a"
+          },
+          {
+            "from": "b.out",
+            "to": "equal.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Same bytes",
+          "request": {
+            "node": "equal"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "checksum-case",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "CBF43926",
+              "valueType": "text"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "cbf43926",
+              "valueType": "text"
+            }
+          },
+          "exact": {
+            "type": "op",
+            "op": "bytes.test.equal",
+            "opVersion": 1
+          },
+          "ignoring": {
+            "type": "op",
+            "op": "bytes.test.equal",
+            "opVersion": 1,
+            "params": {
+              "ignoreCase": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "exact.a"
+          },
+          {
+            "from": "b.out",
+            "to": "exact.b"
+          },
+          {
+            "from": "a.out",
+            "to": "ignoring.a"
+          },
+          {
+            "from": "b.out",
+            "to": "ignoring.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As written",
+          "request": {
+            "node": "exact"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Ignoring case",
+          "request": {
+            "node": "ignoring"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

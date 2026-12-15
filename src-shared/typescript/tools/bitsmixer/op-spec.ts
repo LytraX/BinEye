@@ -1000,7 +1000,16 @@ export const exampleGraphSchema = z.strictObject({
         op: z.string().regex(OP_ID),
         opVersion: z.number().int().min(1),
         params: z
-          .record(z.string().regex(ID), z.union([z.boolean(), z.number(), z.string()]))
+          .record(
+            z.string().regex(ID),
+            z.union([
+              z.boolean(),
+              z.number(),
+              z.string(),
+              // A bytes parameter's value, as a document has it
+              z.strictObject({ hex: z.string().regex(HEX) }),
+            ])
+          )
           .optional(),
       }),
     ])

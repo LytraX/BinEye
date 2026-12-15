@@ -34,6 +34,8 @@ const MONO = 7.25;
 const LABEL = 7.6;
 const SMALL = 6.6;
 const SIDES = 32;
+/** Between a parameter's name and its value, with room for a name of wide letters */
+const PARAM_GAP = 24;
 const OP_WIDTH = { least: 150, most: 330 };
 /** A value's node is as wide as its lines; its title widens it to this and is cut past it */
 const VALUE_TITLE_MOST = 210;
@@ -78,16 +80,17 @@ function valueSize(node: DrawnNode, open: boolean, errorLines: number) {
   const note = node.value?.note;
   const count =
     (node.error === undefined ? Math.max(1, lines.length) : errorLines) + (note ? 1 : 0);
-  const columns = node.value
-    ? [...valueLines(node.value), ...(note ? [note] : [])].map(textColumns)
-    : [ERROR_COLUMNS];
+  // An error is in words, which are narrower than a value's characters
+  const widest = node.value
+    ? Math.max(...[...valueLines(node.value), ...(note ? [note] : [])].map(textColumns)) * MONO
+    : ERROR_COLUMNS * SMALL;
   return {
     height:
       2 * VALUE_PADDING +
       count * LINE +
       (folds ? FOLD_ROW : 0) +
       (node.value?.form === 'picture' ? PICTURE : 0),
-    width: Math.max(...columns) * MONO + 26,
+    width: widest + 26,
   };
 }
 
@@ -114,7 +117,7 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
         p => textColumns(p.label) * LABEL + textColumns(p.words) * SMALL + SIDES + 16
       ),
       ...node.params.map(
-        p => textColumns(p.label) * LABEL + textColumns(p.value ?? '') * MONO + SIDES + 16
+        p => textColumns(p.label) * LABEL + textColumns(p.value ?? '') * MONO + SIDES + PARAM_GAP
       )
     );
     return {

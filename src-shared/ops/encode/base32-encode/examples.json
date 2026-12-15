@@ -1,0 +1,109 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "whole-group",
+      "source": "by hand, five bits a character by RFC 4648's table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Hello",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.base32.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Base32",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "JBSWY3DP"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "padding",
+      "source": "by hand, five bits a character by RFC 4648's table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Hi",
+              "valueType": "text"
+            }
+          },
+          "padded": {
+            "type": "op",
+            "op": "encode.base32.encode",
+            "opVersion": 1
+          },
+          "bare": {
+            "type": "op",
+            "op": "encode.base32.encode",
+            "opVersion": 1,
+            "params": {
+              "padding": false
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "padded.in"
+          },
+          {
+            "from": "data.out",
+            "to": "bare.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Padded",
+          "request": {
+            "node": "padded"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "JBUQ===="
+            }
+          }
+        },
+        {
+          "name": "Without padding",
+          "request": {
+            "node": "bare"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "JBUQ"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

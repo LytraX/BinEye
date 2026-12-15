@@ -14,5 +14,9 @@
   "errors": {
     "badEscape": "An = at offset {{offset}} isn't followed by two upper-case hex digits or a line break (Strict)",
     "invalidCharacter": "The byte 0x{{byte}} at offset {{offset}} isn't quoted-printable (Strict)"
+  },
+  "examples": {
+    "soft-line-break": "=C3=A9 are the two bytes of é, and the = at the line's end joins the next line to it.",
+    "plain-equals": "An = without two hex digits or a line break after it stays as it is, and Strict refuses it."
   }
 }

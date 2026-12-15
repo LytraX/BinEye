@@ -29,5 +29,9 @@
   },
   "errors": {
     "findEmpty": "Find is empty: type the text to find"
+  },
+  "examples": {
+    "all-or-first": "Every - becomes a /, or only the first.",
+    "remove": "With Replace with left empty, what is found is removed."
   }
 }

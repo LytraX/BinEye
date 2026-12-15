@@ -23,5 +23,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "text": "Each byte becomes two hex digits: é is two bytes in UTF-8, so it becomes four.",
+    "mac-address": "Upper case with a colon between bytes writes a network card's address the usual way."
+  }
 }

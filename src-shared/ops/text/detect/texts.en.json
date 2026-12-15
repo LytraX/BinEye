@@ -21,5 +21,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "utf-8": "Bytes past ASCII that are valid UTF-8 are hardly ever anything else.",
+    "short-text": "The Greek word και is taken for Windows-1251: three letters fit Cyrillic as well as Greek, so look at the other candidates."
+  }
 }

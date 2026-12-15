@@ -1,0 +1,162 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "offset-and-length",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "2026-12-15",
+              "valueType": "text"
+            }
+          },
+          "slice": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 5,
+              "toEnd": false,
+              "length": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "slice.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Month",
+          "request": {
+            "node": "slice"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "12"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "from-the-end",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "report.txt",
+              "valueType": "text"
+            }
+          },
+          "slice": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": -3
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "slice.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "File type",
+          "request": {
+            "node": "slice"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "txt"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-the-end",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "BinEye",
+              "valueType": "text"
+            }
+          },
+          "shorter": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 3,
+              "toEnd": false,
+              "length": 100
+            }
+          },
+          "empty": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 100
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "shorter.in"
+          },
+          {
+            "from": "data.out",
+            "to": "empty.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Shorter",
+          "request": {
+            "node": "shorter"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Eye"
+            }
+          }
+        },
+        {
+          "name": "Empty",
+          "request": {
+            "node": "empty"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

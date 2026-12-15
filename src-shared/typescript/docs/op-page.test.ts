@@ -205,4 +205,56 @@ describe('in plain text', () => {
     expect(text).toContain('  Out (hex): 5678\n');
     expect(text).toContain('  Bytes: 3132\n');
   });
+
+  it('a number or a true or false is in words, in a list too', () => {
+    const of = op('bytes.an.op', {});
+    const outputs = [
+      { id: 'size', type: 'number' },
+      { id: 'same', type: 'bool' },
+      { id: 'offsets', type: 'list', items: ['number'] },
+    ];
+    const value = (hex: string) => ({ outcome: 'value', out: { hex } });
+    const steps = [
+      { name: 'Size', request: { node: 'run' }, expect: value('00001000e803') },
+      { name: 'Same', request: { node: 'run', port: 'same' }, expect: value('01') },
+      { name: 'Other', request: { node: 'run', port: 'same' }, expect: value('00') },
+      {
+        name: 'Offsets',
+        request: { node: 'run', port: 'offsets' },
+        expect: {
+          outcome: 'value',
+          list: { type: 'number', items: [{ hex: '0000080000' }, { hex: '0000080006' }] },
+        },
+      },
+    ];
+    const example = {
+      id: 'one',
+      source: 'by hand',
+      graph: {
+        nodes: {
+          data: { type: 'input', value: { hex: '00ff' } },
+          run: { type: 'op', op: 'bytes.an.op', opVersion: 1 },
+        },
+        wires: [{ from: 'data.out', to: 'run.in' }],
+      },
+      steps,
+    } as unknown as OpExample;
+    const ports = Object.fromEntries(outputs.map(({ id }) => [id, PORT]));
+    const text = renderText(
+      page({
+        ...of,
+        spec: { ...of.spec, outputs } as OpSpec,
+        texts: {
+          ...of.texts,
+          ports: { in: PORT, ...ports },
+          examples: { one: 'An example' },
+        },
+        examples: [example],
+      })
+    );
+    expect(text).toContain('  Size: 1000\n');
+    expect(text).toContain('  Same: true\n');
+    expect(text).toContain('  Other: false\n');
+    expect(text).toMatch(/ {2}Offsets:\s+0\n\s+6\n/);
+  });
 });

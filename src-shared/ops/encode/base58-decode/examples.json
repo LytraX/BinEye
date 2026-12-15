@@ -1,0 +1,87 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "leading-ones",
+      "source": "by hand, by multiplying by 58",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "11233QC4",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base58.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000287fb4cd"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "letter-o",
+      "source": "by hand, from the alphabet",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "2NEpO7TZRRrLZSi2U",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base58.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The letter O",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.base58.decode.errors.invalidCharacter",
+            "errorValues": {
+              "byte": "4f",
+              "offset": "4"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

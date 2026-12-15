@@ -1,0 +1,110 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "one-byte-accent",
+      "source": "by hand, from RFC 3629",
+      "graph": {
+        "nodes": {
+          "utf8": {
+            "type": "input",
+            "value": {
+              "hex": "436166c3a9"
+            }
+          },
+          "windows": {
+            "type": "input",
+            "value": {
+              "hex": "436166e9"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "text.test.utf8",
+            "opVersion": 1
+          },
+          "second": {
+            "type": "op",
+            "op": "text.test.utf8",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "utf8.out",
+            "to": "first.in"
+          },
+          {
+            "from": "windows.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As UTF-8",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "As Windows-1252",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cut-character",
+      "source": "by hand, from RFC 3629",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "3520e282"
+            }
+          },
+          "valid": {
+            "type": "op",
+            "op": "text.test.utf8",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "valid.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Cut short",
+          "request": {
+            "node": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "little-to-big",
+      "source": "by hand: 1000 is 0x3E8",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "e8030000"
+            }
+          },
+          "swap": {
+            "type": "op",
+            "op": "bytes.order.swap-endianness",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "swap.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Highest byte first",
+          "request": {
+            "node": "swap"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000003e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-size",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0102030405060708"
+            }
+          },
+          "pairs": {
+            "type": "op",
+            "op": "bytes.order.swap-endianness",
+            "opVersion": 1,
+            "params": {
+              "width": "w2"
+            }
+          },
+          "fours": {
+            "type": "op",
+            "op": "bytes.order.swap-endianness",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "pairs.in"
+          },
+          {
+            "from": "data.out",
+            "to": "fours.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Words of 2 bytes",
+          "request": {
+            "node": "pairs"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0201040306050807"
+            }
+          }
+        },
+        {
+          "name": "Words of 4 bytes",
+          "request": {
+            "node": "fours"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0403020108070605"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

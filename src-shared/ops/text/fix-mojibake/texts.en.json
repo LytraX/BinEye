@@ -24,5 +24,9 @@
       "tooltip": "The encoding the bytes really were in: UTF-8 for nearly all mojibake"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "cafe": "é is two bytes in UTF-8, and Windows-1252 reads them as two characters, Ã and ©.",
+    "chosen-encodings": "Greek read as ISO-8859-1 looks like accented letters, not like an error, so you choose both encodings."
+  }
 }

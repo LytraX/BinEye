@@ -1,0 +1,87 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "text",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "stressed",
+              "valueType": "text"
+            }
+          },
+          "reverse": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "reverse.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Reversed",
+          "request": {
+            "node": "reverse"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "desserts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "unit",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0001020304050607"
+            }
+          },
+          "reverse": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {
+              "unit": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "reverse.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Reversed",
+          "request": {
+            "node": "reverse"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0405060700010203"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

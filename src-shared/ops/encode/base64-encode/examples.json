@@ -1,0 +1,108 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "one-byte-left",
+      "source": "by hand, six bits a character by RFC 4648's tables",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Bits",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.base64.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Base64",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Qml0cw=="
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "url-alphabet",
+      "source": "by hand, six bits a character by RFC 4648's tables",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "fbefff"
+            }
+          },
+          "standard": {
+            "type": "op",
+            "op": "encode.base64.encode",
+            "opVersion": 1
+          },
+          "url": {
+            "type": "op",
+            "op": "encode.base64.encode",
+            "opVersion": 1,
+            "params": {
+              "alphabet": "url"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "standard.in"
+          },
+          {
+            "from": "data.out",
+            "to": "url.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Standard",
+          "request": {
+            "node": "standard"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "++//"
+            }
+          }
+        },
+        {
+          "name": "For a URL",
+          "request": {
+            "node": "url"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "--__"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

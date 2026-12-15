@@ -1,0 +1,88 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "text",
+      "source": "by hand, from UTF-8 (RFC 3629)",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Café",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.hex.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Hex",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "436166c3a9"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mac-address",
+      "source": "by hand; the address is of RFC 7042's range for documentation",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00005e00532a"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.hex.encode",
+            "opVersion": 1,
+            "params": {
+              "letterCase": "upper",
+              "separator": "colon"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Address",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "00:00:5E:00:53:2A"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

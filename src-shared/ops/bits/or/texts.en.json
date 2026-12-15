@@ -17,5 +17,8 @@
       "tooltip": "At least one byte, repeated over the bytes from their start. It can be wired from another node"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "lower-case": "Hex 20 is the one bit between A and a, so setting it turns the letters A to Z to lower case."
+  }
 }

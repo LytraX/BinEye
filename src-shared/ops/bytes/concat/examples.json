@@ -1,0 +1,56 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "nothing-between",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "Hello ",
+              "valueType": "text"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "world",
+              "valueType": "text"
+            }
+          },
+          "join": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "join.a"
+          },
+          {
+            "from": "b.out",
+            "to": "join.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Joined",
+          "request": {
+            "node": "join"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Hello world"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

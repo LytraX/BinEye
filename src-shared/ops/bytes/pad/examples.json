@@ -1,0 +1,116 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "pkcs7",
+      "source": "by hand, from RFC 5652",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "BinEye",
+              "valueType": "text"
+            }
+          },
+          "pad": {
+            "type": "op",
+            "op": "bytes.pad.pad",
+            "opVersion": 1,
+            "params": {
+              "block": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "pad.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Padded",
+          "request": {
+            "node": "pad"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "42696e4579650202"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "full-block",
+      "source": "by hand, from RFC 5652",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "12345678",
+              "valueType": "text"
+            }
+          },
+          "pkcs7": {
+            "type": "op",
+            "op": "bytes.pad.pad",
+            "opVersion": 1,
+            "params": {
+              "block": 8
+            }
+          },
+          "zeros": {
+            "type": "op",
+            "op": "bytes.pad.pad",
+            "opVersion": 1,
+            "params": {
+              "scheme": "zeros",
+              "block": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "pkcs7.in"
+          },
+          {
+            "from": "data.out",
+            "to": "zeros.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With PKCS #7",
+          "request": {
+            "node": "pkcs7"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "31323334353637380808080808080808"
+            }
+          }
+        },
+        {
+          "name": "With Zeros",
+          "request": {
+            "node": "zeros"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3132333435363738"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -28,5 +28,9 @@
   },
   "errors": {
     "findEmpty": "Find is empty: type the text to look for"
+  },
+  "examples": {
+    "file-ending": "Looks for .jpg at the end only, which a camera's .JPG matches with Ignore case.",
+    "no-pattern": "Find is text, not a pattern: the dot in 1.5 is only a dot, so 125 doesn't match."
   }
 }

@@ -6,5 +6,9 @@
     "out": { "label": "Valid", "tooltip": "True when the bytes are UTF-8 with no invalid sequence" }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "one-byte-accent": "The é of Café is C3 A9 in UTF-8; in Windows-1252 it is E9, which alone isn't valid UTF-8.",
+    "cut-character": "€ is E2 82 AC: without its last byte the text isn't valid."
+  }
 }

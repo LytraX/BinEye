@@ -1,0 +1,166 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "two-encodings",
+      "source": "by hand, from UTF-8 (RFC 3629) and the Windows-1252 table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Café",
+              "valueType": "text"
+            }
+          },
+          "utf8": {
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1
+          },
+          "windows": {
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "windows-1252"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "utf8.in"
+          },
+          {
+            "from": "data.out",
+            "to": "windows.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "In UTF-8",
+          "request": {
+            "node": "utf8"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "436166c3a9"
+            }
+          }
+        },
+        {
+          "name": "In Windows-1252",
+          "request": {
+            "node": "windows"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "436166e9"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cannot-hold",
+      "source": "by hand, from the ISO-8859-1 table: € is U+20AC, 8364",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "5 €",
+              "valueType": "text"
+            }
+          },
+          "error": {
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "iso-8859-1"
+            }
+          },
+          "replace": {
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "iso-8859-1",
+              "unencodable": "replace"
+            }
+          },
+          "escape": {
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "iso-8859-1",
+              "unencodable": "escape"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "error.in"
+          },
+          {
+            "from": "data.out",
+            "to": "replace.in"
+          },
+          {
+            "from": "data.out",
+            "to": "escape.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Error",
+          "request": {
+            "node": "error"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "text.encoding.encode.errors.unencodable",
+            "errorValues": {
+              "encoding": "Latin-1 (ISO-8859-1)",
+              "char": "€",
+              "codePoint": "U+20AC",
+              "offset": "2"
+            }
+          }
+        },
+        {
+          "name": "Replace",
+          "request": {
+            "node": "replace"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "5 ?"
+            }
+          }
+        },
+        {
+          "name": "Escape",
+          "request": {
+            "node": "escape"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "5 &#8364;"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

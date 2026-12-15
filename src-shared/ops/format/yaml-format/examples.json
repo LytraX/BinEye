@@ -1,0 +1,103 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "from-json",
+      "source": "by hand, from YAML 1.2",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "{\"item\": \"tea\",\n\"sizes\": [\n  \"small\",\n  \"large\"\n]}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "yaml": {
+            "type": "op",
+            "op": "format.yaml.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "yaml.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As YAML",
+          "request": {
+            "node": "yaml"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "item: tea\nsizes:\n  - small\n  - large\n"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quotes",
+      "source": "by hand, from YAML 1.2, and from YAML 1.1 for no",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "{\"country\": \"no\",\n\"version\": \"1.0\",\n\"city\": \"Oslo\"}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "yaml": {
+            "type": "op",
+            "op": "format.yaml.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "yaml.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As YAML",
+          "request": {
+            "node": "yaml"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "country: \"no\"\nversion: \"1.0\"\ncity: Oslo\n"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

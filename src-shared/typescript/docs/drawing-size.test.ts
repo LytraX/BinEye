@@ -32,3 +32,14 @@ it('other long text is cut to the node’s width', () => {
   expect(drawnSize(result(text)).width).toBeGreaterThan(Math.max(...lines.map(textColumns)) * 7.2);
   expect(drawnSize(result(text)).width).toBeLessThanOrEqual(304);
 });
+
+it('a parameter’s value has room beside a name of wide letters', () => {
+  const { width } = drawnSize({
+    ...result(''),
+    kind: 'op',
+    value: undefined,
+    params: [{ id: 'where', label: 'Where', value: 'At the start' }],
+  });
+  // The name takes 43 px, a character of the value 7.2, the sides and the gap 46
+  expect(width).toBeGreaterThanOrEqual(43 + 12 * 7.2 + 46);
+});

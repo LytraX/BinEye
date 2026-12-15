@@ -7,6 +7,7 @@ const intentional = new Map([
   ['src-shared/cpp/bineye/text/mojibake.h', 'The repair op recognizes these spellings.'],
   ['scripts/bitsmixer/mojibake-oracle.py', 'The repair oracle uses misdecoded inputs.'],
   ['src-shared/ops/text/fix-mojibake/texts.en.json', 'The op describes garbled text by example.'],
+  ['src-shared/ops/text/fix-mojibake/examples.json', 'The op’s examples repair garbled text.'],
   [
     'src-shared/ops/text/fix-mojibake/vectors/made.json',
     'The repair vectors use misdecoded inputs.',
