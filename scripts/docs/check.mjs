@@ -48,7 +48,8 @@ const REFUSED_FRONT = [
   [['title: **T**', 'description: D', 'order: 1'], 2],
 ];
 
-const FRONT = ['title: T', 'description: D', 'order: 1'];
+// Quoted words at both ends aren't quotes around the whole
+const FRONT = ['title: T', 'description: "A" and "B"', 'order: 1'];
 const guideText = (front, line) => ['---', ...front, '---', line, ''].join('\n');
 
 /** What a guide may not have is still refused, each at its line */

@@ -141,7 +141,7 @@ guides go in `docs/en/guides/<tool>/`. A reference made from something other tha
 
 | What | Where |
 | --- | --- |
-| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every page has a text form; the errors' values have words | `npm run check-docs` (in `npm run check`), and the build |
+| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
 | Every example, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |

@@ -251,7 +251,7 @@ const textOf = (node: Node): string => node.value ?? (node.children ?? []).map(t
 
 /** Why a title or a description, which show as they are written, isn't plain text; or null */
 async function markupIn(file: string, value: string): Promise<string | null> {
-  if (/^(["']).*\1$/.test(value)) return 'quotes around it';
+  if (/^(["'])(?:(?!\1).)*\1$/.test(value)) return 'quotes around it';
   return textOf(await parse(file, value, 'md')) === value ? null : 'Markdown in it';
 }
 
