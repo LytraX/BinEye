@@ -466,6 +466,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Words: Maximum gives the larger number when one input is signed and the other isn't. An unsigned 255
+  beside a signed 8-bit number came out as -1; it is 255 now, at 16 bits.
 - Words: a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port. It
   was refused before, though the mapper's port lit up.
 - Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.

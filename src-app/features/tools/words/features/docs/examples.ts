@@ -354,6 +354,11 @@ export const EXAMPLES = {
       inputs: { 'input-a': unsigned(7), 'input-b': unsigned(12) },
       results: { output: unsigned(12) },
     },
+    {
+      id: 'mixed',
+      inputs: { 'input-a': unsigned(255), 'input-b': signed(5) },
+      results: { output: signed(255, 16) },
+    },
   ],
 
   // Bits

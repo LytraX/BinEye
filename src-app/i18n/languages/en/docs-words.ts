@@ -352,7 +352,10 @@ const texts: WordsDocsTexts = {
       unsigned: '0xFF is 255 when it is unsigned, so 1 is the smaller.',
       signed: 'The same bits are -1 when they are signed, and now they are the smaller.',
     },
-    'operation.max': { larger: 'The larger of 7 and 12.' },
+    'operation.max': {
+      larger: 'The larger of 7 and 12.',
+      mixed: 'One input is signed, so the result is too, and 255 with a sign takes 16 bits.',
+    },
 
     'operation.shift-left': {
       times: 'Two places to the left is the same as times four.',

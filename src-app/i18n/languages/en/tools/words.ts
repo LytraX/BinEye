@@ -373,7 +373,7 @@ export default {
       absolute:
         'The distance of a number from zero: -5 becomes 5. The result grows if it has to: an 8-bit -128 becomes 128, at 16 bits. With Wrap at input width it stays -128.',
       min: 'The smaller of two numbers, each read with its own sign: an 8-bit 0xFF is below 1 when it is signed (-1) and above it when it isn’t (255). The result is as wide as the wider input.',
-      max: 'The larger of two numbers, each read with its own sign. The result is as wide as the wider input, and signed if either is: the 255 of an unsigned 8-bit input beside a signed 8-bit one is read as -1.',
+      max: 'The larger of two numbers, each read with its own sign. The result is signed if either input is, and as wide as the wider one, or wider where the value needs it: an unsigned 255 beside a signed 8-bit number is 255 at 16 bits.',
       'shift-left':
         'Moves the bits to the left and fills with zeros. The result stays as wide as VALUE, so what is pushed past its top is lost. A shift by the whole width or more gives 0.',
       'shift-right':
