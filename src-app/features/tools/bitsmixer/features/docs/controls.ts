@@ -6,8 +6,8 @@
 import type { TranslationKey } from '@i18n';
 import type { EntryKind } from '../nodes/node-entries';
 
-/** Where a control is: in the node itself, on its bar, or in its menu */
-export type ControlPlace = 'node' | 'bar' | 'menu';
+/** Where a control is: in the node itself, on its bar, in the bar's ⋯, or in the node's menu */
+export type ControlPlace = 'node' | 'bar' | 'options' | 'menu';
 
 /** A text's key, or a parameter of the op the node is in the engine, which names its own */
 export type ControlName = TranslationKey | `param:${string}`;
@@ -64,9 +64,10 @@ export const CONTROLS = {
   },
   'monitor.tree': {
     query: ['bar', 'tools.bitsmixer.nodes.tree.queryAction'],
-    copyPath: ['bar', 'tools.bitsmixer.nodes.tree.copyPath'],
+    copyPath: ['node', 'tools.bitsmixer.nodes.tree.copyPath'],
     pins: ['node', 'tools.bitsmixer.nodes.tree.pins.title'],
     rowActions: ['node', 'tools.bitsmixer.nodes.tree.reader.actions'],
+    copy: ['bar', 'tools.bitsmixer.nodes.text.copy'],
     ...VIEW,
   },
   'monitor.entropy': {
@@ -93,9 +94,10 @@ export const CONTROLS = {
     bytes: ['bar', 'tools.bitsmixer.nodes.diff.modes.bytes'],
     previous: ['bar', 'tools.bitsmixer.nodes.diff.previous'],
     next: ['bar', 'tools.bitsmixer.nodes.diff.next'],
-    ignoreWhitespace: ['bar', 'tools.bitsmixer.nodes.diff.ignoreWhitespace'],
-    ignoreCase: ['bar', 'tools.bitsmixer.nodes.diff.ignoreCase'],
-    compareLineEndings: ['bar', 'tools.bitsmixer.nodes.diff.compareLineEndings'],
+    ignoreWhitespace: ['options', 'tools.bitsmixer.nodes.diff.ignoreWhitespace'],
+    ignoreCase: ['options', 'tools.bitsmixer.nodes.diff.ignoreCase'],
+    compareLineEndings: ['options', 'tools.bitsmixer.nodes.diff.compareLineEndings'],
+    copy: ['bar', 'tools.bitsmixer.nodes.text.copy'],
     ...VIEW,
   },
   'monitor.report': {
@@ -106,6 +108,7 @@ export const CONTROLS = {
     insert: ['node', 'tools.bitsmixer.nodes.report.insert'],
     images: ['bar', 'tools.bitsmixer.nodes.report.images'],
     show: ['menu', 'tools.bitsmixer.sidebar.show'],
+    copy: ['bar', 'tools.bitsmixer.nodes.text.copy'],
     ...VIEW,
   },
   'monitor.save': {

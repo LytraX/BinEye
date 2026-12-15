@@ -1,8 +1,8 @@
 /**
- * General: the app-wide settings (how BinEye is updated), then About: the version,
- * where the settings are kept on the web, the license line, and the links: the documentation, what's new, the privacy
- * policy, the license, the source code, the third-party notices and the install notes. The source
- * code link is on every host, the web app's included: the AGPL asks that people who use BinEye over
+ * General: the app-wide settings (how BinEye is updated), then About: the version, where the
+ * settings are kept on the web, the license line, and the links: the documentation, what's new, the
+ * privacy policy, the license, the source code, the third-party notices and the install notes. The
+ * source code link is on every host, the web app's included: the AGPL asks that people who use BinEye over
  * a network can find it.
  */
 import { useEffect, useState } from 'react';

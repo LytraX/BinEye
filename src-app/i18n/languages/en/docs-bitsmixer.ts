@@ -39,6 +39,7 @@ export interface BitsmixerDocsTexts {
 }
 
 const SAVE = 'Writes the value wired in to a file you choose.';
+const SAVE_ITEM = 'Writes the value wired in to a file you choose: of a list, the item shown.';
 const WINDOW =
   'Shows this view in the monitor sidebar’s own window, where the browser or the system allows one.';
 const FOLLOWS = 'Any value. A list shows one item at a time, with buttons to step through them.';
@@ -48,7 +49,7 @@ const texts: BitsmixerDocsTexts = {
     title: 'Nodes',
     line: 'The nodes that aren’t operations: where values come from, what bends a wire, what shows and checks a value, and the Tree that builds a record.',
     body: [
-      'Add a node from the picker, the list beside the sheet, or drop a wire on an empty place to choose what it goes to. A node’s menu opens with the button at the start of its header, or with a right-click on the header. It ends with Copy ID and Documentation, after Rename… for a node that can have a name. What the node itself offers is above them.',
+      'Add a node from the picker, the list beside the sheet, or drop a wire on an empty place to choose what it goes to. A node’s menu opens with the button at the start of its header, or with a right-click on the header. It ends with Copy ID and Documentation, after Rename… for a node that can have a name. What the node itself offers is above them. A Reroute has no header: right-click its dot.',
     ],
   },
   groups: {
@@ -59,13 +60,18 @@ const texts: BitsmixerDocsTexts = {
     record: 'Put a record together from names and values.',
   },
   controls: 'On the node',
-  places: { node: 'in the node', bar: 'on its bar', menu: 'in its menu' },
+  places: {
+    node: 'in the node',
+    bar: 'on its bar',
+    options: 'on its bar, under ⋯',
+    menu: 'in its menu',
+  },
   chain: 'Bytes to hex',
   kinds: {
     file: {
       about: [
         'Choose a file with the button, or drop one on the sheet. A linked file is read where it is, in the parts the nodes ask for, so a file of several gigabytes opens at once. When a linked file changes on disk, the node says so and offers to reload it.',
-        'The size up to which a file goes into the sheet is the setting “Embed added files up to”. Click the file’s name to see where it is, and to embed a linked file or link an embedded one.',
+        'The size up to which a file goes into the sheet is the setting “Embed added files up to”. Click the file’s name to see where it is, and to embed a linked file or, in the desktop app and VS Code, link an embedded one. Some browsers can’t read a linked file again after a reload: choose it once more then.',
       ],
       inputs: [],
       outputs: [{ id: 'out', name: 'Bytes', text: 'The file’s bytes.' }],
@@ -90,7 +96,7 @@ const texts: BitsmixerDocsTexts = {
         text: 'Edits the value as text in the chosen encoding.',
         encoding: 'How the text’s characters become bytes. It shows in Text.',
         lineEnds:
-          'What the Enter key and a paste’s line ends write: LF, CRLF or CR. Its menu also converts the line ends that are there.',
+          'What the Enter key and a paste’s line ends write: LF, CRLF or CR. It shows in Text once the value has a line end. Its menu also converts the line ends that are there.',
         load: 'Copies a small file’s bytes into the node.',
         clear: 'Empties the value.',
         copy: 'Copies the value: hex digits in Hex, the text in Text.',
@@ -98,12 +104,13 @@ const texts: BitsmixerDocsTexts = {
       limits: [
         'A file loads up to 16 MiB, or up to the setting “Embed added files up to” when that is larger. Use a File for a larger one.',
         'Text edits values up to 1 MiB. A larger one is edited in Hex.',
+        'Up to 1 MiB can be copied. For more, wire a Hex view or a Text view.',
       ],
       captions: { text: 'Six characters typed as `Text` are six bytes: B is 42 in hex, i is 69.' },
     },
     'input.number': {
       about: [
-        'An integer keeps every digit, whatever its size. Type it in decimal, or with a prefix: 0x for hex, 0b for binary, 0o for octal. The button in the field changes how the number is shown, 10 or 16, and never its value.',
+        'An integer keeps every digit, up to 1024 bits. Type it in decimal, or with a prefix: 0x for hex, 0b for binary, 0o for octal. The button in the field changes how the number is shown, 10 or 16, and never its value.',
       ],
       inputs: [],
       outputs: [{ id: 'out', name: 'Number', text: 'The number, with its width and sign.' }],
@@ -150,16 +157,22 @@ const texts: BitsmixerDocsTexts = {
     'monitor.hex': {
       about: [
         'Each row has the offset of its first byte, the bytes in hex and the characters they stand for. A byte that isn’t a printable character is a dot. The view reads only the rows it shows, so a value of any size scrolls at once.',
-        'Drag over bytes to select them. What you select in a Tree view, or a block you click in an Entropy view, is marked here when both look at the same value.',
+        'Drag over bytes to select them. What you select in a Tree view, or a block you click in an Entropy view, is marked here when this view shows the same bytes: for a Tree view, those its record was parsed from.',
       ],
-      inputs: [{ id: 'in', name: 'Value', text: FOLLOWS }],
+      inputs: [
+        {
+          id: 'in',
+          name: 'Value',
+          text: `${FOLLOWS} A number, or true or false, shows as its value. A record has no bytes to show: use a Tree view.`,
+        },
+      ],
       outputs: [],
       controls: {
         goTo: 'Type an offset in hex (0x1f00) or decimal (7936) to go there.',
         start: 'Goes to the first byte.',
         end: 'Goes to the last byte.',
         copy: 'Copies the selected bytes as hex, or all of them.',
-        save: SAVE,
+        save: SAVE_ITEM,
         window: WINDOW,
       },
       limits: [
@@ -173,7 +186,7 @@ const texts: BitsmixerDocsTexts = {
     'monitor.text': {
       about: [
         'The encoding is how the view reads bytes; the value itself doesn’t change. A text value is always UTF-8 and shows as it is. With Auto the view looks at the start of the bytes and names the encoding it found.',
-        'A record wired in shows as JSON, a number as its value with its width.',
+        'A record wired in shows as JSON, a number as its value with its width. An XML or HTML tree can’t be written as JSON: use a Tree view for it.',
       ],
       inputs: [{ id: 'in', name: 'Value', text: FOLLOWS }],
       outputs: [],
@@ -221,6 +234,7 @@ const texts: BitsmixerDocsTexts = {
         pins: 'The pinned rows, each with its path, its value and its type.',
         rowActions:
           'A row’s menu: copy its value, its key or its path, read a long value in full, or make a Query from it.',
+        copy: 'Copies the whole record as text.',
         save: SAVE,
         window: WINDOW,
       },
@@ -241,7 +255,7 @@ const texts: BitsmixerDocsTexts = {
         frequency: 'How many times each byte value, 0x00 to 0xFF, is there.',
         block:
           'The bytes in a block: a number, or a size such as 4k or 1m. 4096 unless you choose.',
-        save: SAVE,
+        save: SAVE_ITEM,
         window: WINDOW,
       },
       limits: [
@@ -255,22 +269,25 @@ const texts: BitsmixerDocsTexts = {
     },
     'monitor.image': {
       about: [
-        'The kind of picture is read from the bytes, not from a file’s name. Of an animated GIF it shows the first frame. Under the picture are its type and its size in pixels.',
+        'The kind of picture is read from the bytes, not from a file’s name. Of an animated GIF it shows the first frame. The bar over it has its type, its size in pixels and the size of its bytes.',
       ],
       inputs: [{ id: 'in', name: 'Bytes', text: 'A picture’s bytes.' }],
       outputs: [],
       controls: {
         fit: 'Fits the whole picture in the view.',
-        zoomOut: 'One step back; from 1:1 it goes to Fit.',
+        zoomOut:
+          'One step back; from 1:1, one screen pixel for each of the picture’s, it goes to Fit.',
         zoomIn: 'One step closer, up to 16 screen pixels for each of the picture’s.',
         copy: 'Copies the picture to the clipboard.',
-        copyText: 'Copies an SVG as its text. It’s there for an SVG only.',
-        save: SAVE,
+        copyText:
+          'Copies an SVG as its text. It’s there when the SVG can’t be copied as a picture.',
+        save: SAVE_ITEM,
         window: WINDOW,
       },
       limits: [
         'It shows PNG, JPEG, GIF, WebP, BMP, ICO and SVG.',
         'The bytes can be up to 64 MiB, and the picture up to 100 megapixels.',
+        'A picture that isn’t a PNG is copied as one, up to 4096 × 4096 pixels or as many in another shape.',
       ],
       captions: { svg: 'An SVG typed as text is a picture too.' },
     },
@@ -284,7 +301,7 @@ const texts: BitsmixerDocsTexts = {
         {
           id: 'a',
           name: 'a, b, c, …',
-          text: 'Any value. A free port for one more is always there.',
+          text: 'Any value. A free port for one more is there until all 26 letters are used.',
         },
       ],
       outputs: [
@@ -294,7 +311,7 @@ const texts: BitsmixerDocsTexts = {
       controls: {
         add: 'A new row on the first input.',
         more: 'A row’s menu: name it, duplicate it, move it, turn it off or remove it.',
-        save: SAVE,
+        save: 'Writes the first value wired in to a file, not the checks’ results.',
         window: WINDOW,
       },
       limits: [
@@ -332,10 +349,11 @@ const texts: BitsmixerDocsTexts = {
         bytes: 'Compares byte by byte, at the same offsets.',
         previous: 'Goes to the change before.',
         next: 'Goes to the next change.',
-        ignoreWhitespace: 'Spaces and tabs don’t count as a difference.',
-        ignoreCase: 'Upper and lower case match.',
-        compareLineEndings: 'LF and CRLF count as a difference. Without it they don’t.',
-        save: SAVE,
+        ignoreWhitespace: 'For Lines: spaces and tabs don’t count as a difference.',
+        ignoreCase: 'For Lines: upper and lower case match.',
+        compareLineEndings: 'For Lines: LF and CRLF count as a difference. Without it they don’t.',
+        copy: 'Copies the differences: a unified diff for Lines, the ranges for Bytes.',
+        save: 'Writes the same to a file you choose.',
         window: WINDOW,
       },
       limits: [
@@ -351,7 +369,7 @@ const texts: BitsmixerDocsTexts = {
       about: [
         'Write Markdown, and put a slot where a value belongs: `${total}`. The slot adds a port of its name, and the preview shows what is wired to it. The report follows the sheet, so it’s always up to date.',
         'A slot can show its value in other ways: a list as a table, bytes as a picture or a Hex view. Choose them in the slot’s options.',
-        'Save it as a page of HTML with everything in it, or as Markdown.',
+        'Save it as one page of HTML with its pictures in it, or as Markdown. A picture from the web goes in once you embed it; until then the report has only its address.',
       ],
       inputs: [
         {
@@ -370,6 +388,7 @@ const texts: BitsmixerDocsTexts = {
         insert: 'Chooses an output of this sheet, writes its slot and wires it.',
         images: 'The pictures kept in the document. Replace or remove them here.',
         show: 'Opens the report in the monitor sidebar.',
+        copy: 'Copies the report as Markdown.',
         save: 'Writes the report to a file, as HTML or Markdown.',
         window: WINDOW,
       },
@@ -419,7 +438,7 @@ const texts: BitsmixerDocsTexts = {
       ],
       captions: {
         chain:
-          'Inside the chain “Bytes to hex”. The sheet it opens as uses the chain once: press Enter on it to see this.',
+          'Inside the chain “Bytes to hex”. The sheet it opens as uses the chain once: select it and press Enter to see this.',
       },
     },
     chainOutput: {
@@ -432,12 +451,12 @@ const texts: BitsmixerDocsTexts = {
       limits: ['Chains can be inside other chains, up to 16 deep.'],
       captions: {
         chain:
-          'Inside the chain “Bytes to hex”. The sheet it opens as uses the chain once: press Enter on it to see this.',
+          'Inside the chain “Bytes to hex”. The sheet it opens as uses the chain once: select it and press Enter to see this.',
       },
     },
     tree: {
       about: [
-        'Type the names and the values, or drop a wire on a row’s key or value to take it from the sheet. A wire dropped on an empty place adds a row. Write the record as text with Format JSON, Format YAML or another Format operation.',
+        'Type the names and the values, or drop a wire on a row’s key or value to take it from the sheet. A wire dropped on the node below its rows adds one. Write the record as text with Format JSON, Format YAML or another Format operation.',
         'Put `${value}` in a text row to use the wired value inside a longer text, and `${key}` to use the row’s key.',
         '{{keys:tree.up}} and {{keys:tree.down}} move the selected row, {{keys:tree.nest}} puts it into the Object or Array above it.',
       ],

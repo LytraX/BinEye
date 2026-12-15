@@ -1,9 +1,9 @@
 /**
  * The canvas's legend of the ports: a small `?` button after the zoom opens a panel that says what
  * their shapes, strength and colour mean. The panel and the rows every tool has are here; a tool
- * gives the rows of its own types around them, and the panel ends with a link to its documentation. Every shape is drawn by the canvas's own port
- * component (`PortShape`), so the legend can't drift from the canvas. It closes on Escape, on a
- * press anywhere else and on its button.
+ * gives the rows of its own types around them, and the panel ends with a link to its documentation.
+ * Every shape is drawn by the canvas's own port component (`PortShape`), so the legend can't drift
+ * from the canvas. It closes on Escape, on a press anywhere else and on its button.
  */
 import {
   createContext,

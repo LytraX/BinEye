@@ -119,8 +119,8 @@ const shortcuts: ShortcutsTexts = {
 
     'wordsFields.keep': 'Set the number or the color typed',
     'wordsFields.cancel': 'Put the old one back',
-    'wordsFields.step': 'One up or down, in the bounds of a bit range',
-    'wordsFields.leap': 'Eight up or down, in the bounds of a bit range',
+    'wordsFields.step': 'One up or down, in the fields of a bit range',
+    'wordsFields.leap': 'Eight up or down, in the fields of a bit range',
 
     'panes.size': 'Make it wider or narrower',
     'panes.bounds': 'Its smallest and its largest size',
@@ -167,8 +167,9 @@ const shortcuts: ShortcutsTexts = {
 
     'tree.move': 'Move through the rows',
     'tree.edit': 'Edit the row',
-    'tree.up': 'Move the row up, under its parent',
-    'tree.down': 'Move the row down, under its parent',
+    'tree.newLine': 'Start a new line in a text value; Enter alone keeps it',
+    'tree.up': 'Move the row up among those beside it',
+    'tree.down': 'Move the row down among those beside it',
     'tree.nest': 'Move the row into the object or the list before it',
 
     'chainProperties.order': 'Move the row up or down',

@@ -237,8 +237,8 @@ const page: DocsPageTexts = {
     kinds: { switch: 'on or off', choice: 'choice' },
     asked: 'Off, until you answer yes when BinEye asks at its start',
     updateCheck: [
-      'Only a copy that nothing else updates has this setting: the Windows installer and portable versions, the macOS app and the AppImage. The browser, the Microsoft Store, the Snap Store and VS Code update BinEye themselves.',
-      'A check runs at most once a day, and when you press Check now. The request goes to bineye.lytrax.io and says the version of BinEye you have. As any server does, ours sees the internet address the request comes from, the time, and the name and version of the program that asked, such as BinEye/4.3.0. Its access log keeps this for up to three months, then deletes it.',
+      'Only a copy that nothing else updates has this setting: the Windows installer and portable versions, the macOS app and the AppImage. The browser, the Microsoft Store, the Snap Store, VS Code and a Linux system’s packages are updated in their own way.',
+      'A check runs at most once a day, and when you press Check now. The request goes to bineye.lytrax.io and gives the program’s name and version, such as BinEye/4.3.0. As any server does, ours also sees the time and the internet address the request comes from. Its access log keeps these for up to three months, then deletes them.',
     ],
   },
 };

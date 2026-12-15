@@ -1,8 +1,8 @@
 /**
  * What must hold for the documentation as a whole: every public op and every other node has its
- * page, its description and what else it needs, every shortcut its row, no two pages have one address, every link leads
- * somewhere, and every page says something in its text form with none of the markup left. Returns
- * the problems found.
+ * page, its description and what else it needs, every shortcut its row, no two pages have one
+ * address, every link leads somewhere, and every page says something in its text form with none of
+ * the markup left. Returns the problems found.
  */
 import { DOC_LANGUAGES, helpTarget } from '../../src-shared/typescript/docs/address';
 import {

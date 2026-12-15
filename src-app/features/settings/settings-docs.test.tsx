@@ -2,7 +2,7 @@
  * The documentation's page of settings says what the settings screen has: every setting by its name,
  * with what it does, the values it's chosen from and what it is at first, and no other.
  */
-import { render, type RenderResult } from '@testing-library/react';
+import { fireEvent, render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { plainText, type Field } from '@shared/docs/body';
 import '@i18n';
@@ -47,6 +47,18 @@ function shownValue(row: Element): string {
   return chosen?.textContent?.trim() ?? '';
 }
 
+/** The values a row's control offers: its buttons', or its menu's items; a switch has none listed */
+function offeredValues(row: Element): string[] | undefined {
+  const textsOf = (found: Iterable<Element>) => [...found].map(each => each.textContent?.trim());
+  const menu = row.querySelector('[aria-haspopup="menu"]');
+  const buttons = row.querySelectorAll('[aria-pressed]');
+  if (!menu) return buttons.length ? textsOf(buttons) : undefined;
+  fireEvent.click(menu);
+  const items = textsOf(document.querySelectorAll('[data-menu-root] [role^="menuitem"]'));
+  fireEvent.click(menu);
+  return items;
+}
+
 async function open(load: () => Promise<React.ComponentType>): Promise<RenderResult> {
   const Page = await load();
   return render(
@@ -70,10 +82,13 @@ it.each(['general', 'words', 'bitsmixer'])('%s: the settings of the screen', asy
     rows.map(row => row.getAttribute('data-setting')?.split('.').join('-').toLowerCase())
   );
   // A control the screen shows outside a setting's row would be missed above
-  const controls = [...container.querySelectorAll('input, [role="switch"], [aria-pressed]')];
+  const controls = [
+    ...container.querySelectorAll('input, [role="switch"], [aria-pressed], [aria-haspopup]'),
+  ];
   expect(controls.filter(control => !control.closest('[data-setting]'))).toEqual([]);
   rows.forEach((row, i) => {
-    const { name, text, facts } = fields[i];
+    const { name, text, facts, values } = fields[i];
+    expect([name, values]).toEqual([name, offeredValues(row)]);
     const words = row.textContent ?? '';
     expect(words).toContain(name);
     for (const sentence of plainText(text).split('. '))

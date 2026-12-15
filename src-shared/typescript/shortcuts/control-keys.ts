@@ -106,6 +106,7 @@ const SPECS = {
 
   'tree.move': { place: 'tree', keys: ['ArrowUp', 'ArrowDown'] },
   'tree.edit': { place: 'tree', keys: ['Enter'] },
+  'tree.newLine': { place: 'tree', keys: ['Shift+Enter'] },
 
   'chainProperties.order': { place: 'chainProperties', keys: ['ArrowUp', 'ArrowDown'] },
 } as const satisfies Record<string, KeysSpec>;

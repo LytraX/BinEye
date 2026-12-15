@@ -50,6 +50,8 @@ it('has the sidebar without its window', () => {
   );
   expect(document.querySelector('[data-bm-sidebar-window-button]')).toBeNull();
   expect(items().some(t => /window/i.test(t ?? ''))).toBe(false);
+  expect(items()).toContain('Copy ID');
+  expect(document.querySelector('[data-node-documentation]')).toBeNull();
   act(() => {
     sidebarTabs.choose(id);
     sidebarTabs.pin(id);
