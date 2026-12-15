@@ -25,7 +25,7 @@ request: [Development](development.md#release).
 4. `npm run compose:docs`: the composed page under `docs/en/app` is up to date.
 5. `node scripts/bitsmixer/check-version-bump.mjs`: the versions of BitsMixer's ops, format
    descriptions and built-in chains, against the last release's tag
-   ([ENGINE.md, Versions](../architecture/bitsmixer/ENGINE.md)).
+   ([ENGINE.md, How to add an op](../architecture/bitsmixer/ENGINE.md#how-to-add-an-op), "Versions").
 6. The web app and the extension are built.
 7. `node scripts/third-party-notices.mjs --check`: `THIRD-PARTY-NOTICES.txt` lists every package
    in the two builds, each under a licence BinEye can ship.
