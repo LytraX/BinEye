@@ -167,8 +167,9 @@ ever deleted: older versions' downloads stay, and so do old hashed assets, which
 an older version may load. Files are compared by content, so deploying the same run again sends
 nothing.
 
-The server allows each target's deploy key (`DEPLOY_KEY_NEXT`, `DEPLOY_KEY_PRODUCTION`, with
-`DEPLOY_KNOWN_HOSTS`) only to upload into that site (`rrsync -wo -no-del`): it can't read, list
+The server's address and account are the secrets `DEPLOY_HOST`, `DEPLOY_PORT` and `DEPLOY_USER`
+(the deploy stops first, naming any secret that is missing). The server allows each target's deploy
+key (`DEPLOY_KEY_NEXT`, `DEPLOY_KEY_PRODUCTION`, with `DEPLOY_KNOWN_HOSTS`) only to upload into that site (`rrsync -wo -no-del`): it can't read, list
 or delete. So the last step checks the result over https: the served files match the uploaded ones,
 the downloads match `SHA256SUMS`, and the redirects point at this version. One deploy per target runs
 at a time, and a running deploy is never cancelled.
