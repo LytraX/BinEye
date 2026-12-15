@@ -671,8 +671,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     RequestExecutionLevel user
     InstallDir \\\"$LOCALAPPDATA\\\\BinEye\\\"
     !define MUI_PAGE_HEADER_TEXT \\\"About BinEye\\\"
-    !define MUI_PAGE_HEADER_SUBTEXT \\\"BinEye is free software. This is for your information: there is nothing to accept.\\\"
-    !define MUI_LICENSEPAGE_TEXT_TOP \\\"The notice. Press Page Down to see the rest of it.\\\"
+    !define MUI_PAGE_HEADER_SUBTEXT \\\"BinEye is free software. What you make with it is yours.\\\"
+    !define MUI_LICENSEPAGE_TEXT_TOP \\\"Press Page Down to see the rest.\\\"
     !define MUI_LICENSEPAGE_TEXT_BOTTOM \\\"$(^ClickNext)\\\"
     !define MUI_LICENSEPAGE_BUTTON \\\"$(^NextBtn)\\\"
   ")

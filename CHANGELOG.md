@@ -299,7 +299,7 @@ own; their changes are listed under the release they lead to. Versions follow
   https://github.com/LytraX/BinEye, and bugs and ideas go to its issues. What you make with BinEye
   stays yours. Settings, under General, links the source code and the notices of the software
   BinEye includes; the license and the notices also come with every download. The Windows installer
-  shows the notice to read, with nothing to accept.
+  shows the notice.
 
 ### Changed
 
