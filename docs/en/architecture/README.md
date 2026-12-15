@@ -5,6 +5,8 @@
 - [HOST.md](HOST.md): the hosts (desktop, web, VS Code).
 - [LOADING.md](LOADING.md): the app's start.
 - [START_SCREEN.md](START_SCREEN.md): the start screen and the examples, and how to add one.
+- [DOCS.md](DOCS.md): the documentation at `/help`: where its pages come from, and how to add a guide,
+  a component or a tool's section.
 - [STATE_MANAGEMENT.md](STATE_MANAGEMENT.md): the stores.
 - [SETTINGS.md](SETTINGS.md): the settings layer, each host's store, the settings screen, and VS
   Code's settings.

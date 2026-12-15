@@ -22,8 +22,9 @@ better checked before the merge: start `build.yml` by hand on its branch.
 
 1. `npm ci` for the app and for the extension (`src-vscode`).
 2. `npm run set-version -- --check`: every copy of the version matches `package.json`.
-3. `npm run check`: no task references in comments, the ops' documentation, the type-check of the
-   app and the extension, lint (`eslint`; warnings don't fail it, errors do) and the tests (`jest`).
+3. `npm run check`: no task references in comments, the ops' texts, the
+   [documentation](../architecture/DOCS.md#checks)'s pages, the type-check of the app and the
+   extension, lint (`eslint`; warnings don't fail it, errors do) and the tests (`jest`).
 4. `npm run compose:docs`: the composed page under `docs/en/app` is up to date.
 5. `node scripts/bitsmixer/check-version-bump.mjs`: the versions of BitsMixer's ops, format
    descriptions and built-in chains, against the last release's tag

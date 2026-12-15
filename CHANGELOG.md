@@ -14,6 +14,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer
+  operation with its inputs, parameters and errors, its examples drawn and ready to open in
+  BitsMixer, first guides for both tools, and the install notes, with a search over all of it. It
+  works offline too.
 - A new start screen: start with numbers, a calculator sheet or BitsMixer, open a file of either, or
   open one of seven examples from its picture. The examples work offline too.
   Each opens as a new document of your own: change it as you like, and Save asks where to keep it.
