@@ -71,7 +71,17 @@ export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Dra
     );
     const sizeOf = (id: string) => sizes.get(id) as NonNullable<ReturnType<typeof sizes.get>>;
     const ids = nodes.map(node => node.id);
-    return { sizes: sizeOf, layout: layoutGraph(ids, wires, sizeOf, DRAWING_GAP) };
+    const layout = layoutGraph(ids, wires, sizeOf, DRAWING_GAP);
+    // The ops of a column are as wide as its widest, or a wire would pass behind one of them
+    const widest = new Map<number, number>();
+    const ops = nodes.filter(node => node.kind === 'op');
+    for (const { id } of ops) {
+      const x = layout.places.get(id)?.x ?? 0;
+      widest.set(x, Math.max(widest.get(x) ?? 0, sizeOf(id).width));
+    }
+    for (const { id } of ops)
+      sizes.set(id, { ...sizeOf(id), width: widest.get(layout.places.get(id)?.x ?? 0) ?? 0 });
+    return { sizes: sizeOf, layout };
   }, [nodes, wires, open]);
   const frame = useRef<HTMLDivElement>(null);
   const zoom = useScale(frame, layout.width);

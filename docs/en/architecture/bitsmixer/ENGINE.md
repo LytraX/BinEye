@@ -9323,7 +9323,7 @@ Every example is a test, so the documentation can never show a result the engine
 - **Written for a person:** inputs are literal text where the op takes text, or bytes that are
   text; hex only when the point is binary; each input at most 1 KiB. The op carries only the
   parameters the example is about; a bytes parameter's value is `{ "hex": "…" }`, as a document has
-  it. A number or a bool, given or expected, is the engine's bytes in hex ("The number value"), and
+  it. A number, given or expected, and a bool expected are the engine's bytes in hex ("The number value"), and
   the documentation shows it as `1000` or `true`. A parser before it or a formatter after it (Parse
   JSON before Set at path, Format JSON after it; Number to text after a count) keeps the input and
   the output text.

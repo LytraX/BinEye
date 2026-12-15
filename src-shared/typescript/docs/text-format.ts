@@ -16,6 +16,9 @@ export const textStrong = (text: string) => text.toUpperCase();
 
 export const textLink = (text: string, href: string) => `${text} (${href})`;
 
+/** The most columns a tab takes: the documentation's `tab-size` (src-app/features/docs/drawing.module.scss) */
+const TAB = 4;
+
 /** How many columns of a monospace font a text takes: East Asian wide characters and emoji, two */
 export function textColumns(text: string): number {
   let columns = 0;
@@ -26,6 +29,7 @@ export function textColumns(text: string): number {
 const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹯＀-｠￠-￦]|\p{Extended_Pictographic}/u;
 
 function charColumns(char: string): number {
+  if (char === '\t') return TAB;
   if (char < 'ᄀ') return 1;
   return WIDE.test(char) ? 2 : 1;
 }

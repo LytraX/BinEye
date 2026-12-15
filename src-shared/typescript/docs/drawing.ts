@@ -167,6 +167,15 @@ function drawnPort(
 export const isHexValue = (value: unknown): boolean =>
   typeof value === 'object' && !!value && 'hex' in value && !!value.hex;
 
+/** Whether a parameter has its usual value: a bytes one's is compared by its hex */
+function isDefault(value: unknown, usual: unknown): boolean {
+  if (isHexValue(value) && isHexValue(usual))
+    return (
+      (value as { hex: string }).hex.toLowerCase() === (usual as { hex: string }).hex.toLowerCase()
+    );
+  return value === usual;
+}
+
 /** An op's node: its ports, those of `wired`, and the parameters set to something else than usual */
 export function opNode(
   id: string,
@@ -202,7 +211,7 @@ export function opNode(
     params: spec.params.flatMap((p): DrawnParam[] => {
       const label = texts.params[p.id].label;
       if (p.port && isWired(p.id)) return [{ id: p.id, label, port: p.port.type }];
-      if (p.internal || !(p.id in set) || set[p.id] === p.default) return [];
+      if (p.internal || !(p.id in set) || isDefault(set[p.id], p.default)) return [];
       const value = set[p.id];
       const hex = isHexValue(value) ? { hex: true } : {};
       return [{ id: p.id, label, value: words.paramValue(op, p, value), ...hex }];

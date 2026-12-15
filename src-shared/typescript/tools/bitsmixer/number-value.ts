@@ -63,10 +63,16 @@ export function readNumber(b: Uint8Array): NumberValue | null {
   };
 }
 
-/** A number value as text: the integer's digits, the float as JavaScript writes it; null when it
- * can't be read (an unknown kind included) */
+/** A float's shortest text that reads back as a float: a whole one keeps its `.0`, and -0 its sign */
+function floatValueText(value: number): string {
+  const text = Object.is(value, -0) ? '-0' : String(value);
+  return /^-?\d+$/.test(text) ? `${text}.0` : text;
+}
+
+/** A number value as text: the integer's digits, the float's shortest; null when it can't be read
+ * (an unknown kind included) */
 export function numberValueText(b: Uint8Array): string | null {
   const n = readNumber(b);
   if (!n || n.kind === 'unknownKind') return null;
-  return n.kind === 'float' ? String(n.value) : n.value.toString();
+  return n.kind === 'float' ? floatValueText(n.value) : n.value.toString();
 }

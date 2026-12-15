@@ -18,7 +18,8 @@ it('a value keeps every character, cut after a space near the line’s end or an
   expect(lines.join('')).toBe(text.replace(/\n/g, ''));
 });
 
-it('a wide character takes two columns', () => {
+it('a wide character takes two columns, and a tab four', () => {
+  expect(textColumns('\ta')).toBe(5);
   expect(textColumns('漢字')).toBe(4);
   expect(wrapValue('漢字漢字', 4)).toEqual(['漢字', '漢字']);
 });

@@ -58,7 +58,7 @@ const valueSize = (height: number): NodeSize => ({
   portY: () => height / 2,
 });
 
-/** A port that tells text from bytes: an Input node gives bytes, so a text needs Decode text */
+/** A port that tells text from bytes: a text given to it needs Decode text */
 const tellsText = (port: Pick<OpPort, 'type' | 'accepts'> | undefined) =>
   port !== undefined && port.type !== 'text' && !!port.accepts?.includes('text');
 
@@ -69,11 +69,15 @@ export function exampleDocument(
   specOf: (id: string) => OpSpec
 ): ManifestDoc {
   const { nodes } = example.graph;
-  const targetOf = (to: PortRef) => {
+  /** Whether a text given here has to be one: an Input node gives bytes */
+  const needsText = (to: PortRef) => {
     const node = nodes[to.node] as GraphNode | undefined;
-    if (node?.type !== 'op') return undefined;
+    if (node?.type !== 'op') return false;
     const spec = nodeSpec(specOf(node.op), node.params ?? {});
-    return spec.inputs.find(p => p.id === to.port) ?? spec.params.find(p => p.id === to.port)?.port;
+    const port =
+      spec.inputs.find(p => p.id === to.port) ?? spec.params.find(p => p.id === to.port)?.port;
+    // A list's items are texts or bytes as the input it follows is
+    return tellsText(port) || spec.outputs.some(o => o.type === 'list' && o.typeOf === to.port);
   };
 
   const sizes = new Map<string, NodeSize>();
@@ -162,7 +166,7 @@ export function exampleDocument(
     );
     if (value.valueType !== 'text') continue;
     const feeds = wires.filter(w => w.from.node === id);
-    if (!feeds.some(w => tellsText(targetOf(w.to)))) continue;
+    if (!feeds.some(w => needsText(w.to))) continue;
     const decode = `${id}Text`;
     const spec = specOf(DECODE_TEXT);
     add(

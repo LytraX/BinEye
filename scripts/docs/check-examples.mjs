@@ -162,7 +162,9 @@ const itemHex = item => ('hex' in item ? item.hex : Buffer.from(item.text).toStr
 
 const wanted = ({ expect }) => {
   if (expect.outcome === 'error') return expect.error;
-  return 'list' in expect ? expect.list.items.map(itemHex).join(' ') : itemHex(expect.out);
+  return 'list' in expect
+    ? JSON.stringify([expect.list.type, ...expect.list.items.map(itemHex)])
+    : itemHex(expect.out);
 };
 
 /** What a step got as `wanted` writes it: a list's items are read from the list's own layout */
@@ -171,7 +173,7 @@ function given({ expect }, got = '') {
   const value = Buffer.from(got, 'hex');
   const info = readListTrailer(value.subarray(-LIST_TRAILER), value.length);
   if (!info) return `not a list: ${got}`;
-  return Array.from({ length: info.count }, (_, i) => {
+  const items = Array.from({ length: info.count }, (_, i) => {
     const entry = entryOffset(info, i);
     const { offset, length } = itemRange(
       info,
@@ -179,7 +181,8 @@ function given({ expect }, got = '') {
       entry === null ? undefined : value.subarray(entry, entry + LIST_ENTRY)
     );
     return value.toString('hex', offset, offset + length);
-  }).join(' ');
+  });
+  return JSON.stringify([info.item, ...items]);
 }
 
 const { loadOps } = await import('../bitsmixer/lib/ops.mjs');
