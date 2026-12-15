@@ -35,6 +35,14 @@ if(BINEYE_ENGINE)
 endif()
 
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
+
+# The legal files every package carries beside the app: the installer and the MSIX (bin), the
+# Mac app (Resources). The AppImage and the snap get them in build.yml's linux job; the portable
+# exe is one file, and its help pages show them
+set(BINEYE_LEGAL_FILES
+  "${CMAKE_SOURCE_DIR}/LICENSE.txt"
+  "${CMAKE_SOURCE_DIR}/NOTICE.md"
+  "${CMAKE_SOURCE_DIR}/THIRD-PARTY-NOTICES.txt")
 if(BINEYE_ENGINE)
   # vcpkg's C packages (blake3) ask for C compile features, and the app links them through the
   # engine: C must be enabled here, not only in the engine's folder
@@ -531,6 +539,10 @@ elseif(APPLE)
                               PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
   target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/assets/native-icons/wordsicon.icns")
 
+  # The license, the notice and the third-party notices in the app's Resources
+  set_source_files_properties(${BINEYE_LEGAL_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+  target_sources(${PROJECT_NAME} PRIVATE ${BINEYE_LEGAL_FILES})
+
   find_library(WEBKIT_LIBRARY WebKit REQUIRED)
   find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
   find_library(APPKIT_LIBRARY AppKit REQUIRED)
@@ -599,7 +611,19 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # A string (NSIS's DisplayVersion in Apps & features): the full version
   set(CPACK_PACKAGE_VERSION "${BINEYE_VERSION}")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
-  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
+  # The installer's license page: the notice (NOTICE.md as plain text), not the license's 660
+  # lines, and where the full text is. UTF-8 with a BOM: without it, NSIS reads the text in the
+  # system's code page (file(WRITE) on Windows writes the line ends as CRLF)
+  file(READ "${CMAKE_SOURCE_DIR}/NOTICE.md" _notice)
+  string(REPLACE "\r" "" _notice "${_notice}")
+  string(REGEX REPLACE "(^|\n)#+ " "\\1" _notice "${_notice}")
+  string(REPLACE "**" "" _notice "${_notice}")
+  string(APPEND _notice "\nThe full text of the license is in LICENSE.txt, installed with BinEye "
+    "beside BinEye.exe, with NOTICE.md and THIRD-PARTY-NOTICES.txt. BinEye also shows them "
+    "in Settings, About.\n")
+  string(ASCII 239 187 191 _bom)
+  file(WRITE "${CMAKE_BINARY_DIR}/installer-license.txt" "${_bom}${_notice}")
+  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/installer-license.txt")
   set(CPACK_PACKAGE_FILE_NAME "BinEye-${BINEYE_VERSION}-${BINEYE_WIN_ARCH}-installer")
 
   # NSIS specific settings
@@ -668,6 +692,9 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Install file type icon
   install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/appicon.ico"
           DESTINATION bin)
+
+  # The license, the notice and the third-party notices beside the exe (the MSIX copies bin too)
+  install(FILES ${BINEYE_LEGAL_FILES} DESTINATION bin)
 
   # The VC++ runtime DLLs (msvcp140, vcruntime140, ...) next to the exe: a Windows without the
   # VC++ redistributable has none of them (the exe fails with STATUS_DLL_NOT_FOUND). The module

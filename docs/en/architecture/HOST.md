@@ -741,7 +741,10 @@ and the palette titles by hand, and all of it in [the smoke test](../../../scrip
 `npm run build:vscode` (from the repository root) builds the app with `vite build --mode vscode`
 straight into `src-vscode/dist` (not through the root `dist/`, which is the C++ build's input), then
 type-checks and bundles the extension (`npm run --prefix src-vscode package`: `esbuild.js
---production` into `src-vscode/out/extension.js`). The `vscode` mode leaves out what only the web
+--production` into `src-vscode/out/extension.js`; it also copies the root's `NOTICE.md` and
+`THIRD-PARTY-NOTICES.txt` into `src-vscode`, gitignored there, so the `.vsix` carries them beside
+`LICENSE.md`, the notice and the license kept in step by `scripts/utils/license-files.test.ts`).
+The `vscode` mode leaves out what only the web
 app needs: the PWA plugin (service worker, workbox, `manifest.webmanifest`) and `public/` (favicons,
 `app-icons/`); source maps are off. `vsce package` in `src-vscode` runs `vscode:prepublish`, which
 is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also leaves out Vite's

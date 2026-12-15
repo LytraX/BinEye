@@ -34,7 +34,19 @@ function writeBundledModules({ metafile }) {
   );
 }
 
+/**
+ * The notice and the third-party notices go into the .vsix beside LICENSE.md (which holds the
+ * notice and the license): copied from the repository's root for a shipped build, never committed
+ * here twice
+ */
+function copyLegalFiles() {
+  for (const name of ['NOTICE.md', 'THIRD-PARTY-NOTICES.txt']) {
+    fs.copyFileSync(path.join(__dirname, '..', name), path.join(__dirname, name));
+  }
+}
+
 async function main() {
+  if (production) copyLegalFiles();
   const options = {
     bundle: true,
     format: 'cjs',

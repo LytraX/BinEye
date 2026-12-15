@@ -176,6 +176,11 @@ jobs:
           npx --no-install vsce package --allow-missing-repository \
             --baseImagesUrl "$site/downloads/$VERSION/vscode/" --out "bineye-$VERSION.vsix"
           unzip -p "bineye-$VERSION.vsix" extension/readme.md | grep -oE '!\[[^]]*\]\([^)]*\)'
+          # The license (LICENSE.md: the notice and the license), the notice and the third-party notices
+          files=$(unzip -Z1 "bineye-$VERSION.vsix")
+          for f in LICENSE.md NOTICE.md THIRD-PARTY-NOTICES.txt; do
+            grep -qx "extension/$f" <<< "$files" || { echo "::error::The .vsix has no $f"; exit 1; }
+          done
 
       - name: Upload the .vsix
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -515,6 +520,8 @@ jobs:
           cp assets/io.lytrax.bineye.xml $share/mime/packages/
           cp assets/bineye.desktop $share/applications/bineye.desktop
           cp assets/bineye.desktop AppDir/
+          # The license, the notice and the third-party notices (the snap stages this usr/ too)
+          install -Dm644 -t $share/doc/bineye LICENSE.txt NOTICE.md THIRD-PARTY-NOTICES.txt
           cat > AppDir/AppRun << 'EOF'
           #!/bin/bash
           SELF=$(readlink -f "$0")
