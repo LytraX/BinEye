@@ -8,7 +8,7 @@
 //        [--vcpkg <root>] [--installed <dir>] [--json <file>] [--limit-kb 100]
 //
 // --base <ref>: the engine with every op, and once without each op whose own files changed since
-//   <ref>: a new op, or its folder's .cpp, .h, op.json or texts.en.json (its vectors aren't built
+//   <ref>: a new op, or its folder's .cpp, .h or op.json (its vectors and texts aren't built
 //   in; a change to comments only, or an op.json whose version alone was raised, isn't a change:
 //   lib/changes.mjs). Shared engine code outside an op's folder isn't chased: the whole engine's
 //   size covers it, and one line names the shared files that changed and how many ops include
