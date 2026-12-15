@@ -81,7 +81,7 @@ the app start and work offline. It is the only host with one.
 - **Headers** (`src-app/public/.htaccess`): `index.html` `no-store`; `sw.js`, `sw-handoff.js` and
   `manifest.webmanifest` `no-cache`; hashed assets `immutable`. Cloudflare gives `.js` files a 4 hour
   browser max-age whatever the server says, hence `updateViaCache: 'none'`.
-- **Deploys** upload `index.html` before `sw.js` (README, Deploying): a new worker precaches
+- **Deploys** upload `index.html` before `sw.js` ([Development, Deploying](../setup/development.md#deploying-deployyml)): a new worker precaches
   whatever `index.html` the server has when it installs.
 
 ## Desktop (C++ host)
@@ -773,7 +773,7 @@ over the repository for images; a relative link to anything else would become a 
 repository (the README has none).
 
 **Publishing** (`.github/workflows/publish-extension.yml`, by hand after the production deploy;
-steps in [README, Publishing the extension](../../../README.md#publishing-the-extension-publish-extensionyml)):
+steps in [Development, Publishing the extension](../setup/development.md#publishing-the-extension-publish-extensionyml)):
 the `.vsix` of a `build.yml` run of a `v*` tag, unchanged, goes to the VS Code Marketplace with
 Trusted Publishing (`vsce publish --oidc`: GitHub's OIDC token is exchanged for a 15-minute
 Marketplace token; no stored secret) and to Open VSX (`ovsx publish`, with its trusted publisher or
@@ -781,7 +781,7 @@ the `OVSX_PAT` secret). It checks first that the package is `lytrax.bineye` at t
 that every README image answers 200 with the commit's bytes, and that neither registry has the
 version yet. The version is the app's, as `package.json` has it (no bump). The Marketplace refuses
 semver pre-release versions, so an `X.Y.Z-rc.N` `.vsix` is installed by hand. Nothing tags: one
-`v<version>` tag covers every channel ([README, Versions](../../../README.md#versions)).
+`v<version>` tag covers every channel ([Development, Versions](../setup/development.md#versions)).
 `"private": true` keeps `npm publish` from publishing the extension to npm. Without CI (or once
 Azure DevOps' global PATs end on 2026-12-01, without Trusted Publishing), the fallback is uploading
 the tag run's `.vsix` by hand on the publisher's page at
