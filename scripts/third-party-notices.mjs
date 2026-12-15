@@ -469,7 +469,8 @@ export function records(folder) {
     buildRecords(temp);
     return readRecords(temp);
   } finally {
-    fs.rmSync(temp, { recursive: true, force: true });
+    // On Windows another program (a virus scanner) can hold a new file for a moment
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 

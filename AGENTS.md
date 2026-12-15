@@ -4,8 +4,8 @@ For people who work on BinEye with AI tools, and for the tools. These are the ru
 pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
 - **Build and check before you open it.** `npm run check` passes, the code is formatted
-  (`node scripts/bitsmixer/check-format.mjs --fix`), and what CI runs passes:
-  [Development](docs/en/setup/development.md), [CI checks](docs/en/setup/ci.md).
+  ([Development, Checks](docs/en/setup/development.md#checks)), and what CI runs passes:
+  [CI checks](docs/en/setup/ci.md).
 - **An op is a folder** under `src-shared/ops/<category>/<name>/` with its spec, texts, code,
   vectors and examples: [How to add an op](docs/en/architecture/bitsmixer/ENGINE.md#how-to-add-an-op).
 - **Vectors come from an independent source**: a standard, another implementation, a value worked

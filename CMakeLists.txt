@@ -614,6 +614,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # The installer's license page: the notice (NOTICE.md as plain text), not the license's 660
   # lines, and where the full text is. UTF-8 with a BOM: without it, NSIS reads the text in the
   # system's code page (file(WRITE) on Windows writes the line ends as CRLF)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/NOTICE.md")
   file(READ "${CMAKE_SOURCE_DIR}/NOTICE.md" _notice)
   string(REPLACE "\r" "" _notice "${_notice}")
   string(REGEX REPLACE "(^|\n)#+ " "\\1" _notice "${_notice}")

@@ -39,7 +39,10 @@ cmake --build build
 
 ## Checks
 
+The type-check covers the VS Code extension too, so its packages come first:
+
 ```sh
+npm ci --prefix src-vscode   # once
 npm run typecheck       # TypeScript (tsc --noEmit), the app's and the extension's
 npm run check-comments  # no task references in the comments (below)
 npm run check           # the comments, the ops' documentation, type-check, lint and tests
@@ -47,8 +50,11 @@ npm run check           # the comments, the ops' documentation, type-check, lint
 
 `npm run lint` and `npm test` run the lint and the tests on their own. The other checks CI runs
 (the version, the composed page, the op versions, the builds, the third-party notices) are in
-[CI checks](ci.md). Before you commit, `node scripts/bitsmixer/check-format.mjs --fix` formats the
-code as the project does.
+[CI checks](ci.md).
+
+Before you commit, format what you changed: `npm run format` for `src-app`, and
+`node scripts/bitsmixer/check-format.mjs --fix` for BitsMixer and the C++ code. The second one needs
+clang-format 20.1.8, the version CI uses, on the `PATH` or named by `CLANG_FORMAT`.
 
 ### Comments
 
@@ -78,7 +84,7 @@ cd src-vscode && npm run vsix     # a .vsix (runs build:vscode again first)
 
 How the webview loads the app, its Content Security Policy and the dev server switch
 (`BINEYE_DEV_SERVER_URL`): [HOST.md, VS Code](../architecture/HOST.md#loading-the-app).
-Packaging without a repository link, README images and publishing:
+Packaging, README images and publishing:
 [HOST.md, Building the extension](../architecture/HOST.md#building-the-extension).
 
 ## Release

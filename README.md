@@ -33,8 +33,9 @@ You need Node 24 or newer:
 
 ```sh
 npm ci
-npm run dev     # the dev server, http://localhost:5173/
-npm run check   # type-check, lint and tests
+npm ci --prefix src-vscode   # the VS Code extension's tools, for the type-check
+npm run dev                  # the dev server, http://localhost:5173/
+npm run check                # type-check, lint and tests
 ```
 
 BitsMixer's WebAssembly engine, the desktop app and the VS Code extension each need a little more:
