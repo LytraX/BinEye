@@ -31,5 +31,9 @@
     "alphabetLength": "The custom alphabet has {{length}} characters; it needs {{size}}",
     "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
     "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  },
+  "examples": {
+    "text": "The bytes are one large number, written without 0, O, I and l, which people take for one another.",
+    "leading-zeros": "A number drops the zeros it starts with, so each zero byte at the start is written as a 1."
   }
 }

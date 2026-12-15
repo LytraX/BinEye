@@ -19,5 +19,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "space-and-ampersand": "A space is %20 in a URL and + in form data; the & is encoded in both, so it can't end the value.",
+    "path": "Path keeps the slashes of a whole path; Unreserved encodes them, as one part of it needs."
+  }
 }

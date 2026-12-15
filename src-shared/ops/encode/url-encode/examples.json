@@ -1,0 +1,133 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "space-and-ampersand",
+      "source": "by hand, from RFC 3986 and the form encoding's rules",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "tea & milk",
+              "valueType": "text"
+            }
+          },
+          "url": {
+            "type": "op",
+            "op": "encode.url.encode",
+            "opVersion": 1
+          },
+          "form": {
+            "type": "op",
+            "op": "encode.url.encode",
+            "opVersion": 1,
+            "params": {
+              "set": "form"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "url.in"
+          },
+          {
+            "from": "data.out",
+            "to": "form.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "In a URL",
+          "request": {
+            "node": "url"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea%20%26%20milk"
+            }
+          }
+        },
+        {
+          "name": "In form data",
+          "request": {
+            "node": "form"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea+%26+milk"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "source": "by hand, from RFC 3986 and UTF-8",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "/menu/café",
+              "valueType": "text"
+            }
+          },
+          "path": {
+            "type": "op",
+            "op": "encode.url.encode",
+            "opVersion": 1,
+            "params": {
+              "set": "path"
+            }
+          },
+          "part": {
+            "type": "op",
+            "op": "encode.url.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "path.in"
+          },
+          {
+            "from": "data.out",
+            "to": "part.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As a path",
+          "request": {
+            "node": "path"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "/menu/caf%C3%A9"
+            }
+          }
+        },
+        {
+          "name": "As one part",
+          "request": {
+            "node": "part"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "%2Fmenu%2Fcaf%C3%A9"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

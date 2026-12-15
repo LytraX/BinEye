@@ -1,0 +1,87 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "lower-case-groups",
+      "source": "by hand, five bits a character by RFC 4648's table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "jbsw y3dp eb3w 64tm mq",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base32.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Hello world"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not-in-the-alphabet",
+      "source": "by hand, from RFC 4648's table",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "JBSWY3D1",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base32.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The digit 1",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.base32.decode.errors.invalidCharacter",
+            "errorValues": {
+              "byte": "31",
+              "offset": "7"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "accents",
+      "source": "by hand, from RFC 2045 and UTF-8",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Café = 3 €",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.qp.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Quoted-printable",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Caf=C3=A9 =3D 3 =E2=82=AC"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "line-break",
+      "source": "by hand, from RFC 2045",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Tea\nMilk",
+              "valueType": "text"
+            }
+          },
+          "text": {
+            "type": "op",
+            "op": "encode.qp.encode",
+            "opVersion": 1
+          },
+          "binary": {
+            "type": "op",
+            "op": "encode.qp.encode",
+            "opVersion": 1,
+            "params": {
+              "mode": "binary"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "text.in"
+          },
+          {
+            "from": "data.out",
+            "to": "binary.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As text",
+          "request": {
+            "node": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Tea\r\nMilk"
+            }
+          }
+        },
+        {
+          "name": "As binary",
+          "request": {
+            "node": "binary"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Tea=0AMilk"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

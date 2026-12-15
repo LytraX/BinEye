@@ -1,0 +1,84 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "text",
+      "source": "by hand, by dividing the number by 58",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Hello World!",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.base58.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Base58",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2NEpo7TZRRrLZSi2U"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "leading-zeros",
+      "source": "by hand, by dividing the number by 58",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0000287fb4cd"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.base58.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Base58",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "11233QC4"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

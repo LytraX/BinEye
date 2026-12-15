@@ -32,5 +32,9 @@
     "alphabetLength": "The custom alphabet has {{length}} characters; it needs {{size}}",
     "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
     "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  },
+  "examples": {
+    "leading-ones": "Each 1 at the start is a zero byte; the rest is one number in base 58.",
+    "letter-o": "A capital O isn't in the alphabet, so one typed by mistake is refused, with its place."
   }
 }

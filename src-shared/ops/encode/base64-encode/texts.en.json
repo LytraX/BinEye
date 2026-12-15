@@ -37,5 +37,9 @@
     "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
     "alphabetPad": "The custom alphabet has {{char}}, the padding: it can’t be a letter too",
     "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  },
+  "examples": {
+    "one-byte-left": "The last group has one byte, so two = fill it.",
+    "url-alphabet": "The same bytes in both alphabets: for a URL or a file name, - and _ stand for + and /."
   }
 }

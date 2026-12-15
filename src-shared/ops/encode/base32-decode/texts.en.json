@@ -53,5 +53,9 @@
     "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
     "alphabetPad": "The custom alphabet has {{char}}, the padding: it can’t be a letter too",
     "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  },
+  "examples": {
+    "lower-case-groups": "Lower case, spaces between groups and missing padding are all read, as in a key that people type.",
+    "not-in-the-alphabet": "The standard alphabet has no 0, 1, 8 or 9, so the 1 here is refused, with its place."
   }
 }

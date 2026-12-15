@@ -15,5 +15,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "accents": "Only é, € and the = itself are encoded, so the rest stays readable.",
+    "line-break": "In text a line break stays one, written as CRLF; in binary data it is a byte like any other, =0A."
+  }
 }

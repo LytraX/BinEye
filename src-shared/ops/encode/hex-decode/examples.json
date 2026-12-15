@@ -1,0 +1,86 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "c-array",
+      "source": "by hand, from ASCII",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "{0x42, 0x69, 0x6E, 0x45, 0x79, 0x65}",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.hex.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lost-digit",
+      "source": "by hand, from the op's rule",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "42 69 6e 4",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.hex.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Half a byte",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.hex.decode.errors.oddDigits",
+            "errorValues": {
+              "offset": "9"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

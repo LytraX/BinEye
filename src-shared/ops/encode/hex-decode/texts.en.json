@@ -10,5 +10,9 @@
     "invalidCharacter": "Not hex: the byte 0x{{byte}} at offset {{offset}}",
     "oddDigits": "An odd number of hex digits in the group at offset {{offset}}",
     "emptyGroup": "A prefix with no digits after it at offset {{offset}}"
+  },
+  "examples": {
+    "c-array": "An array copied from source code is read as it is, with its brackets, commas and 0x.",
+    "lost-digit": "The last byte has lost a digit, and half a byte is refused, never guessed."
   }
 }

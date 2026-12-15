@@ -1,0 +1,110 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "soft-line-break",
+      "source": "by hand, from RFC 2045 and UTF-8",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Caf=C3=A9 au l=\r\nait",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.qp.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Café au lait"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "plain-equals",
+      "source": "by hand, from RFC 2045",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "a=b",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.qp.decode",
+            "opVersion": 1
+          },
+          "strict": {
+            "type": "op",
+            "op": "encode.qp.decode",
+            "opVersion": 1,
+            "params": {
+              "strict": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "data.out",
+            "to": "strict.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Text",
+          "request": {
+            "node": "decode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "a=b"
+            }
+          }
+        },
+        {
+          "name": "Under Strict",
+          "request": {
+            "node": "strict"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.qp.decode.errors.badEscape",
+            "errorValues": {
+              "offset": "1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
