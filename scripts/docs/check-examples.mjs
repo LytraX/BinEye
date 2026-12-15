@@ -23,6 +23,9 @@ const options = parseOptions(process.argv.slice(2), {
 const only = options.only && options.only.split(',');
 
 const { loadSite } = await importRepo('scripts/docs/site.ts');
+const { entryOffset, itemRange, LIST_ENTRY, LIST_TRAILER, readListTrailer } = await importRepo(
+  'src-shared/typescript/tools/bitsmixer/list-value.ts'
+);
 const { pages } = await loadSite();
 /** What a node's example is called before its key: the tool's own, where an op's has its folder */
 const NODES = 'bitsmixer/';
@@ -155,11 +158,29 @@ function viewsOf({ nodes }) {
     }));
 }
 
+const itemHex = item => ('hex' in item ? item.hex : Buffer.from(item.text).toString('hex'));
+
 const wanted = ({ expect }) => {
   if (expect.outcome === 'error') return expect.error;
-  if ('hex' in expect.out) return expect.out.hex;
-  return Buffer.from(expect.out.text).toString('hex');
+  return 'list' in expect ? expect.list.items.map(itemHex).join(' ') : itemHex(expect.out);
 };
+
+/** What a step got as `wanted` writes it: a list's items are read from the list's own layout */
+function given({ expect }, got = '') {
+  if (!('list' in expect)) return got;
+  const value = Buffer.from(got, 'hex');
+  const info = readListTrailer(value.subarray(-LIST_TRAILER), value.length);
+  if (!info) return `not a list: ${got}`;
+  return Array.from({ length: info.count }, (_, i) => {
+    const entry = entryOffset(info, i);
+    const { offset, length } = itemRange(
+      info,
+      i,
+      entry === null ? undefined : value.subarray(entry, entry + LIST_ENTRY)
+    );
+    return value.toString('hex', offset, offset + length);
+  }).join(' ');
+}
 
 const { loadOps } = await import('../bitsmixer/lib/ops.mjs');
 const outputs = Object.fromEntries(loadOps().map(({ spec }) => [spec.id, spec.outputs[0].id]));
@@ -193,7 +214,9 @@ try {
         `(${run})(${JSON.stringify(address)}, ${JSON.stringify(open)}, ${JSON.stringify(steps)}, ${JSON.stringify(views)})`
       )
       .catch(error => [String(error.message)]);
-    const right = drawing ? !got.length : steps.every((step, i) => got[i] === wanted(step));
+    const right = drawing
+      ? !got.length
+      : steps.every((step, i) => given(step, got[i]) === wanted(step));
     if (!right) wrong++;
     console.log(`${right ? 'ok   ' : 'WRONG'} ${open}`);
     if (!right) console.log(`      expected ${steps.map(wanted)}\n      got      ${got}`);
