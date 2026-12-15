@@ -1,0 +1,137 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "group-separator",
+      "source": "by hand, from the op's rule",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "1,250",
+              "valueType": "text"
+            }
+          },
+          "plain": {
+            "type": "op",
+            "op": "bridge.number.is",
+            "opVersion": 1
+          },
+          "grouped": {
+            "type": "op",
+            "op": "bridge.number.is",
+            "opVersion": 1,
+            "params": {
+              "group": "comma"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "plain.in"
+          },
+          {
+            "from": "data.out",
+            "to": "grouped.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "No group separator",
+          "request": {
+            "node": "plain"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "With the comma",
+          "request": {
+            "node": "grouped"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hex-and-unit",
+      "source": "by hand, from the op's rule",
+      "graph": {
+        "nodes": {
+          "hex": {
+            "type": "input",
+            "value": {
+              "text": "0x1F",
+              "valueType": "text"
+            }
+          },
+          "weight": {
+            "type": "input",
+            "value": {
+              "text": "12 kg",
+              "valueType": "text"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "bridge.number.is",
+            "opVersion": 1
+          },
+          "second": {
+            "type": "op",
+            "op": "bridge.number.is",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "hex.out",
+            "to": "first.in"
+          },
+          {
+            "from": "weight.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "0x1F",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "12 kg",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

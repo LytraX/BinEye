@@ -35,5 +35,9 @@
     "notFitUnsigned": "{{value}} doesn't fit an unsigned {{bits}}-bit integer (from 0 to {{max}})",
     "floatAsInteger": "{{value}} is a float: it isn't written as an integer. Convert it first (Float to integer, in Math: it truncates toward zero)",
     "floatRange": "{{value}} doesn't fit a {{bits}}-bit float: it rounds past the largest one (about 3.4028235e38 in 32 bits, 1.7976931348623157e308 in 64)"
+  },
+  "examples": {
+    "byte-order": "1000 in two bytes, with the lowest byte first or the highest.",
+    "does-not-fit": "300 needs more than 8 bits: that is an error, never the 44 of its low byte alone."
   }
 }

@@ -1,0 +1,158 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "bases",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00000800c8",
+              "valueType": "number"
+            }
+          },
+          "hex": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "base": "hex"
+            }
+          },
+          "bin": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "base": "bin"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hex.in"
+          },
+          {
+            "from": "data.out",
+            "to": "bin.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Base 16",
+          "request": {
+            "node": "hex"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "0xC8"
+            }
+          }
+        },
+        {
+          "name": "Base 2",
+          "request": {
+            "node": "bin"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "0b11001000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thousands",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0000200087d61200",
+              "valueType": "number"
+            }
+          },
+          "text": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "group": "comma"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "text.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Grouped",
+          "request": {
+            "node": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1,234,567"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-decimals",
+      "source": "by hand: the nearest binary64 is 2.67499999…",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "010140006666666666660540",
+              "valueType": "number"
+            }
+          },
+          "text": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "decimals": "fixed"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "text.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Two decimals",
+          "request": {
+            "node": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2.67"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "byte-order",
+      "source": "by hand: 1000 is 0x03E8",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00001000e803",
+              "valueType": "number"
+            }
+          },
+          "little": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1
+          },
+          "big": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "order": "big"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "little.in"
+          },
+          {
+            "from": "data.out",
+            "to": "big.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Little-endian",
+          "request": {
+            "node": "little"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "e803"
+            }
+          }
+        },
+        {
+          "name": "Big-endian",
+          "request": {
+            "node": "big"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "03e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "does-not-fit",
+      "source": "by hand: 300 is 0x012C",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "000010002c01",
+              "valueType": "number"
+            }
+          },
+          "write": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "type": "int8"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "write.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "In one byte",
+          "request": {
+            "node": "write"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bridge.number.write.errors.notFitUnsigned",
+            "errorValues": {
+              "value": "300",
+              "bits": "8",
+              "max": "255"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

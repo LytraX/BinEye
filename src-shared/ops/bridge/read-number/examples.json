@@ -1,0 +1,179 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "byte-order",
+      "source": "by hand: 0x03E8 and 0xE803",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "e803"
+            }
+          },
+          "little": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1
+          },
+          "big": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1,
+            "params": {
+              "order": "big"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "little.in"
+          },
+          {
+            "from": "data.out",
+            "to": "big.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Little-endian",
+          "request": {
+            "node": "little"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00021000e803"
+            }
+          }
+        },
+        {
+          "name": "Big-endian",
+          "request": {
+            "node": "big"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002100003e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "signed",
+      "source": "by hand, from two's complement",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ff"
+            }
+          },
+          "unsigned": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1,
+            "params": {
+              "type": "int8"
+            }
+          },
+          "signed": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1,
+            "params": {
+              "type": "int8",
+              "isSigned": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "unsigned.in"
+          },
+          {
+            "from": "data.out",
+            "to": "signed.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Unsigned",
+          "request": {
+            "node": "unsigned"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00020800ff"
+            }
+          }
+        },
+        {
+          "name": "Signed",
+          "request": {
+            "node": "signed"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00030800ff"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "png-width",
+      "source": "by hand, from PNG's layout: 640 is 0x280",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d4948445200000280000001e0"
+            }
+          },
+          "width": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1,
+            "params": {
+              "offset": 16,
+              "type": "int32",
+              "order": "big"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "width.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Width",
+          "request": {
+            "node": "width"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002200080020000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

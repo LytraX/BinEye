@@ -57,5 +57,10 @@
     "fraction": "“{{text}}” has a fractional part, and As is Integer: nothing is rounded",
     "tooWide": "“{{text}}” needs {{bits}} bits, and an integer holds at most 1024",
     "floatRange": "“{{text}}” is past a float's range (binary64, up to about 1.8e308)"
+  },
+  "examples": {
+    "decimal-comma": "Where the comma is the decimal mark and the dot separates groups, you say so: nothing is guessed.",
+    "hex": "0x says that the digits are hex.",
+    "unit": "A unit isn't part of a number, so the text is refused at its first letter."
   }
 }

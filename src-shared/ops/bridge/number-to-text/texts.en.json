@@ -45,5 +45,10 @@
   "errors": {
     "sameMarks": "The decimal mark and the group separator are the same character: choose another separator",
     "floatBase": "{{value}} is a float: it's written in base 10 only. For its bits, use Write number"
+  },
+  "examples": {
+    "bases": "The same number in base 16 and in base 2, each with its prefix.",
+    "thousands": "A comma between each three digits makes a large number easy to read.",
+    "two-decimals": "2.675 to two decimals is 2.67, not 2.68: the float's exact value is a little under 2.675."
   }
 }
