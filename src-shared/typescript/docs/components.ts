@@ -6,6 +6,7 @@
  */
 import type { Inline } from './body';
 import type { Drawing, DrawnNode, DrawnValue } from './drawing';
+import { keysData, keysText, type KeyNames, type KeysData } from './keys';
 import { wrapValue, wrapWords } from './text-format';
 
 /** An op or a node as a page names it */
@@ -33,7 +34,9 @@ export interface DocComponentData {
   /** An example: its graph, drawn. `open`: the document its button opens, by its name */
   Example: { caption: Inline[]; drawing: Drawing; open: string };
   /** A shortcut, as the reader's system writes it */
-  Keys: { keys: string[] };
+  Keys: KeysData;
+  /** A setting's name, a link to its section of the settings screen */
+  Setting: { title: string; section: string; address: string };
   /** A remark, in a frame */
   Note: Record<string, never>;
   /** `width` and `height`: its size on the page, not the file's pixels */
@@ -44,6 +47,10 @@ export type DocComponentName = keyof DocComponentData;
 
 /** What the build knows, for a component that names something of it; each throws on an unknown name */
 export interface DocSource {
+  keyNames: KeyNames;
+  /** One of the app's shortcuts, the first way to press it */
+  shortcut: (id: string) => KeysData;
+  setting: (id: string) => DocComponentData['Setting'];
   opLink: (id: string) => PageLink;
   opCard: (id: string) => DocComponentData['OpCard'];
   /**
@@ -69,6 +76,8 @@ interface ComponentSpec<Name extends DocComponentName> {
   /** Holds text of its own between its tags */
   children: boolean;
   props: readonly string[];
+  /** Properties of which it takes one */
+  oneOf?: readonly string[];
   resolve: (props: Record<string, string>, source: DocSource) => DocComponentData[Name];
   /** In plain text, in lines; `children`: its own text's lines */
   text: (data: DocComponentData[Name], tools: TextTools, children: string[]) => string[];
@@ -182,14 +191,18 @@ export const DOC_COMPONENTS: { [Name in DocComponentName]: ComponentSpec<Name> }
   Keys: {
     inline: true,
     children: false,
-    props: ['keys'],
-    resolve: ({ keys }) => ({ keys: keys.split('+') }),
-    text: ({ keys }) => {
-      const written = keys.join('+');
-      return [
-        keys.includes('Ctrl') ? `${written} (${written.replace('Ctrl', 'Cmd')} on macOS)` : written,
-      ];
-    },
+    props: [],
+    oneOf: ['keys', 'id'],
+    resolve: ({ keys, id }, source) =>
+      id ? source.shortcut(id) : keysData({ keys: [keys] }, source.keyNames),
+    text: keys => [keysText(keys)],
+  },
+  Setting: {
+    inline: true,
+    children: false,
+    props: ['id'],
+    resolve: ({ id }, source) => source.setting(id),
+    text: ({ title, section }) => [`${title} (${section})`],
   },
   Note: {
     inline: false,

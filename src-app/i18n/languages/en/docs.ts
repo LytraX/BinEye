@@ -24,7 +24,10 @@ const page: DocsPageTexts = {
       title: 'BitsMixer',
       line: 'Wire bytes through operations: decode, decrypt, parse, and look at every step.',
     },
-    app: { title: 'The app', line: 'What changed in each version, and the licenses.' },
+    app: {
+      title: 'The app',
+      line: 'Every shortcut and every setting, what changed in each version, and the licenses.',
+    },
   },
   installPages: {
     windows: { title: 'Windows', line: 'Windows 10 or newer, on x64 and ARM64' },
@@ -208,6 +211,36 @@ const page: DocsPageTexts = {
   limits: 'Limits',
   nodesCount: '{{count}} nodes',
   nodesCountOne: '1 node',
+  keyNames: {
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    Escape: 'Esc',
+    PageUp: 'Page Up',
+    PageDown: 'Page Down',
+    ContextMenu: 'Menu',
+    Click: 'click',
+    'Double-click': 'double-click',
+    'Middle-click': 'middle-click',
+    Drag: 'drag',
+    Wheel: 'wheel',
+  },
+  settingsPage: {
+    title: 'Settings',
+    description:
+      'What each setting does, the values it takes, and what it is until you change it. A change applies at once.',
+    line: 'What each setting does, its values and its default',
+    intro: 'Open the settings',
+    vscode:
+      'from the side menu. In VS Code they are in its own Settings, under BinEye: the command is BinEye: Settings.',
+    kinds: { switch: 'on or off', choice: 'choice' },
+    asked: 'Off, until you answer yes when BinEye asks at its start',
+    updateCheck: [
+      'Only a copy that nothing else updates has this setting: the Windows installer and portable versions, the macOS app and the AppImage. The browser, the Microsoft Store, the Snap Store and VS Code update BinEye themselves.',
+      'A check runs at most once a day, and when you press Check now. The request goes to bineye.lytrax.io and says the version of BinEye you have. As any server does, ours sees the internet address the request comes from, the time, and the name and version of the program that asked, such as BinEye/4.3.0. Its access log keeps this for up to three months, then deletes it.',
+    ],
+  },
 };
 
 export default {

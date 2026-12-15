@@ -34,10 +34,11 @@ function runsOfPage(page: DocPage): Inline[][] {
   return [page.description, ...[...blocksIn(page.body)].flatMap(runsOf)];
 }
 
-/** The anchors of a page: its headings, and its ports and parameters */
+/** The anchors of a page: its headings, its fields, and the rows of its lists */
 function anchorsOf(body: readonly Block[]): string[] {
   return [...blocksIn(body)].flatMap(block => {
     if (block.kind === 'heading') return [block.id];
+    if (block.kind === 'table') return block.rowIds ?? [];
     return block.kind === 'fields' ? block.items.map(item => item.id) : [];
   });
 }

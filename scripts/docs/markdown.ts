@@ -184,12 +184,15 @@ class Reader {
     for (const { type, name: prop, value } of node.attributes ?? []) {
       if (type !== 'mdxJsxAttribute' || prop === undefined || typeof value !== 'string')
         this.fail(node, `<${name}>: a property is written out (name="value"), not an expression`);
-      if (!spec.props.includes(prop)) this.fail(node, `<${name}> has no property "${prop}"`);
+      if (!spec.props.includes(prop) && !spec.oneOf?.includes(prop))
+        this.fail(node, `<${name}> has no property "${prop}"`);
       if (prop in props) this.fail(node, `<${name}> has the property "${prop}" twice`);
       props[prop] = value;
     }
     for (const prop of spec.props)
       if (!props[prop]) this.fail(node, `<${name}> needs the property "${prop}"`);
+    if (spec.oneOf && spec.oneOf.filter(prop => props[prop]).length !== 1)
+      this.fail(node, `<${name}> takes one of the properties ${spec.oneOf.join(' and ')}`);
     const children = node.children ?? [];
     if (children.length && !spec.children)
       this.fail(node, `<${name}> holds nothing: write <${name} … />`);

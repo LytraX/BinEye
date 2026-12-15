@@ -17,7 +17,9 @@ export type DocPageKind =
   | 'category'
   | 'op'
   | 'node'
-  | 'sheet';
+  | 'sheet'
+  /** Made from one of the app's lists: the shortcuts, the settings */
+  | 'list';
 
 export interface DocPage {
   /** Its whole path: `/help/en/install/windows` */

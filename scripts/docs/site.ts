@@ -38,6 +38,11 @@ import {
   type Guide,
   type WrittenPage,
 } from '../../src-shared/typescript/docs/site';
+import { settingLink } from '../../src-shared/typescript/docs/settings-page';
+import {
+  shortcutNamed,
+  type ShortcutsTexts,
+} from '../../src-shared/typescript/docs/shortcuts-page';
 import type { AppTexts, DocsPageTexts } from '../../src-shared/typescript/docs/texts';
 import {
   CATEGORY_ORDER,
@@ -45,11 +50,23 @@ import {
   type OpSpec,
 } from '../../src-shared/typescript/tools/bitsmixer/op-spec';
 import docsEn from '../../src-app/i18n/languages/en/docs';
+import shortcutsEn from '../../src-app/i18n/languages/en/docs-shortcuts';
 import bitsmixerEn from '../../src-app/i18n/languages/en/tools/bitsmixer';
+import wordsEn from '../../src-app/i18n/languages/en/tools/words';
+import { PRIVACY_POLICY_URL } from '../../src-app/features/settings/links';
+import { appModule } from './app-module';
 import { PageError, readGuide, readNote, type WrittenLink } from './markdown';
 import { makeBitsmixerReference, makeWordsReference } from './node-references';
 
-const TEXTS: Record<DocLanguage, { page: DocsPageTexts; app: AppTexts }> = {
+interface Texts {
+  page: DocsPageTexts;
+  app: AppTexts;
+  shortcuts: ShortcutsTexts;
+  /** The tools' texts; those of the app around them are loaded apart (`UI_TEXTS`) */
+  tools: unknown;
+}
+
+const TEXTS: Record<DocLanguage, Texts> = {
   en: {
     page: docsEn.page,
     app: {
@@ -59,8 +76,13 @@ const TEXTS: Record<DocLanguage, { page: DocsPageTexts; app: AppTexts }> = {
       listOf: bitsmixerEn.types.listOf,
       plural: bitsmixerEn.types.plural,
     },
+    shortcuts: shortcutsEn,
+    tools: { words: wordsEn, bitsmixer: bitsmixerEn },
   },
 };
+
+/** They import one of the app's modules, by its alias */
+const UI_TEXTS: Record<DocLanguage, string> = { en: 'src-app/i18n/languages/en/ui.ts' };
 
 const slash = (file: string) => file.split(path.sep).join('/');
 
@@ -121,6 +143,7 @@ function readOps(files: string[]): Map<string, DocOp> {
 
 /** What every page is made with */
 interface PageTools extends OpPageTools {
+  screen: unknown;
   nodes: readonly NodesReference[];
 }
 
@@ -149,6 +172,9 @@ function sourceOf(file: string, tools: PageTools, files: string[]): DocSource {
     return op;
   };
   return {
+    keyNames: tools.texts.keyNames,
+    shortcut: id => shortcutNamed(id, tools.texts.keyNames),
+    setting: id => settingLink(id, tools),
     opLink: id => opLink(opOf(id), tools.language),
     opCard: id => opCard(opOf(id), tools),
     nodeLink: key => nodeNamed(key, section, tools).page,
@@ -221,7 +247,11 @@ function readDocuments(tools: OpPageTools): Record<string, unknown> {
 export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promise<LoadedSite> {
   const files: string[] = [];
   const written: LoadedSite['written'] = [];
-  const { page: texts, app } = TEXTS[language];
+  const { page: texts, app, shortcuts, tools: toolTexts } = TEXTS[language];
+  const ui = await appModule<{ default: unknown }>(UI_TEXTS[language]);
+  files.push(...ui.files);
+  // As the app's own keys find them
+  const screen = { ui: ui.module.default, tools: toolTexts };
   const docs = path.join(REPO, 'docs', language);
   const picture = path.join(docs, 'guides', 'words', BITS_SHEET_PICTURE);
   const opTools: OpPageTools = {
@@ -240,7 +270,7 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
   ];
   files.push(picture, ...made.flatMap(of => of.files));
   const nodes = made.map(of => of.reference);
-  const tools: PageTools = { ...opTools, nodes };
+  const tools: PageTools = { ...opTools, nodes, screen };
   const notes = await Promise.all(
     INSTALL_PAGES.map(async (name): Promise<[InstallPage, WrittenPage]> => {
       const file = path.join(docs, 'setup', `${name}-install.md`);
@@ -254,6 +284,8 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
   );
   const site = buildSite({
     ...tools,
+    shortcuts,
+    privacyPolicy: PRIVACY_POLICY_URL,
     categoryOrder: CATEGORY_ORDER,
     guides: await readGuides(path.join(docs, 'guides'), tools, files, written),
     installNotes: Object.fromEntries(notes) as Record<InstallPage, WrittenPage>,

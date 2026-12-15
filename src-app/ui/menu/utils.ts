@@ -24,18 +24,26 @@ const keySymbols: KeySymbols = {
     ctrl: 'Ctrl',
     alt: 'Alt',
     shift: 'Shift',
+    control: 'Ctrl',
   },
   linux: {
     ctrl: 'Ctrl',
     alt: 'Alt',
     shift: 'Shift',
+    control: 'Ctrl',
   },
 };
 
 const { os } = detectPlatform();
 
-// Format shortcut for display
-export function formatShortcut(shortcut: string[]): string {
+/** Whether shortcuts are written with a Mac's keys */
+export const shownOnMac = os === 'macos';
+
+/** A shortcut as the system writes it: "Ctrl+Shift+Z", "⌘⇧Z". `nameOf`: how a key is written */
+export function formatShortcut(
+  shortcut: readonly string[],
+  nameOf = (key: string) => key.toUpperCase()
+): string {
   const symbols = keySymbols[os];
   const parts: string[] = [];
   let currentGroup: string[] = [];
@@ -46,8 +54,8 @@ export function formatShortcut(shortcut: string[]): string {
     if (['ctrl', 'cmd', 'alt', 'shift', 'control'].includes(key)) {
       currentGroup.push(symbols?.[key] || key);
     } else {
-      currentGroup.push(key.toUpperCase());
-      parts.push(currentGroup.join(os === 'macos' ? '' : '+'));
+      currentGroup.push(nameOf(part));
+      parts.push(currentGroup.join(shownOnMac ? '' : '+'));
       currentGroup = [];
     }
   }

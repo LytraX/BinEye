@@ -3,13 +3,14 @@
  * components.ts has their properties and their text form). A component without a view here doesn't
  * compile.
  */
-import { useContext, type ReactNode } from 'react';
+import { Fragment, useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { LuArrowUpRight, LuInfo } from 'react-icons/lu';
 import type { DocComponentData, DocComponentName, PageLink } from '@shared/docs/components';
 import { docExampleId, readExampleDocument } from '@features/examples';
-import { formatShortcut } from '@ui/menu/utils';
+import type { SettingsLocationState } from '@features/settings/registry';
+import { formatShortcut, shownOnMac } from '@ui/menu/utils';
 import { categoryStyle } from './category-style';
 import { GraphDrawing } from './drawing';
 import { OpenExample } from './open-example';
@@ -71,8 +72,24 @@ function Example({ data: { caption, drawing, open } }: { data: DocComponentData[
   );
 }
 
-function Keys({ data: { keys } }: { data: DocComponentData['Keys'] }) {
-  return <kbd className={styles.keys}>{formatShortcut(keys)}</kbd>;
+function Keys({ data: { ways, mac } }: { data: DocComponentData['Keys'] }) {
+  return ((shownOnMac && mac) || ways).map((way, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <kbd className={styles.keys}>{formatShortcut(way, key => key)}</kbd>
+    </Fragment>
+  ));
+}
+
+function Setting({ data: { title, address } }: { data: DocComponentData['Setting'] }) {
+  const { pathname } = useLocation();
+  // Closing the settings comes back to the page
+  const state: SettingsLocationState = { from: pathname };
+  return (
+    <Link to={address} state={state}>
+      {title}
+    </Link>
+  );
 }
 
 function Note({ children }: { children?: ReactNode }) {
@@ -88,6 +105,7 @@ export const DOC_VIEWS: { [Name in DocComponentName]: DocView<Name> } = {
   Op: NamedPage,
   Node: NamedPage,
   Operation: NamedPage,
+  Setting,
   OpCard: Card,
   NodeCard: Card,
   Example,

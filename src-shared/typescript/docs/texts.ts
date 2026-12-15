@@ -4,7 +4,9 @@
  */
 import type { PARAM_TYPES } from '../tools/bitsmixer/op-spec';
 import type { AppPage, InstallPage } from './address';
+import type { KeyNames } from './keys';
 import type { SectionId } from './sections';
+import type { SettingsPageTexts } from './settings-page';
 
 export interface DocsPageTexts {
   home: { title: string; description: string; install: string };
@@ -71,6 +73,9 @@ export interface DocsPageTexts {
   limits: string;
   nodesCount: string;
   nodesCountOne: string;
+  /** The keys and gestures that aren't called what the browser calls them */
+  keyNames: KeyNames;
+  settingsPage: SettingsPageTexts;
 }
 
 /** The texts of the app the pages use as they are */

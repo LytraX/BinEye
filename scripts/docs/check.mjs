@@ -22,6 +22,7 @@ const REFUSED = [
   '<Keys />',
   '<Keys keys="A" other="b" />',
   '<Keys keys="A" keys="B" />',
+  '<Keys keys="A" id="history.undo" />',
   '- [ ] to do',
   '- [x] done',
 ];

@@ -39,6 +39,7 @@ it('every page draws: its title, its description and every heading', () => {
     const shown = container.textContent ?? '';
     const ids = page.body.flatMap(block => {
       if (block.kind === 'heading') return [block.id];
+      if (block.kind === 'table') return block.rowIds ?? [];
       return block.kind === 'fields' ? block.items.map(item => item.id) : [];
     });
     if (
