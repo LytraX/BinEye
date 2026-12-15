@@ -1,0 +1,103 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "table-in-a-table",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "toml": {
+            "type": "input",
+            "value": {
+              "text": "[server]\nport = 8022\n\n[server.paths]\ndata = \"/srv/data\"\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.toml.parse",
+            "opVersion": 1
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "toml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSON",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"server\": {\n    \"port\": 8022,\n    \"paths\": {\n      \"data\": \"/srv/data\"\n    }\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "list-of-tables",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "toml": {
+            "type": "input",
+            "value": {
+              "text": "[[job]]\nname = \"mail\"\n\n[[job]]\nname = \"index\"\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.toml.parse",
+            "opVersion": 1
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "toml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSON",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"job\": [\n    {\n      \"name\": \"mail\"\n    },\n    {\n      \"name\": \"index\"\n    }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

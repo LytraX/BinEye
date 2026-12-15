@@ -47,5 +47,9 @@
     "limitDepth": "More than {{limit}} mappings and sequences are open inside each other (Deepest nesting), at line {{line}}, column {{column}} (byte {{offset}})",
     "limitItems": "The YAML has more than {{limit}} values (Most values), at line {{line}}, column {{column}} (byte {{offset}})",
     "limitComments": "The input has more than {{limit}} comments (Most values)"
+  },
+  "examples": {
+    "no-is-a-text": "In YAML 1.2 no is a text and false is a bool; many older readers take both for false.",
+    "several-documents": "--- starts another document: First reads the first one, and All gives a list of them."
   }
 }

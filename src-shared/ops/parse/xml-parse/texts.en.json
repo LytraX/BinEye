@@ -69,5 +69,9 @@
     "nsAttributeTwice": "The element has two attributes with the namespace and local name of `{{name}}` at line {{line}}, column {{column}} (byte {{offset}}) (Attributes Unique)",
     "limitDepth": "The XML nests more than {{limit}} elements at line {{line}}, column {{column}} (byte {{offset}}) (Deepest nesting)",
     "limitItems": "The XML has more than {{limit}} items at line {{line}}, column {{column}} (byte {{offset}}) (Most items)"
+  },
+  "examples": {
+    "attributes": "An attribute stands apart from its element's text: //bus/@to finds where each bus goes, and //bus its time.",
+    "reference": "&amp; in the source stands for one &, and that is what the element's text has."
   }
 }

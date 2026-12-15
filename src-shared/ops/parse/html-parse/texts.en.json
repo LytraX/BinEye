@@ -33,5 +33,9 @@
     "encodingOther": "The page declares the encoding {{encoding}} (<meta charset>), and its bytes aren't UTF-8 (at line {{line}}, column {{column}} (byte {{offset}})). Decode text from {{encoding}} first, then Parse HTML",
     "limitDepth": "The HTML nests more than {{limit}} elements at line {{line}}, column {{column}} (byte {{offset}}) (Deepest nesting)",
     "limitItems": "The HTML has more than {{limit}} items at line {{line}}, column {{column}} (byte {{offset}}) (Most items)"
+  },
+  "examples": {
+    "tags-left-open": "HTML lets a page leave out </li>: the next <li> of the list ends the one before it.",
+    "added-elements": "The tree is the one a browser builds, with elements the source leaves out: here a tbody around the row."
   }
 }

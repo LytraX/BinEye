@@ -1,0 +1,119 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "tags-left-open",
+      "source": "by hand, from the WHATWG HTML Standard, 13.1.2.4 and 13.2.6",
+      "graph": {
+        "nodes": {
+          "page": {
+            "type": "input",
+            "value": {
+              "text": "<ul>\n<li>Tea<li>Milk</ul>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.html.parse",
+            "opVersion": 1
+          },
+          "items": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "li"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "page.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "items.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "li",
+          "request": {
+            "node": "items",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Tea"
+                },
+                {
+                  "text": "Milk"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "added-elements",
+      "source": "by hand, from the WHATWG HTML Standard, 13.2.6.4.9",
+      "graph": {
+        "nodes": {
+          "page": {
+            "type": "input",
+            "value": {
+              "text": "<table>\n<tr><td>Tea\n</table>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.html.parse",
+            "opVersion": 1
+          },
+          "rows": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "tbody > tr"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "page.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "rows.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Rows in a tbody",
+          "request": {
+            "node": "rows",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080001"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
