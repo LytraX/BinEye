@@ -1,10 +1,12 @@
 /**
  * @jest-environment node
  *
- * The words for the errors' values. What a guide may not have, and the links, are tried by
+ * The words for the errors' values, and what a tool's nodes need. What a guide may not have, and the links, are tried by
  * check.mjs itself at each run: Jest can't load the Markdown packages.
  */
-import { errorWordProblems } from './check-site';
+import type { DocNode } from '../../src-shared/typescript/docs/nodes-reference';
+import type { DocPage } from '../../src-shared/typescript/docs/page';
+import { errorWordProblems, nodeProblems } from './check-site';
 
 const values = { 'bytes.an.op': ['a', 'offset'], 'bytes.other.op': ['offset'] };
 
@@ -26,4 +28,72 @@ it('an op’s own word for a value it no longer has is a problem', () => {
   expect(errorWordProblems(values, { slots: { a: 'x' }, opSlots: { gone: { a: 'x' } } })).toEqual([
     expect.stringMatching(/^gone: no error of it has a value "a"/),
   ]);
+});
+
+describe('a node of a tool', () => {
+  const drawn = { id: 'n', kind: 'op' as const, title: 'AND', category: 'words/bits' };
+  const sides = { inputs: [], params: [], outputs: [] };
+  const drawing = (text?: string) => ({
+    tool: 'words' as const,
+    nodes: [{ ...drawn, ...sides, ...(text ? { value: { form: 'text' as const, text } } : {}) }],
+    wires: [],
+  });
+  const node: DocNode = {
+    key: 'operation.and',
+    name: 'and',
+    title: 'And',
+    description: 'Each bit is 1 where both have a 1.',
+    category: 'words/bits',
+    aliases: [],
+    inputs: [{ id: 'a', name: 'A', type: 'a number', text: '' }],
+    outputs: [],
+    settings: [],
+    drawing: drawing(),
+    examples: [{ id: 'mask', caption: 'A mask', drawing: drawing('5'), document: {} }],
+  };
+  const problems = (changed: Partial<DocNode>, left: { page?: false; document?: false } = {}) => {
+    const { search, ...group } = {
+      name: 'logic',
+      title: 'Logic',
+      line: 'Gates',
+      category: 'words/bits',
+      search: { aliases: [], words: [] },
+    };
+    return nodeProblems({
+      nodes: [
+        {
+          tool: 'words',
+          sheets: [
+            {
+              ...group,
+              search,
+              body: [],
+              groups: [{ ...group, nodes: [{ ...node, ...changed }] }],
+            },
+          ],
+        },
+      ],
+      pages:
+        left.page === false
+          ? []
+          : [{ section: 'words', search: { ...search, id: node.key } } as unknown as DocPage],
+      documents: left.document === false ? {} : { 'words/operation.and#mask': {} },
+    });
+  };
+
+  it('has all it needs', () => expect(problems({})).toEqual([]));
+
+  it.each([
+    ['without a page', problems({}, { page: false }), /a node without a page/],
+    ['without a description', problems({ description: ' ' }), /without a description/],
+    ['without an example', problems({ examples: [] }), /without an example/],
+    ['an example that opens nothing', problems({}, { document: false }), /"mask" opens nothing/],
+    [
+      'an example without a value',
+      problems({ examples: [{ ...node.examples[0], drawing: drawing() }] }),
+      /"mask" shows no value/,
+    ],
+  ])('%s is a problem', (_, found, words) => {
+    expect(found).toEqual([expect.stringMatching(words)]);
+  });
 });

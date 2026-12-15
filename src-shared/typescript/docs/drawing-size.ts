@@ -3,7 +3,7 @@
  * stylesheet (src-app/features/docs/drawing.module.scss) has the same heights; widths allow for the
  * widest of the fonts the app falls back to.
  */
-import type { DrawnNode, DrawnValue } from './drawing';
+import type { DrawnNode, DrawnPort, DrawnValue } from './drawing';
 import type { NodeSize } from './drawing-layout';
 import { isTextArt, textColumns, wrapValue } from './text-format';
 
@@ -16,6 +16,10 @@ export const LINE = 18;
 export const VALUE_PADDING = 8;
 /** The line that shows or folds a long value's rest */
 export const FOLD_ROW = 24;
+/** A wire's bend */
+export const DOT = 32;
+/** The corner's symbol, beside the first row */
+const MARK = 40;
 export const DRAWING_GAP = { x: 52, y: 20 };
 
 /** How many lines of a value show before the rest folds */
@@ -61,12 +65,43 @@ const clamp = (value: number, least: number, most: number) =>
 
 const titleWidth = (node: DrawnNode) => textColumns(node.title) * LABEL + SIDES;
 
+/** The outputs that have a strip of their own; one without words stands beside the value */
+export const stripsOf = ({ outputs }: DrawnNode): DrawnPort[] =>
+  outputs.filter(port => port.label || port.words);
+
+/** A value's frame, and the width of its lines; an error's are counted where it's drawn */
+function valueSize(node: DrawnNode, open: boolean, errorLines: number) {
+  const { lines, folds } = shownLines(node, open);
+  const note = node.value?.note;
+  const count =
+    (node.error === undefined ? Math.max(1, lines.length) : errorLines) + (note ? 1 : 0);
+  const columns = node.value
+    ? [...valueLines(node.value), ...(note ? [note] : [])].map(textColumns)
+    : [ERROR_COLUMNS];
+  return {
+    height: 2 * VALUE_PADDING + count * LINE + (folds ? FOLD_ROW : 0),
+    width: Math.max(...columns) * MONO + 26,
+  };
+}
+
 export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSize {
+  if (node.kind === 'dot') return { width: DOT, height: DOT, portY: () => DOT / 2 };
+  const strips = stripsOf(node);
+  const stripY = (port: string) => (strips.findIndex(strip => strip.id === port) + 0.5) * STRIP;
+  const value = valueSize(node, open, errorLines);
   if (node.kind === 'op') {
     const rows = [...node.inputs, ...node.params];
-    const body = HEADER + BODY_TOP + rows.length * ROW + (node.more ? ROW : 0) + BODY_BOTTOM;
+    const body =
+      HEADER +
+      BODY_TOP +
+      rows.length * ROW +
+      (node.more ? ROW : 0) +
+      BODY_BOTTOM +
+      (node.value ? value.height : 0);
     const width = Math.max(
       titleWidth(node),
+      node.value ? value.width : 0,
+      node.mark && rows.length ? textColumns(rows[0].label) * LABEL + SIDES + MARK : 0,
       ...[...node.inputs, ...node.outputs].map(
         p => textColumns(p.label) * LABEL + textColumns(p.words) * SMALL + SIDES + 16
       ),
@@ -76,26 +111,24 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
     );
     return {
       width: clamp(width, OP_WIDTH.least, OP_WIDTH.most),
-      height: body + node.outputs.length * STRIP,
+      height: body + strips.length * STRIP,
       portY: (port, side) =>
         side === 'in'
           ? HEADER + BODY_TOP + (rows.findIndex(row => row.id === port) + 0.5) * ROW
-          : body + (node.outputs.findIndex(row => row.id === port) + 0.5) * STRIP,
+          : body + stripY(port),
     };
   }
-  const { lines, folds } = shownLines(node, open);
-  const count = node.error === undefined ? Math.max(1, lines.length) : errorLines;
-  const value = HEADER + 2 * VALUE_PADDING + count * LINE + (folds ? FOLD_ROW : 0);
-  const columns = node.value ? valueLines(node.value).map(textColumns) : [ERROR_COLUMNS];
-  const strip = node.kind === 'input' ? STRIP : 0;
   const most = isTextArt(node.value?.text ?? '') ? Infinity : VALUE_WIDTH.most;
   return {
     width: clamp(
-      Math.max(Math.min(titleWidth(node), VALUE_TITLE_MOST), Math.max(...columns) * MONO + 26),
+      Math.max(Math.min(titleWidth(node), VALUE_TITLE_MOST), value.width),
       VALUE_WIDTH.least,
       most
     ),
-    height: value + strip,
-    portY: () => (strip ? value + STRIP / 2 : HEADER + VALUE_PADDING + LINE / 2),
+    height: HEADER + value.height + strips.length * STRIP,
+    portY: port =>
+      strips.some(strip => strip.id === port)
+        ? HEADER + value.height + stripY(port)
+        : HEADER + VALUE_PADDING + LINE / 2,
   };
 }

@@ -1,10 +1,16 @@
 /**
- * What must hold for the documentation as a whole: every public op has its page, no two pages have
- * one address, every link leads somewhere, and every page says something in its text form with none
+ * What must hold for the documentation as a whole: every public op and every node of Words has its
+ * page, its description and what else it needs, no two pages have one address, every link leads somewhere, and every page says something in its text form with none
  * of the markup left. Returns the problems found.
  */
 import { DOC_LANGUAGES, helpTarget } from '../../src-shared/typescript/docs/address';
-import { blocksIn, runsOf, type Block, type Inline } from '../../src-shared/typescript/docs/body';
+import {
+  blocksIn,
+  plainText,
+  runsOf,
+  type Block,
+  type Inline,
+} from '../../src-shared/typescript/docs/body';
 import type { DocEntry, DocPage } from '../../src-shared/typescript/docs/page';
 import type { LoadedSite } from './site';
 import { renderText, TEXT_WIDTH } from '../../src-shared/typescript/docs/text';
@@ -56,6 +62,52 @@ export function errorWordProblems(
   return [...wordless, ...unused];
 }
 
+/**
+ * What a tool's nodes miss. Each has a page with a description, an example that shows a value, and
+ * words for every port and setting; so has a sheet, which a page without nodes says itself
+ */
+export function nodeProblems({
+  nodes,
+  pages,
+  documents,
+}: Pick<LoadedSite, 'nodes' | 'pages' | 'documents'>): string[] {
+  const problems: string[] = [];
+  const pageOf = new Map(pages.map(page => [`${page.section}/${page.search.id}`, page]));
+  for (const { tool, sheets } of nodes)
+    for (const sheet of sheets) {
+      if (!sheet.line.trim()) problems.push(`${tool}/${sheet.name}: a sheet without a line`);
+      if (!sheet.groups.length && !sheet.body.length)
+        problems.push(`${tool}/${sheet.name}: a sheet with nothing on its page`);
+      for (const block of sheet.body)
+        if (
+          block.kind === 'table' &&
+          block.rows.some(row => row.some(cell => !plainText(cell).trim()))
+        )
+          problems.push(`${tool}/${sheet.name}: a row of a table that misses its words`);
+      for (const group of sheet.groups) {
+        if (!group.nodes.length) problems.push(`${tool}/${group.name}: a group without nodes`);
+        if (!group.line.trim()) problems.push(`${tool}/${group.name}: a group without a line`);
+        for (const node of group.nodes) {
+          const miss = (what: string) => problems.push(`${tool}/${node.key}: ${what}`);
+          if (!pageOf.has(`${tool}/${node.key}`)) miss('a node without a page');
+          if (!node.description.trim()) miss('a node without a description');
+          if (!node.examples.length) miss('a node without an example');
+          for (const { name, type } of [...node.inputs, ...node.outputs, ...node.settings])
+            if (!name.trim() || !type.trim()) miss(`"${name}" says nothing`);
+          for (const { name, text } of node.settings)
+            if (!text.trim()) miss(`the setting "${name}" has no text`);
+          for (const { id, caption, drawing } of node.examples) {
+            if (!caption?.trim()) miss(`the example "${id}" has no caption`);
+            if (!drawing.nodes.some(({ value }) => value))
+              miss(`the example "${id}" shows no value`);
+            if (!documents[`${tool}/${node.key}#${id}`]) miss(`the example "${id}" opens nothing`);
+          }
+        }
+      }
+    }
+  return problems;
+}
+
 const entriesIn = (entries: readonly DocEntry[]): DocEntry[] =>
   entries.flatMap(entry => [entry, ...entriesIn(entry.entries ?? [])]);
 
@@ -99,6 +151,8 @@ export function checkSite(site: LoadedSite): string[] {
     if (!op.internal && !ids.has(op.id)) problems.push(`${op.id}: a public op without a page`);
     if (op.internal && ids.has(op.id)) problems.push(`${op.id}: an internal op with a page`);
   }
+
+  problems.push(...nodeProblems(site));
 
   const say = (page: DocPage, href: string) => {
     const problem = linkProblem(href, page.address, anchors);

@@ -29,6 +29,17 @@
   .frame table {
     margin: 0;
   }
+
+  // A name in a cell breaks only when it's longer than the cell, so its column fits it
+  td code {
+    overflow-wrap: break-word;
+  }
+
+  // A row's name keeps its place when the value beside it is a word or a sign
+  th[scope='row'] {
+    width: 27%;
+    min-width: 8.5em;
+  }
 }
 
 .frame {
@@ -227,6 +238,23 @@
   flex: none;
   width: 24px;
   height: 24px;
+}
+
+.symbol {
+  padding: 0.1em 0.4em;
+  margin-left: 0.3em;
+  font-family: var(--joy-fontFamily-code, monospace);
+  font-size: 0.75em;
+  font-weight: 400;
+  color: var(--joy-palette-text-secondary);
+  white-space: nowrap;
+  vertical-align: 0.1em;
+  background-color: var(--joy-palette-background-level1);
+  border-radius: 4px;
+
+  .itemTitle > & {
+    margin-left: 0;
+  }
 }
 
 .note {

@@ -7,14 +7,15 @@ import { useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LuArrowUpRight, LuInfo } from 'react-icons/lu';
-import type { DocComponentData, DocComponentName } from '@shared/docs/components';
-import { opExampleId, readExampleDocument } from '@features/examples';
+import type { DocComponentData, DocComponentName, PageLink } from '@shared/docs/components';
+import { docExampleId, readExampleDocument } from '@features/examples';
 import { formatShortcut } from '@ui/menu/utils';
 import { categoryStyle } from './category-style';
 import { GraphDrawing } from './drawing';
 import { OpenExample } from './open-example';
 import { Run } from './page-body';
 import { Picture } from './picture';
+import { TOOL_LOOKS } from './tool-look';
 import styles from './doc-components.module.scss';
 
 export type DocView<Name extends DocComponentName> = (props: {
@@ -22,7 +23,7 @@ export type DocView<Name extends DocComponentName> = (props: {
   children?: ReactNode;
 }) => ReactNode;
 
-function Op({ data: { title, address, category } }: { data: DocComponentData['Op'] }) {
+function NamedPage({ data: { title, address, category } }: { data: PageLink }) {
   return (
     <Link to={address} className={styles.op} style={categoryStyle(category)}>
       {title}
@@ -30,12 +31,12 @@ function Op({ data: { title, address, category } }: { data: DocComponentData['Op
   );
 }
 
-function OpCard({ data: { op, line, drawing } }: { data: DocComponentData['OpCard'] }) {
+function Card({ data: { page, line, drawing } }: { data: DocComponentData['OpCard'] }) {
   if (!line) return <GraphDrawing drawing={drawing} />;
   return (
-    <figure className={styles.card} style={categoryStyle(op.category)}>
+    <figure className={styles.card} style={categoryStyle(page.category)}>
       <figcaption>
-        <Link to={op.address}>{op.title}</Link>
+        <Link to={page.address}>{page.title}</Link>
         <p>
           <Run>{line}</Run>
         </p>
@@ -48,7 +49,8 @@ function OpCard({ data: { op, line, drawing } }: { data: DocComponentData['OpCar
 function Example({ data: { caption, drawing, open } }: { data: DocComponentData['Example'] }) {
   const { t } = useTranslation();
   const openExample = useContext(OpenExample);
-  const id = opExampleId(open);
+  const id = docExampleId(open);
+  const { example: kind, openLabel } = TOOL_LOOKS[drawing.tool];
   return (
     <figure className={styles.example} data-doc-example={open}>
       <figcaption>
@@ -58,11 +60,9 @@ function Example({ data: { caption, drawing, open } }: { data: DocComponentData[
         <button
           type="button"
           className={styles.open}
-          onClick={() =>
-            openExample({ id, kind: 'bitsmixer', load: () => readExampleDocument(id) })
-          }
+          onClick={() => openExample({ id, kind, load: () => readExampleDocument(id) })}
         >
-          {t('docs.openExample')}
+          {t(openLabel)}
           <LuArrowUpRight aria-hidden />
         </button>
       </figcaption>
@@ -85,8 +85,11 @@ function Note({ children }: { children?: ReactNode }) {
 }
 
 export const DOC_VIEWS: { [Name in DocComponentName]: DocView<Name> } = {
-  Op,
-  OpCard,
+  Op: NamedPage,
+  Node: NamedPage,
+  Operation: NamedPage,
+  OpCard: Card,
+  NodeCard: Card,
   Example,
   Keys,
   Note,

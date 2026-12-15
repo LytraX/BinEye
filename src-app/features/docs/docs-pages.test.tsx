@@ -1,6 +1,6 @@
 /**
  * Every page of the documentation draws in the app, and what *Open in BitsMixer* opens is what each
- * example says. `npm run check-docs` has the rest: the links, the text forms, the guides' limits.
+ * example says; Words' examples have their own test, beside them. `npm run check-docs` has the rest: the links, the text forms, the guides' limits.
  */
 import '.';
 import { render } from '@testing-library/react';
@@ -41,7 +41,8 @@ it('every page draws: its title, its description and every heading', () => {
       return block.kind === 'fields' ? block.items.map(item => item.id) : [];
     });
     if (
-      container.querySelector('h1')?.textContent !== page.title ||
+      container.querySelector('h1')?.textContent !==
+        [page.title, page.symbol].filter(Boolean).join(' ') ||
       !shown.includes(plainText(page.description)) ||
       ids.some(id => !container.querySelector(`[id="${id}"]`)) ||
       !page.body.length
@@ -71,7 +72,7 @@ describe('an example as a document', () => {
   });
 
   it('each is a valid document with a monitor for each result, apart from each other', () => {
-    for (const { open, drawing } of examples) {
+    for (const { open, drawing } of examples.filter(e => e.drawing.tool === 'bitsmixer')) {
       const read = parseManifest(documents[open]);
       if (!read.success) throw new Error(`${open}: ${JSON.stringify(read)}`);
       const [sheet] = read.manifest.sheets;

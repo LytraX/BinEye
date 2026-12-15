@@ -1,5 +1,5 @@
 /**
- * What an example's *Open in BitsMixer* does. The page has it once for all of its examples: the one
+ * What the button that opens an example does (*Open in BitsMixer*, *Open in Words*). The page has it once for all of its examples: the one
  * pressed last opens, and an open document's unsaved work is asked about once.
  */
 import { createContext } from 'react';

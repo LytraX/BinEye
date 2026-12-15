@@ -239,11 +239,16 @@ function SectionIcon({ section }: { section: SectionId }) {
   return Icon ? <Icon className={styles.itemIcon} aria-hidden /> : null;
 }
 
+/** The mark a node goes by in the app, beside its name */
+export const NodeSymbol = ({ children }: { children: string }) => (
+  <code className={styles.symbol}>{children}</code>
+);
+
 /** Pages to go to: cards side by side, or a line each */
 export function Index({ look, items }: { look: 'cards' | 'rows'; items: readonly IndexItem[] }) {
   return (
     <ul className={look === 'cards' ? styles.cards : styles.rows}>
-      {items.map(({ title, address, line, category, section, note }) => (
+      {items.map(({ title, symbol, address, line, category, section, note }) => (
         <li key={address}>
           <Link
             to={address}
@@ -253,6 +258,7 @@ export function Index({ look, items }: { look: 'cards' | 'rows'; items: readonly
             <span className={styles.itemTitle}>
               {section && <SectionIcon section={section} />}
               {title}
+              {symbol && <NodeSymbol>{symbol}</NodeSymbol>}
               {note && <span className={styles.note}>{note}</span>}
             </span>
             {line && <span className={styles.line}>{line}</span>}

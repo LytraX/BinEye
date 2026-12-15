@@ -7,7 +7,39 @@ const titles = (query: string) => searchDocs(hits, query).map(entry => entry.tit
 
 it('an exact title comes first, whatever else has the words', () => {
   for (const title of ['Base64 decode', 'XOR', 'Query', 'Merge', 'NOT'])
-    expect([title, titles(title.toLowerCase())[0]]).toEqual([title, title]);
+    expect(titles(title.toLowerCase())[0].toLowerCase()).toBe(title.toLowerCase());
+});
+
+it('a name that two tools have shows both first, each with its place', () => {
+  for (const name of ['xor', 'not', 'absolute']) {
+    const places = searchDocs(hits, name)
+      .filter(entry => entry.title.toLowerCase() === name)
+      .map(entry => entry.place);
+    expect(places.length).toBeGreaterThan(1);
+    expect(new Set(places).size).toBe(places.length);
+  }
+  expect(
+    searchDocs(hits, 'xor')
+      .slice(0, 2)
+      .map(entry => entry.place)
+      .sort()
+  ).toEqual(['BitsMixer · Bits', 'Words · Logic']);
+});
+
+it.each([
+  ['>>>', 'Shift right, zeros'],
+  ['popcnt', 'Pop count'],
+  ['FA', 'Full adder'],
+  ['byte swap', 'Endianness Converter'],
+])('a node is found by its symbol or another name: %s', (query, title) => {
+  expect(titles(query)[0]).toBe(title);
+});
+
+it.each([
+  ['Carry (CY)', '/help/en/reference/words/calculator/math/add'],
+  ['One float up', '/help/en/reference/words/bits-sheet'],
+])('%s, a port or a button, finds its page', (query, address) => {
+  expect(searchDocs(hits, query).map(entry => entry.address)).toContain(address);
 });
 
 it('the systems’ names find their install notes first', () => {

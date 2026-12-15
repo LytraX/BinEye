@@ -40,6 +40,8 @@ function hang(lines: readonly string[], mark: string): string[] {
   return lines.map((line, i) => (i ? (line ? ' '.repeat(mark.length) + line : '') : mark + line));
 }
 
+const withSymbol = (title: string, symbol?: string) => (symbol ? `${title} (${symbol})` : title);
+
 /** Blocks with an empty line between them */
 function blocksText(blocks: readonly Block[], width: number): string[] {
   return blocks.flatMap((block, i) => {
@@ -92,7 +94,7 @@ function blockText(block: Block, width: number): string[] {
       );
     case 'index':
       return textTable(
-        block.items.map(({ title, line }) => [title, line]),
+        block.items.map(({ title, symbol, line }) => [withSymbol(title, symbol), line]),
         width
       );
     case 'component':
@@ -108,7 +110,7 @@ function blockText(block: Block, width: number): string[] {
 /** The whole page: its title, what it's about, and its body */
 export function renderText(page: DocPage, width = TEXT_WIDTH): string {
   const lines = [
-    ...textHeading(1, page.title),
+    ...textHeading(1, withSymbol(page.title, page.symbol)),
     '',
     ...(page.description.length ? [...wrapWords(runText(page.description), width), ''] : []),
     ...blocksText(page.body, width),

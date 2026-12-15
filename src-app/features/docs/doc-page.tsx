@@ -14,7 +14,7 @@ import { OsPlatforms } from '@utils/types';
 import { categoryStyle } from './category-style';
 import { DocsSearch } from './docs-search';
 import { OpenExample } from './open-example';
-import { Blocks, Run } from './page-body';
+import { Blocks, Run, NodeSymbol } from './page-body';
 import text from './page-body.module.scss';
 import styles from './doc-page.module.scss';
 
@@ -29,7 +29,7 @@ export function DocPageView({ page, onChoose }: PageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { openExample } = useStartActions();
-  const { title, description, trail, category, kind } = page;
+  const { title, symbol, description, trail, category, kind } = page;
   const body = useMemo(() => readersSystemFirst(page, t('docs.yourSystem')), [page, t]);
   // One heading alone is no list to choose from
   const headings = useMemo(() => (kind === 'home' ? [] : pageHeadings(body)), [kind, body]);
@@ -47,7 +47,15 @@ export function DocPageView({ page, onChoose }: PageProps) {
               ))}
             </p>
           )}
-          <h1>{title}</h1>
+          <h1>
+            {title}
+            {symbol && (
+              <>
+                {' '}
+                <NodeSymbol>{symbol}</NodeSymbol>
+              </>
+            )}
+          </h1>
           <p className={styles.description}>
             <Run>{description}</Run>
           </p>

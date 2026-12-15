@@ -15,7 +15,9 @@ export type DocPageKind =
   | 'guide'
   | 'reference'
   | 'category'
-  | 'op';
+  | 'op'
+  | 'node'
+  | 'sheet';
 
 export interface DocPage {
   /** Its whole path: `/help/en/install/windows` */
@@ -24,11 +26,13 @@ export interface DocPage {
   /** The first page is in none */
   section: SectionId | null;
   title: string;
+  /** The mark its subject goes by in the app, beside the title: `FDIV`, `<<` */
+  symbol?: string;
   /** In one or two sentences, under the title */
   description: Inline[];
   /** The pages above it, from its section down */
   trail: { title: string; address: string }[];
-  /** An op's category, by which its page has its colour */
+  /** An op's category or a node's group, by which its page has its colour */
   category?: string;
   /** What else it's found by */
   search: DocSearchWords;
@@ -40,7 +44,7 @@ export interface DocSearchWords {
   aliases: string[];
   /** An op's id */
   id?: string;
-  /** Names of its parts: an op's ports and parameters */
+  /** Names of its parts: ports, parameters, settings */
   words: string[];
 }
 
@@ -59,6 +63,7 @@ export interface DocSectionEntry extends DocEntry {
 /** What the search knows of a page, or of a heading in one */
 export interface DocSearchEntry {
   title: string;
+  symbol?: string;
   address: string;
   /** Where it is: "BitsMixer · Encode" */
   place: string;
