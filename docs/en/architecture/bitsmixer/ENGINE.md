@@ -9567,7 +9567,7 @@ every op on every push grew with each op added: 78.5 of the job's 83 minutes in 
 (`b48c0741`, 144 builds of about 33 s each on `bineye-linux`).
 
 - **On a PR** (task 150), only the ops whose folder's built files changed are measured
-  (`--base`): its `.cpp`, `.h`, `op.json` or `texts.en.json`, not its vectors. The base is the
+  (`--base`): its `.cpp`, `.h` or `op.json`, not its vectors, examples or texts. The base is the
   PR's, or the manual run's (`lib/changes.mjs`'s `changedFiles` and
   `opFolder`). An `op.json` whose `version` alone was raised isn't a change: the version check
   asks for that raise when a shared file the op includes changes, and it adds nothing of the op's

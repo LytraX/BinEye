@@ -158,6 +158,12 @@ describe('what changed as code', () => {
     });
   });
 
+  it('a changed caption or example is no size to measure', () => {
+    put('src-shared/ops/bytes/double/texts.en.json', '{ "examples": { "one": "One byte" } }\n');
+    put('src-shared/ops/bytes/double/examples.json', '{ "examples": [] }\n');
+    expect(sizeSelection().ops).toEqual([]);
+  });
+
   it('a changed format description runs the interpreter over it', () => {
     put('src-shared/formats/tar.bmf', 'format "tar" { version 1; }\n');
     expect(selection().plan).toEqual({ mode: 'ops', ops: ['format-views'] });

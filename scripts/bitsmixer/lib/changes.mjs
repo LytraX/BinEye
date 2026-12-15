@@ -232,8 +232,9 @@ function opJsonChanged(base, file, repo) {
 }
 
 /**
- * The ops whose own built files (.cpp, .h, op.json, texts.en.json in their folder; the vectors
- * aren't built in) changed in code since `base`: a new op, or a change in its folder. An op.json
+ * The ops whose own built files (.cpp, .h, op.json in their folder) changed in code since `base`: a
+ * new op, or a change in its folder. The vectors aren't built in, and of its texts only the error
+ * ids are, which take a change of its code: a caption's change is no size to measure. An op.json
  * whose version alone was raised isn't a change. A shared file the op includes isn't followed: the
  * size step's question is what the op itself adds (sharedChanges names those files)
  */
@@ -243,7 +244,7 @@ export function changedOps(base, ops, repo = REPO) {
       changedCode(base, [opFolder(op, repo)], repo).some(
         f =>
           !f.includes('/vectors/') &&
-          /(\.cpp|\.h|\/op\.json|\/texts\.en\.json)$/.test(f) &&
+          /(\.cpp|\.h|\/op\.json)$/.test(f) &&
           (!f.endsWith('/op.json') || opJsonChanged(base, f, repo))
       )
     )
