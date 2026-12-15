@@ -198,6 +198,9 @@ export function diffOutputEnd(monitor: string, port: string): { node: string; po
   return { node: diffPickId(monitor), port };
 }
 
+/** The hidden op whose values are the outputs: its strip is asked, as a view of one waits for it */
+export const isDiffPickNode = (id: string): boolean => id.endsWith('~pick');
+
 /** A Diff monitor's hidden ops, by id: their results are kept while it's there */
 export function diffHiddenIds(monitor: string): string[] {
   return [
