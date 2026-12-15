@@ -237,8 +237,10 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       });
       return;
     }
-    if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Enter') return;
-    if (key === 'Enter' && (capture || event.target !== listRef.current)) return;
+    const down = capture ? isShortcut(event, 'tree.down') : key === 'ArrowDown';
+    const up = capture ? isShortcut(event, 'tree.up') : key === 'ArrowUp';
+    if (!up && !down && (capture || key !== 'Enter')) return;
+    if (key === 'Enter' && event.target !== listRef.current) return;
     event.preventDefault();
     event.stopPropagation();
     const at = visible.findIndex(entry => entry.row.id === selected);
@@ -247,7 +249,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       if (current && !readOnly) setEditing({ row: current.row.id, request: ++sequence.current });
       return;
     }
-    const down = capture ? isShortcut(event, 'tree.down') : key === 'ArrowDown';
     const by = down ? 1 : -1;
     if (capture) {
       if (current?.parent && !readOnly)

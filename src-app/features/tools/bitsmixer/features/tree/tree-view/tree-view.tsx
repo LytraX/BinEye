@@ -34,6 +34,7 @@ import { INDENT, TREE_ROW_HEIGHT, treeRowsFor } from './row-layout';
 import { rangesOf } from './row-text';
 import { COMMENT_READ, CommentRow } from './comment-row';
 import { RowContent } from './row-content';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 export interface TreeViewProps {
   width: number;
@@ -194,7 +195,7 @@ function TreeViewComponent({
       openRowMenu(row, item, anchor);
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && letterOf(e) === 'c') {
       if (selectedRow !== null && row && item && anchor) onCopy?.(row, item, targetOf(anchor));
       e.preventDefault();
       e.stopPropagation();

@@ -127,6 +127,17 @@ const MODIFIERS: readonly string[] = ['Ctrl', 'Control', 'Alt', 'Shift'] satisfi
 const GESTURES: readonly string[] = ['Click', 'Double-click', 'Middle-click', 'Drag', 'Wheel'];
 
 /**
+ * The letter a press is, in lower case. On a layout of another script (Greek, Cyrillic) it's the
+ * Latin letter of the key's place, as the system's own Ctrl+C has it; a Latin layout's is the letter
+ * typed, wherever its key is. Any other key keeps its name
+ */
+export const letterOf = ({ key = '', code = '' }: Pick<Pressed, 'key' | 'code'>): string =>
+  (/^Key[A-Z]$/.test(code) && /^(?!\p{Script=Latin})\p{L}$/u.test(key)
+    ? code.slice(3)
+    : key
+  ).toLowerCase();
+
+/**
  * The press's part besides the modifiers: the key of a way that has one. The mouse's is a gesture
  * its handler has heard, so it needs modifiers alone, at least one
  */
@@ -136,7 +147,7 @@ function isPressedKey(parts: string[], { key, code }: Pressed, byPlace: boolean 
   if (name === undefined) return false;
   if (byPlace) return code === `Key${name}`;
   if (name === 'Space') return code === 'Space';
-  return name.length === 1 ? key.toUpperCase() === name : key === name;
+  return name.length === 1 ? letterOf({ key, code }) === name.toLowerCase() : key === name;
 }
 
 /**

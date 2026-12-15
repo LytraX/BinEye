@@ -473,6 +473,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - Words: Maximum gives the larger number when one input is signed and the other isn't. An unsigned 255
   beside a signed 8-bit number came out as -1; it is 255 now, at 16 bits.
+- Undo and redo work on a keyboard of another alphabet, such as Greek or Cyrillic. So do Ctrl+A and
+  Ctrl+C in BitsMixer's views and P to pin an operation.
 - Words: a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port. It
   was refused before, though the mapper's port lit up.
 - Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.

@@ -22,10 +22,14 @@ function press(text: string): Pressed {
 /** Each with presses that are it, and presses that aren't */
 const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
   'history.undo': {
-    yes: ['ctrl+z', 'ctrl+Z', 'meta+z'],
-    no: ['z', 'ctrl+shift+Z', 'ctrl+alt+z', 'ctrl+y'],
+    // A Greek or a Cyrillic layout's letter goes by its place, a German or a French one's by itself
+    yes: ['ctrl+z', 'ctrl+Z', 'meta+z', 'ctrl+ζ@KeyZ', 'ctrl+я@KeyZ', 'ctrl+z@KeyY', 'ctrl+z@KeyW'],
+    no: ['z', 'ctrl+shift+Z', 'ctrl+alt+z', 'ctrl+y', 'ctrl+y@KeyZ', 'ctrl+w@KeyZ', 'ζ@KeyZ'],
   },
-  'history.redo': { yes: ['ctrl+shift+Z', 'meta+shift+z', 'ctrl+y'], no: ['ctrl+z', 'y'] },
+  'history.redo': {
+    yes: ['ctrl+shift+Z', 'meta+shift+z', 'ctrl+y', 'ctrl+shift+Ζ@KeyZ', 'ctrl+υ@KeyY'],
+    no: ['ctrl+z', 'y'],
+  },
   'menu.open': {
     yes: ['shift+F10', 'ContextMenu', 'ctrl+shift+F10', 'shift+ContextMenu'],
     no: ['F10', 'ctrl+F10'],
@@ -54,9 +58,9 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
   },
   'chain.open': { yes: ['Enter'], no: ['ctrl+Enter', 'shift+Enter', 'alt+Enter', 'meta+Enter'] },
   'chain.leave': { yes: ['Escape'], no: ['Backspace'] },
-  'entry.pin': { yes: ['p', 'P', 'shift+P'], no: ['ctrl+p', 'alt+p', 'meta+p'] },
+  'entry.pin': { yes: ['p', 'P', 'shift+P', 'π@KeyP'], no: ['ctrl+p', 'alt+p', 'meta+p'] },
   'report.bold': { yes: ['ctrl+b', 'meta+b'], no: ['b', 'ctrl+shift+B', 'ctrl+alt+b'] },
-  'report.italic': { yes: ['ctrl+i', 'meta+i'], no: ['i', 'ctrl+shift+I'] },
+  'report.italic': { yes: ['ctrl+i', 'meta+i'], no: ['i', 'ctrl+shift+I', 'ctrl+ı@KeyI'] },
   'report.link': { yes: ['ctrl+k', 'meta+k'], no: ['k', 'ctrl+alt+k'] },
   'report.slot': { yes: ['alt+Enter', 'alt+shift+Enter'], no: ['Enter', 'ctrl+Enter'] },
   'tree.up': { yes: ['alt+ArrowUp'], no: ['ArrowUp', 'alt+ArrowDown'] },

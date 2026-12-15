@@ -17,6 +17,7 @@ import {
 import type { HistoryDirection } from './history';
 import { followGestures, type GestureHistory } from './history-gestures';
 import { keepHistoryMenu, type MenuHistory } from './history-menu';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
 
@@ -32,13 +33,10 @@ export function isHistoryKey(event: {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+  key: string;
   code: string;
 }): boolean {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    (event.code === 'KeyZ' || event.code === 'KeyY')
-  );
+  return (event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(letterOf(event));
 }
 
 /** Fields whose typing makes one history step */
@@ -112,7 +110,7 @@ export function createHistoryControls({
     const chord = (event: KeyboardEvent) => {
       if (!history.typingTarget()) return;
       if (!(event.ctrlKey || event.metaKey || event.altKey)) return;
-      if (!event.altKey && TEXT_EDIT_KEYS.has(event.key.toLowerCase())) return;
+      if (!event.altKey && TEXT_EDIT_KEYS.has(letterOf(event))) return;
       if (['Control', 'Meta', 'Alt', 'Shift'].includes(event.key)) return;
       history.flush();
     };

@@ -16,6 +16,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef } from 'react';
 import { editedStretch, stretchOf, type LineEnd, type Replaced, type SplitText } from './line-ends';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 /** One edit of the area: what it changed, from `at` in the text and from `endAt` in the kinds */
 export interface EditStep {
@@ -51,14 +52,7 @@ function endsChange(before: readonly LineEnd[], after: readonly LineEnd[]) {
 /** The undo or redo a key asks for in a text field, or null */
 export function historyKey(e: KeyboardEvent): 'undo' | 'redo' | null {
   if (e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey)) return null;
-  // A letter of another script (a Greek layout's ζ): the key's place on the keyboard
-  const k = /^[a-z]$/i.test(e.key)
-    ? e.key.toLowerCase()
-    : e.code === 'KeyZ'
-      ? 'z'
-      : e.code === 'KeyY'
-        ? 'y'
-        : '';
+  const k = letterOf(e);
   if (k === 'z') return e.shiftKey ? 'redo' : 'undo';
   if (k === 'y' && !e.shiftKey && !e.metaKey) return 'redo';
   return null;

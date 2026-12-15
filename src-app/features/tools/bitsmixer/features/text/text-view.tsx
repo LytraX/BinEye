@@ -19,6 +19,7 @@ import { offsetAtColumn } from './text-layout';
 import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows';
 import type { LineIndex } from './use-line-index';
 import { ownerWindowOf } from '@ui/owner-window';
+import { letterOf } from '@shared/shortcuts/shortcuts';
 
 export const SCROLLBAR_WIDTH = 10;
 const PAD_TOP = 3;
@@ -271,13 +272,13 @@ function TextViewComponent({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'c') {
+    if (mod && letterOf(e) === 'c') {
       e.preventDefault();
       e.stopPropagation();
       onCopy();
       return;
     }
-    if (mod && e.key.toLowerCase() === 'a') {
+    if (mod && letterOf(e) === 'a') {
       e.preventDefault();
       e.stopPropagation();
       onSelectAll();
