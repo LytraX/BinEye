@@ -22,5 +22,10 @@
     "dupName": "The name at {{path}} is there twice in its map, and a TOML table's keys are unique",
     "loneSurrogate": "The string at {{path}} has a lone surrogate ({{text}}), which TOML can't hold",
     "tooDeep": "The tree nests more than {{limit}} levels"
+  },
+  "examples": {
+    "tables": "A map in the tree becomes a table under its [name], after the values that are in none.",
+    "list-of-maps": "A list of maps becomes an array of tables, with a [[name]] for each.",
+    "no-null": "TOML has no null, so one is refused, with its place in the tree."
   }
 }

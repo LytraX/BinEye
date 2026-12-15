@@ -28,5 +28,9 @@
     "dupName": "The name at {{path}} is there twice in its mapping, and a YAML mapping's names are unique",
     "loneSurrogate": "The string at {{path}} has a lone surrogate ({{text}}), which YAML can't hold",
     "tooDeep": "The tree nests more than {{limit}} levels"
+  },
+  "examples": {
+    "from-json": "A name and its value take a line, and a list's items follow dashes.",
+    "quotes": "A text that some reader would take for a number or for false keeps its quotes; the others need none."
   }
 }
