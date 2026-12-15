@@ -40,7 +40,6 @@ const ALLOWLIST = [
   'compress.xz.decompress',
   'compress.zstd.compress',
   'compress.zstd.decompress',
-  'extract.strings.find',
   'generate.fill.counter',
   'generate.fill.pattern',
   'generate.fill.zeros',

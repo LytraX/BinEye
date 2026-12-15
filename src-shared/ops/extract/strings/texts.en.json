@@ -32,5 +32,9 @@
       "tooltip": "Past this many runs, Strings stops reading and gives the first ones, so a short Shortest over a large file can't fill the memory. The last run given then says truncated: true, and stoppedAt, where the first run not given starts"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "shortest": "Shortest is 4 until you change it, and ok has 2 characters; with Shortest 2 it is found too.",
+    "two-bytes-a-character": "Windows programs keep much of their text as UTF-16, here Save with a zero after each letter: as ASCII that is four runs of one letter, as UTF-16LE one run of four."
+  }
 }
