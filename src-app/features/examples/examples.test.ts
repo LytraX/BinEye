@@ -13,7 +13,7 @@ import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest
 import { selectSheetValues } from '@/words/features/calculator/hooks/sheet-values';
 import { closeDocument, openExampleDocument, useDocumentStore } from '@/words/stores';
 import { LIBRARY } from '../../../scripts/jest/examples-library';
-import { EXAMPLE_KINDS, examples, findExample } from '.';
+import { EXAMPLE_KINDS, examples, opExampleId, readExampleDocument } from '.';
 import { listExamples } from './examples';
 
 const file = (id: string, name: string) => join(LIBRARY, id, name);
@@ -31,7 +31,7 @@ it('every folder of the library is an example', () => {
 });
 
 it.each(ids)('%s has its texts, its picture, its document and its values', id => {
-  const example = findExample(id);
+  const example = examples.find(one => one.id === id);
   expect(EXAMPLE_KINDS).toContain(example?.kind);
   expect(example?.title).toEqual(expect.stringMatching(/\S/));
   expect(example?.line).toEqual(expect.stringMatching(/\S/));
@@ -73,6 +73,15 @@ it('the featured one is first, then each kind by its order', () => {
   });
   expect(listed.map(({ id }) => id)).toEqual(['d', 'e', 'c', 'b', 'a']);
   expect(listed[4]).toMatchObject({ title: 'A', line: 'a', picture: '/a.png' });
+});
+
+it('a document is read by its id: the library’s, an op’s by its page’s name, or none', async () => {
+  const [{ id }] = examples;
+  expect(await readExampleDocument(id)).toEqual(json(id, 'document.json'));
+  const op = await readExampleDocument(opExampleId('record/path-set#set-member'));
+  expect(op).toMatchObject({ tool: 'bitsmixer', sheets: [{ displayName: 'Set at path' }] });
+  expect(await readExampleDocument(opExampleId('record/path-set#atari'))).toBeNull();
+  expect(await readExampleDocument('atari')).toBeNull();
 });
 
 describe.each(ofTool(false))('Words: %s', id => {

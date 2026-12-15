@@ -158,7 +158,7 @@ import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
 import { docErrorText, readError } from './document-errors';
 import { claimPage } from './claim-page';
-import { findExample } from '@features/examples';
+import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 
 /** The session record (session-record.ts: the launch reads it too) */
@@ -1734,8 +1734,8 @@ export class Documents {
   /** The session's example again, or null when this build doesn't have it */
   private async readExample(id: string): Promise<ManifestDoc | null> {
     try {
-      const example = findExample(id);
-      return example ? this.exampleManifest(await example.load()) : null;
+      const document = await readExampleDocument(id);
+      return document === null ? null : this.exampleManifest(document);
     } catch (error) {
       console.warn('bitsmixer: the example did not open again', error);
       return null;

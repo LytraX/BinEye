@@ -1,0 +1,135 @@
+// The contents' rows, as dense as the operations sidebar's
+.wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 24px;
+  overflow: hidden auto;
+  font-size: 0.8125rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  ul {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  padding-left: 20px;
+
+  a,
+  span {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+    line-height: 18px;
+    color: var(--joy-palette-text-secondary);
+    text-decoration: none;
+    border-radius: 4px;
+  }
+
+  a:hover {
+    color: var(--joy-palette-text-primary);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+
+  a[aria-current] {
+    color: var(--joy-palette-text-primary);
+    background-color: color-mix(in srgb, var(--joy-palette-primary-500) 26%, transparent);
+  }
+}
+
+.level0 {
+  margin-top: 8px;
+
+  a,
+  span {
+    font-weight: 600;
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+.level1 {
+  margin-left: 14px;
+}
+
+.level2 {
+  margin-left: 28px;
+}
+
+.level3 {
+  margin-left: 42px;
+}
+
+// A category has its colour's bar, as in the operations sidebar
+.coloured {
+  a {
+    position: relative;
+    padding-left: 18px;
+
+    &::before {
+      position: absolute;
+      top: 7px;
+      bottom: 7px;
+      left: 8px;
+      width: 4px;
+      content: '';
+      background-color: var(--category);
+      border-radius: 2px;
+    }
+  }
+}
+
+.fold {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  color: var(--joy-palette-text-tertiary);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+
+  svg {
+    transition: transform 120ms;
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+
+  &:hover {
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}

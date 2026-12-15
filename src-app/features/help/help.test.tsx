@@ -3,10 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import '@i18n';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { Help } from './help';
+import { InstallNotes } from './install-notes';
 import { releasedChanges } from './released-changes';
 
-// The real notes are imported (`?raw`: jest.config.ts loads the .md files as their text), so
-// this checks the page names against the real files' headings.
+// The app's own pages; the documentation's, the install notes among them, are docs-view.test.tsx's
 
 // The route of app-routes.tsx, with a welcome screen that links like the real one does
 function renderHelp(history: string[]) {
@@ -18,28 +18,17 @@ function renderHelp(history: string[]) {
           element={
             <>
               <div>welcome screen</div>
-              <Link to="/help/windows-install">Install notes</Link>
+              <Link to="/help/license">License</Link>
             </>
           }
         />
-        <Route path="/help/:page" element={<Help />} />
+        <Route path="/help/*" element={<Help />} />
       </Routes>
     </MemoryRouter>
   );
 }
 
 describe('Help', () => {
-  it.each([
-    ['windows', 'BinEye for Windows - Install Guide'],
-    ['macos', 'BinEye for macOS - Install Guide'],
-    ['linux', 'BinEye for Linux - Install Guide'],
-    ['pwa', 'BinEye in the Browser - Web App and PWA'],
-    ['vscode', 'BinEye for VS Code'],
-  ])('renders the notes of the page name "%s"', (page, title) => {
-    renderHelp([`/help/${page}`]);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
-  });
-
   it('shows the released versions of the changelog as what’s new', async () => {
     renderHelp(['/help/whats-new']);
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('What’s new');
@@ -102,15 +91,48 @@ describe('Help', () => {
     ]);
   });
 
-  it('accepts the full -install name the links use', () => {
-    renderHelp(['/help/pwa-install']);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('BinEye in the Browser');
+  it('goes back to where the user came from', async () => {
+    renderHelp(['/']);
+    // like a welcome-screen click: an in-app navigation (PUSH)
+    fireEvent.click(screen.getByRole('link', { name: 'License' }));
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('BinEye');
+    fireEvent.click(screen.getByRole('button', { name: /back/i }));
+    expect(screen.getByText('welcome screen')).toBeInTheDocument();
   });
 
-  it('renders the code blocks and links of a page', () => {
-    renderHelp(['/help/windows-install']);
-    // a command from the checksum section (any version: the release bumps it), and an external
-    // link kept as a link
+  it('goes to the welcome screen when a fresh load has no history', async () => {
+    // a deep link opens the page directly (POP): Back has nowhere to go, so it goes to /
+    renderHelp(['/help/license']);
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('BinEye');
+    fireEvent.click(screen.getByRole('button', { name: /back/i }));
+    expect(screen.getByText('welcome screen')).toBeInTheDocument();
+  });
+});
+
+// VS Code's app, which has no documentation: its build puts this module in the view's place
+// (scripts/docs/vite-plugin-docs.ts)
+describe('the install notes alone', () => {
+  const show = (page: string) =>
+    render(
+      <MemoryRouter initialEntries={[page]}>
+        <InstallNotes />
+      </MemoryRouter>
+    );
+
+  it.each([
+    ['/help/windows', 'BinEye for Windows - Install Guide'],
+    ['/help/macos-install', 'BinEye for macOS - Install Guide'],
+    ['/help/en/install/linux', 'BinEye for Linux - Install Guide'],
+    ['/help/pwa', 'BinEye in the Browser - Web App and PWA'],
+    ['/help/vscode', 'BinEye for VS Code'],
+  ])('%s', (page, title) => {
+    show(page);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
+  });
+
+  it('keeps the code blocks and the links', () => {
+    show('/help/windows');
+    // a command from the checksum section (any version: the release bumps it)
     expect(
       screen.getByText(/^Get-FileHash \.\\BinEye-\d+\.\d+\.\d+-win64-installer\.exe$/)
     ).toBeInTheDocument();
@@ -120,27 +142,9 @@ describe('Help', () => {
     );
   });
 
-  it('shows a small not found with Back for an unknown page', () => {
-    renderHelp(['/help/atari']);
+  it('says when there is no page', () => {
+    show('/help/atari');
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.getByText('There is no help page called "atari".')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument();
-  });
-
-  it('goes back to where the user came from', () => {
-    renderHelp(['/']);
-    // like a welcome-screen click: an in-app navigation (PUSH)
-    fireEvent.click(screen.getByRole('link', { name: 'Install notes' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('BinEye for Windows');
-    fireEvent.click(screen.getByRole('button', { name: /back/i }));
-    expect(screen.getByText('welcome screen')).toBeInTheDocument();
-  });
-
-  it('goes to the welcome screen when a fresh load has no history', () => {
-    // a deep link opens the page directly (POP): Back has nowhere to go, so it goes to /
-    renderHelp(['/help/linux-install']);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('BinEye for Linux');
-    fireEvent.click(screen.getByRole('button', { name: /back/i }));
-    expect(screen.getByText('welcome screen')).toBeInTheDocument();
   });
 });

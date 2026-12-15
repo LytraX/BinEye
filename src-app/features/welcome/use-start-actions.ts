@@ -62,7 +62,7 @@ export function useStartActions() {
     if (isLast()) void navigate(TOOL_ROUTES[tool]);
   };
 
-  const openExample = async (example: Example) => {
+  const openExample = async (example: Pick<Example, 'id' | 'kind' | 'load'>) => {
     const tool = toolOfKind(example.kind);
     const isLast = begin();
     try {
