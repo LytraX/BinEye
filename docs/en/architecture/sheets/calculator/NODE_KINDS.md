@@ -313,6 +313,13 @@ own). Each step says where.
    `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today. No
    user-visible text is hard-coded, `aria-label`s included (export takes its text from the
    screen); console messages and thrown errors stay in English.
+
+   **Its page in the documentation** comes from these and from
+   `src-app/features/tools/words/features/docs/`: at least one example in `examples.ts`, with its
+   caption in `i18n/languages/en/docs-words.ts`, the words of a port whose hover has none, and its
+   settings in `settings.ts`. A kind or an operation without an example doesn't compile, and
+   `npm run check-docs` names what else is missing
+   ([Words' reference](../../DOCS.md#words-reference)).
 5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
 6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
    add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the

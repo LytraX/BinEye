@@ -2,7 +2,8 @@
 
 One documentation for all of BinEye, in the app at `/help/<language>/…` (`src-app/features/docs/`).
 Each tool has a section in it, beside *Install* and *The app*. Nothing is written twice: an op's page
-comes from the op's own files, an install note from the file GitHub shows.
+comes from the op's own files, a calculator node's from what its sidebar and its hovers say, an
+install note from the file GitHub shows.
 
 | Page | Address | Comes from |
 | --- | --- | --- |
@@ -10,8 +11,11 @@ comes from the op's own files, an install note from the file GitHub shows.
 | An install note | `/help/en/install/<system>` | `docs/en/setup/<system>-install.md` |
 | A guide | `/help/en/guides/<section>/<name>` | `docs/en/guides/<section>/<name>.mdx` |
 | A section | `/help/en/install`, `/help/en/guides/<section>` | its guides, and its reference |
-| A tool's reference, a category | `/help/en/reference/bitsmixer`, `…/ops/<category>` | the ops' folders |
+| BitsMixer's reference, a category | `/help/en/reference/bitsmixer`, `…/ops/<category>` | the ops' folders |
 | An op | `/help/en/reference/bitsmixer/ops/<category>/<folder>` | `op.json`, `texts.en.json` and `examples.json` in its folder |
+| Words' calculator, a group | `/help/en/reference/words/calculator`, `…/<group>` | the sidebar's groups (`PALETTE_GROUPS`) |
+| A node or an operation | `/help/en/reference/words/calculator/<group>/<name>` | its entry in the sidebar, its model, and its example ([Words' reference](#words-reference)) |
+| The bits sheet | `/help/en/reference/words/bits-sheet` | the list its toolbar is made from (`bits-sheet-items.ts`) |
 
 `/help/whats-new`, `/help/license` and `/help/third-party` are pages of the app with their own
 addresses. `/help/<system>` and `/help/<system>-install` lead to the install notes: released versions
@@ -21,21 +25,23 @@ no page is under `/docs/`, which the service worker leaves to the server.
 ## How it works
 
 ```
-the ops' files ─┐
-the guides ─────┼─ scripts/docs/site.ts ── buildSite ── pages ─┬─ the app (Vite's virtual modules)
-the notes ──────┘                                              └─ plain text (renderText)
+the ops' files ───┐
+Words' reference ─┤
+the guides ───────┼─ scripts/docs/site.ts ── buildSite ── pages ─┬─ the app (Vite's virtual modules)
+the notes ────────┘                                              └─ plain text (renderText)
 ```
 
 - **The page model** is `src-shared/typescript/docs/`: a page (`page.ts`) has an address, a title, a
   description, search words and a body of blocks (`body.ts`). It has no React and no DOM, so Node
-  loads it too. `op-page.ts` makes an op's page, `site.ts` all of them and the contents.
+  loads it too. `op-page.ts` makes an op's page, `ops-reference.ts` and `nodes-reference.ts` a tool's
+  reference, `site.ts` all of them and the contents.
 - **An error's values** show as words, "‹size of A›". `slots` in `docs.ts` has the words for a name,
   true in every op that uses it; `opSlots` has an op's own where it means something else by the name.
 - **The build** is `scripts/docs/`. `site.ts` reads the files, `markdown.ts` turns a guide or a note
   into blocks, and `vite-plugin-docs.ts` gives the app its modules. MDX only parses: none of it is in
   the app.
 - **The app** loads nothing of this until `/help` opens. Then come the view and the contents; a
-  page's text comes with its group (an op category, the guides, the install notes), the search's
+  page's text comes with its group (an op category, a group of nodes, the guides, the install notes), the search's
   index at the first search, the examples' documents at the first one opened. The installed web app
   keeps all of them, so the documentation works offline. What doesn't load says so in its place, with
   *Try again*, which loads the whole page again.
@@ -44,18 +50,39 @@ the notes ──────┘                                              └
 
 With the dev server up, a changed guide, note or op shows at the next load of the page.
 
+### Words' reference
+
+`src-app/features/tools/words/features/docs/` describes Words' nodes as data (`NodesReference`), and
+`nodes-reference.ts` makes the pages. Only the build runs it: it imports by the app's aliases, so
+`scripts/docs/words-reference.ts` loads it with Vite's runner. None of what it imports may import a
+component.
+
+| On the page | Comes from |
+| --- | --- |
+| Title, symbol, group, colour, *Also found as* | the entry in the sidebar (`palette.ts`, `operation/palette.ts`) |
+| Description | the entry's `descriptionKey`, the sidebar's hover |
+| Inputs and outputs | the model's `ports`, with the words of their hovers; `docs-words.ts` has them for the ports without one, or where a page has to say more |
+| Settings | `settings.ts`, from the tables the node's body reads; what each does is in `docs-words.ts` |
+| Examples | `examples.ts`: the values in, the settings, the results. The caption is in `docs-words.ts` |
+
+`src-app/i18n/languages/en/docs-words.ts` has the texts only the documentation shows, so the app
+doesn't load them. An example's results are worked out by hand or with another implementation, never
+copied from the calculator; `examples.test.ts` computes each with the app's evaluator and opens its
+document.
+
 ### The drawings
 
-An op's node and an example's graph are drawn from data: nothing runs and nothing is measured.
+An op's or a node's card and an example's graph are drawn from data: nothing runs and nothing is measured.
 `drawing.ts` says what is in a graph, `drawing-size.ts` how big each node is from the characters in
-it, `drawing-layout.ts` where each goes, and `features/docs/drawing.tsx` draws it in the app's
-colours, icons and port shapes. A height in `drawing-size.ts` is also one in `drawing.module.scss`:
+it, `drawing-layout.ts` where each goes, and `features/docs/drawing.tsx` draws it. `Drawing.tool`
+says whose nodes they are, and `TOOL_LOOKS` (`tool-look.tsx`) has each tool's colours, icons and port
+shapes, from the tool's own modules. A height in `drawing-size.ts` is also one in `drawing.module.scss`:
 change both. A graph a little wider than its frame is drawn smaller, down to 85 %; a wider one
 scrolls. A value's long lines are cut to its node; text drawn with block characters, such as a QR
 code, keeps its lines, and its node is as wide as they are.
 
-*Open in BitsMixer* opens the example's document (`example-document.ts`), which has the drawing's
-places and a view on each result, by the way the start screen's examples open
+*Open in BitsMixer* and *Open in Words* open the example's document (`example-document.ts`, Words'
+`example-graph.ts`), which has the drawing's nodes and a view on each result, by the way the start screen's examples open
 ([START_SCREEN.md](START_SCREEN.md#the-examples)).
 
 ### The plain text
@@ -63,6 +90,7 @@ places and a view on each result, by the way the start screen's examples open
 ```sh
 node scripts/docs/text.mjs                        # every page's address
 node scripts/docs/text.mjs encode.base64.encode   # an op, by its id
+node scripts/docs/text.mjs operation.shift-left   # a calculator node, by its key in the sidebar
 node scripts/docs/text.mjs words/bits-sheet       # a page, by its address or the end of it
 ```
 
@@ -102,6 +130,8 @@ A guide stays a text, so it has limits, and the check names the file and line of
 | --- | --- |
 | `<Op id="encode.hex.decode" />` | the op's name, a link to its page; it stands in a line of text |
 | `<OpCard id="…" />` | the op's node with its ports, and what it does |
+| `<Operation id="shift-left" />`, `<Node id="selector.bit-range" />` | the name of an operation or a node of the calculator, a link to its page; it stands in a line of text |
+| `<NodeCard id="operation.shift-left" />` | a calculator node with its ports, and what it does |
 | `<Example op="…" id="…" />` | one of the op's examples, drawn, with *Open in BitsMixer* |
 | `<Keys keys="Ctrl+S" />` | a shortcut, as the reader's system writes it; it stands in a line of text |
 | `<Note>…</Note>` | a remark in a frame |
@@ -132,17 +162,22 @@ up in the build, so a wrong name stops it.
 ## Adding a tool's section
 
 A tool in `TOOLS` (`src-shared/typescript/domain/tools.ts`) doesn't compile until `sections.ts` has
-its section: its place in the contents, and what fills its reference (`'ops'`, or `null` when it has
-none). Its title and its line on the first page are in `src-app/i18n/languages/en/docs.ts`, and its
-guides go in `docs/en/guides/<tool>/`. A reference made from something other than ops is a new
-`ReferenceKind`, with its pages made in `site.ts` beside the ops'.
+its section: its place in the contents, and what fills its reference (`'ops'`, `'nodes'`, or `null`
+when it has none). Its title and its line on the first page are in `src-app/i18n/languages/en/docs.ts`,
+and its guides go in `docs/en/guides/<tool>/`.
+
+A tool with nodes on sheets describes them as `NodesReference` in its own folder, as Words does, and
+`scripts/docs/site.ts` reads it. How its nodes look in a drawing is its entry in `TOOL_LOOKS`, without
+which it doesn't compile. A reference made from something else is a new `ReferenceKind`, with its
+builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 
 ## Checks
 
 | What | Where |
 | --- | --- |
-| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
+| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every node, operation and bits sheet operation has a page or a row, a description and an example; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
+| Every example of Words gives what it says, computed by the app's evaluator | `examples.test.ts` in `words/features/docs/` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
 | Every example, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
 
