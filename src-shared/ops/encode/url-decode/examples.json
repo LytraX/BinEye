@@ -40,7 +40,7 @@
       },
       "steps": [
         {
-          "name": "From a URL",
+          "name": "As a plus",
           "request": {
             "node": "url"
           },

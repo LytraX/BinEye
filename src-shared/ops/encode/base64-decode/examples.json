@@ -16,7 +16,10 @@
           "decode": {
             "type": "op",
             "op": "encode.base64.decode",
-            "opVersion": 1
+            "opVersion": 1,
+            "params": {
+              "alphabet": "url"
+            }
           }
         },
         "wires": [

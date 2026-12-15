@@ -31,6 +31,6 @@
   },
   "examples": {
     "from-json": "A name and its value take a line, and a list's items follow dashes.",
-    "quotes": "A text that some reader would take for a number or for false keeps its quotes; the others need none."
+    "quotes": "A text that some reader would take for a number or for false keeps its quotes; Oslo needs none."
   }
 }

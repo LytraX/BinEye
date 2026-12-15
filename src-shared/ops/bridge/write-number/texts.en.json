@@ -38,6 +38,7 @@
   },
   "examples": {
     "byte-order": "1000 in two bytes, with the lowest byte first or the highest.",
-    "does-not-fit": "300 needs more than 8 bits: that is an error, never the 44 of its low byte alone."
+    "does-not-fit": "300 needs more than 8 bits: that is an error, never the 44 of its low byte alone.",
+    "negative": "A negative number needs Signed: -1 is then FF in one byte, and an error without it."
   }
 }

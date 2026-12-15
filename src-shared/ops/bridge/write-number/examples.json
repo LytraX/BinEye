@@ -110,6 +110,77 @@
           }
         }
       ]
+    },
+    {
+      "id": "negative",
+      "source": "by hand: two's complement in 8 bits",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00010800ff",
+              "valueType": "number"
+            }
+          },
+          "signed": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "type": "int8",
+              "isSigned": true
+            }
+          },
+          "unsigned": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "type": "int8"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "signed.in"
+          },
+          {
+            "from": "data.out",
+            "to": "unsigned.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Signed",
+          "request": {
+            "node": "signed"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff"
+            }
+          }
+        },
+        {
+          "name": "Without Signed",
+          "request": {
+            "node": "unsigned"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bridge.number.write.errors.notFitUnsigned",
+            "errorValues": {
+              "value": "-1",
+              "bits": "8",
+              "max": "255"
+            }
+          }
+        }
+      ]
     }
   ]
 }

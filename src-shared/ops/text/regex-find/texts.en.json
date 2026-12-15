@@ -72,6 +72,6 @@
   "examples": {
     "numbers": "\\d+ finds each run of digits: Values lists them, and Count says how many.",
     "greedy": ".* takes all it can, up to the last </b>; .*? stops at the first.",
-    "group": "With Group 2, Values has only what the second brackets matched, not the whole match."
+    "group": "With Group 2, Values has only what the second ( ) matched, not the whole match."
   }
 }

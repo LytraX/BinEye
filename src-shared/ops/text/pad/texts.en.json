@@ -30,7 +30,7 @@
     "fillEmpty": "The fill is empty: type the character (or characters) to pad with"
   },
   "examples": {
-    "leading-zeros": "A fill of 0 at the start makes numbers equally long, so they line up and sort as texts.",
+    "leading-zeros": "A fill of 0 at the start makes whole numbers of up to five digits equally long, so they line up and sort as texts.",
     "never-cut": "A text longer than the length stays whole: nothing is cut."
   }
 }

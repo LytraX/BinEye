@@ -13,6 +13,6 @@
   },
   "examples": {
     "c-array": "An array copied from source code is read as it is, with its brackets, commas and 0x.",
-    "lost-digit": "The last byte has lost a digit, and half a byte is refused, never guessed."
+    "lost-digit": "The last byte has lost a digit: without 0x before it, a single digit is refused, never guessed."
   }
 }

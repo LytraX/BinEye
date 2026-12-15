@@ -19,6 +19,6 @@
   },
   "errors": {},
   "examples": {
-    "lower-case": "20 is the one bit between A and a, so setting it turns letters to lower case."
+    "lower-case": "Hex 20 is the one bit between A and a, so setting it turns the letters A to Z to lower case."
   }
 }

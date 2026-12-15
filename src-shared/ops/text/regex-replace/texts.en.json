@@ -66,7 +66,7 @@
     "replacementByte": "{{fragment}} at character {{at}} isn't a byte: on bytes, the replacement's characters are bytes as the pattern's are (U+0000 to U+00FF)"
   },
   "examples": {
-    "swap-groups": "$1, $2 and $3 are what the brackets matched, here written in another order.",
+    "swap-groups": "$1, $2 and $3 are what each ( ) matched, here written in another order.",
     "dollar-sign": "$$ writes a dollar sign, and $0 the whole match after it."
   }
 }

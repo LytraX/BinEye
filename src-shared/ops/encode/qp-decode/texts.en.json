@@ -17,6 +17,6 @@
   },
   "examples": {
     "soft-line-break": "=C3=A9 are the two bytes of é, and the = at the line's end joins the next line to it.",
-    "plain-equals": "An = that was never encoded stays as it is, and Strict refuses it."
+    "plain-equals": "An = without two hex digits or a line break after it stays as it is, and Strict refuses it."
   }
 }

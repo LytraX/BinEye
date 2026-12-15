@@ -54,7 +54,7 @@
     "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
   },
   "examples": {
-    "token-header": "The first part of a JSON Web Token is JSON in Base64.",
+    "token-header": "The first part of a JSON Web Token is JSON in Base64, in the URL alphabet and without padding.",
     "missing-padding": "The two = at the end are missing: the text is read all the same, and Strict refuses it.",
     "wrong-alphabet": "Text in the URL alphabet can have - and _, which the standard alphabet refuses."
   }

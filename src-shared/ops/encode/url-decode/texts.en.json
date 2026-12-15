@@ -19,7 +19,7 @@
     "badEscape": "A % without two hex digits after it at offset {{offset}} (Strict)"
   },
   "examples": {
-    "plus": "A + is a plus in a URL and a space in form data: the text doesn't say which, so you choose.",
+    "plus": "A + is a plus in a URL's path, and a space in form data, which a URL's query often is: the text doesn't say which, so you choose.",
     "lone-percent": "A % without two hex digits after it stays as it is, and Strict refuses it."
   }
 }
