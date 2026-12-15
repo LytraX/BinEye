@@ -20,6 +20,8 @@ export interface Lane {
   left: number;
   right: number;
   y: number;
+  /** Beside its own node, not across a column it passes */
+  own?: boolean;
 }
 
 export interface LaidOut {
@@ -166,7 +168,7 @@ export function layoutGraph(
     const edge = edges.get(from.node) ?? end;
     const own =
       end < edge
-        ? [{ left: end, right: edge, y: y + size(from.node).portY(from.port, 'out') }]
+        ? [{ left: end, right: edge, y: y + size(from.node).portY(from.port, 'out'), own: true }]
         : [];
     const passed = (lanesOf.get(i) ?? []).flatMap(id => {
       const lane = lines.get(id);

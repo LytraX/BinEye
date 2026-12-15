@@ -81,5 +81,7 @@ it('a wire from beside a wider node is straight to the edge of their column', ()
   const ids = ['a', 'b', 'key', 'c'];
   const { places, lanes } = layoutGraph(ids, wires, id => sizes[id] ?? size(), GAP);
   const b = places.get('b') ?? { x: 0, y: 0 };
-  expect([...lanes]).toEqual([[1, [{ left: b.x + 200, right: b.x + 300, y: b.y + 90 }]]]);
+  expect([...lanes]).toEqual([
+    [1, [{ left: b.x + 200, right: b.x + 300, y: b.y + 90, own: true }]],
+  ]);
 });

@@ -11,8 +11,8 @@ import { isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
 import { DECODE_TEXT } from '../tools/bitsmixer/projection/converters';
 import { nodeSpec } from '../tools/bitsmixer/projection/template';
 import { hexToBytes } from '../utils/hex';
-import { exampleWires, type Drawing, type PortRef } from './drawing';
-import { layoutGraph, type NodeSize } from './drawing-layout';
+import { exampleWires, type Drawing, type DrawnWire, type PortRef } from './drawing';
+import { layoutGraph, type Lane, type NodeSize } from './drawing-layout';
 
 type GraphNode = OpExample['graph']['nodes'][string];
 type Json = Record<string, unknown>;
@@ -85,6 +85,40 @@ function listSize(type: string, text: string): NodeSize {
   };
 }
 
+/** A Reroute is a dot */
+const DOT: NodeSize = { width: 32, height: 32, portY: () => 16 };
+
+/**
+ * The wires with a Reroute in each column of nodes they pass, as a wire between two nodes would go
+ * behind the ones there; wires of one output share theirs. `add` makes one, which may stand
+ * anywhere up to the column's right edge
+ */
+function aroundNodes(
+  wires: readonly DrawnWire[],
+  lanes: ReadonlyMap<number, readonly Lane[]>,
+  add: (id: string, right: number) => void
+): DrawnWire[] {
+  const made = new Map<string, string>();
+  const links: DrawnWire[] = [];
+  wires.forEach(({ from, to }, i) => {
+    let at = from;
+    for (const lane of lanes.get(i) ?? []) {
+      if (lane.own) continue;
+      const passed = `${at.node}.${at.port}`;
+      let id = made.get(passed);
+      if (id === undefined) {
+        id = `reroute${made.size + 1}`;
+        made.set(passed, id);
+        add(id, lane.right);
+        links.push({ from: at, to: { node: id, port: 'in' } });
+      }
+      at = { node: id, port: 'out' };
+    }
+    links.push({ from: at, to });
+  });
+  return links;
+}
+
 /** A port that tells text from bytes: a text given to it needs Decode text */
 const tellsText = (port: Pick<OpPort, 'type' | 'accepts'> | undefined) =>
   port !== undefined && port.type !== 'text' && !!port.accepts?.includes('text');
@@ -126,6 +160,22 @@ export function exampleDocument(
     const node = nodes[id] as GraphNode | undefined;
     if (drawn.kind === 'result') {
       const height = Math.max(MONITOR_LEAST, heightOfText(drawn.value?.text ?? drawn.error ?? ''));
+      // A Tree view shows all the items of a list, where the others show one at a time
+      if (drawn.inputs.some(port => port.type.startsWith('list'))) {
+        add(
+          id,
+          {
+            type: 'monitor',
+            monitorType: 'tree',
+            kindVersion: 1,
+            width: VALUE.width,
+            height,
+            name: drawn.title,
+          },
+          valueSize(height)
+        );
+        continue;
+      }
       const monitorType = drawn.value?.form === 'hex' ? 'hex' : 'text';
       const width = monitorType === 'hex' ? 600 : VALUE.width;
       add(
@@ -218,7 +268,26 @@ export function exampleDocument(
   const results = new Set(drawing.nodes.filter(n => n.kind === 'result').map(n => n.id));
   wires.push(...drawing.wires.filter(w => results.has(w.to.node)));
 
-  const { places } = layoutGraph([...made.keys()], wires, id => sizes.get(id) as NodeSize, APP.gap);
+  const layout = (links: readonly DrawnWire[]) =>
+    layoutGraph([...made.keys()], links, id => sizes.get(id) as NodeSize, APP.gap);
+  const reroutes = new Map<string, number>();
+  const edges = aroundNodes(wires, layout(wires).lanes, (id, right) => {
+    reroutes.set(id, right);
+    add(id, { type: 'reroute' }, DOT);
+  });
+  const { places } = layout(edges);
+  const heightOf = ({ node, port }: PortRef, side: 'in' | 'out') =>
+    (places.get(node)?.y ?? 0) + (sizes.get(node)?.portY(port, side) ?? 0);
+  for (const [id, right] of reroutes) {
+    const place = places.get(id);
+    const before = edges.find(w => w.to.node === id);
+    const after = edges.find(w => w.from.node === id);
+    if (!place || !before || !after) continue;
+    // The flatter of its two wires is the one that goes along the column's nodes
+    const y = place.y + DOT.height / 2;
+    const rise = Math.abs(heightOf(before.from, 'out') - y);
+    if (rise < Math.abs(heightOf(after.to, 'in') - y)) place.x = right - DOT.width;
+  }
   const manifest = createManifest('doc-example');
   return {
     ...manifest,
@@ -227,7 +296,7 @@ export function exampleDocument(
         ...manifest.sheets[0],
         displayName: title,
         nodes: [...made].map(([id, node]) => ({ id, ...places.get(id), ...node })),
-        edges: wires,
+        edges,
       },
     ],
     sources,
