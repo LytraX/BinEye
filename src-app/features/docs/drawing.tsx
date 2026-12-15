@@ -233,6 +233,8 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
         <pre className={styles.value}>
           {node.value?.src && <img className={styles.picture} src={node.value.src} alt="" />}
           {looks ? <LookRows lines={lines} looks={looks} /> : lines.join('\n')}
+          {/* Without it the browser leaves out an empty line at the end */}
+          {!looks && !node.value?.note && lines.at(-1) === '' && <br />}
           {node.value?.note && <span className={styles.note}>{`\n${node.value.note}`}</span>}
         </pre>
       ) : (
