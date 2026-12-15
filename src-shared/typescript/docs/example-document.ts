@@ -103,8 +103,8 @@ export function exampleDocument(
     const spec = nodeSpec(specOf(node.op), node.params ?? {});
     const port =
       spec.inputs.find(p => p.id === to.port) ?? spec.params.find(p => p.id === to.port)?.port;
-    // A list's items are texts or bytes as the input it follows is
-    return tellsText(port) || spec.outputs.some(o => o.type === 'list' && o.typeOf === to.port);
+    // An output that follows the input is text or bytes as it is
+    return tellsText(port) || spec.outputs.some(o => o.typeOf === to.port);
   };
 
   const sizes = new Map<string, NodeSize>();

@@ -42,7 +42,9 @@ const VALUE_TITLE_MOST = 210;
 const VALUE_WIDTH = { least: 150, most: 304 };
 
 /** A value's lines as a node shows them: hex in pairs, a long line cut, text art whole */
-export function valueLines({ form, text }: DrawnValue): string[] {
+export function valueLines({ form, text, note }: DrawnValue): string[] {
+  // An empty list: the note says so
+  if (!text && note) return [];
   if (form === 'rows' || form === 'picture') return text.split('\n');
   if (form === 'text') return wrapValue(text, VALUE_COLUMNS);
   return text.split('\n').flatMap(hex => {
@@ -79,7 +81,7 @@ function valueSize(node: DrawnNode, open: boolean, errorLines: number) {
   const { lines, folds } = shownLines(node, open);
   const note = node.value?.note;
   const count =
-    (node.error === undefined ? Math.max(1, lines.length) : errorLines) + (note ? 1 : 0);
+    (node.error === undefined ? Math.max(note ? 0 : 1, lines.length) : errorLines) + (note ? 1 : 0);
   // An error is in words, which are narrower than a value's characters
   const widest = node.value
     ? Math.max(...[...valueLines(node.value), ...(note ? [note] : [])].map(textColumns)) * MONO

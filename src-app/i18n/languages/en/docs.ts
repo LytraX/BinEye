@@ -104,6 +104,7 @@ const page: DocsPageTexts = {
     result: 'Result',
     moreOutputs: '{{count}} more outputs',
     moreInputs: '{{count}} more inputs',
+    emptyList: 'empty list',
     signed: '{{bits}} bits, signed',
     unsigned: '{{bits}} bits, unsigned',
   },

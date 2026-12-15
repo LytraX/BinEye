@@ -5,7 +5,7 @@
 import type { Tool } from '../domain/tools';
 import { paramShown, type OpExample, type OpSpec, type OpTexts } from '../tools/bitsmixer/op-spec';
 import { listOf, takesListWhole, typing, type PortLike } from '../tools/bitsmixer/list-types';
-import { isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
+import { defaultParam, isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
 import {
   isTemplateOp,
   nodeSpec,
@@ -107,6 +107,7 @@ export interface DrawnOp {
 export interface DrawingWords {
   input: string;
   result: string;
+  emptyList: string;
   moreInputs: string;
   moreOutputs: string;
   typeWords: (type: string, items?: readonly string[]) => string;
@@ -114,6 +115,12 @@ export interface DrawingWords {
   /** An error's words, its key as the engine gives it (`<op id>.errors.<name>`) */
   errorWords: (key: string, values: Record<string, string>) => string;
 }
+
+/**
+ * The parameters that say what the op does (Arithmetic's ADD, Reduce's Sum), by the id they have in
+ * every op: an example's nodes show them at their default too
+ */
+const SAYS_WHAT: readonly string[] = ['operation', 'by'];
 
 /** The outputs a node of several shows at most, when nothing is wired to them */
 const OUTPUTS_SHOWN = 4;
@@ -169,7 +176,8 @@ export const isHexValue = (value: unknown): boolean =>
   typeof value === 'object' && !!value && 'hex' in value && !!value.hex;
 
 /**
- * An op's node: its ports, those of `wired`, and the parameters set to something else than usual.
+ * An op's node: its ports, those of `wired`, and the parameters set to something else than usual,
+ * with the one that says what it does.
  * `carried`: what its outputs give in a graph, by port
  */
 export function opNode(
@@ -207,8 +215,9 @@ export function opNode(
     params: spec.params.flatMap((p): DrawnParam[] => {
       const label = texts.params[p.id].label;
       if (p.port && isWired(p.id)) return [{ id: p.id, label, port: p.port.type }];
-      if (p.internal || !(p.id in set) || isDefaultValue(p, set[p.id])) return [];
-      const value = set[p.id];
+      const value = set[p.id] ?? defaultParam(p);
+      const says = wired !== null && SAYS_WHAT.includes(p.id);
+      if (p.internal || (!says && isDefaultValue(p, value))) return [];
       const hex = isHexValue(value) ? { hex: true } : {};
       return [{ id: p.id, label, value: words.paramValue(op, p, value), ...hex }];
     }),
@@ -249,12 +258,17 @@ function itemValue(type: string, item: ExampleItem, readNumber: ReadNumber): Dra
 
 function listValue(
   { type, items }: Extract<ExampleInput, { list: unknown }>['list'],
+  words: DrawingWords,
   readNumber: ReadNumber
 ): DrawnValue {
+  if (!items.length) return { form: 'text', text: '', note: words.emptyList };
   const values = items.map(item => itemValue(type, item, readNumber));
+  const [{ note }] = values;
   return {
     form: values.some(({ form }) => form === 'hex') ? 'hex' : 'text',
     text: values.map(({ text }) => text).join('\n'),
+    // A width that they all have is said once
+    ...(note && values.every(value => value.note === note) ? { note } : {}),
   };
 }
 
@@ -328,7 +342,7 @@ export function exampleDrawing(
     const type = inputType(node.value);
     const value =
       'list' in node.value
-        ? listValue(node.value.list, readNumber)
+        ? listValue(node.value.list, words, readNumber)
         : itemValue(type, node.value, readNumber);
     // An input is named by what it's wired to, as people name theirs
     const to = wires.find(w => w.from.node === id)?.to;
@@ -362,7 +376,7 @@ export function exampleDrawing(
       ...(expect.outcome === 'error'
         ? { error: words.errorWords(expect.error, expect.errorValues ?? {}) }
         : 'list' in expect
-          ? { value: listValue(expect.list, readNumber) }
+          ? { value: listValue(expect.list, words, readNumber) }
           : { value: itemValue(type, expect.out, readNumber) }),
     });
   }

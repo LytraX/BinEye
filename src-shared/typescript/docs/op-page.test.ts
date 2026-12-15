@@ -282,6 +282,36 @@ describe('in plain text', () => {
     expect(text).toContain('  Size: 1000 (16 bits, unsigned)\n');
   });
 
+  it('an example shows what an op does at its default too, a list’s width and an empty list', () => {
+    const params = [
+      { id: 'operation', type: 'enum', values: ['add', 'sub'], default: 'add' },
+      { id: 'mark', type: 'bytes', default: { hex: '0a' } },
+    ] as unknown as OpParam[];
+    const list = (items: string[]) => ({
+      list: { type: 'number', items: items.map(hex => ({ hex })) },
+    });
+    const example = {
+      id: 'one',
+      source: 'by hand',
+      graph: {
+        nodes: {
+          data: { type: 'input', value: list(['0002080007', '0002080009']) },
+          run: { type: 'op', op: 'bytes.an.op', opVersion: 1, params: { mark: { hex: '2f' } } },
+        },
+        wires: [{ from: 'data.out', to: 'run.in' }],
+      },
+      steps: [
+        { name: 'Left', request: { node: 'run' }, expect: { outcome: 'value', ...list([]) } },
+      ],
+    } as unknown as OpExample;
+    const paramTexts = { operation: { label: 'Operation', tooltip: '', values: { add: 'ADD' } } };
+    const text = renderText(page(op('bytes.an.op', { params, paramTexts, examples: [example] })));
+    expect(text).toMatch(/7\n\s+9\n\s+\(8 bits, unsigned\)/);
+    expect(text).toContain('Operation: ADD\n');
+    expect(text).toContain('mark (hex): 2f "/"\n');
+    expect(text).toMatch(/Left:\s+\(empty list\)/);
+  });
+
   it('an output that follows an input has the type that reaches it', () => {
     const of = op('bytes.an.op', {});
     const follows = {

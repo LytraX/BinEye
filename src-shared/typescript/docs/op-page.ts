@@ -118,12 +118,22 @@ function paramValueText(
   return /[\n\r\t]/.test(text) ? JSON.stringify(text).slice(1, -1) : text;
 }
 
+/** A few bytes that are printable ASCII, as a separator is: their text, else null */
+function shortText(hex: string): string | null {
+  const text = String.fromCharCode(...hexToBytes(hex));
+  return /^[ -~]{1,4}$/.test(text) ? text : null;
+}
+
 export function drawingWords(tools: OpPageTools): DrawingWords {
   const { texts, app } = tools;
   return {
     ...texts.drawing,
     typeWords: (type, items) => typeWords(type, items, app),
-    paramValue: (op, param, value) => paramValueText(texts, op, param, value),
+    paramValue: (op, param, value) => {
+      const text = paramValueText(texts, op, param, value);
+      const letters = isHexValue(value) ? shortText((value as { hex: string }).hex) : null;
+      return letters === null ? text : `${text} "${letters}"`;
+    },
     errorWords: (key, values) => errorWords(key, values, tools),
   };
 }

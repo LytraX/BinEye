@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import cc from 'classcat';
 import type { Drawing, DrawnNode, DrawnPort, DrawnValue } from '@shared/docs/drawing';
-import { layoutGraph } from '@shared/docs/drawing-layout';
+import { layoutGraph, type Lane } from '@shared/docs/drawing-layout';
 import {
   DRAWING_GAP,
   drawnSize,
@@ -59,8 +59,29 @@ function useScale(frame: RefObject<HTMLDivElement | null>, width: number): numbe
   return scale < LEAST_SCALE ? 1 : scale;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 const errorLines = (node: DrawnNode) =>
   node.error === undefined ? [] : wrapWords(node.error, ERROR_COLUMNS);
+
+/** A wire from port to port, straight where it passes the nodes of a column */
+function wirePath(from: Point, to: Point, lanes: readonly Lane[] = []): string {
+  const curve = (a: Point, b: Point) =>
+    getCurvedPath({ ...a, relativeX: 1 }, { ...b, relativeX: 0 });
+  const parts: string[] = [];
+  let at = from;
+  for (const { left, right, y } of lanes) {
+    // The node may be drawn wider than it was placed
+    if (right <= at.x) continue;
+    if (left > at.x) parts.push(curve(at, { x: left, y }));
+    parts.push(`M ${Math.max(left, at.x)} ${y} H ${right}`);
+    at = { x: right, y };
+  }
+  return [...parts, curve(at, to)].join(' ');
+}
 
 export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Drawing }) {
   const look = TOOL_LOOKS[tool];
@@ -103,13 +124,10 @@ export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Dra
     <div ref={frame} className={styles.frame} style={frameStyle(look)} data-doc-drawing>
       <div className={styles.graph} style={{ width: layout.width, height: layout.height, zoom }}>
         <svg className={styles.wires} width={layout.width} height={layout.height} aria-hidden>
-          {wires.map(wire => (
+          {wires.map((wire, i) => (
             <path
               key={`${wire.from.node}.${wire.from.port}-${wire.to.node}.${wire.to.port}`}
-              d={getCurvedPath(
-                { ...end(wire.from, 'out'), relativeX: 1 },
-                { ...end(wire.to, 'in'), relativeX: 0 }
-              )}
+              d={wirePath(end(wire.from, 'out'), end(wire.to, 'in'), layout.lanes.get(i))}
               stroke={look.wire}
               fill="none"
               strokeLinecap="round"
@@ -245,7 +263,9 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
           {looks ? <LookRows lines={lines} looks={looks} /> : lines.join('\n')}
           {/* Without it the browser leaves out an empty line at the end */}
           {!looks && !node.value?.note && lines.at(-1) === '' && <br />}
-          {node.value?.note && <span className={styles.note}>{`\n${node.value.note}`}</span>}
+          {node.value?.note && (
+            <span className={styles.note}>{`${lines.length ? '\n' : ''}${node.value.note}`}</span>
+          )}
         </pre>
       ) : (
         <div className={styles.error}>
