@@ -10,7 +10,7 @@ npm run build:release -- --portable            # and the portable exe, in build-
 ```
 
 The installer files a release ships still come from CI: `gh workflow run build.yml -f
-runners=self` (see [runners.md](runners.md) and [release.md](release.md)). This build is for
+runners=self` (see [Self-hosted runners](self-hosted-runners.md) and [release.md](release.md)). This build is for
 trying the app.
 
 ## What it does
@@ -72,5 +72,6 @@ On macOS or Linux it says so and stops. What those would need:
   `ProductVersion`, and `ditto` for the zip.
 - **Linux:** `ninja-build`, `pkg-config`, `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`; the
   `x64-linux` triplet; the AppImage as the `linux` job makes it (an `AppDir` and
-  `appimagetool` with its runtime, downloaded); the snap only through `snapcraft` (the `snap`
+  `appimagetool` with its runtime, downloaded; `scripts/ci/appimage-runtime-sources.sh` makes the
+  archive that goes beside it); the snap only through `snapcraft` (the `snap`
   job, its own container).

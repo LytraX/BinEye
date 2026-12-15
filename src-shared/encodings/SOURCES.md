@@ -1,8 +1,9 @@
 # The encodings' data files
 
 BitsMixer's encoding tables are generated from these files (`scripts/bitsmixer/gen-encodings.mjs`,
-`encodings.json` names which file each encoding takes). They are the standards' own data,
-committed byte for byte as downloaded (`.gitattributes`: never converted). Downloaded on
+`encodings.json` names which file each encoding takes). The files in `data/whatwg/` and
+`data/unicode/` are the standards' own data, committed byte for byte as downloaded
+(`.gitattributes`: never converted); the ones in `data/tables/` are ours. Downloaded on
 **2026-11-20**; the CJK indexes and windows-874's on **2026-11-23** (task 135).
 
 ## The WHATWG Encoding Standard's index files (`data/whatwg/`)
@@ -35,17 +36,35 @@ encoding's handlers turn a byte sequence into a pointer (the standard's algorith
 | `index-big5.txt` | Big5 (with HKSCS, as the standard's) |
 | `index-euc-kr.txt` | EUC-KR (with Windows' extension, as the standard's). The detector also takes KS X 1001's 2,350 Hangul syllables from it |
 
+Their license is in `data/whatwg/LICENSE`.
+
 ## Unicode.org's mapping files (`data/unicode/`)
 
-For the encodings WHATWG doesn't have. A line is `0xBYTE<TAB>0xCODE<TAB>#name`; a byte with no
+For the ISO 8859 parts WHATWG doesn't have. Their license is `../unicode/LICENSE.txt`. A line is `0xBYTE<TAB>0xCODE<TAB>#name`; a byte with no
 code is undefined.
 
 | File | From | Its date | Encoding |
 | --- | --- | --- | --- |
-| `CP437.TXT`, `CP737.TXT`, `CP850.TXT`, `CP852.TXT`, `CP869.TXT` | `https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/PC/` | 1996-04-24 (table version 2.00) | DOS 437, 737 (Greek), 850, 852, 869 (Greek 2) |
-| `GREEK.TXT` | `https://www.unicode.org/Public/MAPPINGS/VENDORS/APPLE/GREEK.TXT` | version c02, 2005-04-05 | Mac Greek. Its header: the controls 0x00–0x1F and 0x7F aren't listed and are the standard ones |
 | `8859-9.TXT`, `8859-11.TXT` | `https://www.unicode.org/Public/MAPPINGS/ISO8859/` | 1999-07-27 and 2002-10-07 (headers updated 2015-12-02) | ISO-8859-9 (WHATWG maps the label to windows-1254), ISO-8859-11 (WHATWG maps it to windows-874) |
 | `8859-1.TXT` | the same | 1999-07-27 (header updated 2015-12-02) | a check only: ISO-8859-1 is the identity (below) |
+
+## Our own tables (`data/tables/`)
+
+For the DOS pages WHATWG doesn't have, and Mac Greek. A line is `BYTE CODE`, both in hex: a byte
+from `80` to `FF` and its code point. A byte left out is undefined (DOS 869 leaves out nine); bytes
+00 to 7F are ASCII in all of them. The published mapping files give no permission to pass them on,
+so the repository has only the values, checked byte by byte on **2026-12-15** against:
+
+| File | Encoding | Checked against |
+| --- | --- | --- |
+| `ibm437.txt` | DOS 437 | `https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/PC/CP437.TXT` (table version 2.00, 1996-04-24) |
+| `ibm737.txt` | DOS 737 (Greek) | the same folder's `CP737.TXT` |
+| `ibm850.txt` | DOS 850 | the same folder's `CP850.TXT` |
+| `ibm852.txt` | DOS 852 | the same folder's `CP852.TXT` |
+| `ibm869.txt` | DOS 869 (Greek 2) | the same folder's `CP869.TXT` |
+| `x-mac-greek.txt` | Mac Greek | `https://www.unicode.org/Public/MAPPINGS/VENDORS/APPLE/GREEK.TXT` (version c02, 2005-04-05) |
+
+Python's own codecs (`cp437`, `cp737`, `cp850`, `cp852`, `cp869`, `mac_greek`) give the same values.
 
 ## ISO-8859-1 is the real Latin-1
 

@@ -110,24 +110,39 @@ function parseWhatwg(text: string, file: string): number[] {
 function parseUnicode(text: string, file: string): number[] {
   const all = new Array<number>(256).fill(UNDEFINED);
   for (const line of text.split(/\r?\n/)) {
-    // Microsoft's files end in a DOS end-of-file byte (0x1A)
-    const body = line.replace(/#.*$/, '').split(String.fromCharCode(0x1a)).join('').trim();
+    const body = line.replace(/#.*$/, '').trim();
     if (!body) continue;
     const m = /^0x([0-9A-Fa-f]{2})(?:\s+0x([0-9A-Fa-f]+))?$/.exec(body);
     if (!m) throw new Error(`${file}: a line that isn't a mapping: ${line}`);
     if (m[2] !== undefined) all[parseInt(m[1], 16)] = parseInt(m[2], 16);
-  }
-  // Apple's files leave the controls out ("Control character mappings are not shown in this
-  // table ... the standard control characters at 0x00-0x1F and 0x7F", GREEK.TXT's header)
-  if (file.startsWith('unicode/GREEK')) {
-    for (let b = 0; b < 0x20; b++) if (all[b] === UNDEFINED) all[b] = b;
-    if (all[0x7f] === UNDEFINED) all[0x7f] = 0x7f;
   }
   for (let b = 0; b < 0x80; b++) {
     if (all[b] !== b) throw new Error(`${file}: byte 0x${b.toString(16)} isn't ASCII`);
   }
   return all.slice(0x80);
 }
+
+/** A table of ours: "BYTE CODE" in hex, bytes 0x80 to 0xFF in order; a byte left out is undefined */
+function parseOwn(text: string, file: string): number[] {
+  const upper = new Array<number>(128).fill(UNDEFINED);
+  let last = 0x7f;
+  for (const line of text.trimEnd().split(/\r?\n/)) {
+    const m = /^([89A-F][0-9A-F]) ([0-9A-F]{4})$/.exec(line);
+    if (!m) throw new Error(`${file}: a line that isn't a byte and its code point: ${line}`);
+    const byte = parseInt(m[1], 16);
+    if (byte <= last) throw new Error(`${file}: byte ${m[1]} is out of order`);
+    last = byte;
+    upper[byte - 0x80] = parseInt(m[2], 16);
+  }
+  return upper;
+}
+
+/** The folder of data/ a table is in says its format */
+const PARSERS: Record<string, (text: string, file: string) => number[]> = {
+  whatwg: parseWhatwg,
+  unicode: parseUnicode,
+  tables: parseOwn,
+};
 
 export function encodingsDir(repo: string): string {
   return path.join(repo, 'src-shared', 'encodings');
@@ -155,9 +170,7 @@ export function buildEncodings(repo: string): BuiltEncoding[] {
           throw new Error(`${e.id}: ${e.check} isn't the identity`);
       }
     } else if (e.table) {
-      upper = e.table.startsWith('whatwg/')
-        ? parseWhatwg(read(e.table), e.table)
-        : parseUnicode(read(e.table), e.table);
+      upper = PARSERS[e.table.split('/')[0]](read(e.table), e.table);
       // A code point two bytes map to: the encoder takes the first (WHATWG's "index pointer")
     }
     const kind: EncodingKind = e.kind ?? 'single';

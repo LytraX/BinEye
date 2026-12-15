@@ -307,7 +307,7 @@ int run(const std::string& outPath) {
     const std::string stall = stallMode();
 
 #ifdef _WIN32
-    // The WebView2 profile goes in the scratch folder, never %APPDATA% (README rule 9); frames
+    // The WebView2 profile goes in the scratch folder, never %APPDATA%; frames
     // and timers keep running in the hidden window
     SetEnvironmentVariableW(L"WEBVIEW2_USER_DATA_FOLDER", (scratch / "wv2").wstring().c_str());
     SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
@@ -425,7 +425,7 @@ int run(const std::string& outPath) {
         }
     });
 
-    // A deadline: a script that stops is a failure, never a hang (README, "Test machines")
+    // A deadline: a script that stops is a failure, never a hang:
     // 15 minutes in all, and 2 minutes once the page has saved all but the frame gaps (a locked
     // screen draws no frames, and the page's timers stop with them). The main thread then ends
     // the run; if it hasn't written the results 30 s later (it's stuck, as a deadlock in a
@@ -494,7 +494,7 @@ int run(const std::string& outPath) {
     });
 
     if (generated) {
-        w.navigate(origin + "/__bineye/bm-selftest/selftest/index.html" +
+        w.navigate(origin + "/__bineye/bm-selftest/tools/bitsmixer/selftest/index.html" +
                    (stall.empty() ? std::string() : "?stall=" + stall));
     } else {
         w.dispatch([wp] { wp->terminate(); });

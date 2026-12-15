@@ -2031,7 +2031,7 @@ for a linked file, an embedded one, and an Input node's loaded file:
   (`__bmReveal`, HOST.md "Files") and VS Code (`revealFileInOS`, VSCODE.md "Links"), through
   `features/document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this
   session or an approved link. **A path it doesn't know asks** (task 126), in the popover, with
-  the links' _Allow_: "Show D:\Projects\AccessConverter in the file manager?" (a network path's
+  the links' _Allow_: "Show C:\Work\AccessConverter in the file manager?" (a network path's
   question adds that opening it sends the user's sign-in there). _Allow_ approves the path for
   this document, as a link's _Allow_ does, then the host is asked again and decides; a refusal
   after that is a red line.
@@ -3789,8 +3789,7 @@ template, so it stays inside the chain_.
 ## The Check monitor (task 134)
 
 `features/check/` (the node, its pickers, its words), `stores/check.ts` (the rows, what each type
-offers, the hidden graph), `stores/check-results.ts`; the design is
-`docs/local/plans/bitsmixer-check-monitor.md`. A monitor (kind `monitor.check`, the picker's
+offers, the hidden graph), `stores/check-results.ts`. A monitor (kind `monitor.check`, the picker's
 _Monitors_, `LuListChecks`) that checks the values wired into it, each row passed or failed, and
 gives out _passed_ (`bool`) and _failures_ (`number`). It evaluates nothing itself: each row is
 hidden ops (ENGINE.md, "The Check monitor's ops").

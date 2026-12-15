@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and talk
+    url: https://www.reddit.com/r/LytraX/comments/1ogxnpn/bineye/
+    about: Questions, ideas and talk about BinEye are welcome on Reddit.
+  - name: A security problem
+    url: https://github.com/LytraX/BinEye/security/advisories/new
+    about: Report a vulnerability in private, not as an issue.

@@ -12,9 +12,9 @@ inputs:
     required: true
   vs-version:
     description: >
-      The Visual Studio version range (vswhere -version). VS 2022 by default: its v143 toolset is
-      the Microsoft.VC143.CRT folder the MSIX target copies the VC runtime from
-    default: '[17.0,18.0)'
+      The Visual Studio version range (vswhere -version). VS 18 (2026) by default, which local
+      builds and scripts/build-release.mjs use too
+    default: '[18.0,19.0)'
 
 runs:
   using: composite
@@ -47,6 +47,16 @@ runs:
         if ($vars['VSCMD_ARG_TGT_ARCH'] -ne $target) {
           throw "vcvarsall $env:ARCH set the target '$($vars['VSCMD_ARG_TGT_ARCH'])', not '$target'"
         }
+
+        # vcpkg takes the newest Visual Studio on the machine unless told: libraries of a newer one
+        # need its C++ runtime, and neither link with this one's nor match the DLLs that ship
+        $vars['VCPKG_VISUAL_STUDIO_PATH'] = $vs
+
+        # This Visual Studio's CMake before any other on PATH: an older CMake doesn't know the
+        # toolset and packs another Visual Studio's C++ runtime
+        $cmake = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'
+        if (-not (Test-Path (Join-Path $cmake 'cmake.exe'))) { throw "No CMake in $vs" }
+        $vars['PATH'] = "$cmake;$($vars['PATH'])"
 
         $changed = $vars.Keys | Where-Object { $before[$_] -ne $vars[$_] } | Sort-Object
         $changed | ForEach-Object { "$_=$($vars[$_])" } | Add-Content -Path $env:GITHUB_ENV -Encoding utf8

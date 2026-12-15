@@ -68,8 +68,7 @@ hello, the host alive (1 of 3 self-tests on the 2011 Mac mini, Sonoma 14.7.3: "e
 with no "started" before it). Now the engine fills 0 to 2 with `/dev/null` first (stdout always),
 and only then starts the watch. It also means nothing the engine opens later (a spill file) can be
 fd 2, where a `fprintf(stderr)` would write into it. Shown on the M4 with the start slowed where a
-loaded machine is preempted (`docs/local/tasks/139-bitsmixer-ciphers-pq/scripts/engine-start-race.py`
-and `p0-race-mac-slowed.sh`): 119 of 200 starts ended with 4 before, 0 of 200 after; unslowed, 0 of
+loaded machine is preempted: 119 of 200 starts ended with 4 before, 0 of 200 after; unslowed, 0 of
 1,000 either way under load (the window is microseconds there).
 
 **Limits.** The engine's own memory budget (`StoreConfig`) is the real limit: its chunks never go
@@ -535,7 +534,10 @@ and its replay); the web's in `web/` (WEB.md).
 
 **`BinEye --bm-selftest <out.json>`** ships in every build, so the release task can run it on each
 package. Nothing in the app's UI reaches it: the page is served by the app's own server only in
-this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`.
+this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`. `build-selftest-page.mjs` takes
+the client, the script and every module they import, each in its folder under
+`src-shared/typescript`. An import the page can't have (a package, an alias) stops the build, and a
+Jest test before it.
 
 1. It writes a 2 GiB generated Base64 file in `<temp>/bineye-bm-selftest-<pid>/` and approves it.
 2. It opens a hidden window on the page (Windows: off screen, its frames kept running with

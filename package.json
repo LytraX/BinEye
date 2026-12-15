@@ -24,16 +24,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/clytras/BinEyeApp.git"
+    "url": "git+https://github.com/LytraX/BinEye.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Christos Lytras",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/clytras/BinEyeApp/issues"
+    "url": "https://github.com/LytraX/BinEye/issues"
   },
-  "homepage": "https://github.com/clytras/BinEyeApp#readme",
+  "homepage": "https://github.com/LytraX/BinEye#readme",
   "dependencies": {
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",

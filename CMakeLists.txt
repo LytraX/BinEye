@@ -32,9 +32,24 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
   list(APPEND VCPKG_MANIFEST_FEATURES engine)
+  # Parse YAML's ryml needs c4core, whose port leaves out Windows on ARM64 though it builds there.
+  # Only there: on every other platform an unsupported port still stops the configure
+  # (vcpkg caches the options: a second configure has it already)
+  if(VCPKG_TARGET_TRIPLET MATCHES "^arm64-windows"
+     AND NOT "--allow-unsupported" IN_LIST VCPKG_INSTALL_OPTIONS)
+    list(APPEND VCPKG_INSTALL_OPTIONS --allow-unsupported)
+  endif()
 endif()
 
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
+
+# The legal files every package carries beside the app: the installer and the MSIX (bin), the
+# Mac app (Resources). The AppImage and the snap get them in build.yml's linux job; the portable
+# exe is one file, and its help pages show them
+set(BINEYE_LEGAL_FILES
+  "${CMAKE_SOURCE_DIR}/LICENSE.txt"
+  "${CMAKE_SOURCE_DIR}/NOTICE.md"
+  "${CMAKE_SOURCE_DIR}/THIRD-PARTY-NOTICES.txt")
 if(BINEYE_ENGINE)
   # vcpkg's C packages (blake3) ask for C compile features, and the app links them through the
   # engine: C must be enabled here, not only in the engine's folder
@@ -293,19 +308,23 @@ if(BINEYE_ENGINE)
   # linked privately, as the engine's entry point is
   target_link_libraries(BinEye PRIVATE bineye_json_check)
 
-  # The self-test page (BinEye --bm-selftest): the client and the script as ES modules, built by
-  # Node's type stripping into the build folder and embedded; never in dist/, so never on the web
+  # The self-test page (BinEye --bm-selftest): the client, the script and what they import as ES
+  # modules, built by Node's type stripping into the build folder and embedded; never in dist/, so
+  # never on the web. The script lists the files, and one that changes configures again: it may
+  # import another
   set(BM_PAGE_DIR "${CMAKE_BINARY_DIR}/bm-selftest")
-  set(BM_TS_DIR "${CMAKE_SOURCE_DIR}/src-shared/typescript/tools/bitsmixer")
-  file(GLOB BM_PAGE_SOURCES CONFIGURE_DEPENDS
-    "${BM_TS_DIR}/client/*.ts" "${BM_TS_DIR}/selftest/*.ts" "${BM_TS_DIR}/selftest/*.html")
-  list(FILTER BM_PAGE_SOURCES EXCLUDE REGEX "[.]test[.]ts$")
+  execute_process(
+    COMMAND "${BM_NODE}" "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs" --list
+    OUTPUT_VARIABLE _page_list OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  string(REGEX REPLACE "\r?\n" ";" _page_list "${_page_list}")
+  set(BM_PAGE_SOURCES "")
   set(BM_PAGE_FILES "")
-  foreach(src IN LISTS BM_PAGE_SOURCES)
-    file(RELATIVE_PATH rel "${BM_TS_DIR}" "${src}")
+  foreach(rel IN LISTS _page_list)
+    list(APPEND BM_PAGE_SOURCES "${CMAKE_SOURCE_DIR}/src-shared/typescript/${rel}")
     string(REGEX REPLACE "[.]ts$" ".js" rel "${rel}")
     list(APPEND BM_PAGE_FILES "${BM_PAGE_DIR}/${rel}")
   endforeach()
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${BM_PAGE_SOURCES})
   add_custom_command(
     OUTPUT ${BM_PAGE_FILES}
     COMMAND "${BM_NODE}" "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs" --out "${BM_PAGE_DIR}"
@@ -531,6 +550,10 @@ elseif(APPLE)
                               PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
   target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/assets/native-icons/wordsicon.icns")
 
+  # The license, the notice and the third-party notices in the app's Resources
+  set_source_files_properties(${BINEYE_LEGAL_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+  target_sources(${PROJECT_NAME} PRIVATE ${BINEYE_LEGAL_FILES})
+
   find_library(WEBKIT_LIBRARY WebKit REQUIRED)
   find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
   find_library(APPKIT_LIBRARY AppKit REQUIRED)
@@ -599,7 +622,22 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # A string (NSIS's DisplayVersion in Apps & features): the full version
   set(CPACK_PACKAGE_VERSION "${BINEYE_VERSION}")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
-  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
+  # The installer's notice: NOTICE.md as plain text, not the license's 660 lines, and where the
+  # full text is. It stands on CPack's license page, which BinEye's own wording makes a page to read
+  # and press Next on (the MUI_LICENSEPAGE_* defines below): the AGPL asks nobody to accept it to
+  # use the program (section 9). UTF-8 with a BOM: without it, NSIS reads the text in the
+  # system's code page (file(WRITE) on Windows writes the line ends as CRLF)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/NOTICE.md")
+  file(READ "${CMAKE_SOURCE_DIR}/NOTICE.md" _notice)
+  string(REPLACE "\r" "" _notice "${_notice}")
+  string(REGEX REPLACE "(^|\n)#+ " "\\1" _notice "${_notice}")
+  string(REPLACE "**" "" _notice "${_notice}")
+  string(APPEND _notice "\nThe full text of the license is in LICENSE.txt, installed with BinEye "
+    "beside BinEye.exe, with NOTICE.md and THIRD-PARTY-NOTICES.txt. BinEye also shows them "
+    "in Settings, About.\n")
+  string(ASCII 239 187 191 _bom)
+  file(WRITE "${CMAKE_BINARY_DIR}/installer-notice.txt" "${_bom}${_notice}")
+  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/installer-notice.txt")
   set(CPACK_PACKAGE_FILE_NAME "BinEye-${BINEYE_VERSION}-${BINEYE_WIN_ARCH}-installer")
 
   # NSIS specific settings
@@ -624,9 +662,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # ARM64 is 0xAA64. A silent run (/S) skips the message box (/SD) and quits all the same. The
   # x64 installer stays as is: its exe runs on ARM64 Windows under
   # emulation, as it has since the beginning.
+  # The backslashes are doubled because CPack's generated config holds this text in quotes, where
+  # CMake 4 refuses an unknown escape.
   if(BINEYE_ARCH STREQUAL "arm64")
     set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [[
-      ReadRegStr $0 HKLM 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'PROCESSOR_ARCHITECTURE'
+      ReadRegStr $0 HKLM 'SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment' 'PROCESSOR_ARCHITECTURE'
       StrCmp $0 'ARM64' bineye_arm64_ok
       System::Call 'kernel32::IsWow64Process2(p -1, *i.r1, *i.r2)i.r3'
       IntOp $2 $2 & 0xFFFF
@@ -637,10 +677,17 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     ]])
   endif()
 
-  # User-level install (no admin required)
+  # User-level install (no admin required), and the notice's page: nothing to accept. NSIS has its
+  # own strings in the installer's language for the button (^NextBtn) and the line under the text
+  # (^ClickNext)
   set(CPACK_NSIS_DEFINES "
     RequestExecutionLevel user
     InstallDir \\\"$LOCALAPPDATA\\\\BinEye\\\"
+    !define MUI_PAGE_HEADER_TEXT \\\"About BinEye\\\"
+    !define MUI_PAGE_HEADER_SUBTEXT \\\"BinEye is free software. What you make with it is yours.\\\"
+    !define MUI_LICENSEPAGE_TEXT_TOP \\\"Press Page Down to see the rest.\\\"
+    !define MUI_LICENSEPAGE_TEXT_BOTTOM \\\"$(^ClickNext)\\\"
+    !define MUI_LICENSEPAGE_BUTTON \\\"$(^NextBtn)\\\"
   ")
   set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "BinEye")
 
@@ -668,6 +715,9 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Install file type icon
   install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/appicon.ico"
           DESTINATION bin)
+
+  # The license, the notice and the third-party notices beside the exe (the MSIX copies bin too)
+  install(FILES ${BINEYE_LEGAL_FILES} DESTINATION bin)
 
   # The VC++ runtime DLLs (msvcp140, vcruntime140, ...) next to the exe: a Windows without the
   # VC++ redistributable has none of them (the exe fails with STATUS_DLL_NOT_FOUND). The module
@@ -718,9 +768,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
 
   # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
   # (vcvars), the folder under it is named after the target architecture and the toolset:
-  # Microsoft.VC143.CRT for VS 2022's v143 (CI's), Microsoft.VC145.CRT for VS 18's v145 (the
-  # runtime of the toolset that built the exe; the newest when there are several, VC143 when
-  # there is none). The app imports vcruntime140 and msvcp140 on
+  # Microsoft.VC145.CRT for VS 18's v145 (the runtime of the toolset that built the exe; the newest
+  # when there are several, VC145 when there is none). The app imports vcruntime140 and msvcp140 on
   # both architectures, and vcruntime140_1 additionally on x64; the arm64 folder has all three
   # (its vcruntime140_1 is Microsoft's ARM64X hybrid), so every architecture copies the same set.
   file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)
@@ -730,7 +779,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     list(SORT BINEYE_VC_CRT_DIRS COMPARE NATURAL ORDER DESCENDING)
     list(GET BINEYE_VC_CRT_DIRS 0 BINEYE_VC_CRT_DIR)
   else()
-    set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
+    set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC145.CRT")
   endif()
 
   # Add custom target to create MSIX package

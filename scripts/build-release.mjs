@@ -72,7 +72,7 @@ if (opts.help) {
 if (process.platform !== 'win32') {
   fail(
     `only Windows for now (this is ${process.platform}). On macOS or Linux, build as ` +
-      'build.yml does there, after npm run build (README.md, Release).'
+      'build.yml does there, after npm run build (docs/en/setup/development.md, Release).'
   );
 }
 if (process.arch !== 'x64') fail(`only an x64 build for now (this Node is ${process.arch})`);

@@ -8,7 +8,8 @@ name: Checks (C++)
 # that could regress it. It reuses build.yml's linux recipe: the pinned webview fork at WEBVIEW_REF
 # and the vcpkg binary cache. macOS minutes cost x10, so there is no macOS job here; a mac build
 # stays a build.yml concern. Where it runs: the runners input of a manual run, else the repository
-# variable RUNNERS, else github (docs/en/setup/runners.md).
+# variable RUNNERS, else github; a pull request from a fork always on github
+# (docs/en/setup/self-hosted-runners.md).
 
 on:
   pull_request:
@@ -32,7 +33,7 @@ on:
     inputs:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable
       runners:
-        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
 
@@ -45,15 +46,19 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Same fork commit as build.yml (the desktop app's webview). Keep the two in step.
+  # Same fork and commit as build.yml (the desktop app's webview). Keep the two in step.
   WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
+  # The fork's repository, the one place that names it in this file
+  WEBVIEW_REPO: clytras/webview
 
 jobs:
   linux-compile:
     name: linux-compile
     # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    timeout-minutes: 30
+    runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
+    # vcpkg port from source
+    timeout-minutes: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +82,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false

@@ -48,6 +48,35 @@ describe('Help', () => {
     expect(screen.getByRole('navigation', { name: 'Versions' })).toHaveTextContent('4.2.0');
   });
 
+  it('shows the notice first, then the license as plain text', async () => {
+    const { container } = renderHelp(['/help/license']);
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('BinEye');
+    expect(screen.getByRole('heading', { name: 'Additional terms' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'https://github.com/LytraX/BinEye' })).toHaveAttribute(
+      'href',
+      'https://github.com/LytraX/BinEye'
+    );
+    const [text] = container.querySelectorAll('pre');
+    expect(text).toHaveTextContent(
+      /^GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007/
+    );
+    // the notice comes before the license, and the license's indented lines are no code blocks
+    const lastOfNotice = screen.getByRole('heading', { name: 'Other software' });
+    expect(
+      lastOfNotice.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(container.querySelectorAll('pre')).toHaveLength(1);
+  });
+
+  it('shows the third-party notices as plain text', async () => {
+    const { container } = renderHelp(['/help/third-party']);
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'Third-party notices'
+    );
+    expect(container.querySelector('pre')).toHaveTextContent(/BinEye: third-party notices/);
+    expect(container.querySelector('pre')).toHaveTextContent(/@babel\/runtime [\d.]+ - MIT/);
+  });
+
   it('cuts the changelog into its released versions and their parts', () => {
     const text = '# Changelog\n\n## Unreleased\n\n- x\n';
     expect(releasedChanges(text)).toEqual([]);

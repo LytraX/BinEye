@@ -1,0 +1,467 @@
+{
+  "vcpkg": {
+    "baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
+    "packages": [
+      {
+        "name": "abseil",
+        "version": "20260107.1#3",
+        "license": "Apache-2.0",
+        "ships": "engine",
+        "home": "https://abseil.io",
+        "text": "vcpkg/abseil.txt"
+      },
+      {
+        "name": "argparse",
+        "version": "3.2",
+        "license": "MIT",
+        "ships": "desktop",
+        "home": "https://github.com/p-ranav/argparse",
+        "text": "vcpkg/argparse.txt"
+      },
+      {
+        "name": "blake3",
+        "version": "1.8.7",
+        "license": "CC0-1.0 OR Apache-2.0",
+        "take": "Apache-2.0",
+        "section": "LICENSE_A2",
+        "ships": "engine",
+        "home": "https://github.com/BLAKE3-team/BLAKE3",
+        "text": "vcpkg/blake3.txt"
+      },
+      {
+        "name": "bzip2",
+        "version": "1.0.8#6",
+        "license": "bzip2-1.0.6",
+        "ships": "engine",
+        "home": "https://sourceware.org/bzip2/",
+        "text": "vcpkg/bzip2.txt"
+      },
+      {
+        "name": "c4core",
+        "version": "0.6.0",
+        "license": "MIT AND BSD-2-Clause AND BSL-1.0",
+        "ships": "engine",
+        "home": "https://github.com/biojppm/c4core",
+        "text": "vcpkg/c4core.txt",
+        "to": "#ifndef AG_RANDOM_H"
+      },
+      {
+        "name": "cmakerc",
+        "version": "2023-07-24",
+        "license": "MIT",
+        "ships": "desktop",
+        "home": "https://github.com/vector-of-bool/cmrc",
+        "text": "vcpkg/cmakerc.txt"
+      },
+      {
+        "name": "cpp-httplib",
+        "version": "0.59.0",
+        "license": "MIT",
+        "ships": "desktop",
+        "home": "https://github.com/yhirose/cpp-httplib",
+        "text": "vcpkg/cpp-httplib.txt"
+      },
+      {
+        "name": "fast-float",
+        "version": "8.3.1",
+        "license": "Apache-2.0 OR BSL-1.0 OR MIT",
+        "take": "MIT",
+        "section": "LICENSE-MIT",
+        "ships": "engine",
+        "home": "https://github.com/fastfloat/fast_float",
+        "text": "vcpkg/fast-float.txt"
+      },
+      {
+        "name": "fmt",
+        "version": "12.2.0#1",
+        "license": "MIT",
+        "ships": "engine",
+        "home": "https://github.com/fmtlib/fmt",
+        "text": "vcpkg/fmt.txt"
+      },
+      {
+        "name": "json-c",
+        "version": "0.19-20260627#1",
+        "license": "MIT",
+        "ships": "desktop",
+        "home": "https://github.com/json-c/json-c",
+        "text": "vcpkg/json-c.txt"
+      },
+      {
+        "name": "liblzma",
+        "version": "5.8.4",
+        "license": "0BSD",
+        "ships": "engine",
+        "home": "https://tukaani.org/xz/",
+        "text": "vcpkg/liblzma.txt"
+      },
+      {
+        "name": "nayuki-qr-code-generator",
+        "version": "1.8.0#1",
+        "license": "MIT",
+        "ships": "engine",
+        "home": "https://www.nayuki.io/page/qr-code-generator-library",
+        "text": "vcpkg/nayuki-qr-code-generator.txt",
+        "from": "Copyright © 2022 Project Nayuki"
+      },
+      {
+        "name": "nlohmann-json",
+        "version": "3.12.0#2",
+        "license": "MIT",
+        "ships": "engine",
+        "home": "https://github.com/nlohmann/json",
+        "text": "vcpkg/nlohmann-json.txt"
+      },
+      {
+        "name": "openssl",
+        "version": "3.6.5#2",
+        "license": "Apache-2.0",
+        "ships": "engine",
+        "home": "https://www.openssl.org",
+        "text": "vcpkg/openssl.txt"
+      },
+      {
+        "name": "re2",
+        "version": "2025-11-05",
+        "license": "BSD-3-Clause",
+        "ships": "engine",
+        "home": "https://github.com/google/re2",
+        "text": "vcpkg/re2.txt"
+      },
+      {
+        "name": "ryml",
+        "version": "0.16.0",
+        "license": "MIT",
+        "ships": "engine",
+        "home": "https://github.com/biojppm/rapidyaml",
+        "text": "vcpkg/ryml.txt"
+      },
+      {
+        "name": "xxhash",
+        "version": "0.8.4",
+        "license": "BSD-2-Clause",
+        "ships": "engine",
+        "home": "https://github.com/Cyan4973/xxHash",
+        "text": "vcpkg/xxhash.txt"
+      },
+      {
+        "name": "zlib-ng",
+        "version": "2.3.3",
+        "license": "Zlib",
+        "ships": "engine",
+        "home": "https://github.com/zlib-ng/zlib-ng",
+        "text": "vcpkg/zlib-ng.txt"
+      },
+      {
+        "name": "zstd",
+        "version": "1.5.7",
+        "license": "BSD-3-Clause OR GPL-2.0-only",
+        "take": "BSD-3-Clause",
+        "section": "LICENSE",
+        "ships": "engine",
+        "home": "https://github.com/facebook/zstd",
+        "text": "vcpkg/zstd.txt"
+      }
+    ]
+  },
+  "icons": [
+    {
+      "set": "bs",
+      "name": "Bootstrap Icons",
+      "version": "1.11.3",
+      "license": "MIT",
+      "home": "https://github.com/twbs/icons",
+      "text": "icons-bootstrap.txt"
+    },
+    {
+      "set": "cg",
+      "name": "css.gg",
+      "version": "2.1.1",
+      "license": "MIT",
+      "home": "https://github.com/astrit/css.gg",
+      "text": "icons-css.gg.txt",
+      "careful": "MIT up to 2.1.1 only: from 2.1.2 its license forbids commercial use and changes"
+    },
+    {
+      "set": "hi2",
+      "name": "Heroicons 2",
+      "version": "2.1.3",
+      "license": "MIT",
+      "home": "https://github.com/tailwindlabs/heroicons",
+      "text": "icons-heroicons.txt"
+    },
+    {
+      "set": "io",
+      "name": "Ionicons 4",
+      "version": "4.6.3",
+      "license": "MIT",
+      "home": "https://github.com/ionic-team/ionicons",
+      "text": "icons-ionicons.txt"
+    },
+    {
+      "set": "io5",
+      "name": "Ionicons 5",
+      "version": "5.5.4",
+      "license": "MIT",
+      "home": "https://github.com/ionic-team/ionicons",
+      "text": "icons-ionicons.txt"
+    },
+    {
+      "set": "lu",
+      "name": "Lucide",
+      "version": "v5.1.0-6-g438f572e",
+      "license": "ISC",
+      "home": "https://lucide.dev",
+      "text": "icons-lucide.txt"
+    },
+    {
+      "set": "md",
+      "name": "Material Design icons",
+      "version": "4.0.0-98-g9beae745bb",
+      "license": "Apache-2.0",
+      "home": "https://github.com/google/material-design-icons",
+      "text": "apache-2.0.txt"
+    },
+    {
+      "set": "tb",
+      "name": "Tabler Icons",
+      "version": "3.2.0",
+      "license": "MIT",
+      "home": "https://github.com/tabler/tabler-icons",
+      "text": "icons-tabler.txt"
+    }
+  ],
+  "components": [
+    {
+      "name": "libarchive",
+      "version": "3.8.9",
+      "license": "BSD-2-Clause",
+      "ships": "engine",
+      "home": "https://github.com/libarchive/libarchive",
+      "text": "src-shared/cpp/libarchive/upstream/COPYING",
+      "pin": {
+        "file": "src-shared/cpp/libarchive/SOURCE.json",
+        "text": "\"version\": \"3.8.9\""
+      }
+    },
+    {
+      "name": "Emscripten",
+      "version": "7.0.0",
+      "license": "MIT",
+      "ships": "wasm",
+      "home": "https://github.com/emscripten-core/emscripten",
+      "text": "emscripten.txt",
+      "pin": {
+        "file": ".github/workflows/bitsmixer-engine.yml",
+        "text": "EMSDK_VERSION: 7.0.0"
+      }
+    },
+    {
+      "name": "musl",
+      "version": "1.2.6",
+      "license": "MIT",
+      "ships": "wasm",
+      "home": "https://musl.libc.org",
+      "text": "musl.txt",
+      "note": "Emscripten's C library"
+    },
+    {
+      "name": "LLVM's libc++, libc++abi and compiler-rt",
+      "version": "(in Emscripten 7.0.0)",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "ships": "wasm",
+      "home": "https://llvm.org",
+      "text": "llvm.txt"
+    },
+    {
+      "name": "dlmalloc",
+      "version": "2.8.6",
+      "license": "CC0-1.0",
+      "ships": "wasm",
+      "home": "https://gee.cs.oswego.edu",
+      "note": "by Doug Lea, in the public domain"
+    },
+    {
+      "name": "webview",
+      "version": "f5bff8e, with BinEye's changes",
+      "license": "MIT",
+      "ships": "desktop",
+      "home": "https://github.com/webview/webview",
+      "text": "webview.txt",
+      "pin": {
+        "file": ".github/workflows/build.yml",
+        "text": "WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b"
+      }
+    },
+    {
+      "name": "Microsoft WebView2 SDK",
+      "version": "1.0.2903.40",
+      "license": "BSD-3-Clause",
+      "ships": "windows",
+      "home": "https://www.nuget.org/packages/Microsoft.Web.WebView2",
+      "text": "webview2-sdk.txt",
+      "pin": {
+        "file": "CMakeLists.txt",
+        "text": "WEBVIEW_MSWEBVIEW2_VERSION \"1.0.2903.40\""
+      }
+    },
+    {
+      "name": "Unicode Character Database and mapping tables",
+      "version": "18.0.0",
+      "license": "Unicode-3.0",
+      "kind": "data",
+      "ships": "everywhere",
+      "home": "https://www.unicode.org",
+      "text": "src-shared/unicode/LICENSE.txt",
+      "pin": {
+        "file": "src-shared/unicode/ucd/PropList.txt",
+        "text": "PropList-18.0.0.txt"
+      }
+    },
+    {
+      "name": "WHATWG Encoding Standard's indexes and HTML Standard's named characters",
+      "version": "(2024-09-18; 2026)",
+      "license": "BSD-3-Clause",
+      "kind": "data",
+      "ships": "everywhere",
+      "home": "https://whatwg.org",
+      "text": "whatwg.txt"
+    },
+    {
+      "name": "IANA Character Sets registry",
+      "version": "2026-10-13",
+      "license": "CC0-1.0",
+      "kind": "data",
+      "ships": "engine",
+      "home": "https://www.iana.org/assignments/character-sets"
+    },
+    {
+      "name": "IERS leap second list",
+      "version": "(expires 2027-06-28)",
+      "license": "LicenseRef-Public-Domain",
+      "kind": "data",
+      "ships": "engine",
+      "home": "https://hpiers.obspm.fr/iers/bul/bulc/ntp/leap-seconds.list",
+      "pin": {
+        "file": "src-shared/cpp/bineye/date/iers/leap-seconds.list",
+        "text": "File expires on 28 June 2027"
+      }
+    },
+    {
+      "name": "MurmurHash3",
+      "version": "(SMHasher, 2016-01-09)",
+      "license": "LicenseRef-Public-Domain",
+      "ships": "engine",
+      "home": "https://github.com/aappleby/smhasher",
+      "note": "by Austin Appleby; BinEye's code is written from it"
+    },
+    {
+      "name": "Microsoft Visual C++ runtime",
+      "version": "(of the Visual Studio that builds BinEye)",
+      "license": "LicenseRef-Microsoft-Distributable-Code",
+      "kind": "permitted",
+      "ships": "windows-packages",
+      "home": "https://visualstudio.microsoft.com/license-terms/",
+      "text": "microsoft-visual-cpp-runtime.txt",
+      "pin": {
+        "file": "NOTICE.md",
+        "text": "**Microsoft Visual C++ runtime.** As an additional permission under section 7"
+      },
+      "note": "distributed under the additional permission in NOTICE.md (term 4)"
+    },
+    {
+      "name": "NSIS",
+      "version": "3",
+      "license": "Zlib AND bzip2-1.0.6 AND CPL-1.0",
+      "kind": "separate",
+      "ships": "installer",
+      "home": "https://nsis.sourceforge.io",
+      "text": "nsis.txt",
+      "note": "the installer's own program"
+    },
+    {
+      "name": "AppImage type 2 runtime",
+      "version": "20251108",
+      "license": "MIT",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://github.com/AppImage/type2-runtime",
+      "text": "appimage-runtime.txt",
+      "pin": {
+        "file": ".github/workflows/build.yml",
+        "text": "type2-runtime/releases/download/20251108/"
+      }
+    },
+    {
+      "name": "libfuse",
+      "version": "3.15.0, with the AppImage runtime's patch",
+      "license": "LGPL-2.1-only",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://github.com/libfuse/libfuse",
+      "text": "lgpl-2.1.txt",
+      "note": "Copyright (C) Miklos Szeredi and the libfuse contributors. Its source, with the runtime's own, its build scripts and the patch, which make the same program with another libfuse, is beside the AppImage, in the same folder and release: BinEye-<version>-appimage-runtime-sources.tar.xz",
+      "pin": {
+        "file": ".github/workflows/build.yml",
+        "text": "/fuse-3.15.0.tar.xz"
+      }
+    },
+    {
+      "name": "squashfuse",
+      "version": "0.5.2",
+      "license": "BSD-2-Clause",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://github.com/vasi/squashfuse",
+      "text": "squashfuse.txt"
+    },
+    {
+      "name": "musl",
+      "version": "(in Alpine Linux 3.21)",
+      "license": "MIT",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://musl.libc.org",
+      "text": "musl.txt"
+    },
+    {
+      "name": "zlib",
+      "version": "(in Alpine Linux 3.21)",
+      "license": "Zlib",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://zlib.net",
+      "text": "zlib.txt"
+    },
+    {
+      "name": "Zstandard",
+      "version": "(in Alpine Linux 3.21)",
+      "license": "BSD-3-Clause OR GPL-2.0-only",
+      "take": "BSD-3-Clause",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://github.com/facebook/zstd",
+      "text": "vcpkg/zstd.txt",
+      "section": "LICENSE"
+    },
+    {
+      "name": "mimalloc",
+      "version": "(in Alpine Linux 3.21)",
+      "license": "MIT",
+      "kind": "separate",
+      "ships": "appimage",
+      "home": "https://github.com/microsoft/mimalloc",
+      "text": "mimalloc.txt"
+    },
+    {
+      "name": "Snapcraft's launcher scripts",
+      "version": "(of the snapcraft that packs the snap)",
+      "license": "GPL-3.0-only",
+      "kind": "separate",
+      "ships": "snap",
+      "home": "https://github.com/canonical/snapcraft",
+      "text": "gpl-3.0.txt",
+      "note": "Copyright (C) Canonical Ltd. Shell scripts, in the snap as readable text"
+    }
+  ]
+}

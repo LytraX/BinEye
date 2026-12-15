@@ -1,8 +1,14 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const esbuild = require('esbuild');
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 const testHooks = process.env.BM_LIBRARY_TEST_HOOKS === '1';
+// The modules the extension's bundle holds, written there for scripts/third-party-notices.mjs;
+// --record-only writes no bundle
+const bundledModules = process.env.BINEYE_BUNDLED_MODULES;
+const recordOnly = process.argv.includes('--record-only');
 
 // A shipped build never carries a test hook
 if (production && testHooks) {
@@ -12,7 +18,35 @@ if (production && testHooks) {
   process.exit(1);
 }
 
+/** Writes the record of the modules `result` kept code of, their paths from the repository's root */
+function writeBundledModules({ metafile }) {
+  const inputs = Object.values(metafile.outputs).flatMap(o => Object.entries(o.inputs));
+  const modules = inputs
+    .filter(([, { bytesInOutput }]) => bytesInOutput > 0)
+    .map(([file]) =>
+      path.relative(path.join(__dirname, '..'), path.resolve(file)).replaceAll('\\', '/')
+    )
+    .sort();
+  fs.mkdirSync(bundledModules, { recursive: true });
+  fs.writeFileSync(
+    path.join(bundledModules, 'extension.json'),
+    `${JSON.stringify({ modules }, null, 1)}\n`
+  );
+}
+
+/**
+ * The notice and the third-party notices go into the .vsix beside LICENSE.md (which holds the
+ * notice and the license): copied from the repository's root for a shipped build, never committed
+ * here twice
+ */
+function copyLegalFiles() {
+  for (const name of ['NOTICE.md', 'THIRD-PARTY-NOTICES.txt']) {
+    fs.copyFileSync(path.join(__dirname, '..', name), path.join(__dirname, name));
+  }
+}
+
 async function main() {
+  if (production) copyLegalFiles();
   const options = {
     bundle: true,
     format: 'cjs',
@@ -29,14 +63,19 @@ async function main() {
       esbuildProblemMatcherPlugin,
     ],
   };
+  const extension = {
+    ...options,
+    entryPoints: ['src/extension.ts'],
+    outfile: 'out/extension.js',
+    external: ['vscode', './bm-selftest.js'],
+  };
+  if (bundledModules) {
+    writeBundledModules(await esbuild.build({ ...extension, metafile: true, write: false }));
+    if (recordOnly) return;
+  }
   const contexts = [
     // './bm-selftest.js' stays a require of its own file, loaded only by BitsMixer's self-test
-    await esbuild.context({
-      ...options,
-      entryPoints: ['src/extension.ts'],
-      outfile: 'out/extension.js',
-      external: ['vscode', './bm-selftest.js'],
-    }),
+    await esbuild.context(extension),
     // BitsMixer's self-test (test only; .vscodeignore leaves it out of the .vsix)
     await esbuild.context({
       ...options,

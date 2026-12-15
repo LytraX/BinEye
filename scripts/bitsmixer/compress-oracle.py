@@ -338,7 +338,9 @@ def _zstd_read(d):
         if fhd & 0x08:
             raise ValueError("reserved bit")
         j = i + 5 + (0 if single else 1) + [0, 1, 2, 4][did]
-        j += [1 if single else 0, 2, 4, 8][fcsf]
+        n = [1 if single else 0, 2, 4, 8][fcsf]
+        content = int.from_bytes(d[j:j + n], "little") + (256 if n == 2 else 0) if n else None
+        j += n
         start = len(out)
         while True:
             if j + 3 > len(d):
@@ -392,6 +394,8 @@ def _zstd_read(d):
                 raise ValueError("reserved block type")
             if last:
                 break
+        if content is not None and len(out) - start != content:
+            raise ValueError("content size")
         if chk:
             if j + 4 > len(d):
                 raise ValueError("truncated checksum")
@@ -894,6 +898,12 @@ def made_zstd():
               values=err("zstd", head=head_hex(data), other=other))
     d.add("a reserved block type", {}, b"\x28\xb5\x2f\xfd\x00\x50" + (1 | 3 << 1).to_bytes(3, "little"),
           error="damaged")
+    # One segment of 20 bytes: 15 from an RLE block, then a raw block of 15 more. The raw block is
+    # what doesn't fit, and its bytes start at 13: magic 4, header 2, the RLE block 4, its own header 3
+    over = (b"\x28\xb5\x2f\xfd\x20\x14" + (15 << 3 | 1 << 1).to_bytes(3, "little") + b"A" +
+            (15 << 3 | 1).to_bytes(3, "little") + b"B" * 15)
+    d.add("a raw block past the frame's content size", {}, over, error="damaged",
+          values=err("zstd", offset=13))
     return d, c
 
 

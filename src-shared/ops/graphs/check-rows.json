@@ -1,5 +1,5 @@
 {
-  "source": "made for task 134: the Check monitor's hidden graph in small (docs/local/plans/bitsmixer-check-monitor.md 4). Three rows wired into the summary (math.logic.checks): one true, one whose op fails (Contains text with an empty Find), one false (Equal of 'hello world' and 'hello'). The failing row arrives absent (absentWhenFailed) and counts as not passed, without failing the summary. Equal's internal Same for gives 5 (where 'hello' ends), and the size, 11, when the two are equal. Expected values by hand: 'world' in 'hello world'; 'hello world'[:5] == 'hello'",
+  "source": "made for task 134: the Check monitor's hidden graph in small. Three rows wired into the summary (math.logic.checks): one true, one whose op fails (Contains text with an empty Find), one false (Equal of 'hello world' and 'hello'). The failing row arrives absent (absentWhenFailed) and counts as not passed, without failing the summary. Equal's internal Same for gives 5 (where 'hello' ends), and the size, 11, when the two are equal. Expected values by hand: 'world' in 'hello world'; 'hello world'[:5] == 'hello'",
   "graph": {
     "nodes": {
       "text": { "type": "input", "value": { "text": "hello world", "valueType": "text" } },

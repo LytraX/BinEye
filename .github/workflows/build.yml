@@ -6,8 +6,9 @@ name: Build
 # Runs on a v* tag (the release), or by hand on any branch with platform toggles (the web app and
 # the .vsix are always built). Nothing is deployed or published here: deploy and publishing are
 # separate manual workflows. Artifacts are kept 7 days.
-# Where the jobs run: GitHub's images, or the self-hosted runners (docs/en/setup/runners.md) - the
-# runners input of a manual run, else the repository variable RUNNERS (a tag push), else github.
+# Where the jobs run: GitHub's images, or the self-hosted runners
+# (docs/en/setup/self-hosted-runners.md) - the runners input of a manual run, else the repository
+# variable RUNNERS (a tag push), else github.
 
 on:
   push:
@@ -33,7 +34,7 @@ on:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable; the web
       # form preselects the first option
       runners:
-        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
 
@@ -46,18 +47,27 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The fork of webview/webview the desktop app builds against (clytras/webview, branch main):
+  # The fork of webview/webview the desktop app builds against (WEBVIEW_REPO, branch main):
   # upstream master as of 2026-10-22 plus the Windows fix for moving the window between monitors
   # with different scaling, the configure hook (the macOS scheme handler), no script evaluated after
   # WebView2's browser is released, the early window with its frame (place, size, maximized), and a
   # second window the page opens (the sidebar's)
   WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
+  # The fork's repository, the one place that names it in this file
+  WEBVIEW_REPO: clytras/webview
   # AppImage tooling, pinned with checksums: appimagetool and the runtime it embeds (without
   # --runtime-file, appimagetool downloads the latest runtime at build time)
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
   APPIMAGE_RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
   APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  # The sources that go beside the AppImage: the runtime's at its release, and the libfuse linked
+  # into it (LGPL 2.1), the version the runtime's build script names
+  # (scripts/ci/appimage-runtime-sources.sh checks that they belong together)
+  APPIMAGE_RUNTIME_SOURCE_URL: https://github.com/AppImage/type2-runtime/archive/refs/tags/20251108.tar.gz
+  APPIMAGE_RUNTIME_SOURCE_SHA256: 4c4f6df4647c9f01f871d7edd3716d8aeeffda9d22ffbebe3fccd95a6ab52c95
+  LIBFUSE_SOURCE_URL: https://github.com/libfuse/libfuse/releases/download/fuse-3.15.0/fuse-3.15.0.tar.xz
+  LIBFUSE_SOURCE_SHA256: 70589cfd5e1cff7ccd6ac91c86c01be340b227285c5e200baa284e401eea2ca0
   # snapcraft for the snap job, pinned like appimagetool: a store revision has no release checksum,
   # so the pin is the store's download URL and the store's own SHA3-384 of that file (the store
   # keeps every revision at its URL: a retired revision of the track stays downloadable forever)
@@ -67,7 +77,7 @@ env:
 jobs:
   version:
     name: version
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -104,7 +114,7 @@ jobs:
   web:
     name: web
     needs: version
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -117,7 +127,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |
@@ -139,7 +149,7 @@ jobs:
   vsix:
     name: vsix
     needs: version
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -152,9 +162,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
           cache-dependency-path: >-
-            ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self'
+            ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self'
             && format('package-lock.json{0}src-vscode/package-lock.json', fromJSON('"\n"')) || '' }}
 
       - name: Install packages
@@ -173,9 +183,14 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then site=https://bineye.lytrax.io; else site=https://bineye-next.lytrax.io; fi
-          npx --no-install vsce package --allow-missing-repository \
+          npx --no-install vsce package \
             --baseImagesUrl "$site/downloads/$VERSION/vscode/" --out "bineye-$VERSION.vsix"
           unzip -p "bineye-$VERSION.vsix" extension/readme.md | grep -oE '!\[[^]]*\]\([^)]*\)'
+          # The license (LICENSE.md: the notice and the license), the notice and the third-party notices
+          files=$(unzip -Z1 "bineye-$VERSION.vsix")
+          for f in LICENSE.md NOTICE.md THIRD-PARTY-NOTICES.txt; do
+            grep -qx "extension/$f" <<< "$files" || { echo "::error::The .vsix has no $f"; exit 1; }
+          done
 
       - name: Upload the .vsix
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -189,14 +204,14 @@ jobs:
     name: windows (${{ matrix.arch }})
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.windows
-    # windows-2022: VS 2022 (the v143 toolset the MSIX's VC runtime path names) and NSIS 3.10 are
-    # on the image; windows-2025 has no NSIS. Both architectures build here: the arm64 one is a
-    # cross build (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and
-    # NSIS as x64. The windows-11-arm runner (works in private repos since 2026-01) gets no use:
-    # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
+    # windows-2025-vs2026: VS 18 (2026), the compiler of the local builds too; the image has no
+    # NSIS, a step installs it. Both architectures build here: the arm64 one is a cross build
+    # (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and NSIS as x64.
     # Self-hosted: both architectures queue on the one bineye-windows runner, one after the other
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-windows' || 'windows-2022' }}
-    timeout-minutes: 40
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2025-vs2026' }}
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
+    # from source
+    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 40 || 150 }}
     strategy:
       fail-fast: false
       matrix:
@@ -218,7 +233,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false
@@ -249,6 +264,15 @@ jobs:
         with:
           # its own cache per architecture: the arm64 packages share nothing with the x64 ones
           cache-key: ${{ matrix.arch == 'x64' && 'windows' || 'windows-arm64' }}
+
+      # GitHub's image has no NSIS; a self-hosted runner has its own
+      - name: Install NSIS
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis --version 3.11 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco failed ($LASTEXITCODE)" }
+            Add-Content -Path $env:GITHUB_PATH -Value (Join-Path ${env:ProgramFiles(x86)} 'NSIS') -Encoding utf8
+          }
 
       - name: Tools
         run: |
@@ -338,8 +362,10 @@ jobs:
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
-    timeout-minutes: 30
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
+    # from source
+    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 150 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
       NUMERIC: ${{ needs.version.outputs.numeric }}
@@ -352,7 +378,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false
@@ -441,8 +467,10 @@ jobs:
     if: github.ref_type == 'tag' || inputs.linux
     # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer.
     # bineye-linux is Ubuntu 22.04 too
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    timeout-minutes: 30
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
+    # from source
+    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -454,7 +482,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false
@@ -515,6 +543,8 @@ jobs:
           cp assets/io.lytrax.bineye.xml $share/mime/packages/
           cp assets/bineye.desktop $share/applications/bineye.desktop
           cp assets/bineye.desktop AppDir/
+          # The license, the notice and the third-party notices (the snap stages this usr/ too)
+          install -Dm644 -t $share/doc/bineye LICENSE.txt NOTICE.md THIRD-PARTY-NOTICES.txt
           cat > AppDir/AppRun << 'EOF'
           #!/bin/bash
           SELF=$(readlink -f "$0")
@@ -540,6 +570,11 @@ jobs:
           ls -l out
           # The newest glibc symbol the binary needs
           objdump -T build/BinEye | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+
+      # libfuse's license asks for its source where the AppImage is: the archive is in the same
+      # artifact, and deploy.yml puts it in the same folder
+      - name: The AppImage runtime's sources
+        run: bash scripts/ci/appimage-runtime-sources.sh "$VERSION" out
 
       # The same binary, staged for the snap job: the dump source of snap/snapcraft.yaml is this
       # usr/ tree plus the VERSION file the snap's metadata adopts (the desktop entry is not part
@@ -577,7 +612,7 @@ jobs:
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
     # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image. bineye-snap is
     # Ubuntu 24.04 with systemd and snapd, in WSL
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
     # Pack took about a minute in runs 42106908324 and 42108171606; 30 leaves room for a slow
     # store download of the SDK build-snap and the start check's content snaps
     timeout-minutes: 30

@@ -37,11 +37,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ inputs.target || 'next' }}
   cancel-in-progress: false
 
-env:
-  DEPLOY_HOST: titan.wiznet.gr
-  DEPLOY_PORT: '61991'
-  DEPLOY_USER: lytraxio
-
 jobs:
   deploy:
     name: deploy
@@ -51,7 +46,29 @@ jobs:
       TARGET: ${{ inputs.target || 'next' }}
       RUN_ID: ${{ inputs.run-id }}
       GH_TOKEN: ${{ github.token }}
+      # The server's address and account: repository secrets, so the log masks them
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
     steps:
+      # Before anything is downloaded: every secret the upload needs, by name when one is missing
+      - name: Check the deploy secrets
+        env:
+          DEPLOY_KEY: ${{ (inputs.target || 'next') == 'production' && secrets.DEPLOY_KEY_PRODUCTION || secrets.DEPLOY_KEY_NEXT }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in DEPLOY_HOST DEPLOY_PORT DEPLOY_USER; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          [ -n "$DEPLOY_KEY" ] || missing+=("DEPLOY_KEY_$(tr a-z A-Z <<< "$TARGET")")
+          [ -n "$KNOWN_HOSTS" ] || missing+=(DEPLOY_KNOWN_HOSTS)
+          [ ${#missing[@]} -eq 0 ] || { echo "::error::Missing deploy secrets: ${missing[*]}"; exit 1; }
+          [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]] || { echo "::error::The DEPLOY_PORT secret isn't a port number"; exit 1; }
+          # The destination is made of masked secrets; mask the whole of it too
+          echo "::add-mask::$DEPLOY_USER@$DEPLOY_HOST"
+
       # A completed, successful build.yml run of this repository; for production, built from a
       # v* tag of a final version that still points at the run's commit, with every artifact
       - name: Check the build run
@@ -174,6 +191,14 @@ jobs:
             found=$(find "$a" -type f -name "$file" | head -1)
             if [ -n "$found" ]; then cp "$found" "$d/"; else echo "Not in this run: $file"; fi
           done
+          # The AppImage never goes up without the sources of its runtime and libfuse (the LGPL asks
+          # for them in the same place). They are in SHA256SUMS, without a redirect or a place in
+          # latest.json
+          if [ -f "$d/BinEye-$VERSION-linux-x64.AppImage" ]; then
+            sources=$(find "$a" -type f -name "BinEye-$VERSION-appimage-runtime-sources.tar.xz" | head -1)
+            [ -n "$sources" ] || { echo "::error::The run's AppImage has no BinEye-$VERSION-appimage-runtime-sources.tar.xz"; exit 1; }
+            cp "$sources" "$d/"
+          fi
           [ -n "$(ls -A "$d")" ] || rmdir "$d"
 
           if [ -d "$d" ]; then

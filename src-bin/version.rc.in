@@ -26,7 +26,7 @@ BEGIN
             VALUE "FileDescription", "BinEye"
             VALUE "FileVersion", "@BINEYE_VERSION@"
             VALUE "InternalName", "BinEye"
-            VALUE "LegalCopyright", "Copyright (c) Christos Lytras. All rights reserved."
+            VALUE "LegalCopyright", "Copyright (c) 2007-2026 Christos Lytras"
             VALUE "OriginalFilename", "BinEye.exe"
             VALUE "ProductName", "BinEye"
             VALUE "ProductVersion", "@BINEYE_VERSION@"

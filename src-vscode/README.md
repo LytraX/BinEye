@@ -77,4 +77,5 @@ version of the extension are moved into these settings the first time an editor 
 
 ## License
 
-The terms are in the extension's `LICENSE.md`. More about BinEye: [lytrax.io](https://lytrax.io).
+BinEye is free software under the GNU AGPL, version 3: the extension's `LICENSE.md` holds the full text.
+What you make with it is yours. More about BinEye: [lytrax.io](https://lytrax.io).

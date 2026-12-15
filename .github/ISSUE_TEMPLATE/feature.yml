@@ -1,0 +1,26 @@
+name: Idea or new op
+description: A feature, or an op BitsMixer should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What it does
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Specification
+      description: For an op, the standard or the format's documentation it follows (a link or a name).
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: For an op, an input and the output it gives, from the specification or another tool.
+  - type: textarea
+    id: use
+    attributes:
+      label: What people use it for
+    validations:
+      required: true

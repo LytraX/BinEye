@@ -2,7 +2,7 @@
 
 For developers: the whole order from "master is ready" to "every channel has 2.0.0", and the
 hotfix variant. The per-workflow details and the one-time account setup (Marketplace Trusted
-Publishing policy, Open VSX token) are in the README (**Release** section). This is a developer
+Publishing policy, Open VSX token) are in [Development](development.md) (**Release** section). This is a developer
 doc: it is never uploaded to the site (`deploy.yml` uploads only `docs/en/app/`).
 
 The conventions (Phase F decisions): one version for the app, the desktop builds, the web and the
@@ -26,7 +26,7 @@ Worked with `2.0.0`; substitute the version.
   privacy policy, and About and Support, which only the site has) and the start screen's own texts (`i18n/languages/en/start-screen.ts`): every link answers, and nothing names an old
   version, date or post. They ship inside every package (and the site serves the copy of the
   last deploy), so whatever the release carries stays until the next release. Point a link that
-  goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 17).
+  goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 18).
 
 ## Cut the release
 
@@ -70,15 +70,14 @@ Worked with `2.0.0`; substitute the version.
    All seven artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux,snap}`,
    `bineye-2.0.0-vsix` (and `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
    The tag's run uses the self-hosted runners when the repository variable `RUNNERS` is `self`
-   (the machines must be on, or its jobs wait in the queue): see [runners.md](runners.md).
-7. [ ] Test the artifacts on the machines - this PC (portable exe) and the clean Hyper-V VM
-   **"Windows 10 MSIX packaging environment"** (no VC++ runtime: installer, portable exe and the
-   MSIX, signed with `scripts/sign-msix.ps1` for sideloading), the **Win11 ARM64** VM (loopbus
-   guest `win11arm`: the arm64 portable, installer and MSIX natively, the x64 installer emulated),
-   `ssh LtrxMM` (Apple Silicon: the arm64 zip natively, the x64 zip under Rosetta), the Hyper-V VM
-   **Ubuntu 24.04** (`ssh LtrxUbuntuVM`, the AppImage; and the snap, installed straight from the
-   artifact with `sudo snap install --dangerous bineye_2.0.0_amd64.snap`). Each one opens the
-   1.5.4 fixture document:
+   (the machines must be on, or its jobs wait in the queue): see [Self-hosted runners](self-hosted-runners.md).
+7. [ ] Test the artifacts on these machines: a Windows x64 PC (the portable exe); a clean Windows 10
+   machine without the VC++ runtime (the installer, the portable exe and the MSIX, signed with
+   `scripts/sign-msix.ps1` for sideloading); a Windows 11 ARM64 machine (the arm64 portable,
+   installer and MSIX natively, the x64 installer emulated); a Mac with Apple Silicon (the arm64 zip
+   natively, the x64 zip under Rosetta); an Ubuntu 24.04 machine (the AppImage, and the snap,
+   installed straight from the artifact with `sudo snap install --dangerous
+   bineye_2.0.0_amd64.snap`). Each one opens the 1.5.4 fixture document:
 
    ```sh
    gh run download <run id> --dir <folder>
@@ -143,21 +142,22 @@ Worked with `2.0.0`; substitute the version.
     - The MSIX in the artifacts are unsigned on purpose - the Store signs them. They are never
       offered as a download.
 15. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
-    policy** (fields: README → *Publishing the extension*). For this private repository the policy
-    must be used **within 48 hours** of its creation, so create it just before this step:
+    policy** (fields: [Development](development.md) → *Publishing the extension*), for `LytraX/BinEye`:
+    one made for an earlier repository doesn't match. In a private repository the policy must be
+    used **within 48 hours** of its creation, so there create it just before this step:
 
     ```sh
     gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0>                    # dry run: all checks
     gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0> -f dry-run=false   # publish
     ```
 
-    Open VSX publishes in the same run; it needs the `OVSX_PAT` secret while the repository is
-    private (README → Open VSX checklist). Skip it with `-f openvsx=false`.
+    Open VSX publishes in the same run, with its trusted publisher or the `OVSX_PAT` secret
+    ([Development](development.md) → Open VSX checklist). Skip it with `-f openvsx=false`.
 16. [ ] **Snap Store.** Dry run first (it checks the run, the tag and the snap's own metadata and
     prints the upload command); then publish. `publish-snap.yml` uploads the run's
     `BinEye-2.0.0-snap` file, unchanged, to the `stable` channel. First time only: the `bineye`
     name must be registered in the Store and the store account's login stored in the
-    `SNAPCRAFT_STORE_CREDENTIALS` secret (README → *Publishing the snap*):
+    `SNAPCRAFT_STORE_CREDENTIALS` secret ([Development](development.md) → *Publishing the snap*):
 
     ```sh
     gh workflow run publish-snap.yml -f run-id=<run of tag v2.0.0>                    # dry run: all checks
@@ -166,7 +166,11 @@ Worked with `2.0.0`; substitute the version.
 
     The Store can hold the first release of a new name for review. Afterwards:
     `https://snapcraft.io/bineye` shows 2.0.0 on `stable` and `sudo snap install bineye` gets it.
-17. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
+17. [ ] A GitHub release that carries the AppImage carries
+    `BinEye-2.0.0-appimage-runtime-sources.tar.xz` too (both are in the run's `BinEye-2.0.0-linux`
+    artifact): libfuse's license asks for its source in the same place. On the site, `deploy.yml`
+    puts it there.
+18. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
     `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
     Then point `https://lytrax.io/go/bineye-blog` (the welcome screen's "Blog post") at the new
     post: a Cloudflare redirect rule in the zone `lytrax.io`, **Rules → Redirect Rules** (the

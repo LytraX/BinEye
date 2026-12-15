@@ -97,7 +97,7 @@ Downloaded on **2026-12-13**; read by `scripts/bitsmixer/pq-vectors.py` (`--acvp
 ## Task 140: the compression formats' own test files
 
 The formats' test files come from the source archives vcpkg downloads for the libraries the engine
-builds (`C:/Dev/vcpkg/downloads`, 2026-11-24), read as data, never run: their files are opened by
+builds (the `downloads` folder of a local vcpkg, 2026-11-24), read as data, never run: their files are opened by
 `scripts/bitsmixer/compress-oracle.py --standards <dir>` after the archives are unpacked there. The
 SHA-256 of each archive, its first 16 hex digits:
 
@@ -106,6 +106,9 @@ SHA-256 of each archive, its first 16 hex digits:
 | `tukaani-project-xz-v5.8.4.tar.gz` | XZ Utils 5.8.4, `github.com/tukaani-project/xz` tag `v5.8.4` (vcpkg's `liblzma` port at the baseline) | `b6b34c52e672e810` | `tests/files/*.xz`, `*.lzma` and `*.lz`: the good, bad and unsupported files (`tests/files/README` says what each is) | `compress/xz-decompress/vectors/standards.json` (94) |
 | `bzip2-1.0.8.tar.gz` | bzip2 1.0.8, `sourceware.org/pub/bzip2/` (vcpkg's `bzip2` port) | `ab5a03176ee106d3` | `sample1.bz2` to `sample3.bz2` and their `.ref` | `compress/bzip2-decompress/vectors/standards.json` (3) |
 | `facebook-zstd-v1.5.7.tar.gz` | Zstandard 1.5.7, `github.com/facebook/zstd` tag `v1.5.7` (vcpkg's `zstd` port) | `37d7284556b20954` | `tests/golden-decompression/*`, `tests/golden-decompression-errors/*`, `tests/golden-compression/*` | `compress/zstd-decompress/vectors/standards.json` (7), `compress/zstd-compress/vectors/standards.json` (12) and `golden-*.bin` (the golden-compression files, copied as they are) |
+
+Their licenses are in a `LICENSE` beside each op's vectors: xz's test files 0BSD, bzip2's samples
+bzip2's own license, zstd's golden files BSD-3-Clause (the one taken of zstd's two).
 
 - **xz:** a good file's expected output is Python's `lzma` reading of it (with the `.xz` format's
   stream padding, section 2.2, read by the oracle itself: `lzma.decompress` doesn't skip it). Three

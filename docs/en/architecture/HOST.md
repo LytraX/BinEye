@@ -81,7 +81,7 @@ the app start and work offline. It is the only host with one.
 - **Headers** (`src-app/public/.htaccess`): `index.html` `no-store`; `sw.js`, `sw-handoff.js` and
   `manifest.webmanifest` `no-cache`; hashed assets `immutable`. Cloudflare gives `.js` files a 4 hour
   browser max-age whatever the server says, hence `updateViaCache: 'none'`.
-- **Deploys** upload `index.html` before `sw.js` (README, Deploying): a new worker precaches
+- **Deploys** upload `index.html` before `sw.js` ([Development, Deploying](../setup/development.md#deploying-deployyml)): a new worker precaches
   whatever `index.html` the server has when it installs.
 
 ## Desktop (C++ host)
@@ -205,7 +205,7 @@ the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
 ### The trust model
 
 The page is **trusted**. Everything that runs in the webview is our own `src-app` build, served by
-the embedded server at the [UI's origin](#the-ui-s-origin); there are no third-party scripts, no
+the embedded server at the [UI's origin](#the-uis-origin); there are no third-party scripts, no
 user-installed extensions, and no content scripts. That is a deliberate decision, not an
 oversight, and it is what lets `readFile` and `writeFile` take any path: they are used by the app's
 own document open/save/export code (the native-dialog-backed paths go through `showOpenDialog` /
@@ -741,7 +741,10 @@ and the palette titles by hand, and all of it in [the smoke test](../../../scrip
 `npm run build:vscode` (from the repository root) builds the app with `vite build --mode vscode`
 straight into `src-vscode/dist` (not through the root `dist/`, which is the C++ build's input), then
 type-checks and bundles the extension (`npm run --prefix src-vscode package`: `esbuild.js
---production` into `src-vscode/out/extension.js`). The `vscode` mode leaves out what only the web
+--production` into `src-vscode/out/extension.js`; it also copies the root's `NOTICE.md` and
+`THIRD-PARTY-NOTICES.txt` into `src-vscode`, gitignored there, so the `.vsix` carries them beside
+`LICENSE.md`, the notice and the license kept in step by `scripts/utils/license-files.test.ts`).
+The `vscode` mode leaves out what only the web
 app needs: the PWA plugin (service worker, workbox, `manifest.webmanifest`) and `public/` (favicons,
 `app-icons/`); source maps are off. `vsce package` in `src-vscode` runs `vscode:prepublish`, which
 is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also leaves out Vite's
@@ -751,9 +754,11 @@ is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also l
 extension has no runtime dependencies, everything it imports is bundled.
 
 **Packaging** (in `src-vscode`): `npm run vsix -- --out <file>` runs `vsce package
---allow-missing-repository --no-rewrite-relative-links`. The repository is private, so the manifest
-has no `repository` and vsce can't turn the README's relative image links (`images/*.png`) into
-URLs. VS Code doesn't show relative images in an extension's README either, even when the files are
+--no-rewrite-relative-links`. The manifest's `repository` is the source repository (it gives the
+listing its repository link), so without that flag vsce would turn the README's relative image links
+(`images/*.png`) into raw URLs of its `src-vscode` folder on GitHub, which hold the default branch's
+files, not this version's; the flag leaves them relative. VS Code doesn't show relative images in an
+extension's README either, even when the files are
 in the package (its sanitizer drops the `src`), so the local package shows the README without its
 images, and `images/` is left out of it. For the Marketplace and Open VSX the images must be at a
 public https URL, so `build.yml` packages with `vsce package --baseImagesUrl
@@ -763,10 +768,12 @@ public https URL, so `build.yml` packages with `vsce package --baseImagesUrl
 with the downloads. `downloads/` rather than `/assets/` (the app's hashed files): the server's
 rewrite and the service worker leave `downloads/` alone, so a missing image is a 404 and not the
 app's `index.html` with a 200, and a later clean-up of old hashed assets can't touch them. The folder
-is per version, so an older Marketplace version's README keeps its images.
+is per version, so an older Marketplace version's README keeps its images. `--baseImagesUrl` wins
+over the repository for images; a relative link to anything else would become a GitHub URL of the
+repository (the README has none).
 
 **Publishing** (`.github/workflows/publish-extension.yml`, by hand after the production deploy;
-steps in [README, Publishing the extension](../../../README.md#publishing-the-extension-publish-extensionyml)):
+steps in [Development, Publishing the extension](../setup/development.md#publishing-the-extension-publish-extensionyml)):
 the `.vsix` of a `build.yml` run of a `v*` tag, unchanged, goes to the VS Code Marketplace with
 Trusted Publishing (`vsce publish --oidc`: GitHub's OIDC token is exchanged for a 15-minute
 Marketplace token; no stored secret) and to Open VSX (`ovsx publish`, with its trusted publisher or
@@ -774,7 +781,7 @@ the `OVSX_PAT` secret). It checks first that the package is `lytrax.bineye` at t
 that every README image answers 200 with the commit's bytes, and that neither registry has the
 version yet. The version is the app's, as `package.json` has it (no bump). The Marketplace refuses
 semver pre-release versions, so an `X.Y.Z-rc.N` `.vsix` is installed by hand. Nothing tags: one
-`v<version>` tag covers every channel ([README, Versions](../../../README.md#versions)).
+`v<version>` tag covers every channel ([Development, Versions](../setup/development.md#versions)).
 `"private": true` keeps `npm publish` from publishing the extension to npm. Without CI (or once
 Azure DevOps' global PATs end on 2026-12-01, without Trusted Publishing), the fallback is uploading
 the tag run's `.vsix` by hand on the publisher's page at

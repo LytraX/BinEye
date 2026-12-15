@@ -6,8 +6,8 @@ name: Checks
 # so a broken install script or bundling step shows up before a release. A PR run tests the merge
 # of the PR into its base, so there's no second run on the push after merging (it would cost
 # minutes and test the same tree). Release builds live in build.yml, deploys in deploy.yml. Where
-# it runs: the runners input of a manual run, else the repository variable RUNNERS, else github
-# (docs/en/setup/runners.md).
+# it runs: the runners input of a manual run, else the repository variable RUNNERS, else github;
+# a pull request from a fork always on github (docs/en/setup/self-hosted-runners.md).
 
 on:
   pull_request:
@@ -16,7 +16,7 @@ on:
     inputs:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable
       runners:
-        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
 
@@ -32,7 +32,7 @@ jobs:
   checks:
     name: checks
     # bineye-linux is Ubuntu 22.04: the checks need Node only, which setup-node brings
-    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -48,7 +48,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |
@@ -76,9 +76,19 @@ jobs:
       - name: BitsMixer's versions
         run: node scripts/bitsmixer/check-version-bump.mjs
 
-      # Into a temporary folder: only whether it builds matters here
+      # Into a temporary folder: only whether it builds matters here. Both builds write which
+      # modules their bundles hold, for the third-party notices
       - name: Build the web app
         run: npm run build -- --outDir "$RUNNER_TEMP/dist" --emptyOutDir
+        env:
+          BINEYE_BUNDLED_MODULES: ${{ runner.temp }}/bundled
 
       - name: Build the extension
         run: npm run build:vscode
+        env:
+          BINEYE_BUNDLED_MODULES: ${{ runner.temp }}/bundled
+
+      # THIRD-PARTY-NOTICES.txt against the bundles above and scripts/third-party; the vcpkg
+      # packages' own versions are compared in bitsmixer-engine.yml, where vcpkg is
+      - name: Third-party notices
+        run: node scripts/third-party-notices.mjs --check --modules "$RUNNER_TEMP/bundled"

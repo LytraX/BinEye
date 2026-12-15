@@ -89,8 +89,8 @@ src-shared/
                        vectors/ ("How to add a built-in chain"); never both in one folder
     graphs/            the graph scenarios: graphs, edits, requests and what they must give
   encodings/           the text encodings: encodings.json (the list), data/ (the standards'
-                       index and mapping files, SOURCES.md), vectors.json (both engines' codec
-                       vectors)
+                       index and mapping files and tables of ours, SOURCES.md), vectors.json
+                       (both engines' codec vectors)
   jsonpath/cts/        the JSONPath Compliance Test Suite, as data (SOURCE.md)
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
                        ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
@@ -307,15 +307,16 @@ CJK encodings" below).
 **The table, for both engines.** `src-shared/encodings/encodings.json` lists each encoding: its id
 (stored in documents, never renamed), its names, its group, and the data file a single-byte one
 comes from. `scripts/bitsmixer/gen-encodings.mjs` (the builder is
-`src-shared/typescript/tools/bitsmixer/encodings/gen-tables.ts`) reads the standards' own files and writes:
+`src-shared/typescript/tools/bitsmixer/encodings/gen-tables.ts`) reads these files and writes:
 
 - `src-shared/cpp/bineye/text/encoding_tables.inc`, the C++ table, included by `text/encodings.cpp`;
 - `src-shared/typescript/tools/bitsmixer/encodings/tables.gen.ts`, the page's.
 
 A single-byte table is the 128 code points of bytes 0x80 to 0xFF (0xFFFD: undefined); the build
 fails if a file's lower half isn't ASCII. The data files are the WHATWG Encoding Standard's index
-files and, for the encodings WHATWG lacks (the DOS pages but 866, Mac Greek, ISO-8859-9 and 11),
-Unicode.org's mapping files; `src-shared/encodings/SOURCES.md` gives each one's URL and date.
+files and, for the encodings WHATWG lacks, Unicode.org's mapping files (ISO-8859-9 and 11) and
+tables of ours with only bytes and code points (the DOS pages but 866, Mac Greek);
+`src-shared/encodings/SOURCES.md` gives each one's URL and date, or where its values were checked.
 `gen-encodings.mjs --check` and `tables.test.ts` fail when a committed table differs from what the
 files give, so neither table is edited by hand.
 
@@ -928,8 +929,7 @@ Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's defa
   (`extraSpace`, `nameOther`, `escapeOther`, `numberOther`, `consumeOther`), and so do the errors'
   words (`failAt`, `unexpectedByte`, ...). A multi-byte character outside a string (JSON5's white
   space, an identifier's letter, a comment's) is checked as UTF-8 and decided once whole (`Cp`).
-- **Speed** (the parser's bench, `docs/local/tasks/127-bitsmixer-json5-comments/scripts/bench`;
-  Xeon w7-3465X, best of 3, five runs before and after interleaved):
+- **Speed** (the parser's bench; Xeon w7-3465X, best of 3, five runs before and after interleaved):
 
   | | Before | After |
   | --- | --- | --- |
@@ -2008,7 +2008,7 @@ text out (RFC 4180), UTF-8 without a BOM.
 ## Trees: built and changed (task 180)
 
 The Tree node builds a record from rows; Set at path, Delete at path
-and Merge change one. The spec is `docs/local/specs/bitsmixer-trees.md`.
+and Merge change one.
 
 ### One layout writer: JSON text, then Parse JSON's items
 
@@ -3404,7 +3404,7 @@ before, on every machine.
 
 ## The Check monitor's ops (task 134)
 
-The Check monitor (UI.md, "The Check monitor"; `docs/local/plans/bitsmixer-check-monitor.md`)
+The Check monitor (UI.md, "The Check monitor")
 evaluates nothing itself: each of its rows is a few hidden ops in the engine's graph, and
 a summary op gives the node's two outputs. The task added the ops the rows need, public where
 they're useful on their own, with vectors from Python's standard library
@@ -3494,7 +3494,7 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 
 ## The Diff monitor's ops (task 206)
 
-The Diff monitor (UI.md, "The Diff monitor"; `docs/local/plans/bitsmixer-diff.md`) compares two
+The Diff monitor (UI.md, "The Diff monitor") compares two
 values by line or by byte. Its ops are **internal** (not in the picker): the monitor runs them
 hidden (`projection/diff.ts`): the line diff (`<monitor>~diff`), the byte diff (`<monitor>~bytes`),
 and a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outputs.
@@ -4111,7 +4111,6 @@ scrypt once each. MB/s; natively on the Xeon w7-3465X (Windows), WebAssembly in 
 - **Where WebAssembly is faster** (BLAKE2b, Adler-32, scrypt): the native Windows build is MSVC's,
   which doesn't vectorise those loops; Emscripten's clang does, with SIMD128 on. BLAKE2 has no
   assembly in OpenSSL on any platform.
-- Logs: `docs/local/tasks/136-bitsmixer-hashes-kdfs/logs/bench-hash-*.json`.
 
 ### The WebAssembly growth
 
@@ -8782,7 +8781,7 @@ iterations), twice, went past libFuzzer's `-timeout`.
 
 ## Chains
 
-`chain.h`, `chain.cpp`; the decisions are `docs/local/specs/bitsmixer-chains.md`, section 3. A
+`chain.h`, `chain.cpp`. A
 **chain** is an op made from a sheet: a definition with *Chain input* and *Chain output* nodes. The
 engine runs every origin's chain the same way (built in, library, this document): it gets the
 definition the document embeds, through the graph form. An instance on single values that doesn't
@@ -9247,7 +9246,9 @@ The structured-data categories are:
 8. **Run the checks** below.
 
 A library comes from vcpkg, in the `engine` feature of `vcpkg.json`, and its license must be on
-the allowlist.
+the allowlist. It goes into `THIRD-PARTY-NOTICES.txt` too: `node scripts/third-party-notices.mjs
+--update --vcpkg <vcpkg> --installed <build>/vcpkg_installed/<triplet>` takes the packages and their
+license texts into `scripts/third-party/`, and `node scripts/third-party-notices.mjs` writes the file.
 
 **The CyberChef rule** (`bitsmixer.md` 12): standards first. Never copy code, tests or texts from
 CyberChef or any other project.
@@ -9500,6 +9501,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
 | The web worker's self-test (WEB.md; never in CI) | `build-web-selftest.mjs --out <page dir> --build <wasm dir>`, then `web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome` (or `firefox`, `vscode`) |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |
+| Third-party notices | `node scripts/third-party-notices.mjs --check` (and `--native --vcpkg <vcpkg>`) |
 | Format | `node scripts/bitsmixer/check-format.mjs` (`--fix` rewrites) |
 
 What the test runner checks on every vector case:
@@ -9595,10 +9597,12 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
     (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
     workflow: every op, for 10 s.
   - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
-- **In parallel:** up to 12 targets at once, fewer when their children (`-fork=2` in the long run)
-  would take more than half the runner's cores, or more than half its free memory at 2 GiB each
-  (`bineye-linux`, the user's workstation, has run 7 at once). Each has `-rss_limit_mb=2048` and a
-  deadline of its time plus 2 minutes.
+- **In parallel:** on the self-hosted runner up to 12 targets at once, fewer when their children
+  (`-fork=2` in the long run) would take more than half the runner's cores, or more than half its
+  free memory at 2 GiB each (`bineye-linux`, the user's workstation, has run 7 at once). GitHub's
+  runner has 4 cores and 16 GB for the job alone: 4 targets at once, 2 in the long run, so 4
+  processes and 8 GiB at most. Each process has `-rss_limit_mb=2048`, and each target a deadline of
+  its time plus 2 minutes.
 - **The corpus is kept** per op between runs: on the self-hosted runner beside its vcpkg cache
   (`/home/runner/cache/bitsmixer-fuzz-corpus/<op>`), on GitHub's runners in the Actions cache. A run
   reads it with the op's seeds, its new inputs are merged in with `-merge=1`, and the oldest files
@@ -9613,8 +9617,8 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   `bitsmixer-fuzz-crashes`, when a target failed and when the job was stopped, by its limit or by
   hand: a stopped job isn't a failed one to `failure()`, so the step asks `cancelled()` too.
 - **The weekly long run:** a `schedule` (Sundays) fuzzes every op with `-fork=2` in **240 minutes in
-  all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300: the rest is for the build
-  (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.
+  all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300 (360 on GitHub's runners):
+  the rest is for the build (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.
   - **Each op's share** (`scripts/bitsmixer/lib/fuzz-time.ts`): as many come after each other as the
     ops divided by how many run at once, rounded up, and each such round gets an equal part of the
     time, less 15 s for the op's start and its corpus merge (8 s on average in a long run, a minute

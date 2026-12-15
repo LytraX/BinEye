@@ -642,7 +642,7 @@ of this section decides and measures, is gone.
 **A sixth menu, `Float`, on bar 1, after `Width`.** It fits.
 
 Measured in Chrome Beta against the dev build (a second dev server, a new calculator sheet, zoom
-100%, `docs/local/tasks/92-spec-float-operations/palette.mjs`). A clone of the `Width` button
+100%). A clone of the `Width` button
 labelled `Float` stood in for the new menu:
 
 | | today | with `Float` |
@@ -945,7 +945,7 @@ In the node table, the `operation` row's fields become:
 
 > | `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?`, `format?`,
 > `targetFormat?`, `rounding?`, `unsigned?` | … (the existing text, then:) The float operations
-> (`float-add` … `float-convert`, see [Float Operation Nodes](../sheets/calculator/nodes/FLOAT_OPERATION.md))
+> (`float-add` … `float-convert`, see [Float Operation Nodes](FLOAT_OPERATION.md))
 > add four fields. `format` is the float format the node reads its operands in (and `int-to-float`
 > writes in): `e4m3`, `e5m2`, `binary16`, `bfloat16`, `binary32`, `binary64`, `binary128` or
 > `binary256`; absent means Auto, the format of the value at `input-a`. `targetFormat` is the format
@@ -991,7 +991,7 @@ which is D7 applied to node data that decides the computation.
 
 The question was the cost of BigInt `FDIV`, `FSQRT` and `FMA` at binary256. It was measured with a
 throwaway prototype of exactly the design above (exact result, one rounding, the exponent kept
-apart): `docs/local/tasks/92-spec-float-operations/bench.mjs`, output in `bench-output.md`.
+apart).
 - Environment: this PC, an Intel Xeon w7-3465X with 256 GB, Node v26.12.1 x64, the repo's core
   for the reference rounding and the text.
 - 20,000 random normal operands per row, exponents within ±2000 (±bias − 10 for the narrow

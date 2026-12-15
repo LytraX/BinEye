@@ -280,7 +280,10 @@ it('draws and exports each occurrence with its own options', () => {
 });
 
 it('flows plain text and quotes and sizes scroll boxes in both preview and HTML', () => {
-  const text = readFileSync('LICENSE.txt', 'utf8').replace(/\r\n/g, '\n');
+  const text = readFileSync(
+    'src-app/features/tools/bitsmixer/features/report/__fixtures__/long-text.txt',
+    'utf8'
+  ).replace(/\r\n/g, '\n');
   const values = new Map<string, ReportValue>([
     ['long', { kind: 'paragraph', text }],
     ['short', { kind: 'code', language: 'json', text: '{"short":true}' }],

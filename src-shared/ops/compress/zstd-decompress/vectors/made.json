@@ -1941,6 +1941,22 @@
         }
       },
       "error": "compress.zstd.decompress.errors.damaged"
+    },
+    {
+      "name": "a raw block past the frame's content size",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "28b52ffd20147a000041790000424242424242424242424242424242"
+        }
+      },
+      "error": {
+        "key": "compress.zstd.decompress.errors.damaged",
+        "values": {
+          "format": "zstd",
+          "offset": "13"
+        }
+      }
     }
   ]
 }

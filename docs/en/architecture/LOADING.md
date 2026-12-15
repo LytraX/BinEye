@@ -413,9 +413,9 @@ What part 1 says they'd save; each is a decision of its own.
 
 ## Measuring it again
 
-Before a release, run the same measurements and compare with the tables below. The scripts live in
-`docs/local/tasks/148-load-time-and-loader/scripts/` (local, with the task's evidence); Node is the
-fnm one (`node` below), Windows' PowerShell 7 (`pwsh`) launches the desktop app.
+Before a release, run the same measurements and compare with the tables below. The scripts aren't
+in the repository; this section says what each one does. Node is the fnm one (`node` below),
+Windows' PowerShell 7 (`pwsh`) launches the desktop app.
 
 **What a run records.** The page marks its own stages with `performance.mark('bineye:<stage>')`
 (`src-app/utils/load-marks.ts`): `main` (the main bundle evaluated), `react-commit`, `bm-chunk`,
@@ -445,8 +445,7 @@ with its own profile and CDP (`chrome.ps1`). `measure-web.mjs <cdp> <origin> <la
 and 6×; Slow 4G with 4×) and path: *cold* (the HTTP cache, Cache Storage and the service worker
 cleared; the origin's other storage kept, so a document stays), *warm* (the service worker's
 precache) and a *hard reload* (`ignoreCache`).
-- **The bytes and the offline cases** (task 148 fix 1):
-  `docs/local/tasks/148-load-time-and-loader.fix1/scripts/proof.mjs <case> <out>` starts its own
+- **The bytes and the offline cases** (task 148 fix 1): `proof.mjs <case> <out>` starts its own
   `vite preview` and a fresh Chrome Beta profile per case, and counts each target's bytes from the
   network (the worker's target answers through two CDP sessions: count a request once).
   `FIX1_NET=slow4g` throttles every target. On Windows, keep the profile's path short: past 260
@@ -465,7 +464,7 @@ WebKit's folders of that bundle id removed, since WebKit keeps them in the real 
 `posix-runs.mjs` pairs each start with its timeline. On macOS the app is started with `open -n`:
 started from ssh behind other windows, WebKit stops its frames and App Nap its timers.
 
-**The switch and a tool's memory** (task 151): `docs/local/tasks/151-tools-kept-alive/scripts/`.
+**The switch and a tool's memory** (task 151):
 - **The measuring script:** `m151.mjs <cdp port> <origin> <label> <out> large|empty [--file <256
   MiB file>]`, with `--profile <Chrome profile>`, `--prod` (a production page: Words' document
   copied into its storage by `lsdump.mjs`) or `--desktop <WebView2 folder> --pid <pid>`.

@@ -1,7 +1,7 @@
 /**
- * The Check monitor ( docs/local/plans/bitsmixer-check-monitor.md; UI.md, "The Check
- * monitor"): checks on the values wired into it, each row green or red, and two outputs. Here the
- * node with its ports, and the view: the bar, the rows' list and its keys.
+ * The Check monitor (UI.md, "The Check monitor"): checks on the values wired into it, each row
+ * green or red, and two outputs. Here the node with its ports, and the view: the bar, the rows'
+ * list and its keys.
  *
  * - **Inputs:** letters `a`, `b`, ... in the order they're wired, one empty port at the end
  *   (`check-inputs.tsx`).
