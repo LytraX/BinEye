@@ -1,7 +1,7 @@
 /**
  * What a bits sheet offers: the operations of an integer's toolbar, the formats under it and the
- * rows below. One list with the names, for the toolbar, the pickers and the documentation's page
- * (`tools.words.bitsSheet` has the words).
+ * rows below. One list for the toolbar and the documentation's page
+ * (`tools.words.bitsSheet` has the operations' names, docs-words.ts the rest).
  */
 import type { TranslationKey } from '@i18n';
 import type { BlockType } from '@shared/domain/blocks';

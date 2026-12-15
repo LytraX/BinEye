@@ -4,8 +4,17 @@
  * (src-app/features/tools/words/features/docs/), so the app doesn't carry it.
  */
 import type { PaletteGroup } from '@/words/features/calculator/node-types/types';
-import type { BitsSheetOperation } from '@/words/features/bitnum/bits-sheet-items';
+import type {
+  BITS_SHEET_FORMATS,
+  BITS_SHEET_ROWS,
+  BitsSheetOperation,
+} from '@/words/features/bitnum/bits-sheet-items';
 import type { EntryKey, ExampleId } from '@/words/features/docs/examples';
+
+interface ItemText {
+  name: string;
+  description: string;
+}
 
 interface PortText {
   name: string;
@@ -42,6 +51,13 @@ export interface WordsDocsTexts {
     /** A button's sign, as plain text has it */
     buttons: Record<BitsSheetOperation, string>;
     basesSpan: string;
+    /** How the widths are listed */
+    widths: string;
+    /** A row of integers as the Rows picker names one */
+    integerRow: string;
+    operationTexts: Record<BitsSheetOperation, string>;
+    formatTexts: Record<(typeof BITS_SHEET_FORMATS)[number]['id'], ItemText>;
+    rowTexts: Record<(typeof BITS_SHEET_ROWS)[number], ItemText>;
     /** Other words the page is found by */
     aliases: string[];
   };
@@ -98,8 +114,7 @@ const texts: WordsDocsTexts = {
     'operation-bits': 'Shift, rotate, count and test the bits of a number.',
     'operation-compare': 'Compare two whole numbers. The result is one bit.',
     'operation-width': 'Give a number another width, or read it with or without a sign.',
-    'operation-float':
-      'Arithmetic, compares and conversions of floats, from 8 to 256 bits (IEEE 754).',
+    'operation-float': 'Arithmetic, compares and conversions of floats, from 8 to 256 bits.',
   },
   portNames: { input: 'Input', result: 'Result', sum: 'Sum', carry: 'Carry' },
   ports: {
@@ -158,13 +173,6 @@ const texts: WordsDocsTexts = {
       input: { name: 'Input', text: 'The number to turn around.' },
       output: { name: 'Result', text: 'The same bytes in the opposite order, at the same width.' },
     },
-    'operation.mul': { output: { name: 'Result', text: 'Product' } },
-    'operation.highest-bit': {
-      output: { name: 'Result', text: 'The place of the highest 1, from 0 at the low end' },
-    },
-    'operation.parity': {
-      output: { name: 'Result', text: '1 for an odd number of ones, 0 for an even one' },
-    },
     'monitor.number': { input: { name: 'Input', text: 'The number to show.' } },
     'monitor.color': {
       input: { name: 'Input', text: 'The number whose lowest 32 bits are the color.' },
@@ -203,7 +211,7 @@ const texts: WordsDocsTexts = {
     integerBits: 'The width of the integer.',
     targetFormat: 'The format of the result.',
     format:
-      'The float format the inputs are read in. Auto takes the one the input was made in, or else the usual one of its width: E4M3 at 8 bits, and binary16 to binary256 from 16 bits on. bfloat16 and E5M2 have to be chosen.',
+      'The float format the inputs are read in. Auto takes the one the first input was made in, or else the usual one of its width: E4M3 at 8 bits, and binary16 to binary256 from 16 bits on. bfloat16 and E5M2 have to be chosen. An input of another width or format gives no result.',
     resultFormat:
       'The format of the result. Auto takes the usual one that is as wide as the integer.',
     rounding: 'Where a result goes that lies between two floats of the format.',
@@ -373,7 +381,7 @@ const texts: WordsDocsTexts = {
       zero: 'Without a 1, all eight bits are counted.',
     },
     'operation.trailing-zeros': { eight: 'Three zeros stand below the 1 of binary 1000.' },
-    'operation.highest-bit': { top: '128 is the top bit of 8, the one at place 7.' },
+    'operation.highest-bit': { top: 'The only 1 of 128 is its top bit, at place 7.' },
     'operation.parity': {
       odd: '7 has three ones, an odd number.',
       even: '5 has two ones, an even number.',
@@ -451,7 +459,7 @@ const texts: WordsDocsTexts = {
     'operation.float-to-int': {
       fraction: 'The fraction is dropped, toward zero.',
       large:
-        'Ten thousand million is more than a signed 32-bit integer holds, so it gives the largest one, with the invalid flag.',
+        'Ten billion is more than a signed 32-bit integer holds, so it gives the largest one, with the invalid flag.',
     },
     'operation.float-convert': {
       wider: 'The 0.1 of a binary32 isn’t quite 0.1. binary64 shows more of its digits.',
@@ -465,7 +473,7 @@ const texts: WordsDocsTexts = {
     picture: '1000 in a 64-bit number, and in its two halves',
     width: {
       title: 'Width',
-      text: 'Resolution, at the top left, sets how wide the number is: {{widths}} bits. A wider one gets zeros at the top; a narrower one loses its high bits. The number and each part under it can be signed or unsigned: press the letter after its width, U or S.',
+      text: 'Resolution, at the top left, sets how wide the number is: {{widths}} bits. A wider one gets zeros at the top; a narrower one loses its high bits. The number and each part under it can be signed or unsigned: select it, then press the letter after its width, U or S.',
     },
     operations: {
       title: 'Operations',
@@ -494,6 +502,58 @@ const texts: WordsDocsTexts = {
       'float-up': '↑',
     },
     basesSpan: '{{first}} to {{last}}',
+    widths: '{{others}} or {{last}}',
+    integerRow: 'Int 8',
+    operationTexts: {
+      none: 'Every bit becomes 0.',
+      all: 'Every bit becomes 1: the largest value unsigned, -1 signed.',
+      random: 'Every bit becomes 0 or 1 by chance.',
+      'bitwise-not': 'Turns every bit over: 0 becomes 1 and 1 becomes 0.',
+      'shift-left':
+        'Moves the bits one place to the left. The top bit is lost and a 0 comes in at the right.',
+      'shift-right':
+        'Moves the bits one place to the right. The lowest bit is lost. A signed integer keeps its top bit, so it keeps its sign; an unsigned one gets a 0.',
+      'shift-right-unsigned':
+        'Moves the bits one place to the right. The lowest bit is lost and a 0 comes in at the left, also for a signed integer.',
+      'float-down':
+        'Goes to the next lower number the float format has. The button is there while a float format shows, and steps in the first one.',
+      'float-up':
+        'Goes to the next higher number the float format has. The button is there while a float format shows, and steps in the first one.',
+    },
+    formatTexts: {
+      bases: {
+        name: 'Bases 2 to 64',
+        description:
+          'The integer’s bits as digits in that base, without a sign. A2 is binary, A8 octal and A16 hexadecimal; the digits go on from 9 to A-Z, a-z, + and /.',
+      },
+      FLOAT: {
+        name: 'Float',
+        description:
+          'The bits read as a floating-point number: E4M3 at 8 bits, and IEEE 754 binary16, binary32, binary64, binary128 or binary256 at the width of the same size. Wider integers have no such line.',
+      },
+      BF16: {
+        name: 'bfloat16',
+        description:
+          'The bits of a 16-bit integer read as a bfloat16: the range of a binary32 with fewer digits.',
+      },
+      E5M2: {
+        name: 'E5M2',
+        description:
+          'The bits of an 8-bit integer read as an E5M2 float: more range than E4M3 and fewer digits, with infinity.',
+      },
+    },
+    rowTexts: {
+      integer: {
+        name: 'Integers',
+        description:
+          'The same bits cut into integers of that width. Each has its own sign, operations and formats, and a change in one shows in all.',
+      },
+      color32: {
+        name: 'Color32',
+        description:
+          'The same bits as 32-bit colors, red in the lowest byte and alpha in the highest.',
+      },
+    },
     aliases: ['number sheet', 'binary', 'hexadecimal', 'octal', 'bases'],
   },
 };

@@ -1,7 +1,7 @@
 /**
  * Words' reference in the documentation: a page for every entry of the calculator's sidebar, from
  * the list the sidebar itself reads, and one for the bits sheet. The build calls it
- * (scripts/docs/site.ts); the app doesn't load it. See docs/en/architecture/DOCS.md, "A tool's
+ * (scripts/docs/site.ts); the app doesn't load it. See docs/en/architecture/DOCS.md, "Words'
  * reference".
  */
 import type { DocLanguage } from '@shared/docs/address';

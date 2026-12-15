@@ -35,8 +35,7 @@ export function bitsSheetPage({ t, docs }: WordsTexts, picture: Picture): DocShe
     { kind: 'paragraph', children: [text] },
     { kind: 'table', head: head.map(word => [word]), rows: cells },
   ];
-  const formatName = (id: (typeof BITS_SHEET_FORMATS)[number]['id']) =>
-    t(`tools.words.bitsSheet.formats.${id}.name`);
+  const formatName = (id: (typeof BITS_SHEET_FORMATS)[number]['id']) => texts.formatTexts[id].name;
   const widths = BitIntAvailableResolutions.map(String);
   return {
     name: 'bits-sheet',
@@ -60,7 +59,12 @@ export function bitsSheetPage({ t, docs }: WordsTexts, picture: Picture): DocShe
       {
         kind: 'paragraph',
         children: [
-          fill(width.text, { widths: `${widths.slice(0, -1).join(', ')} or ${widths.at(-1)}` }),
+          fill(width.text, {
+            widths: fill(texts.widths, {
+              others: widths.slice(0, -1).join(', '),
+              last: widths[widths.length - 1],
+            }),
+          }),
         ],
       },
       ...table(
@@ -69,7 +73,7 @@ export function bitsSheetPage({ t, docs }: WordsTexts, picture: Picture): DocShe
         BITS_SHEET_OPERATIONS.map(id => [
           [t(operationNameKey(id))],
           [code(buttons[id])],
-          [t(`tools.words.bitsSheet.operations.${id}.description`)],
+          [texts.operationTexts[id]],
         ])
       ),
       ...table(
@@ -82,16 +86,16 @@ export function bitsSheetPage({ t, docs }: WordsTexts, picture: Picture): DocShe
               ? code(options[0])
               : fill(texts.basesSpan, { first: options[0], last: options[options.length - 1] }),
           ],
-          [t(`tools.words.bitsSheet.formats.${id}.description`)],
+          [texts.formatTexts[id].description],
         ])
       ),
       ...table(
         'rows',
         rows,
         BITS_SHEET_ROWS.map(id => [
-          [t(`tools.words.bitsSheet.rows.${id}.name`)],
-          [code(id === 'integer' ? 'Int 8' : blockTypeCaption(id, 32))],
-          [t(`tools.words.bitsSheet.rows.${id}.description`)],
+          [texts.rowTexts[id].name],
+          [code(id === 'integer' ? texts.integerRow : blockTypeCaption(id, 32))],
+          [texts.rowTexts[id].description],
         ])
       ),
     ],
