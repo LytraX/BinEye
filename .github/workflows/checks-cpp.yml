@@ -45,8 +45,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Same fork commit as build.yml (the desktop app's webview). Keep the two in step.
+  # Same fork and commit as build.yml (the desktop app's webview). Keep the two in step.
   WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
+  # The fork's repository, the one place that names it in this file
+  WEBVIEW_REPO: clytras/webview
 
 jobs:
   linux-compile:
@@ -77,7 +79,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false

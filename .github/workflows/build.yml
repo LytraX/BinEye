@@ -46,12 +46,14 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The fork of webview/webview the desktop app builds against (clytras/webview, branch main):
+  # The fork of webview/webview the desktop app builds against (WEBVIEW_REPO, branch main):
   # upstream master as of 2026-10-22 plus the Windows fix for moving the window between monitors
   # with different scaling, the configure hook (the macOS scheme handler), no script evaluated after
   # WebView2's browser is released, the early window with its frame (place, size, maximized), and a
   # second window the page opens (the sidebar's)
   WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
+  # The fork's repository, the one place that names it in this file
+  WEBVIEW_REPO: clytras/webview
   # AppImage tooling, pinned with checksums: appimagetool and the runtime it embeds (without
   # --runtime-file, appimagetool downloads the latest runtime at build time)
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
@@ -223,7 +225,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false
@@ -357,7 +359,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false
@@ -459,7 +461,7 @@ jobs:
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: clytras/webview
+          repository: ${{ env.WEBVIEW_REPO }}
           ref: ${{ env.WEBVIEW_REF }}
           path: webview
           persist-credentials: false
