@@ -1,6 +1,6 @@
 # BinEye
 
-Copyright (c) 2025–2026 Christos Lytras
+Copyright (c) 2007–2026 Christos Lytras
 
 BinEye is free software: you can redistribute it and modify it under the terms of the GNU Affero General Public License, version 3, as published by the Free Software Foundation. The full text is in LICENSE.txt. BinEye comes without any warranty, to the extent the law allows.
 
@@ -15,6 +15,7 @@ These terms are added under section 7 of the license.
 1. **Origin (section 7c).** Don't present a modified version as the original BinEye. Mark it clearly as changed, with a name and an icon of its own.
 2. **Notices (section 7b).** Keep the copyright notice above, and the link to the original source, in the source code and where the program shows its legal notices.
 3. **Name and logo (section 7e).** The license gives no right to the names BinEye and LytraX, or to BinEye's logo and icons, as names or marks of other software. You may use them to pass on unmodified copies, and to say truthfully that your work is based on BinEye.
+4. **Microsoft Visual C++ runtime.** As an additional permission under section 7, you may distribute BinEye, changed or not, combined with the Microsoft Visual C++ runtime libraries, without providing their source code.
 
 ## Your files
 

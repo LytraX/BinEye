@@ -3,6 +3,7 @@
 BinEye shows and edits binary data: integers bit by bit, in any base, as floats and as colours,
 computed on calculator sheets, and bytes decoded, parsed, hashed and encrypted in BitsMixer. It
 runs on Windows, macOS and Linux, in VS Code and in the browser, and works offline.
+The first BinEye came out in 2007, built from a tool written in 1999.
 
 ![A calculator sheet in BinEye](src-vscode/images/calculator-sheet.png)
 
@@ -59,4 +60,4 @@ version goes under a name and an icon of its own, and the BinEye name and logo a
 license. BinEye includes software and data by others, under their own licenses:
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
-Copyright (c) 2025–2026 Christos Lytras.
+Copyright (c) 2007–2026 Christos Lytras.
