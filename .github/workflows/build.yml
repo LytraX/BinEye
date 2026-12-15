@@ -3,12 +3,13 @@ name: Build
 # Every artifact of a release, built from one commit: the web app, the VS Code extension (.vsix),
 # Windows (x64 and arm64: NSIS installer, portable exe, MSIX for the Store), macOS (arm64 and x64
 # zips, ad-hoc signed), the Linux AppImage and the Linux snap (packed from the AppImage's binary).
-# Runs on a v* tag (the release), or by hand on any branch with platform toggles (the web app and
-# the .vsix are always built). Nothing is deployed or published here: deploy and publishing are
-# separate manual workflows. Artifacts are kept 7 days.
+# Runs on a v* tag (the release), by hand on any branch with platform toggles (the web app and the
+# .vsix are always built), and once a week on the default branch with every platform: the pull
+# requests' checks don't build the packages. Nothing is deployed or published here: deploy and
+# publishing are separate manual workflows. Artifacts are kept 7 days.
 # Where the jobs run: GitHub's images, or the self-hosted runners
 # (docs/en/setup/self-hosted-runners.md) - the runners input of a manual run, else the repository
-# variable RUNNERS (a tag push), else github.
+# variable RUNNERS (a tag push, the weekly run), else github.
 
 on:
   push:
@@ -37,6 +38,9 @@ on:
         description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
+  # Saturdays, the day before the BitsMixer engine's long fuzz run
+  schedule:
+    - cron: '17 12 * * 6'
 
 permissions:
   contents: read
@@ -77,7 +81,7 @@ env:
 jobs:
   version:
     name: version
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -114,7 +118,7 @@ jobs:
   web:
     name: web
     needs: version
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -127,7 +131,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |
@@ -149,7 +153,7 @@ jobs:
   vsix:
     name: vsix
     needs: version
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -162,9 +166,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          cache: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+          cache: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
           cache-dependency-path: >-
-            ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self'
+            ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self'
             && format('package-lock.json{0}src-vscode/package-lock.json', fromJSON('"\n"')) || '' }}
 
       - name: Install packages
@@ -203,15 +207,15 @@ jobs:
   windows:
     name: windows (${{ matrix.arch }})
     needs: [version, web]
-    if: github.ref_type == 'tag' || inputs.windows
+    if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.windows
     # windows-2025-vs2026: VS 18 (2026), the compiler of the local builds too; the image has no
     # NSIS, a step installs it. Both architectures build here: the arm64 one is a cross build
     # (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and NSIS as x64.
     # Self-hosted: both architectures queue on the one bineye-windows runner, one after the other
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2025-vs2026' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2025-vs2026' }}
     # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
     # from source
-    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 40 || 150 }}
+    timeout-minutes: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 40 || 150 }}
     strategy:
       fail-fast: false
       matrix:
@@ -360,12 +364,12 @@ jobs:
   macos:
     name: macos
     needs: [version, web]
-    if: github.ref_type == 'tag' || inputs.macos
+    if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
     # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
     # from source
-    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 150 }}
+    timeout-minutes: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 150 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
       NUMERIC: ${{ needs.version.outputs.numeric }}
@@ -464,13 +468,13 @@ jobs:
   linux:
     name: linux
     needs: [version, web]
-    if: github.ref_type == 'tag' || inputs.linux
+    if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.linux
     # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer.
     # bineye-linux is Ubuntu 22.04 too
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
     # from source
-    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
+    timeout-minutes: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -608,11 +612,11 @@ jobs:
     # needs linux: the snap carries the binary that job built. A run with linux off skips linux,
     # and a skipped need skips this job - the dispatch input says it needs Linux
     needs: [version, linux]
-    if: github.ref_type == 'tag' || inputs.snap
+    if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.snap
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
     # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image. bineye-snap is
     # Ubuntu 24.04 with systemd and snapd, in WSL
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
     # Pack took about a minute in runs 42106908324 and 42108171606; 30 leaves room for a slow
     # store download of the SDK build-snap and the start check's content snaps
     timeout-minutes: 30

@@ -14,7 +14,9 @@ still going for the older commit.
 | **Float full** (`float-full.yml`) | a change under `src-app/utils/float` | every case of the float core's sample plan (below) |
 
 The build of a release (`build.yml`), the deploy and the publishing workflows never run on a pull
-request: [Development](development.md#release).
+request: [Development](development.md#release). `build.yml` also builds every package from `master`
+once a week, so a change that breaks one shows within days. A change to the packaging itself is
+better checked before the merge: start `build.yml` by hand on its branch.
 
 ## Checks
 
