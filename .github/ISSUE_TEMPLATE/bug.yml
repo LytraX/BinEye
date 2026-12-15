@@ -1,0 +1,56 @@
+name: Bug
+description: Something in BinEye doesn't work as it should.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings, About.
+      placeholder: 4.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where BinEye runs
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - The web or the installed web app
+        - VS Code or another editor
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: System and browser
+      description: The system's version, and for the web the browser and its version.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, step by step, from the start.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: Seen
+      description: What happened instead. A picture helps.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: >-
+        **Before you attach a document:** a BinEye document holds everything that was put in it,
+        keys, passwords and embedded files included. Attach only one you can share, best a small one
+        made for this report.

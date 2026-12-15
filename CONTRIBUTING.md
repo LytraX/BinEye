@@ -1,0 +1,49 @@
+# Contributing to BinEye
+
+Thank you for helping. This page says how a bug report, an idea and a pull request reach BinEye.
+
+## Bugs and ideas
+
+Both are [issues](https://github.com/LytraX/BinEye/issues/new/choose). Look first whether one is
+already open; if so, add what you know there.
+
+**A good bug report** has the BinEye version (Settings, About), where it runs (Windows, macOS,
+Linux, the web in which browser, VS Code), the steps that lead to the problem, what you expected and
+what you saw. A small document that shows it helps most. A document holds everything that was put
+in it, keys and passwords included: attach only one you can share.
+
+**A good request for an op** says what it does, the specification it follows (a standard, an RFC,
+a format's documentation), an example with its input and its output, and what people use it for.
+
+Security problems don't go in an issue: [SECURITY.md](SECURITY.md).
+
+## Pull requests
+
+- **A new op or feature starts with an issue**, and waits for a yes there before the work starts.
+  A fix with a test can come directly.
+- **One subject per pull request.**
+- **Every one needs** the checks CI runs to pass ([Development](docs/en/setup/development.md),
+  [CI checks](docs/en/setup/ci.md)), tests for what it changes, and a line in
+  [CHANGELOG.md](CHANGELOG.md) when users see the change.
+- **A new op needs besides:** test vectors from an independent source (the standard's own, another
+  implementation's, never the op's own output), its texts and its documentation, and a library
+  only under a license from the list in
+  [`scripts/bitsmixer/check-licenses.mjs`](scripts/bitsmixer/check-licenses.mjs). How an op is
+  made: [ENGINE.md, How to add an op](docs/en/architecture/bitsmixer/ENGINE.md#how-to-add-an-op).
+- **No new dependency without an issue** that agrees on it first.
+
+The maintainer may change a pull request before merging it, or close it when it doesn't fit
+BinEye, with a short reason.
+
+## AI tools
+
+AI tools are fine. Whoever opens the pull request has read it, has run it, and answers for it.
+[AGENTS.md](AGENTS.md) holds the rules a review checks, for you and for your tools.
+
+## The license of a contribution
+
+By opening a pull request you confirm that you have the right to contribute this work, and you license it under BinEye's license, the terms in NOTICE.md included. You keep your copyright.
+
+## Forks
+
+A fork is welcome, under its own name: [NOTICE.md](NOTICE.md) says what that means.
