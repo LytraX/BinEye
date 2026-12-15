@@ -89,8 +89,8 @@ src-shared/
                        vectors/ ("How to add a built-in chain"); never both in one folder
     graphs/            the graph scenarios: graphs, edits, requests and what they must give
   encodings/           the text encodings: encodings.json (the list), data/ (the standards'
-                       index and mapping files and tables of ours, SOURCES.md), vectors.json (both engines' codec
-                       vectors)
+                       index and mapping files and tables of ours, SOURCES.md), vectors.json
+                       (both engines' codec vectors)
   jsonpath/cts/        the JSONPath Compliance Test Suite, as data (SOURCE.md)
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
                        ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
