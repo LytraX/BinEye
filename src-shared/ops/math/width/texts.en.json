@@ -44,7 +44,7 @@
   },
   "examples": {
     "minus-one-unsigned": "-1 in 8 bits is FF, all ones; the same bits read as unsigned are 255.",
-    "extend": "200 is C8, here from 8 bits to 16: SEXT copies the top bit, and FFC8 is -56; ZEXT puts zeros, and 00C8 is 200.",
+    "extend": "200 at a chosen width of 8 bits is C8: to 16 bits, SEXT copies the top bit, and FFC8 is -56; ZEXT puts zeros, and 00C8 is 200.",
     "does-not-fit": "300 needs 9 bits: TRUNC keeps the low 8, which are 44, and RESIZE refuses it, as no width was chosen for it before."
   }
 }

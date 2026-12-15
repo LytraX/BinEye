@@ -22,7 +22,7 @@
   },
   "examples": {
     "comma-and-space": "The separator goes between the items, not before the first or after the last.",
-    "empty-item": "An empty item keeps its place: two separators then stand side by side.",
+    "empty-item": "An empty item keeps its place: between two others, it leaves two separators side by side.",
     "chunks-of-bytes": "The separator is a line break (0A) until you change it: to put chunks of bytes back together, clear it."
   }
 }

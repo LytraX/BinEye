@@ -9,6 +9,6 @@
   },
   "errors": {},
   "examples": {
-    "eight-zeros": "These are bytes of the value 0, not the digit 0, which is the byte 30 in text."
+    "eight-zeros": "These are bytes of the value 0, not the digit 0, which in text is the byte 0x30 (48)."
   }
 }

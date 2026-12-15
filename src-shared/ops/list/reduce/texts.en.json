@@ -28,7 +28,7 @@
   },
   "examples": {
     "sum-and-average": "The sum of integers is an integer, and Average gives a 64-bit float: 450 over 3 is 150.0.",
-    "median-or-average": "The 400 pulls the average far above the other three, and the median, the middle of the sorted numbers, stays near them.",
+    "median-or-average": "The 400 pulls the average far above the other three, and the median, here halfway between the middle two, 12 and 14, stays near them.",
     "sum-in-8-bits": "With each number at 8 bits, the sum has 8 bits too: 200 + 100 goes past 255, and 44 is left."
   }
 }

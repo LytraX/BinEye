@@ -72,6 +72,6 @@
   },
   "examples": {
     "attributes": "An attribute stands apart from its element's text: //bus/@to finds where each bus goes, and //bus its time.",
-    "reference": "&amp; in the source stands for one &, and that is what the element's text has."
+    "reference": "In an element's text &amp; stands for one &, and that is what Query gives."
   }
 }

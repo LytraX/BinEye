@@ -52,6 +52,6 @@
   },
   "examples": {
     "table-in-a-table": "The dot in [server.paths] puts the table paths inside the table server.",
-    "list-of-tables": "Each [[job]] adds one more table to the list job."
+    "list-of-tables": "Each [[job]] adds one more table to the array job."
   }
 }

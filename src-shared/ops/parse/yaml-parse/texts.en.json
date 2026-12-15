@@ -50,6 +50,6 @@
   },
   "examples": {
     "no-is-a-text": "In YAML 1.2 no is a text and false is a bool; many older readers take both for false.",
-    "several-documents": "--- starts another document: First reads the first one, and All gives a list of them."
+    "several-documents": "A --- after a document starts the next one: First reads the first, and All gives an array of them."
   }
 }

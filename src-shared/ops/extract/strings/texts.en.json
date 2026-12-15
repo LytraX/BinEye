@@ -35,6 +35,6 @@
   "errors": {},
   "examples": {
     "shortest": "Shortest is 4 until you change it, and ok has 2 characters; with Shortest 2 it is found too.",
-    "two-bytes-a-character": "Windows programs keep much of their text as UTF-16, here Save with a zero after each letter: as ASCII that is four runs of one letter, as UTF-16LE one run of four."
+    "two-bytes-a-character": "Windows programs keep much of their text as UTF-16, here Save with a zero after each letter: as ASCII each letter is alone, too short to count, and as UTF-16LE the four are one run."
   }
 }
