@@ -42,6 +42,11 @@ it.each([
   expect(searchDocs(hits, query).map(entry => entry.address)).toContain(address);
 });
 
+it('a node isn’t found by its name in the code', () => {
+  expect(entries.filter(entry => entry.id?.startsWith('operation.'))).toEqual([]);
+  expect(searchDocs(hits, 'rat').map(entry => entry.title)).not.toContain('And');
+});
+
 it('the systems’ names find their install notes first', () => {
   for (const name of ['windows', 'macos', 'linux'])
     expect(searchDocs(hits, name)[0].address).toBe(`/help/en/install/${name}`);

@@ -170,7 +170,10 @@ function opNode(
   const isWired = (port: string) => !!wired?.has(port);
   const pick = <P extends { id: string }>(ports: P[], most: number) =>
     ports.length <= most ? ports : ports.filter((p, i) => (wired ? isWired(p.id) : i < 2));
-  const visible = spec.outputs.filter(p => !p.internal && paramShown(spec, p, set));
+  const visible = spec.outputs.filter(
+    // An output that isn't listed shows when the example wires it
+    p => isWired(p.id) || (!p.internal && paramShown(spec, p, set))
+  );
   const inputs = pick(spec.inputs, INPUTS_SHOWN);
   const outputs = pick(visible, OUTPUTS_SHOWN);
   const hidden = [

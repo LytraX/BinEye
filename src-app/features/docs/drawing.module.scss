@@ -78,6 +78,8 @@
   border: 1px solid var(--category);
   border-top: 0;
   border-radius: 0 0 8px 8px;
+  // A value's own background ends with the node's corners
+  overflow: hidden;
 }
 
 .rows {

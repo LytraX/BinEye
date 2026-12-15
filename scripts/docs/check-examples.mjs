@@ -1,5 +1,5 @@
-// The documentation's BitsMixer examples on the real engine (docs/en/architecture/DOCS.md, "Checks"): opens
-// every op's page, presses *Open in BitsMixer* on each example and compares what the document's
+// The documentation's BitsMixer examples on the real engine (docs/en/architecture/DOCS.md,
+// "Checks"): opens every op's page, presses *Open in BitsMixer* on each example and compares what the document's
 // nodes give with the op's examples.json. Run it by hand, with the dev server up, when the drawing,
 // the document it makes, an example or an op it uses changes.
 //

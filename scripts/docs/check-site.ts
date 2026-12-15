@@ -1,7 +1,8 @@
 /**
  * What must hold for the documentation as a whole: every public op and every node of Words has its
- * page, its description and what else it needs, no two pages have one address, every link leads somewhere, and every page says something in its text form with none
- * of the markup left. Returns the problems found.
+ * page, its description and what else it needs, no two pages have one address, every link leads
+ * somewhere, and every page says something in its text form with none of the markup left. Returns
+ * the problems found.
  */
 import { DOC_LANGUAGES, helpTarget } from '../../src-shared/typescript/docs/address';
 import {
@@ -108,6 +109,24 @@ export function nodeProblems({
   return problems;
 }
 
+/** The drawn wires of a page that start or end on no port of their node */
+export function looseWires(body: readonly Block[]): string[] {
+  return [...blocksIn(body)].flatMap(block => {
+    if (block.kind !== 'component' || !('drawing' in block.data)) return [];
+    const { nodes, wires } = block.data.drawing;
+    const ports = (id: string, side: 'inputs' | 'outputs') => {
+      const node = nodes.find(n => n.id === id);
+      // A value's node has one port, which isn't listed
+      if (!node || node.kind === 'input' || node.kind === 'result') return null;
+      return [...node[side], ...(side === 'inputs' ? node.params : [])].map(port => port.id);
+    };
+    return wires.flatMap(({ from, to }) => [
+      ...(ports(from.node, 'outputs')?.includes(from.port) === false ? [from.port] : []),
+      ...(ports(to.node, 'inputs')?.includes(to.port) === false ? [to.port] : []),
+    ]);
+  });
+}
+
 const entriesIn = (entries: readonly DocEntry[]): DocEntry[] =>
   entries.flatMap(entry => [entry, ...entriesIn(entry.entries ?? [])]);
 
@@ -153,6 +172,10 @@ export function checkSite(site: LoadedSite): string[] {
   }
 
   problems.push(...nodeProblems(site));
+
+  for (const page of site.pages)
+    for (const port of looseWires(page.body))
+      problems.push(`${page.address}: a drawn wire has no port "${port}" to end on`);
 
   const say = (page: DocPage, href: string) => {
     const problem = linkProblem(href, page.address, anchors);

@@ -241,6 +241,8 @@ function searchIndex(pages: readonly DocPage[]): DocSearchEntry[] {
           .join(' · '),
         ...(page.category ? { category: page.category } : {}),
         ...page.search,
+        // A node's id is the code's own: part of it would find every node of its kind
+        ...(page.kind === 'node' ? { id: undefined } : {}),
       };
       if (page.kind !== 'guide' && page.kind !== 'install') return [entry];
       const headings = pageHeadings(page.body).flatMap(h => [h, ...(h.headings ?? [])]);
