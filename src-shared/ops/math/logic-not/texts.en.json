@@ -12,5 +12,8 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "without-a-word": "Contains text says which lines have debug, and Not which don't."
+  }
 }

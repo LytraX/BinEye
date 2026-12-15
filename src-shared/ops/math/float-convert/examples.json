@@ -1,0 +1,167 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "toward-zero",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "numbers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "010140003333333333330740"
+                  },
+                  {
+                    "hex": "0101400033333333333307c0"
+                  }
+                ]
+              }
+            }
+          },
+          "whole": {
+            "type": "op",
+            "op": "math.float.convert",
+            "opVersion": 1,
+            "params": {
+              "operation": "toInteger"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "numbers.out",
+            "to": "whole.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Integers",
+          "request": {
+            "node": "whole"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0003200002000000"
+                },
+                {
+                  "hex": "00032000feffffff"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-the-range",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "numbers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "010140000000000000c07240"
+                  },
+                  {
+                    "hex": "0101400000000000000014c0"
+                  }
+                ]
+              }
+            }
+          },
+          "whole": {
+            "type": "op",
+            "op": "math.float.convert",
+            "opVersion": 1,
+            "params": {
+              "operation": "toInteger",
+              "target": "w8",
+              "isSigned": false
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "numbers.out",
+            "to": "whole.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "8 bits, unsigned",
+          "request": {
+            "node": "whole"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "00020800ff"
+                },
+                {
+                  "hex": "0002080000"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "large-integer",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "000040000100000000002000",
+              "valueType": "number"
+            }
+          },
+          "float": {
+            "type": "op",
+            "op": "math.float.convert",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "float.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Float",
+          "request": {
+            "node": "float"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000004043"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -27,5 +27,9 @@
   "errors": {
     "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)",
     "noBitSet": "A is 0: no bit is set, so there's no highest one"
+  },
+  "examples": {
+    "counts": "40 in 8 bits is 00101000: two bits are set, with two zeros above them and three below, and the highest is bit 5.",
+    "not": "NOT depends on the width: 15 in 8 bits becomes 240; without a chosen width it becomes -16, as the zeros above it have no end."
   }
 }

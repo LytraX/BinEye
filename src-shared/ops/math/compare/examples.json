@@ -1,0 +1,194 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "for-filter",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sizes": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "00001000d403"
+                  },
+                  {
+                    "hex": "00001000b004"
+                  },
+                  {
+                    "hex": "000010000010"
+                  }
+                ]
+              }
+            }
+          },
+          "limit": {
+            "type": "input",
+            "value": {
+              "hex": "000010000004",
+              "valueType": "number"
+            }
+          },
+          "compare": {
+            "type": "op",
+            "op": "math.compare.compare",
+            "opVersion": 1,
+            "params": {
+              "operation": "gt"
+            }
+          },
+          "filter": {
+            "type": "op",
+            "op": "list.choose.filter",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "sizes.out",
+            "to": "compare.a"
+          },
+          {
+            "from": "limit.out",
+            "to": "compare.b"
+          },
+          {
+            "from": "sizes.out",
+            "to": "filter.in"
+          },
+          {
+            "from": "compare.out",
+            "to": "filter.keep"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Over 1024",
+          "request": {
+            "node": "compare"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "00"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kept",
+          "request": {
+            "node": "filter"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "00001000b004"
+                },
+                {
+                  "hex": "000010000010"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-bits",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00020800ff",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "00030800ff",
+              "valueType": "number"
+            }
+          },
+          "equal": {
+            "type": "op",
+            "op": "math.compare.compare",
+            "opVersion": 1
+          },
+          "greater": {
+            "type": "op",
+            "op": "math.compare.compare",
+            "opVersion": 1,
+            "params": {
+              "operation": "gt"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "equal.a"
+          },
+          {
+            "from": "b.out",
+            "to": "equal.b"
+          },
+          {
+            "from": "a.out",
+            "to": "greater.a"
+          },
+          {
+            "from": "b.out",
+            "to": "greater.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A = B",
+          "request": {
+            "node": "equal"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "A > B",
+          "request": {
+            "node": "greater"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

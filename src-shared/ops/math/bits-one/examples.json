@@ -1,0 +1,188 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "counts",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "0002080028",
+              "valueType": "number"
+            }
+          },
+          "set": {
+            "type": "op",
+            "op": "math.bits.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "popcount"
+            }
+          },
+          "above": {
+            "type": "op",
+            "op": "math.bits.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "leadingZeros"
+            }
+          },
+          "below": {
+            "type": "op",
+            "op": "math.bits.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "trailingZeros"
+            }
+          },
+          "top": {
+            "type": "op",
+            "op": "math.bits.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "highestBit"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "set.a"
+          },
+          {
+            "from": "a.out",
+            "to": "above.a"
+          },
+          {
+            "from": "a.out",
+            "to": "below.a"
+          },
+          {
+            "from": "a.out",
+            "to": "top.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "POPCNT",
+          "request": {
+            "node": "set"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002080002"
+            }
+          }
+        },
+        {
+          "name": "CLZ",
+          "request": {
+            "node": "above"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002080002"
+            }
+          }
+        },
+        {
+          "name": "CTZ",
+          "request": {
+            "node": "below"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002080003"
+            }
+          }
+        },
+        {
+          "name": "MSB",
+          "request": {
+            "node": "top"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002080005"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a8": {
+            "type": "input",
+            "value": {
+              "hex": "000208000f",
+              "valueType": "number"
+            }
+          },
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "000008000f",
+              "valueType": "number"
+            }
+          },
+          "eight": {
+            "type": "op",
+            "op": "math.bits.one",
+            "opVersion": 1
+          },
+          "auto": {
+            "type": "op",
+            "op": "math.bits.one",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a8.out",
+            "to": "eight.a"
+          },
+          {
+            "from": "a.out",
+            "to": "auto.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "At 8 bits",
+          "request": {
+            "node": "eight"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00020800f0"
+            }
+          }
+        },
+        {
+          "name": "No chosen width",
+          "request": {
+            "node": "auto"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00010800f0"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

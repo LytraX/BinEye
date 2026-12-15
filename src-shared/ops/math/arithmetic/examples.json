@@ -1,0 +1,228 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "overflow",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00000800c8",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "0000080064",
+              "valueType": "number"
+            }
+          },
+          "a8": {
+            "type": "input",
+            "value": {
+              "hex": "00020800c8",
+              "valueType": "number"
+            }
+          },
+          "b8": {
+            "type": "input",
+            "value": {
+              "hex": "0002080064",
+              "valueType": "number"
+            }
+          },
+          "exact": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1
+          },
+          "wraps": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "exact.a"
+          },
+          {
+            "from": "b.out",
+            "to": "exact.b"
+          },
+          {
+            "from": "a8.out",
+            "to": "wraps.a"
+          },
+          {
+            "from": "b8.out",
+            "to": "wraps.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "No chosen width",
+          "request": {
+            "node": "exact"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010002c01"
+            }
+          }
+        },
+        {
+          "name": "At 8 bits",
+          "request": {
+            "node": "wraps"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000208002c"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tenths",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "010140009a9999999999b93f",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "010140009a9999999999c93f",
+              "valueType": "number"
+            }
+          },
+          "add": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "add.a"
+          },
+          {
+            "from": "b.out",
+            "to": "add.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Sum",
+          "request": {
+            "node": "add"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01014000343333333333d33f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-division",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00010800f9",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "0000080002",
+              "valueType": "number"
+            }
+          },
+          "div": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1,
+            "params": {
+              "operation": "div"
+            }
+          },
+          "mod": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1,
+            "params": {
+              "operation": "mod"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "div.a"
+          },
+          {
+            "from": "b.out",
+            "to": "div.b"
+          },
+          {
+            "from": "a.out",
+            "to": "mod.a"
+          },
+          {
+            "from": "b.out",
+            "to": "mod.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "DIV",
+          "request": {
+            "node": "div"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00010800fd"
+            }
+          }
+        },
+        {
+          "name": "MOD",
+          "request": {
+            "node": "mod"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00010800ff"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

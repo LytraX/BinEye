@@ -1,0 +1,74 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "without-a-word",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "lines": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "debug: cache hit"
+                  },
+                  {
+                    "text": "error: disk full"
+                  }
+                ]
+              }
+            }
+          },
+          "test": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": "debug"
+            }
+          },
+          "not": {
+            "type": "op",
+            "op": "math.logic.not",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "lines.out",
+            "to": "test.in"
+          },
+          {
+            "from": "test.out",
+            "to": "not.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "No debug",
+          "request": {
+            "node": "not"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "00"
+                },
+                {
+                  "hex": "01"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

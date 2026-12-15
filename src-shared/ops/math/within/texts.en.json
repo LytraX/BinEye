@@ -16,5 +16,9 @@
     "notNumber": "Tolerance “{{text}}” isn't a number",
     "negative": "Tolerance is {{value}}: it must be 0 or more",
     "notFinite": "Tolerance is {{value}}: it must be a finite number"
+  },
+  "examples": {
+    "tenths": "0.1 + 0.2 is 0.30000000000000004: not equal to 0.3, and within a billionth of it.",
+    "at-the-edge": "A difference of exactly Tolerance still counts: 95 and 105 are within 5 of 100, and 106 isn't."
   }
 }

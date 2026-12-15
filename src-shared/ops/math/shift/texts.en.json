@@ -30,5 +30,10 @@
   },
   "errors": {
     "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)"
+  },
+  "examples": {
+    "top-bit-lost": "200 in 8 bits is 11001000: shifted left by 1, its top bit leaves and 144 is left; without a chosen width it is 400.",
+    "with-or-without-the-sign": "-16 in 8 bits is 11110000: >> fills with the sign bit and gives -4, >>> fills with zeros and gives 60.",
+    "rotate": "A rotate loses no bit: 129 in 8 bits is 10000001, and the one that leaves on the left comes back on the right."
   }
 }

@@ -1,0 +1,170 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "price-and-fee",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "010140000000000000000440",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "0000080003",
+              "valueType": "number"
+            }
+          },
+          "c": {
+            "type": "input",
+            "value": {
+              "hex": "0000080004",
+              "valueType": "number"
+            }
+          },
+          "fma": {
+            "type": "op",
+            "op": "math.arithmetic.fma",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "fma.a"
+          },
+          {
+            "from": "b.out",
+            "to": "fma.b"
+          },
+          {
+            "from": "c.out",
+            "to": "fma.c"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "fma"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000002740"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rounded-once",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "010140009a9999999999b93f",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "000008000a",
+              "valueType": "number"
+            }
+          },
+          "c": {
+            "type": "input",
+            "value": {
+              "hex": "00010800ff",
+              "valueType": "number"
+            }
+          },
+          "fma": {
+            "type": "op",
+            "op": "math.arithmetic.fma",
+            "opVersion": 1
+          },
+          "mul": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1,
+            "params": {
+              "operation": "mul"
+            }
+          },
+          "add": {
+            "type": "op",
+            "op": "math.arithmetic.two",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "fma.a"
+          },
+          {
+            "from": "b.out",
+            "to": "fma.b"
+          },
+          {
+            "from": "c.out",
+            "to": "fma.c"
+          },
+          {
+            "from": "a.out",
+            "to": "mul.a"
+          },
+          {
+            "from": "b.out",
+            "to": "mul.b"
+          },
+          {
+            "from": "mul.out",
+            "to": "add.a"
+          },
+          {
+            "from": "c.out",
+            "to": "add.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Rounded once",
+          "request": {
+            "node": "fma"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01014000000000000000903c"
+            }
+          }
+        },
+        {
+          "name": "Rounded twice",
+          "request": {
+            "node": "add"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

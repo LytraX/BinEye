@@ -26,5 +26,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "every-pair": "The four pairs of true and false, item by item: AND needs both, OR at least one, XOR exactly one.",
+    "between": "Two tests of the same numbers become one: over 10 and under 100."
+  }
 }

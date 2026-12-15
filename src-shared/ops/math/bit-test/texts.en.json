@@ -28,5 +28,10 @@
   "errors": {
     "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)",
     "bitPastWidth": "Bit {{bit}} is past A's width ({{width}} bits): there's no such bit"
+  },
+  "examples": {
+    "from-the-lowest": "Bit 0 is the lowest: 6 is 110 in binary, so bit 0 is clear and bit 1 is set.",
+    "parity": "PARITY is true for an odd count of set bits: 7 is 111, three bits, and 5 is 101, two.",
+    "past-the-width": "A number of 8 bits has the bits 0 to 7, so there is no bit 8 to read."
   }
 }

@@ -1,0 +1,184 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "minus-one-unsigned",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00030800ff",
+              "valueType": "number"
+            }
+          },
+          "unsigned": {
+            "type": "op",
+            "op": "math.width.change",
+            "opVersion": 1,
+            "params": {
+              "operation": "asUnsigned"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "unsigned.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "UNSIGNED",
+          "request": {
+            "node": "unsigned"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00020800ff"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00020800c8",
+              "valueType": "number"
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "math.width.change",
+            "opVersion": 1
+          },
+          "zeros": {
+            "type": "op",
+            "op": "math.width.change",
+            "opVersion": 1,
+            "params": {
+              "operation": "zeroExtend"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "sign.a"
+          },
+          {
+            "from": "a.out",
+            "to": "zeros.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "SEXT",
+          "request": {
+            "node": "sign"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00031000c8ff"
+            }
+          }
+        },
+        {
+          "name": "ZEXT",
+          "request": {
+            "node": "zeros"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00021000c800"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "does-not-fit",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "000010002c01",
+              "valueType": "number"
+            }
+          },
+          "cut": {
+            "type": "op",
+            "op": "math.width.change",
+            "opVersion": 1,
+            "params": {
+              "operation": "truncate",
+              "target": "w8"
+            }
+          },
+          "resize": {
+            "type": "op",
+            "op": "math.width.change",
+            "opVersion": 1,
+            "params": {
+              "operation": "resize",
+              "target": "w8"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "cut.a"
+          },
+          {
+            "from": "a.out",
+            "to": "resize.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "TRUNC",
+          "request": {
+            "node": "cut"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000208002c"
+            }
+          }
+        },
+        {
+          "name": "RESIZE",
+          "request": {
+            "node": "resize"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "engine.errors.integerWidthRange",
+            "errorValues": {
+              "value": "300",
+              "bits": "8",
+              "reading": "unsigned"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

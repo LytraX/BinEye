@@ -28,5 +28,9 @@
   },
   "errors": {
     "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)"
+  },
+  "examples": {
+    "low-bits": "AND with 15 (00001111) keeps the low four bits: 202 is 11001010, and 1010 is 10.",
+    "xor-twice": "XOR with 85 turns 202 into 159, and XOR with 85 again turns it back."
   }
 }

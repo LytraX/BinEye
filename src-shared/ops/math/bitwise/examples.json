@@ -1,0 +1,138 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "low-bits",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00000800ca",
+              "valueType": "number"
+            }
+          },
+          "mask": {
+            "type": "input",
+            "value": {
+              "hex": "000008000f",
+              "valueType": "number"
+            }
+          },
+          "and": {
+            "type": "op",
+            "op": "math.bits.bitwise",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "and.a"
+          },
+          {
+            "from": "mask.out",
+            "to": "and.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Low four bits",
+          "request": {
+            "node": "and"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000008000a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "xor-twice",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00000800ca",
+              "valueType": "number"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "0000080055",
+              "valueType": "number"
+            }
+          },
+          "once": {
+            "type": "op",
+            "op": "math.bits.bitwise",
+            "opVersion": 1,
+            "params": {
+              "operation": "xor"
+            }
+          },
+          "twice": {
+            "type": "op",
+            "op": "math.bits.bitwise",
+            "opVersion": 1,
+            "params": {
+              "operation": "xor"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "once.a"
+          },
+          {
+            "from": "key.out",
+            "to": "once.b"
+          },
+          {
+            "from": "once.out",
+            "to": "twice.a"
+          },
+          {
+            "from": "key.out",
+            "to": "twice.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Once",
+          "request": {
+            "node": "once"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000008009f"
+            }
+          }
+        },
+        {
+          "name": "Twice",
+          "request": {
+            "node": "twice"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00000800ca"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
