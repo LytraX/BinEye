@@ -4,7 +4,7 @@
  */
 import { PortMark, type PortMarkSpec } from '@features/node-canvas/picker/port-marks';
 import type { SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
-import { portGlyph } from '../nodes/node-ports';
+import { portGlyph } from '../nodes/port-glyph';
 
 export function signatureMark({
   side,

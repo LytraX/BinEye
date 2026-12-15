@@ -1,0 +1,149 @@
+# The documentation
+
+One documentation for all of BinEye, in the app at `/help/<language>/…` (`src-app/features/docs/`).
+Each tool has a section in it, beside *Install* and *The app*. Nothing is written twice: an op's page
+comes from the op's own files, an install note from the file GitHub shows.
+
+| Page | Address | Comes from |
+| --- | --- | --- |
+| The first page | `/help/en/` | the texts in `src-app/i18n/languages/en/docs.ts` |
+| An install note | `/help/en/install/<system>` | `docs/en/setup/<system>-install.md` |
+| A guide | `/help/en/guides/<section>/<name>` | `docs/en/guides/<section>/<name>.mdx` |
+| A section | `/help/en/install`, `/help/en/guides/<section>` | its guides, and its reference |
+| A tool's reference, a category | `/help/en/reference/bitsmixer`, `…/ops/<category>` | the ops' folders |
+| An op | `/help/en/reference/bitsmixer/ops/<category>/<folder>` | `op.json`, `texts.en.json` and `examples.json` in its folder |
+
+`/help/whats-new`, `/help/license` and `/help/third-party` are pages of the app with their own
+addresses. `/help/<system>` and `/help/<system>-install` lead to the install notes: released versions
+and the site link them. An address has no dot in it, since the web server takes one for a file's, and
+no page is under `/docs/`, which the service worker leaves to the server.
+
+## How it works
+
+```
+the ops' files ─┐
+the guides ─────┼─ scripts/docs/site.ts ── buildSite ── pages ─┬─ the app (Vite's virtual modules)
+the notes ──────┘                                              └─ plain text (renderText)
+```
+
+- **The page model** is `src-shared/typescript/docs/`: a page (`page.ts`) has an address, a title, a
+  description, search words and a body of blocks (`body.ts`). It has no React and no DOM, so Node
+  loads it too. `op-page.ts` makes an op's page, `site.ts` all of them and the contents.
+- **An error's values** show as words, "‹size of A›". `slots` in `docs.ts` has the words for a name,
+  true in every op that uses it; `opSlots` has an op's own where it means something else by the name.
+- **The build** is `scripts/docs/`. `site.ts` reads the files, `markdown.ts` turns a guide or a note
+  into blocks, and `vite-plugin-docs.ts` gives the app its modules. MDX only parses: none of it is in
+  the app.
+- **The app** loads nothing of this until `/help` opens. Then come the view and the contents; a
+  page's text comes with its group (an op category, the guides, the install notes), the search's
+  index at the first search, the examples' documents at the first one opened. The installed web app
+  keeps all of them, so the documentation works offline. What doesn't load says so in its place, with
+  *Try again*, which loads the whole page again.
+- **VS Code's build** has no documentation view: the plugin puts the install notes alone
+  (`features/help/install-notes.tsx`) in its place.
+
+With the dev server up, a changed guide, note or op shows at the next load of the page.
+
+### The drawings
+
+An op's node and an example's graph are drawn from data: nothing runs and nothing is measured.
+`drawing.ts` says what is in a graph, `drawing-size.ts` how big each node is from the characters in
+it, `drawing-layout.ts` where each goes, and `features/docs/drawing.tsx` draws it in the app's
+colours, icons and port shapes. A height in `drawing-size.ts` is also one in `drawing.module.scss`:
+change both. A graph a little wider than its frame is drawn smaller, down to 85 %; a wider one
+scrolls. A value's long lines are cut to its node; text drawn with block characters, such as a QR
+code, keeps its lines, and its node is as wide as they are.
+
+*Open in BitsMixer* opens the example's document (`example-document.ts`), which has the drawing's
+places and a view on each result, by the way the start screen's examples open
+([START_SCREEN.md](START_SCREEN.md#the-examples)).
+
+### The plain text
+
+```sh
+node scripts/docs/text.mjs                        # every page's address
+node scripts/docs/text.mjs encode.base64.encode   # an op, by its id
+node scripts/docs/text.mjs words/bits-sheet       # a page, by its address or the end of it
+```
+
+`renderText` (`text.ts`) writes a page in 80 columns, tables aligned, a drawing as its values. The
+composed pages in `docs/en/app` use the same code (`text-format.ts`).
+
+## Adding a guide
+
+1. Write `docs/en/guides/<section>/<name>.mdx`. The section is a tool's name, `install` or `app`; the
+   name is the address: `a-z`, `0-9` and `-`.
+2. Start it with its title, its description (the line under the title, in the search and on the
+   cards), its place among the section's guides, and words people may search for:
+
+   ```
+   ---
+   title: A number, bit by bit
+   description: Type a number, read it in four bases, and change it one bit at a time.
+   order: 1
+   words: tutorial, binary, hexadecimal
+   ---
+   ```
+
+3. Write it in Markdown, with headings of level 2 and 3, and the components below. Try every step in
+   the app.
+4. Run `npm run check-docs`. It names the file and line of what it finds.
+
+No code changes: the contents, the search and the checks follow the folder.
+
+A guide stays a text, so it has limits, and the check names the file and line of what breaks one:
+
+- only the components below, their properties written out (`id="encode.hex.decode"`), each once;
+- no imports, exports or `{expressions}`;
+- no check boxes (`- [ ]`);
+- a title and a description in plain words, each once: no Markdown in them and no quotes around them.
+
+| Component | Shows |
+| --- | --- |
+| `<Op id="encode.hex.decode" />` | the op's name, a link to its page; it stands in a line of text |
+| `<OpCard id="…" />` | the op's node with its ports, and what it does |
+| `<Example op="…" id="…" />` | one of the op's examples, drawn, with *Open in BitsMixer* |
+| `<Keys keys="Ctrl+S" />` | a shortcut, as the reader's system writes it; it stands in a line of text |
+| `<Note>…</Note>` | a remark in a frame |
+| `<Picture src="…" caption="…" />` | a PNG beside the guide, with its caption |
+
+A link to another page is its address (`/help/en/install/windows`), and one to a heading ends with
+the heading's id (`#adding-a-guide`). The app's own pages (`/settings`, `/help/whats-new`) are linked
+without a heading: the check can't know theirs.
+
+### A guide's picture
+
+Capture it in the app, at a device scale of 2 (in Chrome's developer tools, the device toolbar's
+*DPR*). Every node or row in it is whole, with an even margin around them all, and the nodes stand
+close together: the page is at most 820 px wide, and a wide picture is hard to read there. It shows at
+half its pixels, so it stays sharp when a press opens it larger.
+
+## Adding a component
+
+1. Its data in `DocComponentData` and its entry in `DOC_COMPONENTS`
+   (`src-shared/typescript/docs/components.ts`): the properties it takes, what the build looks up for
+   them, and its plain text.
+2. How the app draws it in `DOC_VIEWS` (`src-app/features/docs/doc-components.tsx`).
+3. A line in the table above.
+
+Without either of the first two it doesn't compile. What a component names (an op, a file) is looked
+up in the build, so a wrong name stops it.
+
+## Adding a tool's section
+
+A tool in `TOOLS` (`src-shared/typescript/domain/tools.ts`) doesn't compile until `sections.ts` has
+its section: its place in the contents, and what fills its reference (`'ops'`, or `null` when it has
+none). Its title and its line on the first page are in `src-app/i18n/languages/en/docs.ts`, and its
+guides go in `docs/en/guides/<tool>/`. A reference made from something other than ops is a new
+`ReferenceKind`, with its pages made in `site.ts` beside the ops'.
+
+## Checks
+
+| What | Where |
+| --- | --- |
+| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
+| Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
+| The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
+| Every example, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
+
+Run the last one when an example, the drawing's layout or the way an example opens changes.

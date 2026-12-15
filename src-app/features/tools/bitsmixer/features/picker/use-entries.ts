@@ -8,7 +8,7 @@ import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { chainsGroup, useChainEntries, withBuiltInChains } from './chain-entries';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { allOps, opText, opTitle, parserTitles } from '@/bitsmixer/engine/ops';
-import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
+import { categoryColor } from '@/bitsmixer/features/nodes/category-colour';
 import {
   checkOutputName,
   diffPortName,

@@ -202,6 +202,13 @@ export default {
     installNotes: 'Install notes',
   },
   help: {
+    // The documentation, in the side menu and on the start screen
+    open: 'Documentation',
+    back: 'Back',
+    notFound: 'Page not found',
+    notFoundText: 'There is no help page at {{address}}.',
+    loadFailed: 'This page didn’t load. Check your connection and try again.',
+    retry: 'Try again',
     versions: 'Versions',
     license: 'The license',
     thirdParty: 'Third-party notices',

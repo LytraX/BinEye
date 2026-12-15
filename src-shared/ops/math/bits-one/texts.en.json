@@ -1,6 +1,6 @@
 {
   "title": "Bits of one integer",
-  "description": "NOT flips A's bits. POPCNT counts the set bits, CLZ and CTZ count leading and trailing zeros, and MSB gives the highest set bit's index. A chosen width gives an unsigned result at that width. With an adapted width, NOT flips the indefinitely sign-extended value and MSB uses the magnitude. CLZ, CTZ of zero and POPCNT of a negative require a chosen width. Integers only. On lists, item by item.",
+  "description": "Flips an integer's bits, counts its set bits or its leading or trailing zeros, or finds its highest set bit. NOT flips A's bits. POPCNT counts the set bits, CLZ and CTZ count leading and trailing zeros, and MSB gives the highest set bit's index. A chosen width gives an unsigned result at that width. With an adapted width, NOT flips the indefinitely sign-extended value and MSB uses the magnitude. CLZ, CTZ of zero and POPCNT of a negative require a chosen width. Integers only. On lists, item by item.",
   "ports": {
     "a": {
       "label": "A",

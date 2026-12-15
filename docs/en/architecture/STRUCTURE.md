@@ -27,6 +27,8 @@ src-shared/typescript/
   domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts,
                       tools.ts (the tools' identifiers and routes)
   host/               the desktop host's bindings
+  docs/               the documentation's page model, its drawings and its plain text, without React
+                      or DOM (DOCS.md)
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
                       Code's page)
 ```
@@ -74,6 +76,7 @@ src-app/
                       protocol: channel.ts, requests.ts)
       bitsmixer/      BitsMixer: features/, stores/, engine/, oracle/, utils/
     history/          undo and redo, for every tool with steps
+    docs/             the documentation's view, for every tool (DOCS.md)
     node-canvas/ examples/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide features
   services/           app-wide: the VS Code host (vscode/host.ts, the route for both tools), the
                       desktop's open-file (both tools), the service worker, shortcuts

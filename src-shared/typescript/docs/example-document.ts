@@ -1,0 +1,196 @@
+/**
+ * An op's example as a BitsMixer document: its inputs, its ops and a monitor on each result, where
+ * the drawing has them, spaced for the app's own nodes. *Open in BitsMixer* opens it.
+ */
+import { createManifest } from '../format/bitsmixer/new-document';
+import type { ManifestDoc } from '../format/bitsmixer/schema';
+import { numberValueText, readNumber } from '../tools/bitsmixer/number-value';
+import { paramShown, type OpExample, type OpPort, type OpSpec } from '../tools/bitsmixer/op-spec';
+import { DECODE_TEXT } from '../tools/bitsmixer/projection/converters';
+import { nodeSpec } from '../tools/bitsmixer/projection/template';
+import { hexToBytes } from '../utils/hex';
+import { exampleWires, type Drawing, type PortRef } from './drawing';
+import { layoutGraph, type NodeSize } from './drawing-layout';
+
+type GraphNode = OpExample['graph']['nodes'][string];
+type Json = Record<string, unknown>;
+
+/** About what the app's nodes take: their size follows their values, which aren't known here */
+const APP = { header: 24, row: 28, param: 34, strip: 42, gap: { x: 90, y: 40 } };
+/** A view's value is never lower than this */
+const MONITOR_LEAST = 160;
+const VALUE = { least: 96, most: 320, line: 20, width: 440, frame: 24 };
+const OP_WIDTH = 320;
+
+const heightOfText = (text: string) => {
+  const lines = text.split('\n').reduce((n, line) => n + 1 + Math.floor(line.length / 50), 0);
+  return Math.min(VALUE.most, Math.max(VALUE.least, lines * VALUE.line + 56));
+};
+
+function opSize(spec: OpSpec, params: Json): NodeSize {
+  const rows = spec.params.filter(p => !p.advanced && !p.internal && paramShown(spec, p, params));
+  const outputs = spec.outputs.filter(p => !p.internal && paramShown(spec, p, params));
+  const inputs = APP.header + spec.inputs.slice(0, 4).length * APP.row;
+  const body = inputs + rows.length * APP.param + 10;
+  return {
+    width: OP_WIDTH,
+    height: body + outputs.length * APP.strip,
+    portY: (port, side) => {
+      if (side === 'out')
+        return (
+          body +
+          (Math.max(
+            0,
+            outputs.findIndex(p => p.id === port)
+          ) +
+            0.5) *
+            APP.strip
+        );
+      const input = spec.inputs.findIndex(p => p.id === port);
+      return input < 0 ? inputs : APP.header + (input + 0.5) * APP.row;
+    },
+  };
+}
+
+const valueSize = (height: number): NodeSize => ({
+  width: VALUE.width,
+  height: height + VALUE.frame,
+  portY: () => height / 2,
+});
+
+/** A port that tells text from bytes: an Input node gives bytes, so a text needs Decode text */
+const tellsText = (port: Pick<OpPort, 'type' | 'accepts'> | undefined) =>
+  port !== undefined && port.type !== 'text' && !!port.accepts?.includes('text');
+
+export function exampleDocument(
+  title: string,
+  example: OpExample,
+  drawing: Drawing,
+  specOf: (id: string) => OpSpec
+): ManifestDoc {
+  const { nodes } = example.graph;
+  const targetOf = (to: PortRef) => {
+    const node = nodes[to.node] as GraphNode | undefined;
+    if (node?.type !== 'op') return undefined;
+    const spec = nodeSpec(specOf(node.op), node.params ?? {});
+    return spec.inputs.find(p => p.id === to.port) ?? spec.params.find(p => p.id === to.port)?.port;
+  };
+
+  const sizes = new Map<string, NodeSize>();
+  const made = new Map<string, Json>();
+  const sources: Json[] = [];
+  const addSource = (node: string, form: string, value: unknown) => {
+    const id = `src-${node}`;
+    sources.push({ id, kind: 'data', kindVersion: 1, mode: 'inline', form, value });
+    return id;
+  };
+  const add = (id: string, node: Json, size: NodeSize) => {
+    made.set(id, node);
+    sizes.set(id, size);
+  };
+
+  const wires = exampleWires(example);
+  for (const drawn of drawing.nodes) {
+    const { id } = drawn;
+    const node = nodes[id] as GraphNode | undefined;
+    if (drawn.kind === 'result') {
+      const height = Math.max(MONITOR_LEAST, heightOfText(drawn.value?.text ?? drawn.error ?? ''));
+      const monitorType = drawn.value?.form === 'hex' ? 'hex' : 'text';
+      const width = monitorType === 'hex' ? 600 : VALUE.width;
+      add(
+        id,
+        { type: 'monitor', monitorType, width, height, name: drawn.title },
+        { ...valueSize(height), width }
+      );
+      continue;
+    }
+    if (node?.type === 'op') {
+      const params = node.params ?? {};
+      add(
+        id,
+        { type: 'op', op: node.op, opVersion: node.opVersion, params, forms: {} },
+        opSize(specOf(node.op), params)
+      );
+      continue;
+    }
+    if (!node) throw new Error(`the drawing has a node "${id}" that the example hasn't`);
+    const { value } = node;
+    const name = drawn.title;
+    if ('list' in value) {
+      const { type, items } = value.list;
+      const form = items.some(item => 'hex' in item) ? 'hex' : 'text';
+      if (form === 'hex' && type !== 'bytes')
+        throw new Error(`"${example.id}": a list of ${type} as hex has no input node`);
+      const text = items.map(item => ('hex' in item ? item.hex : item.text)).join('\n');
+      add(
+        id,
+        { type: 'listInput', source: addSource(id, 'text', text), itemType: type, name },
+        valueSize(heightOfText(text))
+      );
+      continue;
+    }
+    if (value.valueType === 'number') {
+      const number = 'hex' in value ? readNumber(hexToBytes(value.hex)) : null;
+      if (!number || number.kind === 'unknownKind' || !('hex' in value))
+        throw new Error(`"${example.id}": the number of ${id} can't be read`);
+      add(
+        id,
+        {
+          type: 'numberInput',
+          text: numberValueText(hexToBytes(value.hex)),
+          ...(number.kind === 'integer'
+            ? {
+                bits: number.width,
+                signed: number.signed,
+                ...(number.widthChosen ? { widthChosen: true } : {}),
+              }
+            : { bits: 64, signed: true }),
+          name,
+        },
+        valueSize(120)
+      );
+      continue;
+    }
+    if (value.valueType === 'bool')
+      throw new Error(`"${example.id}": a true or false has no input node`);
+    const [form, text] = 'hex' in value ? ['hex', value.hex] : ['text', value.text];
+    const height = heightOfText(text);
+    add(
+      id,
+      { type: 'input', source: addSource(id, form, text), width: VALUE.width, height, name },
+      valueSize(height)
+    );
+    if (value.valueType !== 'text') continue;
+    const feeds = wires.filter(w => w.from.node === id);
+    if (!feeds.some(w => tellsText(targetOf(w.to)))) continue;
+    const decode = `${id}Text`;
+    const spec = specOf(DECODE_TEXT);
+    add(
+      decode,
+      { type: 'op', op: DECODE_TEXT, opVersion: spec.version, params: {}, forms: {} },
+      opSize(spec, {})
+    );
+    for (const wire of feeds) wire.from = { node: decode, port: spec.outputs[0].id };
+    wires.push({
+      from: { node: id, port: 'out' },
+      to: { node: decode, port: spec.inputs[0].id },
+    });
+  }
+  const results = new Set(drawing.nodes.filter(n => n.kind === 'result').map(n => n.id));
+  wires.push(...drawing.wires.filter(w => results.has(w.to.node)));
+
+  const { places } = layoutGraph([...made.keys()], wires, id => sizes.get(id) as NodeSize, APP.gap);
+  const manifest = createManifest('doc-example');
+  return {
+    ...manifest,
+    sheets: [
+      {
+        ...manifest.sheets[0],
+        displayName: title,
+        nodes: [...made].map(([id, node]) => ({ id, ...places.get(id), ...node })),
+        edges: wires,
+      },
+    ],
+    sources,
+  } as unknown as ManifestDoc;
+}

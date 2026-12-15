@@ -27,32 +27,6 @@ export function isEffectOp(opId: string): boolean {
   return specOf(opId)?.purity === 'effect';
 }
 
-/** The picker's order of the categories (bitsmixer-nodes.md 2.4) */
-export const CATEGORY_ORDER: readonly OpCategory[] = [
-  'encode',
-  'text',
-  'bytes',
-  'bits',
-  'hash',
-  'cipher',
-  'kdf',
-  'pq',
-  'token',
-  'pki',
-  'web',
-  'compress',
-  'analyse',
-  'extract',
-  'parse',
-  'record',
-  'format',
-  'date',
-  'bridge',
-  'math',
-  'list',
-  'generate',
-];
-
 let registered = false;
 
 /**

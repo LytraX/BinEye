@@ -23,7 +23,7 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { NodeActionButton } from './node-action-button';
 import { inputHeader } from './input-header';
-import { glyphOf } from './node-ports';
+import { glyphOf } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 

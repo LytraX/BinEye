@@ -70,6 +70,9 @@ const SHIPS = {
   snap: 'In the snap (separate from BinEye)',
 };
 
+/** The app's own modules, made by its build (scripts/vite, scripts/docs) */
+const OWN_MODULE = /^\0virtual:(bitsmixer-|bineye-docs)/;
+
 const errors = [];
 
 // ---- npm ----------------------------------------------------------------------------------------
@@ -138,7 +141,7 @@ function npmComponents({ modules, workbox }, icons) {
       if (set && set !== 'lib') sets.add(set);
     } else if (/^\0(vite\/|commonjsHelpers)/.test(id)) {
       add('node_modules/vite', 'app');
-    } else if (id.startsWith('\0') && !id.startsWith('\0virtual:bitsmixer-')) {
+    } else if (id.startsWith('\0') && !OWN_MODULE.test(id)) {
       errors.push(`the bundle holds ${JSON.stringify(id)}, which nothing here knows`);
     }
   }

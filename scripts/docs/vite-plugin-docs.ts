@@ -1,0 +1,114 @@
+/**
+ * The documentation's part of the app's build (docs/en/architecture/DOCS.md): virtual modules made
+ * from the ops' files, the guides and the install notes.
+ *
+ * - `virtual:bineye-docs`: the contents, and for each page how to load it. Pages are grouped, an
+ *   op category, the guides or the install notes in one chunk, which loads when one of them opens.
+ * - `virtual:bineye-docs/search`: the search's index, which loads at the first use.
+ * - `virtual:bineye-docs/examples`: the ops' examples as BitsMixer documents, for the first one opened.
+ *
+ * A problem in a page stops the build. VS Code's app has no documentation view yet: there the
+ * module `features/help/documentation.ts` shows the install notes alone.
+ */
+import path from 'node:path';
+import type { Plugin } from 'vite';
+import type { DocPage } from '../../src-shared/typescript/docs/page';
+import { REPO } from '../bitsmixer/lib/ops.mjs';
+import { checkSite } from './check-site';
+import { loadSite, PICTURE_MARK, type LoadedSite } from './site';
+
+const ROOT_ID = 'virtual:bineye-docs';
+const PAGES_ID = `${ROOT_ID}/pages/`;
+const SEARCH_ID = `${ROOT_ID}/search`;
+const EXAMPLES_ID = `${ROOT_ID}/examples`;
+
+const DOCUMENTATION = /[\\/]features[\\/]help[\\/]documentation\.ts$/;
+
+/** The chunk a page is in */
+function groupOf(page: DocPage): string {
+  return page.category ?? (page.kind === 'guide' || page.kind === 'install' ? page.kind : 'index');
+}
+
+/** A group's pages as a module; a picture's place is taken by its import, which has its address */
+function pagesModule(pages: readonly DocPage[]): string {
+  const imports: string[] = [];
+  const body = JSON.stringify(Object.fromEntries(pages.map(page => [page.address, page]))).replace(
+    new RegExp(`"${PICTURE_MARK}([^"]+)"`, 'g'),
+    (_, file: string) => {
+      const name = `picture${imports.length}`;
+      imports.push(`import ${name} from ${JSON.stringify(`${file}?url`)};`);
+      return name;
+    }
+  );
+  return [...imports, `export default ${body};`, ''].join('\n');
+}
+
+export function docs({ vscode }: { vscode: boolean }): Plugin {
+  let site: Promise<LoadedSite> | null = null;
+  let building = false;
+  const isOurs = (id: string) =>
+    [ROOT_ID, SEARCH_ID, EXAMPLES_ID].includes(id) || id.startsWith(PAGES_ID);
+  return {
+    name: 'bineye-docs',
+    enforce: 'pre',
+    configResolved(config) {
+      building = config.command === 'build';
+    },
+    configureServer(server) {
+      // A file of the pages that changes, or a new guide: everything is read again at the next load
+      const again = (file: string) => {
+        const at = path.relative(REPO, file).split(path.sep).join('/');
+        if (!/^(docs\/\w+\/(guides|setup)|src-shared\/ops)\//.test(at)) return;
+        site = null;
+        const graph = server.moduleGraph;
+        const modules = [...graph.idToModuleMap].filter(([id]) => isOurs(id.replace('\0', '')));
+        for (const [, module] of modules) graph.invalidateModule(module);
+        if (modules.length && at.startsWith('docs/')) server.ws.send({ type: 'full-reload' });
+      };
+      server.watcher.add(path.join(REPO, 'docs', '*', 'guides'));
+      for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, again);
+    },
+    resolveId(id) {
+      return !vscode && isOurs(id) ? `\0${id}` : null;
+    },
+    async load(id) {
+      if (vscode) {
+        return DOCUMENTATION.test(id)
+          ? "export { InstallNotes as Documentation } from './install-notes';\n" +
+              'export const readDocExample = async () => null;\n'
+          : null;
+      }
+      if (!id.startsWith(`\0${ROOT_ID}`)) return null;
+      if (!site) {
+        site = loadSite();
+        const problems = checkSite(await site);
+        const words = `the documentation:\n${problems.join('\n')}`;
+        if (problems.length && building) this.error(words);
+        if (problems.length) this.warn(words);
+      }
+      const { pages, contents, search, documents } = await site;
+      const groups = new Map<string, DocPage[]>();
+      for (const page of pages) {
+        const group = groupOf(page);
+        groups.set(group, [...(groups.get(group) ?? []), page]);
+      }
+      const own = id.slice(1);
+      if (own === SEARCH_ID) return `export default ${JSON.stringify(search)};\n`;
+      if (own === EXAMPLES_ID) return `export default ${JSON.stringify(documents)};\n`;
+      if (own.startsWith(PAGES_ID))
+        return pagesModule(groups.get(own.slice(PAGES_ID.length)) ?? []);
+      return [
+        `export const contents = ${JSON.stringify(contents)};`,
+        `export const groups = ${JSON.stringify(
+          Object.fromEntries([...groups].map(([group, of]) => [group, of.map(p => p.address)]))
+        )};`,
+        'export const loadGroup = {',
+        ...[...groups.keys()].map(
+          group => `  ${JSON.stringify(group)}: () => import(${JSON.stringify(PAGES_ID + group)}),`
+        ),
+        '};',
+        '',
+      ].join('\n');
+    },
+  };
+}

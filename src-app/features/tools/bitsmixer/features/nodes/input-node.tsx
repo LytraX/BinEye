@@ -44,7 +44,7 @@ import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
 import { inputHeader } from './input-header';
-import { glyphOf } from './node-ports';
+import { glyphOf } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import { useCornerResize } from './use-corner-resize';
 import styles from './bm-node.module.scss';

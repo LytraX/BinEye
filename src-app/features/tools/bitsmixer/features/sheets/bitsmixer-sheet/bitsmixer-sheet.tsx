@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { showSnack } from '@shared/ui/snack';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
+import { isTyping } from '@utils/typing-target';
 import { themeColor } from '@shared/theme/theme';
 import {
   ConnectionDrop,
@@ -82,7 +83,7 @@ import { applyDropAdd } from './apply-drop-add';
 import { dropConnection } from './connection-drop';
 import { onHistoryRestore } from '@/bitsmixer/stores/history';
 import { OutputMenu, outputAt, type OutputMenuAt } from '@/bitsmixer/features/sidebar/output-menu';
-import { inField, isTyping, onControl } from './sheet-keys';
+import { inField, onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';

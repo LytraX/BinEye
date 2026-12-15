@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router';
 import { Box, IconButton } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
-import { LuSettings } from 'react-icons/lu';
+import { LuBookOpen, LuSettings } from 'react-icons/lu';
 import AppIcon from '@assets/appicon.svg?react';
 import WordsIcon from '@assets/wordsicon.svg?react';
 import BitsMixerIcon from '@assets/bitsmixericon.svg?react';
 import cc from 'classcat';
+import { docAddress } from '@shared/docs/address';
 import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
 import { UpdateNotice, updates } from '@features/updates';
 import { SETTINGS_ROUTE, type SettingsLocationState } from '@features/settings/registry';
@@ -16,8 +17,9 @@ const TOOL_LINKS: Record<Tool, { Icon: typeof WordsIcon; name: string }> = {
 };
 
 /**
- * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the settings'
- * gear, selected while the settings show, under the notice of a newer version when there is one.
+ * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the documentation
+ * and the settings' gear, each selected while it shows, under the notice of a newer version when
+ * there is one.
  * Opening the settings remembers the page it was opened from, so Close comes back to it.
  */
 export function SideBar() {
@@ -25,6 +27,7 @@ export function SideBar() {
   const location = useLocation();
   const inSettings =
     location.pathname === SETTINGS_ROUTE || location.pathname.startsWith(`${SETTINGS_ROUTE}/`);
+  const inHelp = location.pathname.startsWith('/help');
 
   return (
     <Box
@@ -85,6 +88,15 @@ export function SideBar() {
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {updates && <UpdateNotice updates={updates} />}
+        <IconButton
+          className={cc({ active: inHelp })}
+          component={Link}
+          to={docAddress('en')}
+          aria-label={t('ui.help.open')}
+          data-sidebar-help
+        >
+          <LuBookOpen size={20} />
+        </IconButton>
         <IconButton
           className={cc({ active: inSettings })}
           component={Link}

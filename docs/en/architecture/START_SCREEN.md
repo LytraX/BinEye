@@ -1,7 +1,7 @@
 # The start screen and the examples
 
 `/` shows the start screen (`src-app/features/welcome/`): a new document of each kind, **Open a
-file…**, the examples, and below them what BinEye is, its downloads (`docs/en/app/links-all.md`, or
+file…**, the [documentation](DOCS.md), the examples, and below them what BinEye is, its downloads (`docs/en/app/links-all.md`, or
 `links-ms-pkg.md` in the Store's package) and its support. VS Code never shows it: each editor opens
 on its document.
 

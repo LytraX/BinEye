@@ -52,10 +52,9 @@ export function AppRoutes() {
             </AnimationLayout>
           }
         />
-        {/* The install notes (docs/en/setup/*-install.md) rendered in the app; `:page?` so a bare
-            /help shows the same page with its not-found, not a blank screen */}
+        {/* The documentation and the app's own pages (features/help/help.tsx reads the rest) */}
         <Route
-          path="/help/:page?"
+          path="/help/*"
           element={
             <AnimationLayout>
               <Help />

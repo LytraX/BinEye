@@ -1,0 +1,60 @@
+---
+title: Your first BitsMixer sheet
+description: Decode a Base64 text in three nodes, and see how bytes go through a sheet.
+order: 1
+words: getting started, tutorial, wire, node, input
+---
+
+A BitsMixer sheet is a set of nodes joined by wires. Bytes come in at one end, each node does one
+thing to them, and a view shows what comes out.
+
+## Put some bytes in
+
+1. Press **BitsMixer** on the start screen. A new document opens with an empty sheet.
+2. Press **Input** in the list at the left. The node appears on the sheet.
+3. Paste this text into it:
+
+```
+eyJuYW1lIjoiQWRhIiwieWVhciI6MTg0M30=
+```
+
+The line at the node's bottom shows the same 36 bytes in hex.
+
+## Decode them
+
+1. Drag a wire out of the blue square at the Input's right edge, and let it go on the empty sheet. A
+   list opens with what can take the bytes.
+2. Type `base64` and choose <Op id="encode.base64.decode" />.
+
+The new node is already wired. Its bottom line shows the result: 26 bytes.
+
+## Look at the result
+
+1. Drag a wire out of the Base64 decode node in the same way.
+2. Type `text view` and press <Keys keys="Enter" />.
+
+The view shows what the text was hiding:
+
+<Picture src="first-sheet.png" caption="An input, the decoder and a text view" />
+
+## Change the input
+
+Select the text in the Input and paste another one over it:
+
+```
+eyJuYW1lIjoiQWRhIn0=
+```
+
+The decoder and the view follow at once. Nothing has to be run.
+
+<Note>
+A blue square is an output and a pink one is an input. The shape says what goes through: a filled
+square is bytes, a hollow one is text.
+</Note>
+
+## Where to go next
+
+- The result is JSON. Wire <Op id="parse.json.parse" /> after the decoder, and a Tree view after that, to
+  see its members.
+- Every operation has a page with its inputs, outputs, parameters and errors, and the examples there
+  open in BitsMixer: [all operations](/help/en/reference/bitsmixer).

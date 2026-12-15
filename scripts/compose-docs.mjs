@@ -12,8 +12,9 @@
  *
  * The privacy policy is the only page composed to HTML: it must stay a page on the server at a
  * stable absolute URL (the Marketplace listing links it), and a raw .md would be served as plain
- * text by Apache. The user install docs (docs/en/setup/*-install.md) are *not* composed - the
- * app imports the .md files and renders them on the /help/:page route (src-app/features/help).
+ * text by Apache. The user install docs (docs/en/setup/*-install.md) are *not* composed - they are
+ * pages of the app's documentation (docs/en/architecture/DOCS.md), whose text form shares this
+ * one's headings, lists and links (src-shared/typescript/docs/text-format.ts).
  *
  * The generated files are committed; run `npm run compose:docs` after editing the privacy policy.
  */
@@ -23,6 +24,12 @@ import Handlebars from 'handlebars';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  TEXT_LIST_MARK,
+  textHeading,
+  textLink,
+  textStrong,
+} from '../src-shared/typescript/docs/text-format.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,14 +42,8 @@ const renderer = {
   heading(token) {
     const text = this.parser.parseInline(token.tokens);
 
-    if (token.depth === 1) {
-      return text.toUpperCase() + '\n\n';
-    }
-    if (token.depth === 2) {
-      const upper = text.toUpperCase();
-      return '\n' + upper + '\n' + '='.repeat(upper.length) + '\n\n';
-    }
-    return '\n' + text + '\n' + '-'.repeat(text.length) + '\n\n';
+    const lines = textHeading(token.depth, text).join('\n') + '\n\n';
+    return token.depth === 1 ? lines : '\n' + lines;
   },
 
   paragraph(token) {
@@ -60,12 +61,12 @@ const renderer = {
 
   listitem(token) {
     const text = this.parser.parseInline(token.tokens);
-    return '• ' + text + '\n';
+    return TEXT_LIST_MARK + text + '\n';
   },
 
   strong(token) {
     const text = this.parser.parseInline(token.tokens);
-    return text.toUpperCase();
+    return textStrong(text);
   },
 
   em(token) {
@@ -75,7 +76,7 @@ const renderer = {
 
   link(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `${text} (${token.href})`;
+    return textLink(text, token.href);
   },
 
   hr() {
@@ -156,7 +157,7 @@ const classExtension = {
   renderer(token) {
     const text = this.parser.parseInline(token.tokens);
     // Check if we're using the text renderer
-    if (this.parser.renderer.heading.toString().includes('toUpperCase')) {
+    if (this.parser.renderer.heading.toString().includes('textHeading')) {
       // Text output - ignore class
       return text + '\n\n';
     }

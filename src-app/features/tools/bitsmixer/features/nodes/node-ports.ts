@@ -2,42 +2,14 @@ import { createRef, useMemo } from 'react';
 import type {
   ConnectionPointDefinition,
   PortDescription,
-  PortGlyph,
 } from '@features/node-canvas/geometry/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
 import { converterOf, flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
-
-/**
- * A value type's glyph in its port's dot (4.1): `bytes` a filled square, `text` a hollow one (a ring
- * in the port's colour, the node's ground inside), `record` the ring with a filled square inside
- * (a box of fields), `bool` a diamond
- */
-export function glyphOf(type: string): PortGlyph | undefined {
-  // A list: its item type's glyph, stacked (portGlyph)
-  const item = itemOf(type);
-  if (item) return glyphOf(item);
-  if (type === 'bytes') return 'square';
-  if (type === 'text') return 'hollowSquare';
-  if (type === 'record') return 'framedSquare';
-  if (type === 'bool') return 'diamond';
-  return undefined;
-}
-
-/**
- * A port's glyph and whether it's stacked: a list wire's or a list port's (Join's,
- * Count's: its item type's glyph, a circle when it takes any), else its type's
- */
-export function portGlyph(type: string, wholeList = false, items?: readonly string[]) {
-  if (wholeList) {
-    return { glyph: items?.length === 1 ? glyphOf(items[0]) : undefined, stacked: true };
-  }
-  return { glyph: glyphOf(type), stacked: itemOf(type) !== null };
-}
+import { portGlyph } from './port-glyph';
 
 export function useNodePortWiring(nodeId: string) {
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, nodeId, 'either'));

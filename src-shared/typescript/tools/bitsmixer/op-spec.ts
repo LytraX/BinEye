@@ -49,6 +49,32 @@ export const CATEGORIES = [
   'math',
 ] as const;
 
+/** The categories' order where people read them: the picker, the documentation */
+export const CATEGORY_ORDER: readonly (typeof CATEGORIES)[number][] = [
+  'encode',
+  'text',
+  'bytes',
+  'bits',
+  'hash',
+  'cipher',
+  'kdf',
+  'pq',
+  'token',
+  'pki',
+  'web',
+  'compress',
+  'analyse',
+  'extract',
+  'parse',
+  'record',
+  'format',
+  'date',
+  'bridge',
+  'math',
+  'list',
+  'generate',
+];
+
 /** The item types of a `list<T>` (bitsmixer-lists.md 1): no lists of lists, no lists of records */
 export const LIST_ITEM_TYPES = ['bytes', 'text', 'number', 'bool'] as const;
 

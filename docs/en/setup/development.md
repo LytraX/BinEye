@@ -45,7 +45,8 @@ The type-check covers the VS Code extension too, so its packages come first:
 npm ci --prefix src-vscode   # once
 npm run typecheck       # TypeScript (tsc --noEmit), the app's and the extension's
 npm run check-comments  # no task references in the comments (below)
-npm run check           # the comments, the ops' documentation, type-check, lint and tests
+npm run check-docs      # the documentation's pages: links, guides, text forms
+npm run check           # the comments, the ops' texts, the documentation, type-check, lint and tests
 ```
 
 `npm run lint` and `npm test` run the lint and the tests on their own. The other checks CI runs
@@ -187,7 +188,7 @@ What goes where (the docroot of the target site):
 
 | Path | Contents |
 | --- | --- |
-| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/help`), not files on the server |
+| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/docs`), not files on the server |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
 | `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |

@@ -2,7 +2,8 @@
  * Whose the sheet's keys are where the focus is: the sheet's (Enter opens, Escape goes up, F2
  * renames) or a control's or a field's (`useSelectionKeys`)
  */
-import { isElement, isHTMLElement } from '@ui/owner-window';
+import { isElement } from '@ui/owner-window';
+import { isTyping } from '@utils/typing-target';
 
 /** What a click focuses that's no field: a button, a link, a menu's item */
 const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
@@ -36,11 +37,4 @@ export function inField(target: EventTarget | null): boolean {
   if (target.closest(BUTTONS)) return false;
   const node = target.closest('[data-node-canvas-node]');
   return !!node && node !== target;
-}
-
-/** Typing in a field: the sheet's own keys leave it alone */
-export function isTyping(target: EventTarget | null): boolean {
-  if (!isHTMLElement(target)) return false;
-  const tag = target.tagName.toLowerCase();
-  return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
 }

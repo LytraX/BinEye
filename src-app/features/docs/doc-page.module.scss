@@ -1,0 +1,83 @@
+// The page's column, and its headings' where there's room for them
+.columns {
+  display: flex;
+  gap: clamp(24px, 4cqi, 64px);
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.article {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-width: 860px;
+  padding: 28px clamp(14px, 4cqi, 40px) 64px;
+  line-height: 1.6;
+  color: var(--joy-palette-text-secondary);
+
+  h1 {
+    margin: 0;
+    font-size: 1.875rem;
+    line-height: 1.25;
+    color: var(--joy-palette-text-primary);
+    overflow-wrap: anywhere;
+  }
+}
+
+// A category's and an op's page have the category's colour under the title
+.coloured {
+  padding-left: 18px;
+  border-left: 4px solid var(--category);
+  border-radius: 2px;
+}
+
+.trail {
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
+  color: var(--joy-palette-text-tertiary);
+
+  span:not(:last-child)::after {
+    margin-inline: 8px;
+    content: '/';
+    opacity: 0.6;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--joy-palette-text-primary);
+      text-decoration: underline;
+    }
+  }
+}
+
+.description {
+  margin: 8px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+// An op's says a lot, so it's in the text's size
+.article[data-docs-kind='op'] .description {
+  font-size: 1rem;
+}
+
+.headings {
+  position: sticky;
+  top: 28px;
+  flex: 0 0 190px;
+  padding-right: 20px;
+
+  nav {
+    max-height: calc(100cqh - 56px);
+  }
+}
+
+// Narrower, the list would take its width from the page's drawings
+@container page (max-width: 1080px) {
+  .headings {
+    display: none;
+  }
+}

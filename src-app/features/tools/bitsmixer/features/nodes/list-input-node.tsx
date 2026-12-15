@@ -43,7 +43,7 @@ import { setTyped, useRoomBelow } from './input-node';
 import { useSourceReason } from './status/use-source-reason';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { inputHeader } from './input-header';
-import { portGlyph } from './node-ports';
+import { portGlyph } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 import {

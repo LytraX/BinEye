@@ -2,7 +2,8 @@
  * An entry of the picker, the group it's in, and the groups' order.
  */
 import type { ListedChain } from '@/bitsmixer/stores/chain-list';
-import { CATEGORY_ORDER, type OpCategory } from '@/bitsmixer/engine/ops';
+import { CATEGORY_ORDER } from '@shared/tools/bitsmixer/op-spec';
+import type { OpCategory } from '@/bitsmixer/engine/ops';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import type { SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
 import { sidebarGroups } from '@features/node-canvas/picker/ops-sidebar-search';

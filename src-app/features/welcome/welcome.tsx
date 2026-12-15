@@ -1,11 +1,13 @@
 /**
  * The start screen (docs/en/architecture/START_SCREEN.md): a new document of each kind, the app's
- * Open, the examples, and what the app is and where to get it.
+ * Open, the documentation, the examples, and what the app is and where to get it.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Markdown from 'marked-react';
-import { LuFolderOpen } from 'react-icons/lu';
+import { LuBookOpen, LuFolderOpen } from 'react-icons/lu';
+import { Link } from 'react-router';
+import { docAddress } from '@shared/docs/address';
 import { EXAMPLE_KINDS, toolOfKind } from '@features/examples';
 import { isMsStorePackage } from '@utils/system';
 import { markdownLinkRenderer } from '@ui/markdown-links';
@@ -56,15 +58,21 @@ export function Welcome({ notice }: { notice?: ReactNode }) {
               );
             })}
           </div>
-          <button
-            type="button"
-            className={styles.openFile}
-            data-start-open=""
-            onClick={() => void openFile()}
-          >
-            <LuFolderOpen aria-hidden />
-            {t('startScreen.openFile')}
-          </button>
+          <div className={styles.more}>
+            <button
+              type="button"
+              className={styles.openFile}
+              data-start-open=""
+              onClick={() => void openFile()}
+            >
+              <LuFolderOpen aria-hidden />
+              {t('startScreen.openFile')}
+            </button>
+            <Link className={styles.openFile} to={docAddress('en')} data-start-help="">
+              <LuBookOpen aria-hidden />
+              {t('ui.help.open')}
+            </Link>
+          </div>
         </section>
 
         <ExamplesPicker onOpen={example => void openExample(example)} />

@@ -25,7 +25,7 @@ import type { RecordView } from '../use-record';
 import { PIN_DRAG } from '../pin-drag';
 import { RowActions } from '../row-actions';
 import type { CopyMenuAt } from '../copy-menu';
-import { isTyping } from '@/bitsmixer/features/sheets/bitsmixer-sheet/sheet-keys';
+import { isTyping } from '@utils/typing-target';
 import type { ReaderTarget } from '../row-reader';
 import styles from '../tree-view.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';

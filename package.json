@@ -20,7 +20,8 @@
     "test:float-full": "node scripts/jest/float-full.mjs",
     "check-comments": "node scripts/check-comments.mjs",
     "check-op-docs": "node scripts/bitsmixer/check-op-docs.mjs",
-    "check": "npm run check-comments && npm run check-op-docs && npm run typecheck && npm run lint && npm run test"
+    "check-docs": "node scripts/docs/check.mjs",
+    "check": "npm run check-comments && npm run check-op-docs && npm run check-docs && npm run typecheck && npm run lint && npm run test"
   },
   "repository": {
     "type": "git",
@@ -67,6 +68,7 @@
     "@babel/preset-env": "^7.28.3",
     "@babel/preset-typescript": "^7.27.1",
     "@eslint/css": "^0.8.1",
+    "@mdx-js/rollup": "^3.1.1",
     "@svgr/plugin-jsx": "^8.1.0",
     "@svgr/plugin-svgo": "^8.1.0",
     "@testing-library/jest-dom": "^6.7.0",
@@ -95,6 +97,7 @@
     "postcss-scss": "^4.0.9",
     "prettier": "^3.5.3",
     "react-test-renderer": "^19.1.1",
+    "remark-gfm": "^4.0.1",
     "sass-embedded": "^1.89.0",
     "sharp": "^0.34.4",
     "ts-jest": "^29.4.1",

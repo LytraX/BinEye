@@ -1,0 +1,39 @@
+---
+title: A number, bit by bit
+description: Type a number, read it in four bases, and change it one bit at a time.
+order: 1
+words: getting started, tutorial, binary, hexadecimal, octal, signed, unsigned, bits
+---
+
+A number sheet shows one integer in every way at once: decimal, binary, octal, hexadecimal, and the
+smaller integers inside it.
+
+## Type a number
+
+1. Press **Numbers** on the start screen. A new document opens with a 64-bit number, 0.
+2. Press the 0 in the top row and type `1000`.
+
+<Picture src="bits-sheet.png" caption="1000 in a 64-bit number, and in its two halves" />
+
+Under the number are its other forms, each after its base: `2:1111101000`, `8:1750` and `16:3E8`.
+Under those are the bits, from 64 at the left to 1 at the right. The ones that are set are yellow.
+
+## Read its parts
+
+The rows below cut the same 64 bits into smaller integers: two of 32 bits, four of 16, eight of 8.
+`LO` marks the low half of the integer above, and `HI` the high half.
+
+In the 8-bit row the first two are 232 and 3, because 1000 is 3 × 256 + 232.
+
+## Change a bit
+
+1. Press bit 1, the last one at the right of the top row. The number becomes 1001.
+2. Press `64 U` at the top left. It becomes `64 S`: the same bits, now read as a signed number.
+3. Press `~` in the line under the number. It turns every bit over, and 1001 becomes -1002.
+
+Every row follows each change, and you can type in any of them too.
+
+## Other sizes
+
+**Resolution** at the top left sets how many bits the number has, from 32 to 1024. **Rows** at the
+right says which parts show under it.

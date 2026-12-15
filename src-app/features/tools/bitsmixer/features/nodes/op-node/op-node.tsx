@@ -17,7 +17,7 @@ import { sizedParam, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode as OpNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '../bm-node-frame';
-import { categoryColor } from '../node-look';
+import { categoryColor } from '../category-colour';
 import { ParamRow } from '../param-row';
 import { ResultStrip } from '../result-strip';
 import { nodePoint, usePortAnchors, useNodePortWiring, useVisiblePortRows } from '../node-ports';
