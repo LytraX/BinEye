@@ -38,6 +38,12 @@ const IDS = Object.keys(LISTED_KEYS) as ListedId[];
 
 const rowId = (id: ListedId) => id.replace('.', '-').toLowerCase();
 
+/** The row every one has on the page, by its id */
+export const SHORTCUT_ROWS: ReadonlyMap<string, string> = new Map(IDS.map(id => [id, rowId(id)]));
+
+export const shortcutsAddress = (language: DocLanguage) =>
+  docAddress(language, 'reference', 'shortcuts');
+
 /** What people type for a shortcut: `ctrl+g`, `cmd+g`, `esc` */
 function typedForms(spec: KeysSpec, names: KeyNames): string[] {
   const written = [...waysOf(spec, false), ...waysOf(spec, true)].map(way =>
@@ -67,7 +73,7 @@ export function shortcutsPage(
   names: KeyNames,
   trail: Trail
 ): ListPage {
-  const address = docAddress(language, 'reference', 'shortcuts');
+  const address = shortcutsAddress(language);
   const cell = (id: ListedId): Inline => ({
     kind: 'component',
     name: 'Keys',

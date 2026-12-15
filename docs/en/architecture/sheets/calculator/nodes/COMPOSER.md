@@ -35,7 +35,7 @@ one-in, one-out nodes, and [Node Kinds](../NODE_KINDS.md) for kinds.
     in zeros (only a Number source is signed).
 - **Validity:** only the offending input is red (`invalidPorts`), as on the Color RGBA selector;
   the output is not red, it just carries no value, so its monitors show "No input value".
-- **More menu:** Copy ID, Remove, like the selectors and mappers. The composed value is read with a monitor.
+- **More menu:** Copy ID, Documentation, Remove, like the selectors and mappers. The composed value is read with a monitor.
 - **Color:** the `composer` token's, as BitsMixer's Format nodes ([Colours](../NODE_KINDS.md#colours)).
 - **Created from:** the operations sidebar's Composers group (after Selectors; Integer Words first,
   then Color RGBA), a click or the button dropped on the canvas.

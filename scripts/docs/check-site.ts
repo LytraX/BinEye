@@ -1,6 +1,6 @@
 /**
  * What must hold for the documentation as a whole: every public op and every other node has its
- * page, its description and what else it needs, no two pages have one address, every link leads
+ * page, its description and what else it needs, every shortcut its row, no two pages have one address, every link leads
  * somewhere, and every page says something in its text form with none of the markup left. Returns
  * the problems found.
  */
@@ -13,6 +13,7 @@ import {
   type Inline,
 } from '../../src-shared/typescript/docs/body';
 import type { DocEntry, DocPage } from '../../src-shared/typescript/docs/page';
+import { SHORTCUT_ROWS, shortcutsAddress } from '../../src-shared/typescript/docs/shortcuts-page';
 import type { LoadedSite } from './site';
 import { renderText, TEXT_WIDTH } from '../../src-shared/typescript/docs/text';
 import { textColumns } from '../../src-shared/typescript/docs/text-format';
@@ -111,6 +112,23 @@ export function nodeProblems({
   return problems;
 }
 
+/** The shortcuts without a row on their page, and the rows that don't say what theirs does */
+export function shortcutProblems({ pages, language }: Pick<LoadedSite, 'pages' | 'language'>) {
+  const page = pages.find(({ address }) => address === shortcutsAddress(language));
+  const rows = new Map(
+    [...blocksIn(page?.body ?? [])].flatMap(block =>
+      block.kind === 'table'
+        ? (block.rowIds ?? []).map((id, i) => [id, block.rows[i]] as const)
+        : []
+    )
+  );
+  return [...SHORTCUT_ROWS].flatMap(([id, row]) => {
+    const cells = rows.get(row);
+    if (!cells) return [`${id}: a shortcut without a row`];
+    return plainText(cells[0]).trim() ? [] : [`${id}: a row that misses its words`];
+  });
+}
+
 /** The drawn wires of a page that start or end on no port of their node */
 export function looseWires(body: readonly Block[]): string[] {
   return [...blocksIn(body)].flatMap(block => {
@@ -173,7 +191,7 @@ export function checkSite(site: LoadedSite): string[] {
     if (op.internal && ids.has(op.id)) problems.push(`${op.id}: an internal op with a page`);
   }
 
-  problems.push(...nodeProblems(site));
+  problems.push(...nodeProblems(site), ...shortcutProblems(site));
 
   for (const page of site.pages)
     for (const port of looseWires(page.body))

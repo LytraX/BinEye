@@ -17,8 +17,13 @@ own; their changes are listed under the release they lead to. Versions follow
 - Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer
   operation with its inputs, parameters and errors, every node and operation of Words' calculator
   with its inputs, outputs and settings, and the bits sheet's operations and formats. The examples
-  are drawn and open in their tool. There are first guides for both tools and the install notes, and
-  a search over all of it. It works offline too.
+  are drawn and open in their tool. BitsMixer's other nodes (the inputs, the views, Check, Diff, Tree
+  and the rest) have their pages too. Two pages list every shortcut, with your system's keys, and
+  every setting with its values and its default. There are first guides for both tools and the install
+  notes, and a search over all of it, which finds a shortcut by what it does or by its keys. It works
+  offline too.
+- Words and BitsMixer: a node's menu has Documentation, which opens the node's page and leaves your
+  sheet as it is. The `?` in a sheet's toolbar and Settings > About link the documentation too.
 - Words: the calculator sidebar's hover says what each node and operation does, and what to watch
   for in widths, signs and overflow. The buttons under a number in the bits sheet have their names
   on hover too.
