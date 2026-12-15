@@ -211,7 +211,9 @@ jobs:
     # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
     # Self-hosted: both architectures queue on the one bineye-windows runner, one after the other
     runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2022' }}
-    timeout-minutes: 40
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
+    # from source
+    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 40 || 150 }}
     strategy:
       fail-fast: false
       matrix:
@@ -354,7 +356,9 @@ jobs:
     if: github.ref_type == 'tag' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
     runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
-    timeout-minutes: 30
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
+    # from source
+    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 150 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
       NUMERIC: ${{ needs.version.outputs.numeric }}
@@ -457,7 +461,9 @@ jobs:
     # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer.
     # bineye-linux is Ubuntu 22.04 too
     runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    timeout-minutes: 30
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
+    # from source
+    timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -558,17 +564,17 @@ jobs:
           # The newest glibc symbol the binary needs
           objdump -T build/BinEye | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
+      # libfuse's license asks for its source where the AppImage is: the archive is in the same
+      # artifact, and deploy.yml puts it in the same folder
+      - name: The AppImage runtime's sources
+        run: bash scripts/ci/appimage-runtime-sources.sh "$VERSION" out
+
       # The same binary, staged for the snap job: the dump source of snap/snapcraft.yaml is this
       # usr/ tree plus the VERSION file the snap's metadata adopts (the desktop entry is not part
       # of it - the snap carries its own in snap/gui)
       - name: Stage the snap app dir
         run: |
           mkdir -p snap/app
-      # libfuse's license asks for its source where the AppImage is: the archive is in the same
-      # artifact, and deploy.yml puts it in the same folder
-      - name: The AppImage runtime's sources
-        run: bash scripts/ci/appimage-runtime-sources.sh "$VERSION" out
-
           cp -a AppDir/usr snap/app/
           rm -rf snap/app/usr/share/applications
           echo "$VERSION" > snap/app/VERSION

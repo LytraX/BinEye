@@ -9,7 +9,7 @@ still going for the older commit.
 | Workflow | When | What |
 | --- | --- | --- |
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
-| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, or the engine and its ops | the desktop app compiled on Ubuntu 22.04; 30 minutes |
+| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, or the engine and its ops | the desktop app compiled on Ubuntu 22.04 |
 | **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux, Windows) and as WebAssembly; AddressSanitizer and ThreadSanitizer; a short fuzz run. Every op is fuzzed longer once a week |
 | **Float full** (`float-full.yml`) | a change under `src-app/utils/float` | every case of the float core's sample plan (below) |
 
@@ -53,4 +53,5 @@ expand the red step. Its name says which part failed. In **Type-check, lint and 
 last command echoed before the error (`> tsc ...`, `> eslint ...` or `> jest`): TypeScript and
 ESLint print `file:line` for each problem, and Jest prints the failing tests under `FAIL`. A run
 that shows **cancelled** was replaced by a newer push. One stopped at its time limit usually means
-a test hangs.
+a test hangs. The jobs that compile C++ have longer limits on GitHub's runners than on self-hosted
+ones: without a cache they build every library from source.

@@ -10,6 +10,7 @@
 // - Windows: run from a VS x64 developer prompt, or this script takes vcvars64.bat's environment.
 // - WebAssembly: Emscripten from EMSDK (or --emsdk), e.g. an emsdk checkout with 7.0.0 active.
 // - The op table's generator runs with the Node that runs this script.
+// - BINEYE_BUILD_MINUTES: the build's deadline, 30 when it isn't set (CI's, for a slower machine).
 // - BINEYE_CCACHE: path to ccache, for a fresh build directory or --reconfigure.
 // - --fuzz: libFuzzer + AddressSanitizer (MSVC, or clang: CC=clang CXX=clang++).
 // - --sanitize: the engine and its test runner under ThreadSanitizer or AddressSanitizer (clang or
@@ -113,7 +114,10 @@ const targets = a.target ? ['--target', ...a.target.split(',')] : [];
 // plugin won't ship an engine whose stamp doesn't match the sources (lib/engine-stamp.ts)
 const worker = a.wasm && (!a.target || a.target.split(',').includes('bm-engine-worker'));
 const sources = worker ? sourcesHash(REPO) : null;
-const status = run('cmake', ['--build', build, ...targets], { env, timeoutMin: 30 });
+const status = run('cmake', ['--build', build, ...targets], {
+  env,
+  timeoutMin: Number(process.env.BINEYE_BUILD_MINUTES || 30),
+});
 if (status === 0 && sources) {
   if (fs.existsSync(path.join(build, GLUE_FILE)) && fs.existsSync(path.join(build, WASM_FILE))) {
     writeStamp(build, sources);

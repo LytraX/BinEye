@@ -56,7 +56,9 @@ jobs:
     name: linux-compile
     # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
     runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    timeout-minutes: 30
+    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
+    # vcpkg port from source
+    timeout-minutes: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

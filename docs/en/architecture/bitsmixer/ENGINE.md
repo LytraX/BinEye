@@ -9597,10 +9597,12 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
     (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
     workflow: every op, for 10 s.
   - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
-- **In parallel:** up to 12 targets at once, fewer when their children (`-fork=2` in the long run)
-  would take more than half the runner's cores, or more than half its free memory at 2 GiB each
-  (`bineye-linux`, the user's workstation, has run 7 at once). Each has `-rss_limit_mb=2048` and a
-  deadline of its time plus 2 minutes.
+- **In parallel:** on the self-hosted runner up to 12 targets at once, fewer when their children
+  (`-fork=2` in the long run) would take more than half the runner's cores, or more than half its
+  free memory at 2 GiB each (`bineye-linux`, the user's workstation, has run 7 at once). GitHub's
+  runner has 4 cores and 16 GB for the job alone: 4 targets at once, 2 in the long run, so 4
+  processes and 8 GiB at most. Each process has `-rss_limit_mb=2048`, and each target a deadline of
+  its time plus 2 minutes.
 - **The corpus is kept** per op between runs: on the self-hosted runner beside its vcpkg cache
   (`/home/runner/cache/bitsmixer-fuzz-corpus/<op>`), on GitHub's runners in the Actions cache. A run
   reads it with the op's seeds, its new inputs are merged in with `-merge=1`, and the oldest files
@@ -9615,8 +9617,8 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   `bitsmixer-fuzz-crashes`, when a target failed and when the job was stopped, by its limit or by
   hand: a stopped job isn't a failed one to `failure()`, so the step asks `cancelled()` too.
 - **The weekly long run:** a `schedule` (Sundays) fuzzes every op with `-fork=2` in **240 minutes in
-  all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300: the rest is for the build
-  (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.
+  all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300 (360 on GitHub's runners):
+  the rest is for the build (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.
   - **Each op's share** (`scripts/bitsmixer/lib/fuzz-time.ts`): as many come after each other as the
     ops divided by how many run at once, rounded up, and each such round gets an equal part of the
     time, less 15 s for the op's start and its corpus merge (8 s on average in a long run, a minute

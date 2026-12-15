@@ -173,7 +173,14 @@ jobs:
           && '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"},{"os":"macos","self":"bineye-macos","hosted":"macos-15"}]'
           || '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"}]') }}
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && matrix.self || matrix.hosted }}
-    timeout-minutes: 60
+    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
+    # vcpkg port from source
+    timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 60 || 180 }}
+    env:
+      # The deadlines inside the job: the engine's build and its suites
+      BINEYE_BUILD_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 90 }}
+      SUITE_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 20 || 60 }}
+      THREADS_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 10 || 30 }}
     defaults:
       run:
         shell: bash
@@ -235,7 +242,7 @@ jobs:
           export BM_COMPRESS_OUT="$RUNNER_TEMP/compressed"
           mkdir -p "$BM_COMPRESS_OUT"
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
-            --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout 20 \
+            --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout "$SUITE_MINUTES" \
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs "$MAX_JOBS" --worker-memory-mib 1280
 
       - name: The generated format detection corpus
@@ -248,7 +255,7 @@ jobs:
       - name: The store and the evaluator from several threads
         run: |
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
-            --suites concurrency --scale 1 --timeout 10 \
+            --suites concurrency --scale 1 --timeout "$THREADS_MINUTES" \
             --timings "$RUNNER_TEMP/engine-timings.json" --jobs 1
 
       - name: No side effects in pure ops
@@ -271,8 +278,13 @@ jobs:
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     # About 5 minutes to the size step, then about half a minute a build on the self-hosted
     # runner: a few changed ops take about 10 minutes in all. Every op's size (the manual
-    # run's sizes: all) builds the engine once per op, about 85 minutes
-    timeout-minutes: ${{ inputs.sizes == 'all' && 150 || 30 }}
+    # run's sizes: all) builds the engine once per op, about 85 minutes there. GitHub's runners have
+    # fewer cores and no ccache, so longer limits (360 is the most a job may have there)
+    timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && (inputs.sizes == 'all' && 150 || 30) || (inputs.sizes == 'all' && 360 || 180) }}
+    env:
+      # The deadlines inside the job: each build of the engine and the vectors
+      BINEYE_BUILD_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 90 }}
+      SUITE_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 20 || 60 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -329,7 +341,7 @@ jobs:
       - name: The vectors in WebAssembly
         run: |
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
-            --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout 20 \
+            --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout "$SUITE_MINUTES" \
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib 1280
 
       - name: The generated format detection corpus in WebAssembly
@@ -382,9 +394,15 @@ jobs:
       matrix:
         sanitize: [thread, address]
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
-    timeout-minutes: 60
-    # clang 18 or newer, as for the fuzz job below
+    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
+    # vcpkg port from source
+    timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 60 || 240 }}
     env:
+      # The deadlines inside the job: the engine's build, the suites and each item of them
+      BINEYE_BUILD_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
+      SUITE_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 40 || 120 }}
+      ITEM_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 25 || 60 }}
+      # clang 18 or newer, as for the fuzz job below
       CC: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang-20' || 'clang-18' }}
       CXX: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
     steps:
@@ -441,7 +459,8 @@ jobs:
         run: |
           export TSAN_OPTIONS="$TSAN_OPTIONS:external_symbolizer_path=$ASAN_SYMBOLIZER_PATH"
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
-            --suites core,vectors,graphs,container,concurrency --scale 1 --timeout 40 --item-timeout 25 \
+            --suites core,vectors,graphs,container,concurrency --scale 1 \
+            --timeout "$SUITE_MINUTES" --item-timeout "$ITEM_MINUTES" \
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
 
   # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
@@ -449,23 +468,30 @@ jobs:
   #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
   #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
   # - the weekly schedule fuzzes every op with -fork, each for its share of 240 minutes, so the run
-  #   ends inside the job's 300 however many ops there are, with an hour for the build and the last
-  #   merges; a manual run with `minutes` gives each op that long, and one without fuzzes what
+  #   ends inside the job's limit however many ops there are, with an hour (two on GitHub's runners)
+  #   for the build and the last merges; a manual run with `minutes` gives each op that long, and one without fuzzes what
   #   changed against its `base`;
-  # - up to 12 targets at once, bounded by the job's available CPU and memory. Each target
-  #   uses -rss_limit_mb=2048;
+  # - as many targets at once as the runner holds (FUZZ_JOBS below). Each target uses
+  #   -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
   #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
   # - a crash's input is uploaded as an artifact, also when the job is stopped by its limit.
   fuzz:
     name: fuzz
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 300 || 45 }}
-    # clang 18 or newer: AddressSanitizer before LLVM 18 can die as it starts on kernels that
-    # randomise with 32 bits (Ubuntu 22.04's clang 14 did, on bineye-linux). bineye-linux has
-    # clang-20 from apt.llvm.org beside the system's 14 (docs/en/setup/self-hosted-runners.md);
-    # GitHub's ubuntu-24.04 image ships clang-18.
+    # The longer limits are GitHub's runners' (360 is the most a job may have there)
+    timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && ((github.event_name == 'schedule' || inputs.minutes != '') && 300 || 45) || ((github.event_name == 'schedule' || inputs.minutes != '') && 360 || 210) }}
     env:
+      # The deadline of the engine's build
+      BINEYE_BUILD_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
+      # How many targets at once. The self-hosted runner shares its machine: up to 12, within half
+      # its free cores and memory. GitHub's has 4 cores and 16 GB for this job alone: 4 processes of
+      # at most 2 GiB each, which is 2 targets in the long run (-fork=2)
+      FUZZ_JOBS: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && '--max-jobs 12 --worker-memory-mib 2048' || ((github.event_name == 'schedule' || inputs.minutes != '') && '--jobs 2' || '--jobs 4') }}
+      # clang 18 or newer: AddressSanitizer before LLVM 18 can die as it starts on kernels that
+      # randomise with 32 bits (Ubuntu 22.04's clang 14 did, on bineye-linux). bineye-linux has
+      # clang-20 from apt.llvm.org beside the system's 14 (docs/en/setup/self-hosted-runners.md);
+      # GitHub's ubuntu-24.04 image ships clang-18.
       CC: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang-20' || 'clang-18' }}
       CXX: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
     steps:
@@ -494,6 +520,7 @@ jobs:
           MINUTES: ${{ inputs.minutes }}
           BASE: ${{ github.base_ref || inputs.base }}
         run: |
+          read -ra at_once <<< "$FUZZ_JOBS"
           if [ -n "$LONG" ]; then
             if [ -n "$MINUTES" ]; then
               time=(--seconds $((MINUTES * 60)))
@@ -502,7 +529,7 @@ jobs:
             fi
             echo "time=${time[*]}" >> "$GITHUB_OUTPUT"
             node scripts/bitsmixer/fuzz.mjs --plan --all "${time[@]}" --fork 2 \
-              --max-jobs 12 --worker-memory-mib 2048 --github-output
+              "${at_once[@]}" --github-output
           else
             node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
           fi
@@ -565,8 +592,9 @@ jobs:
           SECONDS_EACH: ${{ steps.plan.outputs.seconds }}
           CORPUS: ${{ steps.corpus.outputs.dir }}
         run: |
+          read -ra at_once <<< "$FUZZ_JOBS"
           common=(--build "$RUNNER_TEMP/fuzz" --max-len 4096 --corpus "$CORPUS" --corpus-cap-mb 16
-                  --max-jobs 12 --worker-memory-mib 2048
+                  "${at_once[@]}"
                   --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
           if [ -n "$LONG" ]; then
             read -ra time <<< "$TIME"
