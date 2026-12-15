@@ -27,6 +27,7 @@ import {
   portWires,
   sentence,
 } from '@features/node-canvas/nodes/port-hover';
+import type { NodeEntryPort } from './node-entries';
 import { nodeTitle } from './node-look';
 
 const K = 'tools.bitsmixer.ports';
@@ -128,6 +129,17 @@ export function diffPortName(id: string): string | undefined {
 export function checkOutputName(id: string): string {
   return sentence(i18n.t(`tools.bitsmixer.nodes.check.outputs.${id}` as TranslationKey));
 }
+
+/** A port's name by its entry (node-entries.ts), as its node writes it */
+function entryPortName({ nameKey, verbatim }: NodeEntryPort): string | undefined {
+  if (!nameKey) return undefined;
+  const name = i18n.t(nameKey);
+  return verbatim ? name : sentence(name);
+}
+
+/** The picker's glyph of a port of a node that isn't an op */
+export const entrySignature = (side: 'in' | 'out', port: NodeEntryPort): SignaturePort =>
+  kindSignature(side, port.type, port.takes, entryPortName(port));
 
 interface SpecPort {
   type: string;
