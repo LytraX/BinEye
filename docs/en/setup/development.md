@@ -150,7 +150,7 @@ the snap are off (macOS's minutes cost ten times Linux's). The first job runs `s
 | `BinEye-<v>-web` | the web app (`dist/`), also embedded by the desktop builds |
 | `bineye-<v>-vsix` | `bineye-<v>.vsix`; its README's images point at `https://bineye.lytrax.io/downloads/<v>/vscode/images/` for a tag, at bineye-next for any other run |
 | `BinEye-<v>-windows` | x64: `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
-| `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same windows-2022 runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
+| `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same Windows runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1), `BinEye-<v>-appimage-runtime-sources.tar.xz` (the sources of its runtime and of libfuse, which the LGPL asks for beside it) |
 | `BinEye-<v>-snap-app` | the snap's staging dir (`usr/` and the `VERSION` file) - the input of the snap job, not for download |

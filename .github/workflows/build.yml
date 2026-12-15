@@ -204,13 +204,11 @@ jobs:
     name: windows (${{ matrix.arch }})
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.windows
-    # windows-2022: VS 2022 (the v143 toolset the MSIX's VC runtime path names) and NSIS 3.10 are
-    # on the image; windows-2025 has no NSIS. Both architectures build here: the arm64 one is a
-    # cross build (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and
-    # NSIS as x64. The windows-11-arm runner (works in private repos since 2026-01) gets no use:
-    # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
+    # windows-2025-vs2026: VS 18 (2026), the compiler of the local builds too; the image has no
+    # NSIS, a step installs it. Both architectures build here: the arm64 one is a cross build
+    # (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and NSIS as x64.
     # Self-hosted: both architectures queue on the one bineye-windows runner, one after the other
-    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2022' }}
+    runs-on: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-windows' || 'windows-2025-vs2026' }}
     # The longer limit is GitHub's runners': fewer cores, and after a cache miss every vcpkg port
     # from source
     timeout-minutes: ${{ (github.event.repository.private && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 40 || 150 }}
@@ -266,6 +264,15 @@ jobs:
         with:
           # its own cache per architecture: the arm64 packages share nothing with the x64 ones
           cache-key: ${{ matrix.arch == 'x64' && 'windows' || 'windows-arm64' }}
+
+      # GitHub's image has no NSIS; a self-hosted runner has its own
+      - name: Install NSIS
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis --version 3.11 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco failed ($LASTEXITCODE)" }
+            Add-Content -Path $env:GITHUB_PATH -Value (Join-Path ${env:ProgramFiles(x86)} 'NSIS') -Encoding utf8
+          }
 
       - name: Tools
         run: |

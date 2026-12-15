@@ -170,8 +170,8 @@ jobs:
       matrix:
         include: >-
           ${{ fromJSON((((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self'
-          && '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"},{"os":"macos","self":"bineye-macos","hosted":"macos-15"}]'
-          || '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"}]') }}
+          && '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2025-vs2026"},{"os":"macos","self":"bineye-macos","hosted":"macos-15"}]'
+          || '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2025-vs2026"}]') }}
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && matrix.self || matrix.hosted }}
     # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
     # vcpkg port from source

@@ -11,7 +11,7 @@ anyone can propose. The workflows hold to this even when `RUNNERS` says `self` (
 
 ## Choosing GitHub or the runners
 
-Every job's `runs-on` picks a GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `windows-2022`,
+Every job's `runs-on` picks a GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `windows-2025-vs2026`,
 `macos-15`) or a runner label, from the first of these that is set:
 
 1. The **`runners` input** of a manual run: `github` or `self`. The web form (**Run workflow**)
@@ -71,10 +71,10 @@ Four labels. A runner takes one job at a time; several runners can share a label
   BitsMixer's sanitizer and fuzz jobs call `clang-20` and `clang++-20` on a self-hosted runner
   (Ubuntu 22.04's clang 14 has an AddressSanitizer that can fail to start on some kernels); install
   them from LLVM's apt repository beside the system's clang.
-- **Windows (`bineye-windows`):** Visual Studio 2022 with the C++ workload (the jobs ask for
-  `[17.0,18.0)`), the Windows SDK (`makeappx`, `MakePri`), CMake, NSIS (`makensis`), Git for Windows
-  and PowerShell 7. Git's `bin` folder must come first on the runner's `PATH`: a `shell: bash`
-  step otherwise finds `C:\Windows\System32\bash.exe`, which starts WSL.
+- **Windows (`bineye-windows`):** Visual Studio 18 (2026) with the C++ workload, its CMake tools
+  and the ARM64 tools (the jobs ask for `[18.0,19.0)`), the Windows SDK (`makeappx`, `MakePri`),
+  NSIS (`makensis`), Git for Windows and PowerShell 7. Git's `bin` folder must come first on the
+  runner's `PATH`: a `shell: bash` step otherwise finds `C:\Windows\System32\bash.exe`, which starts WSL.
 - **macOS (`bineye-macos`):** Xcode and its Command Line Tools (`clang`, `codesign`, `lipo`,
   `vtool`, `ditto`, `PlistBuddy`), `cmake` and `ninja`.
 - **Snap (`bineye-snap`):** systemd and snapd, and passwordless `sudo`: the job installs the

@@ -766,9 +766,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
 
   # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
   # (vcvars), the folder under it is named after the target architecture and the toolset:
-  # Microsoft.VC143.CRT for VS 2022's v143 (CI's), Microsoft.VC145.CRT for VS 18's v145 (the
-  # runtime of the toolset that built the exe; the newest when there are several, VC143 when
-  # there is none). The app imports vcruntime140 and msvcp140 on
+  # Microsoft.VC145.CRT for VS 18's v145 (the runtime of the toolset that built the exe; the newest
+  # when there are several, VC145 when there is none). The app imports vcruntime140 and msvcp140 on
   # both architectures, and vcruntime140_1 additionally on x64; the arm64 folder has all three
   # (its vcruntime140_1 is Microsoft's ARM64X hybrid), so every architecture copies the same set.
   file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)
@@ -778,7 +777,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     list(SORT BINEYE_VC_CRT_DIRS COMPARE NATURAL ORDER DESCENDING)
     list(GET BINEYE_VC_CRT_DIRS 0 BINEYE_VC_CRT_DIR)
   else()
-    set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
+    set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC145.CRT")
   endif()
 
   # Add custom target to create MSIX package
