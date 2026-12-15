@@ -494,7 +494,7 @@ int run(const std::string& outPath) {
     });
 
     if (generated) {
-        w.navigate(origin + "/__bineye/bm-selftest/selftest/index.html" +
+        w.navigate(origin + "/__bineye/bm-selftest/tools/bitsmixer/selftest/index.html" +
                    (stall.empty() ? std::string() : "?stall=" + stall));
     } else {
         w.dispatch([wp] { wp->terminate(); });

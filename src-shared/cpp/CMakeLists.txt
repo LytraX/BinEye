@@ -81,7 +81,9 @@ find_package(Threads)
 set(BM_COMPILE_OPTIONS "")
 set(BM_LINK_OPTIONS "")
 if(MSVC)
-  list(APPEND BM_COMPILE_OPTIONS /W4 /WX /utf-8 /permissive- /wd4324)
+  # C4127, a constant condition: what a test of a template parameter is. VS 2022 warns about it,
+  # VS 18 doesn't
+  list(APPEND BM_COMPILE_OPTIONS /W4 /WX /utf-8 /permissive- /wd4324 /wd4127)
 elseif(EMSCRIPTEN)
   list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra -Werror -fwasm-exceptions -msimd128)
   list(APPEND BM_LINK_OPTIONS -fwasm-exceptions -msimd128)

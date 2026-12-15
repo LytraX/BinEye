@@ -102,7 +102,8 @@ add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GE
 
 # The format descriptions (src-shared/formats/*.bmf, and the tests' own): each parsed by
 # bm-format-check, which stops the build at one that doesn't parse with its file, line and column,
-# then embedded (scripts/bitsmixer/gen-formats.mjs). In WebAssembly the check is a Node program
+# then embedded (scripts/bitsmixer/gen-formats.mjs). In WebAssembly the check is a Node program.
+# An x64 Windows can't run the ARM64 one: that build embeds them unchecked, the others check them
 add_executable(bm-format-check tests/format_check_main.cpp
   "${BM_REPO}/src-shared/cpp/bineye/format/description.cpp")
 bineye_cpp_settings(bm-format-check)
@@ -113,6 +114,9 @@ if(EMSCRIPTEN)
   # "type": "module" (the repository's) would load a .js as an ES module
   set_target_properties(bm-format-check PROPERTIES SUFFIX ".cjs")
   set(_bm_format_check "${BM_NODE}" "$<TARGET_FILE:bm-format-check>")
+elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64"
+       AND NOT CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "ARM64")
+  set(_bm_format_check "${CMAKE_COMMAND}" -E true)
 else()
   set(_bm_format_check "$<TARGET_FILE:bm-format-check>")
 endif()

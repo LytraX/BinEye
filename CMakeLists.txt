@@ -32,6 +32,13 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
   list(APPEND VCPKG_MANIFEST_FEATURES engine)
+  # Parse YAML's ryml needs c4core, whose port leaves out Windows on ARM64 though it builds there.
+  # Only there: on every other platform an unsupported port still stops the configure
+  # (vcpkg caches the options: a second configure has it already)
+  if(VCPKG_TARGET_TRIPLET MATCHES "^arm64-windows"
+     AND NOT "--allow-unsupported" IN_LIST VCPKG_INSTALL_OPTIONS)
+    list(APPEND VCPKG_INSTALL_OPTIONS --allow-unsupported)
+  endif()
 endif()
 
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
@@ -301,19 +308,23 @@ if(BINEYE_ENGINE)
   # linked privately, as the engine's entry point is
   target_link_libraries(BinEye PRIVATE bineye_json_check)
 
-  # The self-test page (BinEye --bm-selftest): the client and the script as ES modules, built by
-  # Node's type stripping into the build folder and embedded; never in dist/, so never on the web
+  # The self-test page (BinEye --bm-selftest): the client, the script and what they import as ES
+  # modules, built by Node's type stripping into the build folder and embedded; never in dist/, so
+  # never on the web. The script lists the files, and one that changes configures again: it may
+  # import another
   set(BM_PAGE_DIR "${CMAKE_BINARY_DIR}/bm-selftest")
-  set(BM_TS_DIR "${CMAKE_SOURCE_DIR}/src-shared/typescript/tools/bitsmixer")
-  file(GLOB BM_PAGE_SOURCES CONFIGURE_DEPENDS
-    "${BM_TS_DIR}/client/*.ts" "${BM_TS_DIR}/selftest/*.ts" "${BM_TS_DIR}/selftest/*.html")
-  list(FILTER BM_PAGE_SOURCES EXCLUDE REGEX "[.]test[.]ts$")
+  execute_process(
+    COMMAND "${BM_NODE}" "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs" --list
+    OUTPUT_VARIABLE _page_list OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  string(REGEX REPLACE "\r?\n" ";" _page_list "${_page_list}")
+  set(BM_PAGE_SOURCES "")
   set(BM_PAGE_FILES "")
-  foreach(src IN LISTS BM_PAGE_SOURCES)
-    file(RELATIVE_PATH rel "${BM_TS_DIR}" "${src}")
+  foreach(rel IN LISTS _page_list)
+    list(APPEND BM_PAGE_SOURCES "${CMAKE_SOURCE_DIR}/src-shared/typescript/${rel}")
     string(REGEX REPLACE "[.]ts$" ".js" rel "${rel}")
     list(APPEND BM_PAGE_FILES "${BM_PAGE_DIR}/${rel}")
   endforeach()
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${BM_PAGE_SOURCES})
   add_custom_command(
     OUTPUT ${BM_PAGE_FILES}
     COMMAND "${BM_NODE}" "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs" --out "${BM_PAGE_DIR}"

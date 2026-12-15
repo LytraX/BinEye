@@ -534,7 +534,10 @@ and its replay); the web's in `web/` (WEB.md).
 
 **`BinEye --bm-selftest <out.json>`** ships in every build, so the release task can run it on each
 package. Nothing in the app's UI reaches it: the page is served by the app's own server only in
-this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`.
+this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`. `build-selftest-page.mjs` takes
+the client, the script and every module they import, each in its folder under
+`src-shared/typescript`. An import the page can't have (a package, an alias) stops the build, and a
+Jest test before it.
 
 1. It writes a 2 GiB generated Base64 file in `<temp>/bineye-bm-selftest-<pid>/` and approves it.
 2. It opens a hidden window on the page (Windows: off screen, its frames kept running with
