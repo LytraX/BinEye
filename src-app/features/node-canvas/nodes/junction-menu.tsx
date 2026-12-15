@@ -15,6 +15,7 @@ export function junctionMenuItems(
   actions: JunctionMenuActions,
   turnKeys: string[] | null,
   copyId: ReactElement,
+  documentation: ReactElement | null,
   deleteLabel: string,
   onDelete: () => void,
   close: () => void
@@ -39,6 +40,7 @@ export function junctionMenuItems(
     />,
     <ContextMenu.Divider key="divider" />,
     copyId,
+    documentation,
     <ContextMenu.Item
       key="delete"
       label={deleteLabel}

@@ -49,6 +49,9 @@ export interface NodeEntry {
   page: string;
 }
 
+/** The part of BitsMixer's reference with their pages */
+export const NODE_PAGES = 'nodes';
+
 const bytesOut: NodeEntryPort = { id: FILE_OUT, type: 'bytes' };
 
 /** In the order the picker lists them */

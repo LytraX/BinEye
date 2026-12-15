@@ -4,6 +4,7 @@
  * Entropy view measures the item shown; Save to file refuses a list in words and writes nothing.
  */
 import '@i18n';
+import { MemoryRouter } from 'react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { LIST_ENTRY, LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
@@ -198,7 +199,9 @@ describe('the Hex view’s Save on a list', () => {
 
   it('writes the item shown from the node’s menu', async () => {
     const { id } = await onItem2();
-    render(<NodeMenu nodeId={id} at={{ anchor: { x: 10, y: 10 } }} onClose={jest.fn()} />);
+    render(<NodeMenu nodeId={id} at={{ anchor: { x: 10, y: 10 } }} onClose={jest.fn()} />, {
+      wrapper: MemoryRouter,
+    });
     fireEvent.click(await screen.findByRole('menuitem', { name: /Save the data as a file…/ }));
     expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id, undefined, ITEMS[1]);
   });

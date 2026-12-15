@@ -46,7 +46,7 @@ const LISTS: readonly { item: string; glyph: PortGlyph }[] = [
 export function PortLegend() {
   const { t } = useTranslation();
   return (
-    <LegendPanel ground={NODE} canvas={CANVAS}>
+    <LegendPanel tool="bitsmixer" ground={NODE} canvas={CANVAS}>
       <LegendSection title={t('ui.ports.legend.types')}>
         {TYPES.map(x => (
           <LegendRow key={x.type} name={x.type}>

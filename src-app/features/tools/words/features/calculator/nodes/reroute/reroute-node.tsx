@@ -10,6 +10,7 @@ import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document
 import { nodeAddress } from '@/words/stores/node-name';
 import { sheetEdges } from '../../hooks/sheet-values';
 import { isKind } from '../../node-types/models';
+import { nodePage } from '../../node-types/node-page';
 import { rerouteModel } from '../../node-types/reroute/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { calculatorPortHover } from '../port-hover';
@@ -73,6 +74,7 @@ const RerouteNodeComponent: React.FC<KindNodeProps> = ({
       ground={NODE_GROUND}
       portHover={portHover}
       menu={MENU}
+      page={nodePage(node)}
       onAngleChange={handleAngleChange}
       deleteLabel={t('tools.words.nodes.rerouteDelete')}
       onDelete={() => useCalculatorStore.getState().removeNode(id)}

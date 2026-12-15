@@ -309,7 +309,9 @@ describe('the button', () => {
   it('is in a monitor’s own menu, which opens the window on it, and shows it in the open one', () => {
     const [, hex, other] = setup();
     const menu = (id: string) =>
-      render(<NodeMenu nodeId={id} at={{ anchor: { x: 0, y: 0 } }} onClose={() => undefined} />);
+      render(<NodeMenu nodeId={id} at={{ anchor: { x: 0, y: 0 } }} onClose={() => undefined} />, {
+        wrapper: MemoryRouter,
+      });
     const first = menu(hex);
     fireEvent.click(screen.getByText('Open in a window'));
     first.unmount();

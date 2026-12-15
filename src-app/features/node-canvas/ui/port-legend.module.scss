@@ -69,3 +69,10 @@
 .row > .note {
   line-height: 1.35;
 }
+
+// The way to the tool's documentation, after what the panel says itself
+.documentation {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--menu-border);
+}

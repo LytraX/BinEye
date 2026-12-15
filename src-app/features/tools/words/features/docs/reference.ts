@@ -11,6 +11,7 @@ import {
   paletteEntries,
   type PaletteEntry,
 } from '../calculator/node-types/palette';
+import { CALCULATOR_PAGES, entryPage, groupPage } from '../calculator/node-types/node-page';
 import { bitsSheetPage, type Picture } from './bits-sheet-page';
 import { categoryOf, exampleDrawing, nodeDrawing } from './drawn-node';
 import { exampleDocument, exampleGraph, exampleNode, portsOf } from './example-graph';
@@ -18,9 +19,6 @@ import { EXAMPLES, type EntryKey, type NodeExample } from './examples';
 import { docPorts, portName } from './ports';
 import { nodeSettings } from './settings';
 import { wordsTexts, type WordsTexts } from './words-of';
-
-/** The last part of an entry's key: `bit-range`, `shift-left`; a kind without parts is its own */
-const nameOf = (key: string) => key.slice(key.lastIndexOf('.') + 1);
 
 function docNode(entry: PaletteEntry, words: WordsTexts): DocNode {
   const { t, docs } = words;
@@ -33,7 +31,7 @@ function docNode(entry: PaletteEntry, words: WordsTexts): DocNode {
   const captions: Record<string, string> = docs.captions[key];
   return {
     key,
-    name: nameOf(key),
+    name: entryPage(key),
     title,
     ...(entry.nameKey ? { symbol: label } : {}),
     description: t(entry.descriptionKey),
@@ -66,7 +64,7 @@ export function wordsReference(language: DocLanguage, picture: Picture): NodesRe
   const groups = PALETTE_GROUPS.map(({ group, nameKey }): DocNodeGroup => {
     const own = entries.filter(entry => entry.group === group);
     return {
-      name: group.replace(/^operation-/, ''),
+      name: groupPage(group),
       title: t(nameKey),
       line: docs.groups[group],
       category: categoryOf(own[0].colorToken),
@@ -77,7 +75,7 @@ export function wordsReference(language: DocLanguage, picture: Picture): NodesRe
     tool: 'words',
     sheets: [
       {
-        name: 'calculator',
+        name: CALCULATOR_PAGES,
         ...docs.calculator,
         search: { aliases: [], words: [] },
         groups,

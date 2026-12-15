@@ -5,6 +5,7 @@
  */
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { MemoryRouter } from 'react-router';
 import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { portColor } from '@features/node-canvas/ui/connection-dot';
@@ -183,7 +184,7 @@ describe('the picker’s glyphs', () => {
 
 describe('the canvas’s legend', () => {
   it('opens from its button, draws every shape with the port component, closes on Escape', () => {
-    const { container } = render(<PortLegend />);
+    const { container } = render(<PortLegend />, { wrapper: MemoryRouter });
     const button = container.querySelector('[data-port-legend-button]') as HTMLElement;
     expect(document.querySelector('[data-port-legend]')).toBeNull();
     fireEvent.click(button);
@@ -218,7 +219,7 @@ describe('the canvas’s legend', () => {
   });
 
   it('its list row: four shapes outlined, each with its hover in the ports’ words (fix 1)', () => {
-    const { container } = render(<PortLegend />);
+    const { container } = render(<PortLegend />, { wrapper: MemoryRouter });
     fireEvent.click(container.querySelector('[data-port-legend-button]') as HTMLElement);
     const row = document.querySelector('[data-legend-row="list"]') as HTMLElement;
     expect(row.textContent).toBe('A list: its item’s shape, outlined');
@@ -261,11 +262,22 @@ describe('the canvas’s legend', () => {
       <>
         <PortLegend />
         <div data-outside />
-      </>
+      </>,
+      { wrapper: MemoryRouter }
     );
     fireEvent.click(container.querySelector('[data-port-legend-button]') as HTMLElement);
     expect(document.querySelector('[data-port-legend]')).not.toBeNull();
     fireEvent.pointerDown(container.querySelector('[data-outside]') as HTMLElement);
+    expect(document.querySelector('[data-port-legend]')).toBeNull();
+  });
+
+  it('ends with a link to the tool’s documentation, which closes it', () => {
+    const { container } = render(<PortLegend />, { wrapper: MemoryRouter });
+    fireEvent.click(container.querySelector('[data-port-legend-button]') as HTMLElement);
+    const link = document.querySelector('[data-port-legend]')?.querySelector('a') as HTMLElement;
+    expect(link.textContent).toBe('Documentation');
+    expect(link.getAttribute('href')).toBe('/help/en/guides/bitsmixer');
+    fireEvent.click(link);
     expect(document.querySelector('[data-port-legend]')).toBeNull();
   });
 });

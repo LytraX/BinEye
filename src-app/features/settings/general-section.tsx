@@ -1,6 +1,6 @@
 /**
  * General: the app-wide settings (how BinEye is updated), then About: the version,
- * where the settings are kept on the web, the license line, and the links: what's new, the privacy
+ * where the settings are kept on the web, the license line, and the links: the documentation, what's new, the privacy
  * policy, the license, the source code, the third-party notices and the install notes. The source
  * code link is on every host, the web app's included: the AGPL asks that people who use BinEye over
  * a network can find it.
@@ -16,6 +16,7 @@ import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settin
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
 import { isStoragePersisted } from '@utils/store/persistent-storage';
 import pkg from '@root/package.json';
+import { docAddress } from '@shared/docs/address';
 import { PRIVACY_POLICY_URL, SOURCE_CODE_URL } from './links';
 import { GENERAL_SECTION, registerSettingsSection } from './registry';
 
@@ -66,6 +67,7 @@ export function GeneralSection() {
             <QuietLine>{t('ui.settings.freeSoftware')}</QuietLine>
           </Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', mt: 1, fontSize: 'sm' }}>
+            {link(docAddress('en'), t('ui.help.open'))}
             {link('/help/whats-new', t('ui.updates.whatsNew'))}
             {link(PRIVACY_POLICY_URL, t('ui.settings.privacy'))}
             {link('/help/license', t('ui.settings.license'))}

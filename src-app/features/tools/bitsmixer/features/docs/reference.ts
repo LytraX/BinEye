@@ -17,6 +17,7 @@ import docsEn, { type BitsmixerDocsTexts } from '@i18n/languages/en/docs-bitsmix
 import bitsmixerEn from '@i18n/languages/en/tools/bitsmixer';
 import {
   NODE_ENTRIES,
+  NODE_PAGES,
   type EntryKind,
   type NodeEntry,
   type NodeEntryPort,
@@ -157,7 +158,7 @@ export function bitsmixerReference(
     settingsTitle: docs.controls,
     sheets: [
       {
-        name: 'nodes',
+        name: NODE_PAGES,
         title,
         line,
         flat: true,

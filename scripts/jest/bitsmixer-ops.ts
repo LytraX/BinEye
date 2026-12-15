@@ -23,11 +23,14 @@ function readJson<T>(file: string): T {
 const shared = readJson<SharedParams>(path.join(OPS_DIR, 'shared-params.json'));
 
 const ops = findOpDirs(OPS_DIR).map(dir => ({
+  folder: path.relative(OPS_DIR, dir).split(path.sep).join('/'),
   spec: resolveSharedParams(readJson(path.join(dir, 'op.json')), shared) as OpSpec,
   texts: readJson<OpTexts>(path.join(dir, 'texts.en.json')),
 }));
 
 export const opSpecs: OpSpec[] = ops.map(o => o.spec).sort((a, b) => a.id.localeCompare(b.id));
+
+export const opFolders = Object.fromEntries(ops.map(o => [o.spec.id, o.folder]));
 
 export const bitsmixerTexts = buildOpTexts(
   ops.map(o => ({ id: o.spec.id, texts: o.texts })),

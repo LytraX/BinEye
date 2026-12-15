@@ -18,8 +18,8 @@
  * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
  *
- * Every node's menu ends with *Copy ID*, under *Rename…* where the node has a name that can be
- * changed (not in a built-in chain's definition).
+ * Every node's menu ends with *Copy ID* and *Documentation*, under *Rename…* where the node has a
+ * name that can be changed (not in a built-in chain's definition). A chain has no page of its own.
  */
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
@@ -36,6 +36,7 @@ import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { canRename, nodeAddress } from '@/bitsmixer/stores/node-name';
 import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
+import { documentationItem } from '@features/node-canvas/nodes/documentation-item';
 import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
@@ -48,6 +49,7 @@ import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
 import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
 import { useInWindowLabel } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { isMonitorNode } from './node-look';
+import { nodePage } from './node-page';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isHTMLElement } from '@ui/owner-window';
 
@@ -152,6 +154,7 @@ export function NodeMenu({
         ]
       : []),
     copyId,
+    documentationItem(nodePage(node), onClose),
   ];
   if (node.kind === 'monitor.save' && saveDestination) {
     const { choice, reason, choose, forget } = saveDestination;

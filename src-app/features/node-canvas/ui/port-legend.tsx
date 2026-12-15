@@ -1,7 +1,7 @@
 /**
  * The canvas's legend of the ports: a small `?` button after the zoom opens a panel that says what
  * their shapes, strength and colour mean. The panel and the rows every tool has are here; a tool
- * gives the rows of its own types around them. Every shape is drawn by the canvas's own port
+ * gives the rows of its own types around them, and the panel ends with a link to its documentation. Every shape is drawn by the canvas's own port
  * component (`PortShape`), so the legend can't drift from the canvas. It closes on Escape, on a
  * press anywhere else and on its button.
  */
@@ -17,8 +17,12 @@ import {
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
 import { LuCircleHelp } from 'react-icons/lu';
+import { guideAddress } from '@shared/docs/address';
+import type { Tool } from '@shared/domain/tools';
 import { ContextMenu } from '@ui/menu';
+import { markdownLinkRenderer } from '@ui/markdown-links';
 import { SectionHeading } from '@ui/section-heading';
+import { isVSCode } from '@utils/system';
 import type { PortGlyph, PortType } from '../geometry/ports';
 import { portColor, PortShape } from './connection-dot';
 import styles from './port-legend.module.scss';
@@ -152,10 +156,12 @@ export function LegendSides({ children }: { children?: ReactNode }) {
 
 /** The button with its panel; `children` are the sections */
 export function PortLegend({
+  tool,
   ground,
   canvas,
   children,
 }: {
+  tool: Tool;
   /** A node's ground */
   ground: string;
   /** The sheet's ground, for what's drawn on it (a wire's chip) */
@@ -222,6 +228,17 @@ export function PortLegend({
             >
               <div className={styles.title}>{title}</div>
               <Ground value={ground}>{children}</Ground>
+              {/* VS Code has no documentation to open. The tool stays mounted behind the page, so
+                  the panel closes as it's left */}
+              {!isVSCode && (
+                <div
+                  className={styles.documentation}
+                  data-legend-documentation
+                  onClick={() => setAnchor(null)}
+                >
+                  {markdownLinkRenderer.link(guideAddress('en', tool), t('ui.help.open'))}
+                </div>
+              )}
             </div>
           </ContextMenu.Surface>
         </ContextMenu>

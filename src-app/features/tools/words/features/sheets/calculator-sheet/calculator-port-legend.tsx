@@ -23,7 +23,7 @@ const CARRIES: readonly PortCarries[] = ['number', 'bit', 'mapper'];
 export function CalculatorPortLegend() {
   const { t } = useTranslation();
   return (
-    <PortLegend ground={NODE} canvas={CANVAS}>
+    <PortLegend tool="words" ground={NODE} canvas={CANVAS}>
       <LegendSection title={t('ui.ports.legend.types')}>
         {CARRIES.map(carries => (
           <LegendRow key={carries} name={carries}>
