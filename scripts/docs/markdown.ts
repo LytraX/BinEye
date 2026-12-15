@@ -29,11 +29,19 @@ interface Node {
   value?: string | null;
   depth?: number;
   ordered?: boolean | null;
+  /** A list item's check box */
+  checked?: boolean | null;
   start?: number | null;
   url?: string;
   name?: string | null;
   attributes?: { type: string; name?: string; value?: unknown }[];
   position?: { start: { line: number; column: number } };
+}
+
+/** A link in a written page, and its line */
+export interface WrittenLink {
+  href: string;
+  line: number;
 }
 
 /** A problem in a written page, at its line */
@@ -71,6 +79,8 @@ async function parse(file: string, text: string, format: 'md' | 'mdx'): Promise<
 const INLINE_KINDS = { strong: 'strong', emphasis: 'em' } as const;
 
 class Reader {
+  /** Every link read so far */
+  readonly links: WrittenLink[] = [];
   private readonly ids = new Set<string>();
   private readonly file: string;
   private readonly source: DocSource;
@@ -101,6 +111,9 @@ class Reader {
       case 'paragraph':
         return { kind: 'paragraph', children: this.run(children) };
       case 'list':
+        for (const item of children)
+          if (typeof item.checked === 'boolean')
+            this.fail(item, 'a list has no check boxes: a page has nothing to tick');
         return {
           kind: 'list',
           ...(node.ordered ? { start: node.start ?? 1 } : {}),
@@ -143,6 +156,7 @@ class Reader {
       case 'inlineCode':
         return { kind: 'code', children: [node.value ?? ''] };
       case 'link':
+        this.links.push({ href: node.url ?? '', line: node.position?.start.line ?? 1 });
         return { kind: 'link', href: node.url ?? '', children: this.run(children) };
       case 'break':
         return { kind: 'break' };
@@ -171,6 +185,7 @@ class Reader {
       if (type !== 'mdxJsxAttribute' || prop === undefined || typeof value !== 'string')
         this.fail(node, `<${name}>: a property is written out (name="value"), not an expression`);
       if (!spec.props.includes(prop)) this.fail(node, `<${name}> has no property "${prop}"`);
+      if (prop in props) this.fail(node, `<${name}> has the property "${prop}" twice`);
       props[prop] = value;
     }
     for (const prop of spec.props)
@@ -213,7 +228,7 @@ export async function readNote(
   file: string,
   text: string,
   source: DocSource
-): Promise<WrittenPage> {
+): Promise<WrittenPage & { links: WrittenLink[] }> {
   const reader = new Reader(file, source);
   const { children = [] } = await parse(file, text, 'md');
   const [title, lead, ...rest] = children;
@@ -225,22 +240,31 @@ export async function readNote(
     description: about.kind === 'paragraph' ? about.children : [],
     words: [],
     body: reader.blocks(rest),
+    links: reader.links,
   };
 }
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n)/;
 const FRONT_NAMES = ['title', 'description', 'order', 'words'];
 
+const textOf = (node: Node): string => node.value ?? (node.children ?? []).map(textOf).join('');
+
+/** Why a title or a description, which show as they are written, isn't plain text; or null */
+async function markupIn(file: string, value: string): Promise<string | null> {
+  if (/^(["']).*\1$/.test(value)) return 'quotes around it';
+  return textOf(await parse(file, value, 'md')) === value ? null : 'Markdown in it';
+}
+
 /** A guide: between its first two `---` its title, description, order and search words */
 export async function readGuide(
   file: string,
   text: string,
   source: DocSource
-): Promise<WrittenPage & { order: number }> {
+): Promise<WrittenPage & { order: number; links: WrittenLink[] }> {
   const front = FRONT.exec(text);
   if (!front) throw new PageError(file, 1, 'a guide starts with --- title, description, order ---');
   const values: Record<string, string> = {};
-  front[1].split(/\r?\n/).forEach((line, i) => {
+  for (const [i, line] of front[1].split(/\r?\n/).entries()) {
     const [, name, value] = /^(\w+):\s*(.+?)\s*$/.exec(line) ?? [];
     if (!name || !FRONT_NAMES.includes(name))
       throw new PageError(
@@ -248,8 +272,13 @@ export async function readGuide(
         i + 2,
         `"${line}": a line here is one of ${FRONT_NAMES.join(', ')}`
       );
+    if (name in values) throw new PageError(file, i + 2, `the guide's ${name} is there twice`);
+    const markup =
+      name === 'title' || name === 'description' ? await markupIn(file, value) : null;
+    if (markup)
+      throw new PageError(file, i + 2, `the ${name} has ${markup}: it shows as it is written`);
     values[name] = value;
-  });
+  }
   for (const name of ['title', 'description', 'order'])
     if (!values[name]) throw new PageError(file, 1, `the guide has no ${name}`);
   const order = Number(values.order);
@@ -257,11 +286,13 @@ export async function readGuide(
   // Its lines stay, empty, so a problem is said at the file's own line
   const body = text.replace(FRONT, part => part.replace(/[^\n]/g, ''));
   const { children = [] } = await parse(file, body, 'mdx');
+  const reader = new Reader(file, source);
   return {
     title: values.title,
     description: [values.description],
     order,
     words: values.words ? values.words.split(/,\s*/) : [],
-    body: new Reader(file, source).blocks(children),
+    body: reader.blocks(children),
+    links: reader.links,
   };
 }

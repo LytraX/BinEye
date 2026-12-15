@@ -12,11 +12,12 @@ import {
   type OpSpec,
   type OpTexts,
 } from '../tools/bitsmixer/op-spec';
+import { SIZE_UNITS } from '../tools/bitsmixer/projection/repeat-form';
 import { hexToBytes } from '../utils/hex';
 import { opAddress, referenceAddress, type DocLanguage } from './address';
 import { opTextRun, type Block, type Field, type Inline } from './body';
 import type { DocComponentData, OpLink } from './components';
-import { exampleDrawing, opDrawing, type DrawingWords, type DrawnOp } from './drawing';
+import { exampleDrawing, isHexValue, opDrawing, type DrawingWords, type DrawnOp } from './drawing';
 import type { DocPage } from './page';
 import { fill, type AppTexts, type DocsPageTexts } from './texts';
 
@@ -36,13 +37,26 @@ export interface OpPageTools {
   ops: ReadonlyMap<string, DocOp>;
   /** The engine's own errors, by key */
   engineErrors: Record<string, string>;
-  formatSize: (bytes: number) => string;
 }
 
 /** How many errors show before the page asks to show the rest */
 const ERRORS_SHOWN = 8;
 /** Inputs that differ only by their number are one line from this many on */
 const SPAN = 4;
+
+/** A byte count nothing is rounded in: in the largest unit that divides it, `64 KiB`, `16320 B` */
+export function exactSize(bytes: number): string {
+  let unit = 0;
+  let count = bytes;
+  while (count && count % 1024 === 0 && unit < SIZE_UNITS.length - 1) {
+    count /= 1024;
+    unit++;
+  }
+  return `${count} ${SIZE_UNITS[unit]}`;
+}
+
+/** The ends of what a whole number can be here: as a parameter's limit they stand for none */
+const NO_LIMIT: readonly unknown[] = [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
 
 export function opLink(op: DocOp, language: DocLanguage): OpLink {
   return {
@@ -52,9 +66,17 @@ export function opLink(op: DocOp, language: DocLanguage): OpLink {
   };
 }
 
-/** An error value's name as words: the texts' own for it, else its identifier's */
-export function slotWords(name: string, slots: Record<string, string>): string {
-  return slots[name] ?? name.replace(/([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`);
+/** The name of an error's value in an op as words: the op's own, the shared one, or its identifier */
+export function slotWords(
+  op: string,
+  name: string,
+  { slots, opSlots }: Pick<DocsPageTexts, 'slots' | 'opSlots'>
+): string {
+  return (
+    opSlots[op]?.[name] ??
+    slots[name] ??
+    name.replace(/([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)
+  );
 }
 
 function typeWords(type: string, items: readonly string[] | undefined, app: AppTexts): string {
@@ -111,7 +133,7 @@ function errorWords(key: string, values: Record<string, string>, tools: OpPageTo
   return text
     .replace(
       /\{\{(\w+)\}\}/g,
-      (_, v: string) => values[v] ?? `‹${slotWords(v, tools.texts.slots)}›`
+      (_, v: string) => values[v] ?? `‹${slotWords(owner, v, tools.texts)}›`
     )
     .replace(/`/g, '');
 }
@@ -173,9 +195,10 @@ function amountWords(
 }
 
 function listWords(items: readonly string[], word: string): string {
-  return items.length < 2
-    ? items.join('')
-    : `${items.slice(0, -1).join(', ')} ${word} ${items.at(-1)}`;
+  if (items.length < 2) return items.join('');
+  // An item with a comma of its own ("Integer, 8 bits") would read as two
+  const mark = items.some(item => item.includes(',')) ? ';' : ',';
+  return `${items.slice(0, -1).join(`${mark} `)} ${word} ${items.at(-1)}`;
 }
 
 type Facts = Field['facts'];
@@ -264,15 +287,25 @@ function inputFields(op: DocOp, tools: OpPageTools): Field[] {
   return fields;
 }
 
+/** Everything a parameter's port takes: "text or list" */
+function portTypes(
+  { type, accepts = [] }: NonNullable<OpParam['port']>,
+  texts: DocsPageTexts,
+  app: AppTexts
+): string {
+  const types = [type, ...accepts].map(name => typeWords(name, undefined, app));
+  return listWords([...new Set(types)], texts.facts.or);
+}
+
 function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
-  const { texts, app, formatSize } = tools;
+  const { texts, app } = tools;
   const { facts } = texts;
   const own = op.texts.params[param.id];
   const number = (value: number | string) =>
-    param.unit === 'bytes' ? formatSize(Number(value)) : String(value);
+    param.unit === 'bytes' ? exactSize(Number(value)) : String(value);
   const limits: Facts = [];
-  if (param.min !== undefined || param.max !== undefined) {
-    const { min, max } = param;
+  const [min, max] = [param.min, param.max].map(v => (NO_LIMIT.includes(v) ? undefined : v));
+  if (min !== undefined || max !== undefined) {
     const words =
       min !== undefined && max !== undefined
         ? fill(facts.range, { min: number(min), max: number(max) })
@@ -299,6 +332,7 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
     param.unit === 'bytes'
       ? number(param.default as number)
       : paramValueText(texts, op, param, param.default);
+  const shown = isHexValue(param.default) ? fill(facts.hex, { value }) : value;
   return {
     id: `param-${param.id}`,
     name: own.label,
@@ -308,12 +342,12 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
       ? { values: param.values.map(id => own.values?.[id] ?? id) }
       : {}),
     facts: [
-      { name: facts.default, text: [value] },
+      { name: facts.default, text: [shown] },
       ...limits,
       ...constraintFacts(param.constraint, param.type, texts),
       ...shownFact(op, param.visibleWhen, texts),
       ...(param.port
-        ? [{ name: facts.wired, text: [typeWords(param.port.type, undefined, app)] }]
+        ? [{ name: facts.wired, text: [portTypes(param.port, texts, app)] }]
         : []),
       ...(param.advanced ? [{ name: facts.moreOptions, text: [] }] : []),
     ],
@@ -328,24 +362,29 @@ const heading = (id: string, text: string): Block => ({
 });
 
 export function opPage(op: DocOp, tools: OpPageTools): DocPage {
-  const { language, texts, app, formatSize } = tools;
+  const { language, texts, app } = tools;
   const { spec } = op;
   const { category } = spec;
   const params = spec.params.filter(p => !p.internal);
   const outputs = spec.outputs.filter(p => !p.internal);
-  const slot = (name: string) => slotWords(name, texts.slots);
+  const slot = (name: string) => slotWords(spec.id, name, texts);
   const fields = (id: string, title: string, items: Field[]): Block[] =>
     items.length ? [heading(id, title), { kind: 'fields', items }] : [];
-  // A plural's other form says the same
-  const errors = Object.entries(op.texts.errors)
-    .filter(([key]) => !/_(zero|one|two|few|many)$/.test(key))
-    .map(([, text]): Block[] => [{ kind: 'paragraph', children: opTextRun(text, slot) }]);
+  // A plural's other form says the same, and so can the errors of different causes
+  const errorTexts = new Set(
+    Object.entries(op.texts.errors)
+      .filter(([key]) => !/_(zero|one|two|few|many)$/.test(key))
+      .map(([, text]) => text)
+  );
+  const errors = [...errorTexts].map((text): Block[] => [
+    { kind: 'paragraph', children: opTextRun(text, slot) },
+  ]);
   const maxInput = spec.limits?.maxInput;
   const more: { name: string; text: Inline[] }[] = [
     ...(spec.aliases?.length
       ? [{ name: texts.op.alsoFoundAs, text: [spec.aliases.join(', ')] }]
       : []),
-    ...(maxInput ? [{ name: texts.facts.largestInput, text: [formatSize(maxInput)] }] : []),
+    ...(maxInput ? [{ name: texts.facts.largestInput, text: [exactSize(maxInput)] }] : []),
     { name: texts.op.since, text: [spec.since] },
     { name: texts.op.id, text: [{ kind: 'code' as const, children: [spec.id] }] },
   ];

@@ -83,7 +83,8 @@ function blockText(block: Block, width: number): string[] {
           type,
           [
             runText(text),
-            ...(values ? [values.join(', ')] : []),
+            // A value can have a comma of its own
+            ...(values ? [values.join('; ')] : []),
             ...facts.map(fact => `${[fact.name, runText(fact.text)].filter(Boolean).join(': ')}`),
           ].join('\n'),
         ]),

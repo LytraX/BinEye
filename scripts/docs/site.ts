@@ -8,7 +8,9 @@ import path from 'node:path';
 import { loadEngineTexts, loadOps, REPO } from '../bitsmixer/lib/ops.mjs';
 import {
   DOC_LANGUAGES,
+  guideAddress,
   INSTALL_PAGES,
+  installAddress,
   type DocLanguage,
   type InstallPage,
 } from '../../src-shared/typescript/docs/address';
@@ -36,10 +38,9 @@ import {
   type OpSpec,
   type OpTexts,
 } from '../../src-shared/typescript/tools/bitsmixer/op-spec';
-import { formatSize } from '../../src-app/features/tools/bitsmixer/utils/format';
 import docsEn from '../../src-app/i18n/languages/en/docs';
 import bitsmixerEn from '../../src-app/i18n/languages/en/tools/bitsmixer';
-import { PageError, readGuide, readNote } from './markdown';
+import { PageError, readGuide, readNote, type WrittenLink } from './markdown';
 
 const TEXTS: Record<DocLanguage, { page: DocsPageTexts; app: AppTexts }> = {
   en: {
@@ -59,8 +60,12 @@ const slash = (file: string) => file.split(path.sep).join('/');
 export interface LoadedSite extends DocSite {
   /** Every op, the internal ones too */
   ops: OpSpec[];
-  /** The readable names of the errors' values */
-  slots: Record<string, string>;
+  /** The names of the values each public op's errors fill in, by its id */
+  errorValues: Record<string, string[]>;
+  /** The words for those names */
+  errorWords: Pick<DocsPageTexts, 'slots' | 'opSlots'>;
+  /** The pages somebody wrote, with every link in them */
+  written: { file: string; address: string; links: WrittenLink[] }[];
   /** Each example as a BitsMixer document, by the name its page opens it with */
   documents: Record<string, ManifestDoc>;
   /** The files the pages are read from, for the dev server to watch */
@@ -70,11 +75,17 @@ export interface LoadedSite extends DocSite {
 /** How a picture's place in a page's data names its file until the bundler gives its address */
 export const PICTURE_MARK = 'picture:';
 
-/** A PNG's size, from its header */
-function pngSize(file: string): { width: number; height: number } {
+/** A guide's picture is captured at this device scale, to stay sharp when it's opened larger */
+const PICTURE_SCALE = 2;
+
+/** The size a captured PNG shows at, from its header: its pixels over the scale it was captured at */
+function pictureSize(file: string): { width: number; height: number } {
   const head = fs.readFileSync(file).subarray(0, 24);
   if (head.toString('latin1', 1, 4) !== 'PNG') throw new Error(`${slash(file)} isn't a PNG`);
-  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+  const [width, height] = [16, 20].map(at => head.readUInt32BE(at) / PICTURE_SCALE);
+  if (!Number.isInteger(width) || !Number.isInteger(height))
+    throw new Error(`${slash(file)} isn't a capture at scale ${PICTURE_SCALE}: its sides are odd`);
+  return { width, height };
 }
 
 function readOps(files: string[]): Map<string, DocOp> {
@@ -111,12 +122,22 @@ function sourceOf(file: string, tools: OpPageTools, files: string[]): DocSource 
       const picture = path.join(path.dirname(file), src);
       if (!fs.existsSync(picture)) throw new Error(`there is no file ${src}`);
       files.push(picture);
-      return { src: PICTURE_MARK + slash(picture), ...pngSize(picture) };
+      return { src: PICTURE_MARK + slash(picture), ...pictureSize(picture) };
     },
   };
 }
 
-async function readGuides(dir: string, tools: OpPageTools, files: string[]): Promise<Guide[]> {
+/** The `{{name}}` places of the texts, each name once */
+const valueNames = (texts: readonly string[]): string[] => [
+  ...new Set(texts.flatMap(text => [...text.matchAll(/\{\{(\w+)\}\}/g)].map(([, name]) => name))),
+];
+
+async function readGuides(
+  dir: string,
+  tools: OpPageTools,
+  files: string[],
+  written: LoadedSite['written']
+): Promise<Guide[]> {
   const guides: Guide[] = [];
   const found = fs.existsSync(dir)
     ? fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.mdx'))
@@ -133,8 +154,9 @@ async function readGuides(dir: string, tools: OpPageTools, files: string[]): Pro
       throw new PageError(shown, undefined, 'a guide’s name is its address: a-z, 0-9 and -');
     files.push(file);
     const text = fs.readFileSync(file, 'utf8');
-    const guide = await readGuide(shown, text, sourceOf(file, tools, files));
+    const { links, ...guide } = await readGuide(shown, text, sourceOf(file, tools, files));
     guides.push({ ...guide, section, name: page });
+    written.push({ file: shown, address: guideAddress(tools.language, section, page), links });
   }
   return guides;
 }
@@ -157,6 +179,7 @@ function readDocuments(tools: OpPageTools): Record<string, ManifestDoc> {
 
 export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promise<LoadedSite> {
   const files: string[] = [];
+  const written: LoadedSite['written'] = [];
   const { page: texts, app } = TEXTS[language];
   const tools: OpPageTools = {
     language,
@@ -164,7 +187,6 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
     app,
     ops: readOps(files),
     engineErrors: loadEngineTexts().errors,
-    formatSize,
   };
   const docs = path.join(REPO, 'docs', language);
   const notes = await Promise.all(
@@ -172,22 +194,28 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
       const file = path.join(docs, 'setup', `${name}-install.md`);
       files.push(file);
       const shown = slash(path.relative(REPO, file));
-      return [
-        name,
-        await readNote(shown, fs.readFileSync(file, 'utf8'), sourceOf(file, tools, files)),
-      ];
+      const text = fs.readFileSync(file, 'utf8');
+      const { links, ...note } = await readNote(shown, text, sourceOf(file, tools, files));
+      written.push({ file: shown, address: installAddress(language, name), links });
+      return [name, note];
     })
   );
   const site = buildSite({
     ...tools,
     categoryOrder: CATEGORY_ORDER,
-    guides: await readGuides(path.join(docs, 'guides'), tools, files),
+    guides: await readGuides(path.join(docs, 'guides'), tools, files, written),
     installNotes: Object.fromEntries(notes) as Record<InstallPage, WrittenPage>,
   });
   return {
     ...site,
     ops: [...tools.ops.values()].map(op => op.spec),
-    slots: texts.slots,
+    errorValues: Object.fromEntries(
+      [...tools.ops.values()]
+        .filter(op => !op.spec.internal)
+        .map(({ spec, texts: { errors } }) => [spec.id, valueNames(Object.values(errors))])
+    ),
+    errorWords: texts,
+    written,
     documents: readDocuments(tools),
     files,
   };

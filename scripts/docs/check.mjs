@@ -10,7 +10,7 @@ const { loadSite } = await importRepo('scripts/docs/site.ts');
 const { checkSite } = await importRepo('scripts/docs/check-site.ts');
 const { readGuide } = await importRepo('scripts/docs/markdown.ts');
 
-/** What no guide may have, each on line 6: reading one has to fail there */
+/** What no guide may have in its text, each on line 6: reading one has to fail there */
 const REFUSED = [
   "import x from './x'",
   'export const x = 1',
@@ -21,26 +21,64 @@ const REFUSED = [
   '<Keys {...x} />',
   '<Keys />',
   '<Keys keys="A" other="b" />',
+  '<Keys keys="A" keys="B" />',
+  '- [ ] to do',
+  '- [x] done',
 ];
 
-/** The reader still refuses what a guide may not have */
-async function checkLimits() {
+/** Links that lead nowhere the check knows */
+const BROKEN = [
+  '#none',
+  '/help/en/none',
+  '/help/en/#none',
+  '/help/whats-new#none',
+  '/settings#zzz',
+  '/none',
+  'http://example.com/',
+];
+
+/** The front matter no guide may have: its lines, and the one at fault */
+const REFUSED_FRONT = [
+  [['title: T', 'title: U', 'description: D', 'order: 1'], 3],
+  [['title: T', 'description: D', 'order: 1', 'words: a', 'words: b'], 6],
+  [['title: "T"', 'description: D', 'order: 1'], 2],
+  [['title: T', 'description: D with `code`', 'order: 1'], 3],
+  [['title: T', 'description: "D"', 'order: 1'], 3],
+  [['title: T', 'description: D with a [link](/help/en/)', 'order: 1'], 3],
+  [['title: **T**', 'description: D', 'order: 1'], 2],
+];
+
+const FRONT = ['title: T', 'description: D', 'order: 1'];
+const guideText = (front, line) => ['---', ...front, '---', line, ''].join('\n');
+
+/** What a guide may not have is still refused, each at its line */
+async function checkLimits(site) {
   const problems = [];
-  for (const line of REFUSED) {
-    const text = `---\ntitle: T\ndescription: D\norder: 1\n---\n${line}\n`;
-    const message = await readGuide('guide.mdx', text, {}).then(
+  const refused = [
+    ...REFUSED.map(line => [FRONT, line, 6]),
+    ...REFUSED_FRONT.map(([front, at]) => [front, 'Text', at]),
+  ];
+  for (const [front, line, at] of refused) {
+    const message = await readGuide('guide.mdx', guideText(front, line), {}).then(
       () => 'it was read',
       error => error.message
     );
-    if (!message.startsWith('guide.mdx:6: '))
-      problems.push(`a guide with ${line} isn't refused at its line: ${message}`);
+    if (!message.startsWith(`guide.mdx:${at}: `))
+      problems.push(`a guide with ${front.join(' / ')} / ${line} isn't refused: ${message}`);
+  }
+  const { address } = site.pages.find(page => page.kind === 'guide');
+  for (const href of BROKEN) {
+    const { links } = await readGuide('guide.mdx', guideText(FRONT, `[a](${href})`), {});
+    const found = checkSite({ ...site, written: [{ file: 'guide.mdx', address, links }] });
+    if (!found.some(problem => problem.startsWith('guide.mdx:6: ')))
+      problems.push(`a guide's link to ${href} isn't refused`);
   }
   return problems;
 }
 
 try {
   const site = await loadSite();
-  const problems = [...checkSite(site), ...(await checkLimits())];
+  const problems = [...checkSite(site), ...(await checkLimits(site))];
   for (const problem of problems) console.log(problem);
   console.log(
     problems.length

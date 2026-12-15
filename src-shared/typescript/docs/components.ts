@@ -26,6 +26,7 @@ export interface DocComponentData {
   Keys: { keys: string[] };
   /** A remark, in a frame */
   Note: Record<string, never>;
+  /** `width` and `height`: its size on the page, not the file's pixels */
   Picture: { src: string; caption: string; width: number; height: number };
 }
 
@@ -66,6 +67,9 @@ function namedValue(name: string, text: string, width: number): string[] {
   return [`${name}:`, ...indent(wrapValue(text, width - 2))];
 }
 
+/** A name whose value is in hex says so */
+const hexName = (name: string, hex: boolean | undefined) => (hex ? `${name} (hex)` : name);
+
 const portNames = (node: DrawnNode, side: 'inputs' | 'outputs') =>
   node[side].map(port => `${port.label} (${port.words})`).join(', ');
 
@@ -74,14 +78,20 @@ function drawingText(drawing: Drawing, width: number): string[] {
   const inner = width - 2;
   return drawing.nodes.flatMap(node => {
     if (node.kind !== 'op')
-      return indent(namedValue(node.title, node.error ?? node.value?.text ?? '', inner));
+      return indent(
+        namedValue(
+          hexName(node.title, node.value?.form === 'hex'),
+          node.error ?? node.value?.text ?? '',
+          inner
+        )
+      );
     const from = drawing.wires.filter(w => w.to.node === node.id).map(w => title(w.from.node));
     const head = from.length ? `${node.title}, from ${from.join(' and ')}` : node.title;
     return indent([
       ...wrapWords(head, inner),
       ...node.params
         .filter(p => p.value !== undefined)
-        .flatMap(p => indent(namedValue(p.label, p.value ?? '', inner - 2))),
+        .flatMap(p => indent(namedValue(hexName(p.label, p.hex), p.value ?? '', inner - 2))),
     ]);
   });
 }

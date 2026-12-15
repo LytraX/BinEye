@@ -30,6 +30,8 @@ export interface DocsPageTexts {
   facts: {
     default: string;
     empty: string;
+    /** A value written in hex says so */
+    hex: string;
     on: string;
     off: string;
     range: string;
@@ -60,6 +62,8 @@ export interface DocsPageTexts {
   drawing: { input: string; result: string; moreOutputs: string; moreInputs: string };
   /** A readable name for each value an error fills in; the rest are read from their own names */
   slots: Record<string, string>;
+  /** An op's own names, by its id, for the values that `slots` would name wrongly there */
+  opSlots: Record<string, Record<string, string>>;
   opsCount: string;
   opsCountOne: string;
 }

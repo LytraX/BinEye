@@ -29,13 +29,16 @@ the notes ──────┘                                              └
 - **The page model** is `src-shared/typescript/docs/`: a page (`page.ts`) has an address, a title, a
   description, search words and a body of blocks (`body.ts`). It has no React and no DOM, so Node
   loads it too. `op-page.ts` makes an op's page, `site.ts` all of them and the contents.
+- **An error's values** show as words, "‹size of A›". `slots` in `docs.ts` has the words for a name,
+  true in every op that uses it; `opSlots` has an op's own where it means something else by the name.
 - **The build** is `scripts/docs/`. `site.ts` reads the files, `markdown.ts` turns a guide or a note
   into blocks, and `vite-plugin-docs.ts` gives the app its modules. MDX only parses: none of it is in
   the app.
 - **The app** loads nothing of this until `/help` opens. Then come the view and the contents; a
   page's text comes with its group (an op category, the guides, the install notes), the search's
   index at the first search, the examples' documents at the first one opened. The installed web app
-  keeps all of them, so the documentation works offline.
+  keeps all of them, so the documentation works offline. What doesn't load says so in its place, with
+  *Try again*, which loads the whole page again.
 - **VS Code's build** has no documentation view: the plugin puts the install notes alone
   (`features/help/install-notes.tsx`) in its place.
 
@@ -48,7 +51,8 @@ An op's node and an example's graph are drawn from data: nothing runs and nothin
 it, `drawing-layout.ts` where each goes, and `features/docs/drawing.tsx` draws it in the app's
 colours, icons and port shapes. A height in `drawing-size.ts` is also one in `drawing.module.scss`:
 change both. A graph a little wider than its frame is drawn smaller, down to 85 %; a wider one
-scrolls.
+scrolls. A value's long lines are cut to its node; text drawn with block characters, such as a QR
+code, keeps its lines, and its node is as wide as they are.
 
 *Open in BitsMixer* opens the example's document (`example-document.ts`), which has the drawing's
 places and a view on each result, by the way the start screen's examples open
@@ -87,8 +91,12 @@ composed pages in `docs/en/app` use the same code (`text-format.ts`).
 
 No code changes: the contents, the search and the checks follow the folder.
 
-A guide stays a text, so it has three limits: only the components below, their properties written out
-(`id="encode.hex.decode"`), and no imports, exports or `{expressions}`.
+A guide stays a text, so it has limits, and the check names the file and line of what breaks one:
+
+- only the components below, their properties written out (`id="encode.hex.decode"`), each once;
+- no imports, exports or `{expressions}`;
+- no check boxes (`- [ ]`);
+- a title and a description in plain words, each once: no Markdown in them and no quotes around them.
 
 | Component | Shows |
 | --- | --- |
@@ -100,7 +108,15 @@ A guide stays a text, so it has three limits: only the components below, their p
 | `<Picture src="…" caption="…" />` | a PNG beside the guide, with its caption |
 
 A link to another page is its address (`/help/en/install/windows`), and one to a heading ends with
-the heading's id (`#adding-a-guide`).
+the heading's id (`#adding-a-guide`). The app's own pages (`/settings`, `/help/whats-new`) are linked
+without a heading: the check can't know theirs.
+
+### A guide's picture
+
+Capture it in the app, at a device scale of 2 (in Chrome's developer tools, the device toolbar's
+*DPR*). Every node or row in it is whole, with an even margin around them all, and the nodes stand
+close together: the page is at most 820 px wide, and a wide picture is hard to read there. It shows at
+half its pixels, so it stays sharp when a press opens it larger.
 
 ## Adding a component
 
@@ -125,7 +141,7 @@ guides go in `docs/en/guides/<tool>/`. A reference made from something other tha
 
 | What | Where |
 | --- | --- |
-| The guides' limits; every op, example, link and heading named exists; every public op has a page; every page has a text form | `npm run check-docs` (in `npm run check`), and the build |
+| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every page has a text form; the errors' values have words | `npm run check-docs` (in `npm run check`), and the build |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
 | Every example, opened from its page, gives the results it says | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |

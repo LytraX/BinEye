@@ -48,11 +48,15 @@ export function wrapWords(text: string, width: number): string[] {
   return lines;
 }
 
+/** Text drawn with block characters, such as a QR code: it means nothing with its lines cut */
+export const isTextArt = (text: string) => /[\u2580-\u259f]/.test(text);
+
 /**
  * A value in lines of at most `width` columns: cut after a space when one is near the line's end,
- * else anywhere. Nothing of it is added or lost
+ * else anywhere. Nothing of it is added or lost, and text art keeps its lines
  */
 export function wrapValue(text: string, width: number): string[] {
+  if (isTextArt(text)) return text.split('\n');
   return text.split('\n').flatMap(part => {
     const lines: string[] = [];
     let line = '';

@@ -32,6 +32,8 @@ export interface DrawnParam {
   label: string;
   /** None when the value comes by a wire */
   value?: string;
+  /** The value is written in hex */
+  hex?: boolean;
   /** The type of its port, when a wire gives its value */
   port?: string;
 }
@@ -141,6 +143,10 @@ function drawnPort(
   };
 }
 
+/** A bytes literal in hex, with some in it */
+export const isHexValue = (value: unknown): boolean =>
+  typeof value === 'object' && !!value && 'hex' in value && !!value.hex;
+
 /** An op's node: its ports, those of `wired`, and the parameters set to something else than usual */
 function opNode(
   id: string,
@@ -174,7 +180,9 @@ function opNode(
       const label = texts.params[p.id].label;
       if (p.port && isWired(p.id)) return [{ id: p.id, label, port: p.port.type }];
       if (p.internal || !(p.id in set) || set[p.id] === p.default) return [];
-      return [{ id: p.id, label, value: words.paramValue(op, p, set[p.id]) }];
+      const value = set[p.id];
+      const hex = isHexValue(value) ? { hex: true } : {};
+      return [{ id: p.id, label, value: words.paramValue(op, p, value), ...hex }];
     }),
     outputs: outputs.map(p => drawnPort(p, portLabel(op, p.id, set), words, isWired(p.id))),
     ...(hidden.length ? { more: hidden.join(', ') } : {}),

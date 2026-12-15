@@ -5,7 +5,7 @@
  */
 import type { DrawnNode, DrawnValue } from './drawing';
 import type { NodeSize } from './drawing-layout';
-import { textColumns, wrapValue } from './text-format';
+import { isTextArt, textColumns, wrapValue } from './text-format';
 
 export const HEADER = 24;
 export const ROW = 28;
@@ -31,8 +31,9 @@ const SIDES = 32;
 const OP_WIDTH = { least: 150, most: 330 };
 /** A value's node is as wide as its lines; its title widens it to this and is cut past it */
 const VALUE_TITLE_MOST = 210;
+const VALUE_WIDTH = { least: 150, most: 304 };
 
-/** A value's lines as a node shows them: hex in pairs, a long line cut */
+/** A value's lines as a node shows them: hex in pairs, a long line cut, text art whole */
 export function valueLines({ form, text }: DrawnValue): string[] {
   if (form === 'text') return wrapValue(text, VALUE_COLUMNS);
   return text.split('\n').flatMap(hex => {
@@ -87,11 +88,12 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
   const value = HEADER + 2 * VALUE_PADDING + count * LINE + (folds ? FOLD_ROW : 0);
   const columns = node.value ? valueLines(node.value).map(textColumns) : [ERROR_COLUMNS];
   const strip = node.kind === 'input' ? STRIP : 0;
+  const most = isTextArt(node.value?.text ?? '') ? Infinity : VALUE_WIDTH.most;
   return {
     width: clamp(
       Math.max(Math.min(titleWidth(node), VALUE_TITLE_MOST), Math.max(...columns) * MONO + 26),
-      150,
-      304
+      VALUE_WIDTH.least,
+      most
     ),
     height: value + strip,
     portY: () => (strip ? value + STRIP / 2 : HEADER + VALUE_PADDING + LINE / 2),

@@ -35,6 +35,27 @@ function anchorsOf(body: readonly Block[]): string[] {
   });
 }
 
+/**
+ * What's wrong with the words for the errors' values: a short identifier says nothing to a reader,
+ * so it needs them, and an op's own word is for a value its errors have
+ */
+export function errorWordProblems(
+  values: LoadedSite['errorValues'],
+  { slots, opSlots }: LoadedSite['errorWords']
+): string[] {
+  const wordless = Object.entries(values).flatMap(([op, names]) =>
+    names
+      .filter(name => name.length <= 3 && !opSlots[op]?.[name] && !slots[name])
+      .map(name => `${op}: the error value "${name}" has no words (docs.ts, slots)`)
+  );
+  const unused = Object.entries(opSlots).flatMap(([op, words]) =>
+    Object.keys(words)
+      .filter(name => !values[op]?.includes(name))
+      .map(name => `${op}: no error of it has a value "${name}" (docs.ts, opSlots)`)
+  );
+  return [...wordless, ...unused];
+}
+
 const entriesIn = (entries: readonly DocEntry[]): DocEntry[] =>
   entries.flatMap(entry => [entry, ...entriesIn(entry.entries ?? [])]);
 
@@ -47,10 +68,12 @@ function linkProblem(
   if (/^https:\/\//.test(href)) return null;
   const [path, anchor] = href.startsWith('#') ? [from, href.slice(1)] : href.split('#');
   if (!path.startsWith('/')) return `"${href}" is neither https:// nor an address of the app`;
-  if (APP_ROUTES.has(path)) return null;
+  // What headings those pages have is only known once the app draws them
+  const unknown = anchor === undefined ? null : `${path} is the app's own: link to it without "#"`;
+  if (APP_ROUTES.has(path)) return unknown;
   if (path !== '/help' && !path.startsWith('/help/')) return `there is nothing at ${path}`;
   const target = helpTarget(path);
-  if (target.kind === 'app') return null;
+  if (target.kind === 'app') return unknown;
   if (target.kind === 'moved') return `${path} is the old address of ${target.address}`;
   const page = anchors.get(target.address);
   if (!page) return `there is no page at ${path}`;
@@ -58,8 +81,8 @@ function linkProblem(
 }
 
 export function checkSite(site: LoadedSite): string[] {
-  const { ops, slots } = site;
-  const problems: string[] = [];
+  const { ops } = site;
+  const problems = errorWordProblems(site.errorValues, site.errorWords);
   const anchors = new Map<string, ReadonlySet<string>>();
   for (const page of site.pages) {
     const { address } = page;
@@ -81,6 +104,13 @@ export function checkSite(site: LoadedSite): string[] {
     const problem = linkProblem(href, page.address, anchors);
     if (problem) problems.push(`${page.address}: ${problem}`);
   };
+  // Those of a page somebody wrote are said at their lines
+  const written = new Set(site.written.map(page => page.address));
+  for (const { file, address, links } of site.written)
+    for (const { href, line } of links) {
+      const problem = linkProblem(href, address, anchors);
+      if (problem) problems.push(`${file}:${line}: ${problem}`);
+    }
   for (const page of site.pages) {
     page.trail.forEach(above => say(page, above.address));
     for (const block of blocksIn(page.body)) {
@@ -88,18 +118,9 @@ export function checkSite(site: LoadedSite): string[] {
       if (block.kind === 'component' && 'drawing' in block.data)
         block.data.drawing.nodes.forEach(node => node.address && say(page, node.address));
     }
-    for (const part of runsOfPage(page).flatMap(run => [...runParts(run)])) {
-      if (part.kind === 'link') say(page, part.href);
-      // A short identifier says nothing to a reader: the texts have words for it
-      if (
-        part.kind === 'slot' &&
-        part.name.length <= 3 &&
-        !Object.values(slots).includes(part.name)
-      )
-        problems.push(
-          `${page.address}: the error value "${part.name}" has no words (docs.ts, slots)`
-        );
-    }
+    if (!written.has(page.address))
+      for (const part of runsOfPage(page).flatMap(run => [...runParts(run)]))
+        if (part.kind === 'link') say(page, part.href);
     problems.push(...textProblems(page).map(problem => `${page.address}: ${problem}`));
   }
 

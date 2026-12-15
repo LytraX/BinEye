@@ -53,16 +53,26 @@ export interface DocSite {
   search: DocSearchEntry[];
 }
 
-/** A description's first sentence: what a list of pages says of one */
+/** Fewer characters than this before a mark can be a bare name: "HKDF (RFC 5869) with HMAC" */
+const LEAST_LINE = 25;
+
+/**
+ * What a list of pages says of one: its description's first sentence, or the part of it before a
+ * `:`, a `;` or a dash when that part already says what the op does
+ */
 export function firstSentence(text: string): string {
   let depth = 0;
+  let said = 0;
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
     if (char === '(') depth++;
     else if (char === ')') depth--;
     // What stands between parentheses is part of its sentence
-    else if (!depth && '.:;'.includes(char) && /^(\s|$)/.test(text.slice(i + 1)))
-      return text.slice(0, i);
+    else if (!depth) {
+      const ends = char === '.' || (':;—'.includes(char) && said >= LEAST_LINE);
+      if (ends && /^(\s|$)/.test(text.slice(i + 1))) return text.slice(0, i).trimEnd();
+      said++;
+    }
   }
   return text;
 }
