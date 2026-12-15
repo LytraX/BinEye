@@ -1028,7 +1028,7 @@ mark: their row's text is the port's label.
   dot, unticking removes it, and the node grows in height to hold the rows.
 - **No value:** `?`, as today.
 
-The minimum size stays `360 x 146` (`node-types/operation/definition.ts:24`) and the word labels are what
+The minimum size stays `360 x 146` (`node-types/kind-looks.ts`) and the word labels are what
 that size has to absorb: they claim the first 68 px of the width, as measured in [The labels
 fit](#the-labels-fit), which leaves the result display about the 290 px it has today, and the flag labels
 on the right edge cost under 20 px each. What the three new controls add to the node's **height** cannot
@@ -1382,9 +1382,8 @@ exception: that menu already carries the only item a Switch has, and the sheet m
 once. A one-item `SwitchNodeMoreMenu` is the alternative, if a monitor's menu on an input node reads wrong
 in the tree.
 
-The palette is not a step of the checklist, because `palette` rides on `definition.ts`: one entry in the
-`number` group at `order: 2`, after Number (0) and Number Link (1)
-(`node-types/number/definition.ts:17-33`).
+The palette (`node-types/palette.ts`) has one entry for it in the `number` group at `order: 2`, after
+Number (0) and Number Link (1).
 
 ```
 bar 0, as proposed:  [ Number ][ Number Link ][ Switch ] ( Mapper v )( Selector v )( Composer v )( Converter v )( Monitor v )

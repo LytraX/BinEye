@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { BitIntResolution, BitnumOperations } from '@shared/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { expandConverterOptions } from '@utils/integer/convert';
 import { nextDown, nextUp } from '@utils/float/neighbours';
@@ -10,16 +10,6 @@ import { WordOperation } from '@/words/stores/document/number-sheet';
 import type { NumberMethods } from './number-input';
 import { BitsLabel } from './bits';
 import { floatBitsLabels, floatLines } from './float-view';
-
-const WORD_OPERATIONS: readonly BitnumOperations[] = [
-  'none',
-  'all',
-  'random',
-  'bitwise-not',
-  'shift-left',
-  'shift-right',
-  'shift-right-unsigned',
-] satisfies WordOperation[];
 
 export function useBitnumHandler({
   sheetId,
@@ -95,12 +85,8 @@ export function useBitnumHandler({
   }, []);
 
   const handleOperationButtonPress = useCallback(
-    (operation: BitnumOperations) => () => {
-      if (WORD_OPERATIONS.includes(operation)) {
-        useDocumentStore
-          .getState()
-          .applyNumberWordOperation(sheetId, bits, index, operation as WordOperation);
-      }
+    (operation: WordOperation) => () => {
+      useDocumentStore.getState().applyNumberWordOperation(sheetId, bits, index, operation);
     },
     [sheetId, bits, index]
   );

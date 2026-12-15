@@ -1,12 +1,12 @@
 /**
- * The entries a tool's operations sidebar lists, built from the kinds' `palette` items. The tool
+ * The entries a tool's operations sidebar lists, built from its kinds' `PaletteItem`s. The tool
  * keeps its groups and their order, and adds its own fields to each entry. See
  * docs/en/architecture/node-canvas/README.md.
  */
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
 import type { Point } from '../geometry/ports';
-import type { NodeKindDefinition, NodeKindTypes, PaletteItem } from './types';
+import type { NodeKindModel, NodeKindTypes, PaletteItem } from './types';
 
 /** One way to create a node */
 export interface PaletteEntryBase<T extends NodeKindTypes> {
@@ -20,6 +20,8 @@ export interface PaletteEntryBase<T extends NodeKindTypes> {
   labelKey: TranslationKey;
   /** The name shown after the entry's symbol (`PaletteItem.nameKey`) */
   nameKey?: TranslationKey;
+  /** What the node does (`PaletteItem.descriptionKey`) */
+  descriptionKey: TranslationKey;
   /** Other words it's found by (`PaletteItem.aliasesKey`) */
   aliasesKey?: TranslationKey;
   /** The entry's symbol, when it's an icon (`PaletteItem.icon`) */
@@ -33,23 +35,32 @@ export interface PaletteEntryBase<T extends NodeKindTypes> {
   create(at: Point, choice: string | null): T['node'];
 }
 
+/** A kind as the sidebar lists it: its model, its look and its entries */
+export interface PaletteKind<T extends NodeKindTypes> {
+  model: Pick<NodeKindModel<T>, 'kind' | 'create'>;
+  items: readonly (PaletteItem<T, unknown> & T['paletteItem'])[];
+  colorToken: T['colorToken'];
+  minSize: { width: number; height: number };
+}
+
 /** A kind's palette entries; `extra` adds the tool's own fields from each item */
 export function paletteEntriesOf<T extends NodeKindTypes, X>(
-  definition: NodeKindDefinition<T>,
+  { model, items, colorToken, minSize }: PaletteKind<T>,
   extra: (item: PaletteItem<T, unknown> & T['paletteItem']) => X
 ): (PaletteEntryBase<T> & X)[] {
-  return (definition.palette ?? []).map(item => ({
-    key: item.variant ? `${definition.kind}.${item.variant}` : definition.kind,
+  return items.map(item => ({
+    key: item.variant ? `${model.kind}.${item.variant}` : model.kind,
     group: item.group,
     order: item.order,
     labelKey: item.labelKey,
     nameKey: item.nameKey,
+    descriptionKey: item.descriptionKey,
     aliasesKey: item.aliasesKey,
     icon: item.icon,
     dividerBefore: item.dividerBefore,
-    colorToken: item.colorToken ?? definition.view.colorToken,
+    colorToken: item.colorToken ?? colorToken,
     ...extra(item),
-    minSize: definition.view.minSize,
-    create: (at: Point, choice: string | null) => definition.create(at, item.options(choice)),
+    minSize,
+    create: (at: Point, choice: string | null) => model.create(at, item.options(choice)),
   }));
 }

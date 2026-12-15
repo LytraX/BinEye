@@ -128,6 +128,8 @@ export interface PaletteItem<T extends NodeKindTypes, O> {
   labelKey: TranslationKey;
   /** The name shown after a symbol, the icon or the mnemonic's chip (Words: operations only) */
   nameKey?: TranslationKey;
+  /** What the node does, in a sentence or two: the entry's hover and its page in the documentation */
+  descriptionKey: TranslationKey;
   /** Other words the entry is found by, separated by commas in one text */
   aliasesKey?: TranslationKey;
   /** The entry's symbol; without one and with a `nameKey`, the chip of the mnemonic takes its
@@ -144,7 +146,7 @@ export interface PaletteItem<T extends NodeKindTypes, O> {
   options(choice: string | null): O;
 }
 
-/** Everything about one node kind: its model plus view and palette */
+/** Everything about one node kind: its model plus view */
 export interface NodeKindDefinition<
   T extends NodeKindTypes,
   K extends string = string,
@@ -152,8 +154,6 @@ export interface NodeKindDefinition<
   O = unknown,
 > extends NodeKindModel<T, K, N, O> {
   view: NodeKindView<T, N>;
-  /** Sidebar entries; none for a kind that can't be created from the sidebar */
-  palette?: (PaletteItem<T, O> & T['paletteItem'])[];
   /**
    * "Copy all values": what the node shows, as plain text, one line per row; `null` when it has
    * no value. The more menu shows the item only for kinds that define it. `ports` is the node's

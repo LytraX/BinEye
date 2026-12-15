@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, Divider } from '@mui/joy';
+import { BASE_FORMATS } from '@utils/integer/convert';
 import { ListHeader } from './list-header';
 import { OptionItem } from './option-item';
 import { NumConverterPickerProps } from './types';
@@ -12,7 +13,6 @@ interface ConverterPickerProps extends NumConverterPickerProps {
   maxWidth?: number | string;
 }
 
-const ASCII_OPTIONS = Array.from({ length: 63 }, (_, i) => `A${i + 2}`);
 const ARITHMETIC_OPTIONS: readonly string[] = ['FLOAT'];
 const OPTION_SX = { width: '100%' };
 
@@ -67,7 +67,7 @@ export function ConverterPicker({
           },
         }}
       >
-        {ASCII_OPTIONS.map(option => (
+        {BASE_FORMATS.map(option => (
           <OptionItem
             key={option}
             option={option}

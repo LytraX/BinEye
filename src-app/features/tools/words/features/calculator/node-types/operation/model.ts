@@ -54,6 +54,11 @@ export function operationNameKey(operation: BitOperation): TranslationKey {
   return `tools.words.nodes.operationNames.${operation}`;
 }
 
+/** What the operation does: the sidebar's hover and the documentation's page */
+export function operationDescriptionKey(operation: BitOperation): TranslationKey {
+  return `tools.words.nodes.operationDescriptions.${operation}`;
+}
+
 export interface DynamicInputCountDefinition {
   supportsDynamicInputs: boolean;
   minInputs: number;

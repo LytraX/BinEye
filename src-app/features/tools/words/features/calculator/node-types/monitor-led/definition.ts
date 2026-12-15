@@ -1,6 +1,6 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
-import { MONITOR_ICONS } from '../../nodes/monitor/monitor-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
+import { KIND_LOOKS } from '../kind-looks';
 import { NODE_TITLE_KEYS } from '../node-titles';
 import type { NodeKindDefinition } from '../types';
 import { ledMonitorCopyText, ledMonitorModel, LedMonitorNode } from './model';
@@ -11,18 +11,8 @@ export const ledMonitorDefinition: NodeKindDefinition<'monitor.led', LedMonitorN
   view: {
     component: MonitorNode,
     titleKey: NODE_TITLE_KEYS['monitor.led'],
-    colorToken: 'monitor',
+    ...KIND_LOOKS['monitor.led'],
     moreMenu: MonitorNodeMoreMenu,
-    minSize: { width: 202, height: 156 },
   },
-  palette: [
-    {
-      group: 'monitor',
-      order: 3,
-      labelKey: 'tools.words.nodes.monitorLed',
-      mark: MONITOR_ICONS['monitor.led'],
-      options: () => undefined,
-    },
-  ],
   copyText: ledMonitorCopyText,
 };

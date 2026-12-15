@@ -183,13 +183,6 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
   ];
 }
 
-/** A step item's accessible name */
-export function floatStepLabel(direction: 'up' | 'down'): string {
-  return i18n.t(
-    direction === 'up' ? 'tools.words.float.stepUpLabel' : 'tools.words.float.stepDownLabel'
-  );
-}
-
 /** The hover text of a step item: where one float up (or down) goes, and how far */
 export function floatStepTitle(
   format: FloatFormat,

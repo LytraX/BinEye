@@ -781,7 +781,7 @@ dot's label, and flag dots carry no mark.
 
   Each flag row's dot is anchored to it, and the node grows in height to hold the rows, as `ADD`
   does in Wrap mode.
-- **Size.** The minimum stays `360 × 146` (`node-types/operation/definition.ts`).
+- **Size.** The minimum stays `360 × 146` (`node-types/kind-looks.ts`).
   - The word labels claim the first 68 px, as today.
   - `FDIV` and `FCVT` are the tallest: `FDIV` has two pickers and five flag rows, `FCVT` three
     pickers and four flag rows. T2 and T3 measured them in the browser at 100% beside an integer
