@@ -10,7 +10,7 @@
 # - The UTF encodings: Python's utf-8, utf-16-le/be and utf-32-le/be codecs.
 # - The single-byte encodings: Python's charmap codec (codecs.charmap_decode/charmap_encode) with the
 #   table read here, on its own, from the standard's data file (src-shared/encodings/data: the WHATWG
-#   index or Unicode.org's mapping, as encodings.json names it). Python's own named codec for the
+#   index, Unicode.org's mapping or a table of ours, as encodings.json names it). Python's own named codec for the
 #   same encoding is compared byte by byte, and where it disagrees with the standard, the standard
 #   wins (the brief's table): the differences are listed in the file's "python" field and printed.
 #   The Jest test also checks the WHATWG encodings against Node's TextDecoder.
@@ -110,10 +110,14 @@ def read_table(entry):
             m = re.match(r'^\s*(\d+)\s+0x([0-9A-Fa-f]+)', line)
             if m:
                 cps[0x80 + int(m.group(1))] = int(m.group(2), 16)
+    elif rel.startswith('tables/'):
+        for line in text.splitlines():
+            byte, code = line.split()
+            cps[int(byte, 16)] = int(code, 16)
     else:
         upper = [None] * 128
         for line in text.splitlines():
-            body = re.sub(r'#.*$', '', line).replace('\x1a', '').strip()
+            body = re.sub(r'#.*$', '', line).strip()
             m = re.match(r'^0x([0-9A-Fa-f]{2})\s+0x([0-9A-Fa-f]+)$', body)
             if m and int(m.group(1), 16) >= 0x80:
                 upper[int(m.group(1), 16) - 0x80] = int(m.group(2), 16)
@@ -525,7 +529,7 @@ def build():
             single_cases(cases, codec, rng)
     return {
         'source': ('Made from the standards: the WHATWG Encoding Standard and the Unicode Standard (UTF-8, '
-                   'UTF-16 and UTF-32), the WHATWG index files and Unicode.org mapping files in '
+                   'UTF-16 and UTF-32), the WHATWG index files, Unicode.org mapping files and own tables in '
                    'src-shared/encodings/data. Every expected output is from Python ' + sys.version.split()[0] +
                    "'s codecs (scripts/bitsmixer/encoding-oracle.py), never from an engine; each "
                    "encoding's oracle is in \"python\". A decode's text has one U+FFFD per error "

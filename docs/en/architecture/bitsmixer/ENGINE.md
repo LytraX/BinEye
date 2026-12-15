@@ -89,7 +89,7 @@ src-shared/
                        vectors/ ("How to add a built-in chain"); never both in one folder
     graphs/            the graph scenarios: graphs, edits, requests and what they must give
   encodings/           the text encodings: encodings.json (the list), data/ (the standards'
-                       index and mapping files, SOURCES.md), vectors.json (both engines' codec
+                       index and mapping files and tables of ours, SOURCES.md), vectors.json (both engines' codec
                        vectors)
   jsonpath/cts/        the JSONPath Compliance Test Suite, as data (SOURCE.md)
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
@@ -307,15 +307,16 @@ CJK encodings" below).
 **The table, for both engines.** `src-shared/encodings/encodings.json` lists each encoding: its id
 (stored in documents, never renamed), its names, its group, and the data file a single-byte one
 comes from. `scripts/bitsmixer/gen-encodings.mjs` (the builder is
-`src-shared/typescript/tools/bitsmixer/encodings/gen-tables.ts`) reads the standards' own files and writes:
+`src-shared/typescript/tools/bitsmixer/encodings/gen-tables.ts`) reads these files and writes:
 
 - `src-shared/cpp/bineye/text/encoding_tables.inc`, the C++ table, included by `text/encodings.cpp`;
 - `src-shared/typescript/tools/bitsmixer/encodings/tables.gen.ts`, the page's.
 
 A single-byte table is the 128 code points of bytes 0x80 to 0xFF (0xFFFD: undefined); the build
 fails if a file's lower half isn't ASCII. The data files are the WHATWG Encoding Standard's index
-files and, for the encodings WHATWG lacks (the DOS pages but 866, Mac Greek, ISO-8859-9 and 11),
-Unicode.org's mapping files; `src-shared/encodings/SOURCES.md` gives each one's URL and date.
+files and, for the encodings WHATWG lacks, Unicode.org's mapping files (ISO-8859-9 and 11) and
+tables of ours with only bytes and code points (the DOS pages but 866, Mac Greek);
+`src-shared/encodings/SOURCES.md` gives each one's URL and date, or where its values were checked.
 `gen-encodings.mjs --check` and `tables.test.ts` fail when a committed table differs from what the
 files give, so neither table is edited by hand.
 

@@ -217,7 +217,7 @@
       "name": "Mac Greek",
       "short": "MAC-GREEK",
       "group": "mac",
-      "table": "unicode/GREEK.TXT"
+      "table": "tables/x-mac-greek.txt"
     },
     {
       "id": "x-mac-cyrillic",
@@ -231,28 +231,28 @@
       "name": "DOS United States (437)",
       "short": "CP437",
       "group": "dos",
-      "table": "unicode/CP437.TXT"
+      "table": "tables/ibm437.txt"
     },
     {
       "id": "ibm737",
       "name": "DOS Greek (737)",
       "short": "CP737",
       "group": "dos",
-      "table": "unicode/CP737.TXT"
+      "table": "tables/ibm737.txt"
     },
     {
       "id": "ibm850",
       "name": "DOS Western European (850)",
       "short": "CP850",
       "group": "dos",
-      "table": "unicode/CP850.TXT"
+      "table": "tables/ibm850.txt"
     },
     {
       "id": "ibm852",
       "name": "DOS Central European (852)",
       "short": "CP852",
       "group": "dos",
-      "table": "unicode/CP852.TXT"
+      "table": "tables/ibm852.txt"
     },
     {
       "id": "ibm866",
@@ -266,7 +266,7 @@
       "name": "DOS Greek 2 (869)",
       "short": "CP869",
       "group": "dos",
-      "table": "unicode/CP869.TXT"
+      "table": "tables/ibm869.txt"
     },
     {
       "id": "koi8-r",
