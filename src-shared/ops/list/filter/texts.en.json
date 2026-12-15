@@ -18,5 +18,10 @@
   },
   "errors": {
     "lengths": "The lists don't pair: Items has {{count}} items and Keep has {{keep}}. Keep needs one true or false per item"
+  },
+  "examples": {
+    "lines-with-error": "Contains text tests each line, and Filter keeps those where it says true.",
+    "not-matching": "Not matching keeps the others: here, the lines without a # at their start.",
+    "lengths-differ": "Keep needs one true or false for each item: two for three items is an error."
   }
 }

@@ -1,0 +1,142 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "empty-item",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "milk"
+                  },
+                  {
+                    "text": ""
+                  },
+                  {
+                    "text": "bread"
+                  }
+                ]
+              }
+            }
+          },
+          "count": {
+            "type": "op",
+            "op": "list.shape.count",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "count.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Count",
+          "request": {
+            "node": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080003"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "different-items",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "GET"
+                  },
+                  {
+                    "text": "POST"
+                  },
+                  {
+                    "text": "GET"
+                  },
+                  {
+                    "text": "GET"
+                  }
+                ]
+              }
+            }
+          },
+          "unique": {
+            "type": "op",
+            "op": "list.choose.unique",
+            "opVersion": 1
+          },
+          "all": {
+            "type": "op",
+            "op": "list.shape.count",
+            "opVersion": 1
+          },
+          "different": {
+            "type": "op",
+            "op": "list.shape.count",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "all.in"
+          },
+          {
+            "from": "items.out",
+            "to": "unique.in"
+          },
+          {
+            "from": "unique.out",
+            "to": "different.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "All items",
+          "request": {
+            "node": "all"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080004"
+            }
+          }
+        },
+        {
+          "name": "Different items",
+          "request": {
+            "node": "different"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080002"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

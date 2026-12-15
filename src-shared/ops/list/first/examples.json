@@ -1,0 +1,127 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "first-or-smallest",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sizes": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "00001000e803"
+                  },
+                  {
+                    "hex": "00000800fa"
+                  },
+                  {
+                    "hex": "00001000a00f"
+                  }
+                ]
+              }
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "list.shape.first",
+            "opVersion": 1
+          },
+          "sort": {
+            "type": "op",
+            "op": "list.choose.sort",
+            "opVersion": 1
+          },
+          "smallest": {
+            "type": "op",
+            "op": "list.shape.first",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "sizes.out",
+            "to": "first.in"
+          },
+          {
+            "from": "sizes.out",
+            "to": "sort.in"
+          },
+          {
+            "from": "sort.out",
+            "to": "smallest.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00001000e803"
+            }
+          }
+        },
+        {
+          "name": "Smallest",
+          "request": {
+            "node": "smallest"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00000800fa"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-list",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": []
+              }
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "list.shape.first",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "first.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "list.shape.first.errors.empty"
+          }
+        }
+      ]
+    }
+  ]
+}

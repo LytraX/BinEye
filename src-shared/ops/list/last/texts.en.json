@@ -14,5 +14,9 @@
   "params": {},
   "errors": {
     "empty": "The list is empty: it has no last item"
+  },
+  "examples": {
+    "file-name": "Split this path at each / and the last item is the file's name.",
+    "empty-last-item": "After a / at the end comes an empty item, which is then the last; with Keep empty items off, it isn't there."
   }
 }

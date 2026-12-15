@@ -12,5 +12,9 @@
       "values": { "ascending": "Ascending", "descending": "Descending" }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "numbers-as-text": "As texts 10 and 100 come before 9, since 1 comes before 9; Text to number first, and they sort by value.",
+    "capitals-first": "Texts sort by their characters' codes, and the capitals A to Z come before the small letters a to z."
+  }
 }

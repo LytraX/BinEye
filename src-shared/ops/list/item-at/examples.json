@@ -1,0 +1,171 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "from-either-end",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "days": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "Mon"
+                  },
+                  {
+                    "text": "Tue"
+                  },
+                  {
+                    "text": "Wed"
+                  },
+                  {
+                    "text": "Thu"
+                  },
+                  {
+                    "text": "Fri"
+                  }
+                ]
+              }
+            }
+          },
+          "second": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": 1
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": -1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "days.out",
+            "to": "second.in"
+          },
+          {
+            "from": "days.out",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Item 1",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Tue"
+            }
+          }
+        },
+        {
+          "name": "Item -1",
+          "request": {
+            "node": "last"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Fri"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-the-end",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "answers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "bool",
+                "items": [
+                  {
+                    "hex": "01"
+                  },
+                  {
+                    "hex": "00"
+                  },
+                  {
+                    "hex": "01"
+                  }
+                ]
+              }
+            }
+          },
+          "there": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": 2
+            }
+          },
+          "past": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": 3
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "answers.out",
+            "to": "there.in"
+          },
+          {
+            "from": "answers.out",
+            "to": "past.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Item 2",
+          "request": {
+            "node": "there"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "Item 3",
+          "request": {
+            "node": "past"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "list.shape.item-at.errors.outOfRange",
+            "errorValues": {
+              "index": "3",
+              "count": "3"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

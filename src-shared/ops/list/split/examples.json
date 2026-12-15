@@ -1,0 +1,195 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "lines",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "milk\nbread\n",
+              "valueType": "text"
+            }
+          },
+          "split": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "split.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Items",
+          "request": {
+            "node": "split"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "milk"
+                },
+                {
+                  "text": "bread"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-items",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Ann,,Oslo",
+              "valueType": "text"
+            }
+          },
+          "keep": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator"
+            }
+          },
+          "drop": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "keepEmpty": false
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "keep.in"
+          },
+          {
+            "from": "text.out",
+            "to": "drop.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With empty items",
+          "request": {
+            "node": "keep"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Ann"
+                },
+                {
+                  "text": ""
+                },
+                {
+                  "text": "Oslo"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Without",
+          "request": {
+            "node": "drop"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Ann"
+                },
+                {
+                  "text": "Oslo"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "name-and-value",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "filter=size=10",
+              "valueType": "text"
+            }
+          },
+          "split": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "separator": {
+                "hex": "3d"
+              },
+              "limit": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "split.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Items",
+          "request": {
+            "node": "split"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "filter"
+                },
+                {
+                  "text": "size=10"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

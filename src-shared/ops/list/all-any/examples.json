@@ -1,0 +1,159 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "a-line-with-error",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "lines": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "INFO started"
+                  },
+                  {
+                    "text": "ERROR disk full"
+                  },
+                  {
+                    "text": "INFO stopped"
+                  }
+                ]
+              }
+            }
+          },
+          "test": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": "ERROR"
+            }
+          },
+          "any": {
+            "type": "op",
+            "op": "list.reduce.bools",
+            "opVersion": 1,
+            "params": {
+              "by": "any"
+            }
+          },
+          "all": {
+            "type": "op",
+            "op": "list.reduce.bools",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "lines.out",
+            "to": "test.in"
+          },
+          {
+            "from": "test.out",
+            "to": "any.in"
+          },
+          {
+            "from": "test.out",
+            "to": "all.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Any",
+          "request": {
+            "node": "any"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "All",
+          "request": {
+            "node": "all"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-list",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "none": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "bool",
+                "items": []
+              }
+            }
+          },
+          "all": {
+            "type": "op",
+            "op": "list.reduce.bools",
+            "opVersion": 1
+          },
+          "any": {
+            "type": "op",
+            "op": "list.reduce.bools",
+            "opVersion": 1,
+            "params": {
+              "by": "any"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "none.out",
+            "to": "all.in"
+          },
+          {
+            "from": "none.out",
+            "to": "any.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "All",
+          "request": {
+            "node": "all"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "Any",
+          "request": {
+            "node": "any"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "file-name",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "path": {
+            "type": "input",
+            "value": {
+              "text": "/var/log/app.log",
+              "valueType": "text"
+            }
+          },
+          "split": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "separator": {
+                "hex": "2f"
+              }
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "list.shape.last",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "path.out",
+            "to": "split.in"
+          },
+          {
+            "from": "split.out",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Last",
+          "request": {
+            "node": "last"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "app.log"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-last-item",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "path": {
+            "type": "input",
+            "value": {
+              "text": "docs/guide/",
+              "valueType": "text"
+            }
+          },
+          "keep": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "separator": {
+                "hex": "2f"
+              }
+            }
+          },
+          "drop": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "separator": {
+                "hex": "2f"
+              },
+              "keepEmpty": false
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "list.shape.last",
+            "opVersion": 1
+          },
+          "name": {
+            "type": "op",
+            "op": "list.shape.last",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "path.out",
+            "to": "keep.in"
+          },
+          {
+            "from": "path.out",
+            "to": "drop.in"
+          },
+          {
+            "from": "keep.out",
+            "to": "last.in"
+          },
+          {
+            "from": "drop.out",
+            "to": "name.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With empty items",
+          "request": {
+            "node": "last"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "name": "Without",
+          "request": {
+            "node": "name"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "guide"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

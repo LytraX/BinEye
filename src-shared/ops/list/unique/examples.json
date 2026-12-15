@@ -1,0 +1,172 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "first-of-each",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "GET"
+                  },
+                  {
+                    "text": "POST"
+                  },
+                  {
+                    "text": "GET"
+                  },
+                  {
+                    "text": "get"
+                  }
+                ]
+              }
+            }
+          },
+          "unique": {
+            "type": "op",
+            "op": "list.choose.unique",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "unique.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Unique",
+          "request": {
+            "node": "unique"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "GET"
+                },
+                {
+                  "text": "POST"
+                },
+                {
+                  "text": "get"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "equal-numbers",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "1"
+                  },
+                  {
+                    "text": "1.0"
+                  },
+                  {
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          },
+          "texts": {
+            "type": "op",
+            "op": "list.choose.unique",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "bridge.text.to-number",
+            "opVersion": 1
+          },
+          "numbers": {
+            "type": "op",
+            "op": "list.choose.unique",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "texts.in"
+          },
+          {
+            "from": "items.out",
+            "to": "read.in"
+          },
+          {
+            "from": "read.out",
+            "to": "numbers.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As texts",
+          "request": {
+            "node": "texts"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "1"
+                },
+                {
+                  "text": "1.0"
+                },
+                {
+                  "text": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "As numbers",
+          "request": {
+            "node": "numbers"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080001"
+                },
+                {
+                  "hex": "0000080002"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

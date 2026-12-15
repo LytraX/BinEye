@@ -12,5 +12,8 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "host-name": "The parts of a host name, the last first: each changes its place and stays as it is."
+  }
 }

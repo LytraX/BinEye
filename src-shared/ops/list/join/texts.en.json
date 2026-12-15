@@ -19,5 +19,10 @@
   },
   "errors": {
     "separatorNotText": "The separator isn't valid UTF-8, so it can't join texts: join them as bytes"
+  },
+  "examples": {
+    "comma-and-space": "The separator goes between the items, not before the first or after the last.",
+    "empty-item": "An empty item keeps its place: two separators then stand side by side.",
+    "chunks-of-bytes": "The separator is a line break (0A) until you change it: to put chunks of bytes back together, clear it."
   }
 }

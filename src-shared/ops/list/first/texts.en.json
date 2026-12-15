@@ -14,5 +14,9 @@
   "params": {},
   "errors": {
     "empty": "The list is empty: it has no first item"
+  },
+  "examples": {
+    "first-or-smallest": "First goes by place, not by size: sort the list before it to get the smallest number.",
+    "empty-list": "An empty list has no first item, and that is an error."
   }
 }
