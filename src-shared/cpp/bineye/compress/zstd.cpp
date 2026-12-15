@@ -52,12 +52,15 @@ protected:
         unit_ = Unit::Magic;
         unitLeft_ = 4;
         unitLen_ = 0;
+        raw_ = false;
     }
 
     // zstd takes input ahead into its own buffer, and says nothing of where it is when it fails:
     // it's fed one unit of the frame at a time (RFC 8878: the magic, the frame header, each block's
     // header and its body, the checksum; a skippable frame's header and its data), so a failure is
-    // found at a unit's end whatever pieces the input comes in, and that's its offset
+    // found at a unit's end whatever pieces the input comes in, and that's its offset. A raw block
+    // is the exception: zstd copies it as its bytes come, and one past the frame's size fails in
+    // the middle, at a byte that depends on the pieces. Its offset is where the block's bytes start
     Step run(const uint8_t* in, size_t n, uint8_t* out, size_t room, bool& ended) override {
         Step s;
         for (;;) {
@@ -68,7 +71,7 @@ protected:
             size_t rc = ZSTD_decompressStream(d_, &ob, &ib);
             if (ZSTD_isError(rc)) {
                 // Found when the unit's last byte came: this call's bytes end there
-                uint64_t at = streamStart() + frameTaken_ + give;
+                uint64_t at = streamStart() + (raw_ ? rawStart_ : frameTaken_ + give);
                 switch (ZSTD_getErrorCode(rc)) {
                 case ZSTD_error_memory_allocation:
                     throw MemoryError();
@@ -143,6 +146,7 @@ private:
         const uint8_t* u = unitBytes_;
         Unit was = unit_;
         unitLen_ = 0;
+        raw_ = false;
         switch (was) {
         case Unit::Magic:
             if ((u[0] & 0xF0) == 0x50 && u[1] == 0x2A && u[2] == 0x4D && u[3] == 0x18) {
@@ -176,6 +180,8 @@ private:
             unsigned type = (bh >> 1) & 3;
             unit_ = Unit::Block;
             unitLeft_ = type == 1 ? 1 : (bh >> 3);
+            raw_ = type == 0;
+            rawStart_ = frameTaken_;
             return;
         }
         case Unit::Block:
@@ -217,6 +223,8 @@ private:
     uint8_t unitBytes_[16] = {};
     size_t unitLen_ = 0;
     bool single_ = false, checksum_ = false, last_ = false;
+    bool raw_ = false; // in a raw block, whose bytes start at rawStart_ in the frame
+    uint64_t rawStart_ = 0;
 };
 
 class ZstdEncoder : public Encoder {
