@@ -11,7 +11,7 @@
  */
 import { RefObject, useEffect, useRef } from 'react';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
-import { isTypingTarget } from '@utils/typing-target';
+import { isTyping } from '@utils/typing-target';
 
 /** What a Space on it would press; a row of the operations sidebar adds its node */
 const CONTROL =
@@ -53,7 +53,7 @@ export function useSpacePan(
       if (e.code !== 'Space') return;
       if (
         !panning &&
-        (isTypingTarget(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target))
+        (isTyping(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target))
       )
         return;
       const control = controlOutside(e.target);

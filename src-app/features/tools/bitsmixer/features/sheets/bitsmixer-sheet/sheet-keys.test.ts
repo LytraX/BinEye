@@ -1,4 +1,5 @@
-import { inField, isTyping, onControl } from './sheet-keys';
+import { isTyping } from '@utils/typing-target';
+import { inField, onControl } from './sheet-keys';
 
 /** A document fragment, the element `[data-focus]` in it returned */
 function focusIn(html: string): Element {
