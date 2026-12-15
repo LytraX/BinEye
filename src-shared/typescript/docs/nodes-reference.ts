@@ -5,7 +5,9 @@
  */
 import type { Tool } from '../domain/tools';
 import { referenceAddress, type DocLanguage } from './address';
-import { fieldsPart, heading, opTextRun, type Block, type Field } from './body';
+import type { KeyNames } from './keys';
+import { shortcutNamed } from './shortcuts-page';
+import { fieldsPart, heading, opTextRun, type Block, type Field, type Inline } from './body';
 import type { DocComponentData, PageLink } from './components';
 import type { Drawing } from './drawing';
 import type { DocPage, DocSearchWords } from './page';
@@ -154,6 +156,16 @@ export const nodeDocuments = (reference: NodesReference): Record<string, unknown
     )
   );
 
+/** A node's text as a run; `{{keys:tree.up}}` is a shortcut by its id, as the reader's system has it */
+const nodeTextRun = (text: string, names: KeyNames): Inline[] =>
+  text
+    .split(/\{\{keys:([\w.]+)\}\}/)
+    .flatMap((part, i): Inline[] =>
+      i % 2
+        ? [{ kind: 'component', name: 'Keys', data: shortcutNamed(part, names) }]
+        : opTextRun(part)
+    );
+
 function nodeBody(
   { tool, settingsTitle }: NodesReference,
   page: PageLink,
@@ -161,13 +173,14 @@ function nodeBody(
   texts: DocsPageTexts
 ): Block[] {
   const { facts } = texts;
+  const run = (text: string) => nodeTextRun(text, texts.keyNames);
   const ports = (side: 'in' | 'out', list: readonly DocNodePort[]) =>
     list.map(
       ({ id, name, type, text, when }): Field => ({
         id: `${side}-${id}`,
         name,
         type,
-        text: opTextRun(text),
+        text: run(text),
         facts: when ? [{ name: facts.shownWhen, text: [when] }] : [],
       })
     );
@@ -176,14 +189,14 @@ function nodeBody(
       id: `setting-${id}`,
       name,
       type,
-      text: opTextRun(text),
+      text: run(text),
       ...(values ? { values } : {}),
       facts: usual === undefined ? [] : [{ name: facts.default, text: [usual] }],
     })
   );
   return [
     { kind: 'component', name: 'NodeCard', data: { page, line: null, drawing: node.drawing } },
-    ...(node.about ?? []).map((text): Block => ({ kind: 'paragraph', children: opTextRun(text) })),
+    ...(node.about ?? []).map((text): Block => ({ kind: 'paragraph', children: run(text) })),
     ...fieldsPart('inputs', texts.op.inputs, ports('in', node.inputs)),
     ...fieldsPart('outputs', texts.op.outputs, ports('out', node.outputs)),
     ...fieldsPart('settings', settingsTitle ?? texts.settings, settings),
@@ -192,9 +205,7 @@ function nodeBody(
           heading('limits', texts.limits),
           {
             kind: 'list' as const,
-            items: node.limits.map((text): Block[] => [
-              { kind: 'paragraph', children: opTextRun(text) },
-            ]),
+            items: node.limits.map((text): Block[] => [{ kind: 'paragraph', children: run(text) }]),
           },
         ]
       : []),
@@ -204,7 +215,7 @@ function nodeBody(
         kind: 'component',
         name: 'Example',
         data: {
-          caption: opTextRun(example.caption),
+          caption: run(example.caption),
           drawing: example.drawing,
           open: exampleName(tool, node, example),
         },

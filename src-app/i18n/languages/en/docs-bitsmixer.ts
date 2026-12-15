@@ -48,7 +48,7 @@ const texts: BitsmixerDocsTexts = {
     title: 'Nodes',
     line: 'The nodes that aren’t operations: where values come from, what bends a wire, what shows and checks a value, and the Tree that builds a record.',
     body: [
-      'Add a node from the picker, the list beside the sheet, or drop a wire on an empty place to choose what it goes to. A node’s menu opens with the button at the end of its header, or with a right-click on the header. It has Rename…, Copy ID and Documentation on every node, and what the node itself offers above them.',
+      'Add a node from the picker, the list beside the sheet, or drop a wire on an empty place to choose what it goes to. A node’s menu opens with the button at the start of its header, or with a right-click on the header. It ends with Copy ID and Documentation, after Rename… for a node that can have a name. What the node itself offers is above them.',
     ],
   },
   groups: {
@@ -137,7 +137,7 @@ const texts: BitsmixerDocsTexts = {
     },
     reroute: {
       about: [
-        'Alt+click a wire to put one on it, or choose it when you drop a wire on an empty place. A value passes through unchanged, whatever its type. Alt+R turns a selected one, and its menu sets the side each socket faces.',
+        'Double-click a wire to put one on it, or choose it when you drop a wire on an empty place. A value passes through unchanged, whatever its type. {{keys:reroute.turn}} turns a selected one, and its menu sets the side each socket faces.',
       ],
       inputs: [{ id: 'in', name: 'Input', text: 'The value that passes through.' }],
       outputs: [{ id: 'out', name: 'Output', text: 'The same value, for any number of wires.' }],
@@ -150,7 +150,7 @@ const texts: BitsmixerDocsTexts = {
     'monitor.hex': {
       about: [
         'Each row has the offset of its first byte, the bytes in hex and the characters they stand for. A byte that isn’t a printable character is a dot. The view reads only the rows it shows, so a value of any size scrolls at once.',
-        'Select bytes with the mouse and copy them with Ctrl+C. What you select in a Tree view, or a block you click in an Entropy view, is marked here when both look at the same value.',
+        'Drag over bytes to select them. What you select in a Tree view, or a block you click in an Entropy view, is marked here when both look at the same value.',
       ],
       inputs: [{ id: 'in', name: 'Value', text: FOLLOWS }],
       outputs: [],
@@ -158,12 +158,13 @@ const texts: BitsmixerDocsTexts = {
         goTo: 'Type an offset in hex (0x1f00) or decimal (7936) to go there.',
         start: 'Goes to the first byte.',
         end: 'Goes to the last byte.',
+        copy: 'Copies the selected bytes as hex, or all of them.',
         save: SAVE,
         window: WINDOW,
       },
       limits: [
         'A row has 16 bytes, or 8 when the node is too narrow for them.',
-        'A selection of up to 16 MiB can be copied.',
+        'Up to 16 MiB of hex text can be copied, which is a little over 5 MiB of bytes. Select a part of a larger value.',
       ],
       captions: {
         'utf-8': 'The euro sign is one character and three bytes in UTF-8: e2 82 ac.',
@@ -362,7 +363,7 @@ const texts: BitsmixerDocsTexts = {
       ],
       outputs: [{ id: 'html', name: 'html', text: 'The report as HTML, for another node.' }],
       controls: {
-        edit: 'The text alone. Ctrl+B, Ctrl+I and Ctrl+K make bold, italic and a link.',
+        edit: 'The text alone. {{keys:report.bold}}, {{keys:report.italic}} and {{keys:report.link}} make bold, italic and a link.',
         split: 'The text with its preview beside it.',
         preview: 'The finished report alone.',
         syntax: 'How slots are written, so they don’t clash with the text around them.',
@@ -438,7 +439,7 @@ const texts: BitsmixerDocsTexts = {
       about: [
         'Type the names and the values, or drop a wire on a row’s key or value to take it from the sheet. A wire dropped on an empty place adds a row. Write the record as text with Format JSON, Format YAML or another Format operation.',
         'Put `${value}` in a text row to use the wired value inside a longer text, and `${key}` to use the row’s key.',
-        'Alt+Up and Alt+Down move the selected row, Alt+Right puts it into the Object or Array above it.',
+        '{{keys:tree.up}} and {{keys:tree.down}} move the selected row, {{keys:tree.nest}} puts it into the Object or Array above it.',
       ],
       inputs: [
         {

@@ -92,7 +92,7 @@ the views, Tree, a chain's ports) the same way, as BitsMixer's second reference.
 | Title, group, colour, description, search words | the entry in `NODE_ENTRIES` |
 | Ports | the node as a sheet makes it, so a row of it that adds a port has it on the page |
 | Header, toolbar and menu | `controls.ts`: the app's own names of what is there; what each does is in `docs-bitsmixer.ts` |
-| What it's for, limits | `docs-bitsmixer.ts`. A limit's number is the constant the app uses |
+| What it's for, limits | `docs-bitsmixer.ts`, where `{{keys:tree.up}}` is a shortcut by its id. A limit's number is the constant the app uses |
 | Example | `examples.ts`: the nodes, their wires and what each view shows |
 
 To add a node kind:

@@ -51,6 +51,7 @@ export const CONTROLS = {
     goTo: ['bar', 'tools.bitsmixer.nodes.hex.goTo'],
     start: ['bar', 'tools.bitsmixer.nodes.hex.start'],
     end: ['bar', 'tools.bitsmixer.nodes.hex.end'],
+    copy: ['bar', 'tools.bitsmixer.nodes.text.copy'],
     ...VIEW,
   },
   'monitor.text': {
