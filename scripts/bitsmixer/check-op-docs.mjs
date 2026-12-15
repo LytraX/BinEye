@@ -75,8 +75,6 @@ const ALLOWLIST = [
   'pq.mlkem.decapsulate',
   'pq.mlkem.encapsulate',
   'pq.mlkem.keygen',
-  'record.path.query',
-  'record.xml.to-json',
 ];
 
 const { checkOpDocs } = await importRepo('scripts/bitsmixer/lib/op-docs.ts');

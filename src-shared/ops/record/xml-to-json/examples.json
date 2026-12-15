@@ -1,0 +1,201 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "attributes-and-repeats",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "xml": {
+            "type": "input",
+            "value": {
+              "text": "<playlist mood=\"calm\">\n  <song>Sea</song>\n  <song>Rain</song>\n</playlist>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.xml.parse",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "record.xml.to-json",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "xml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "JSON",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"playlist\": {\n    \"@mood\": \"calm\",\n    \"song\": [\n      \"Sea\",\n      \"Rain\"\n    ]\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "always-an-array",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "xml": {
+            "type": "input",
+            "value": {
+              "text": "<playlist>\n  <song>Sea</song>\n</playlist>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.xml.parse",
+            "opVersion": 1
+          },
+          "once": {
+            "type": "op",
+            "op": "record.xml.to-json",
+            "opVersion": 1
+          },
+          "array": {
+            "type": "op",
+            "op": "record.xml.to-json",
+            "opVersion": 1,
+            "params": {
+              "alwaysArrays": "song"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "xml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "once.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "array.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As it comes",
+          "request": {
+            "node": "once"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"playlist\": {\n    \"song\": \"Sea\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Always an array",
+          "request": {
+            "node": "array"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"playlist\": {\n    \"song\": [\n      \"Sea\"\n    ]\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "text-around-an-element",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "xml": {
+            "type": "input",
+            "value": {
+              "text": "<p>H<sub>2</sub>O</p>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.xml.parse",
+            "opVersion": 1
+          },
+          "joined": {
+            "type": "op",
+            "op": "record.xml.to-json",
+            "opVersion": 1
+          },
+          "ordered": {
+            "type": "op",
+            "op": "record.xml.to-json",
+            "opVersion": 1,
+            "params": {
+              "style": "minified",
+              "convention": "jsonml"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "xml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "joined.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "ordered.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "xmltodict-style",
+          "request": {
+            "node": "joined"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"p\": {\n    \"sub\": \"2\",\n    \"#text\": \"HO\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "JsonML",
+          "request": {
+            "node": "ordered"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[\"p\",\"H\",[\"sub\",\"2\"],\"O\"]"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
