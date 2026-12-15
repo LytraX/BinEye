@@ -17,5 +17,9 @@
       "tooltip": "At least one byte, repeated over the bytes from their start. It can be wired from another node"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "network-mask": "An IPv4 address AND its mask, 255.255.255.0, is its network: 192.0.2.77 becomes 192.0.2.0.",
+    "repeated-key": "A key of one byte is used for every byte: 0F keeps the low four bits of each."
+  }
 }

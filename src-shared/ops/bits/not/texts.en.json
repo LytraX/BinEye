@@ -12,5 +12,8 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "every-bit": "Each 0 becomes a 1 and each 1 a 0: 0F, 00001111, becomes F0, 11110000."
+  }
 }

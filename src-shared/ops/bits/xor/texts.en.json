@@ -17,5 +17,9 @@
       "tooltip": "At least one byte, repeated over the bytes from their start. It can be wired from another node"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "same-key-twice": "The key is repeated over the bytes, and XOR with it again gives them back.",
+    "difference": "With a second value as the key, equal bytes give 00, and the others show where the two differ."
+  }
 }

@@ -1,0 +1,92 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "left",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "EyeBin",
+              "valueType": "text"
+            }
+          },
+          "rotate": {
+            "type": "op",
+            "op": "bits.rotate.bytes",
+            "opVersion": 1,
+            "params": {
+              "amount": 3
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "rotate.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Left by 3",
+          "request": {
+            "node": "rotate"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wraps-around",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "BinEye",
+              "valueType": "text"
+            }
+          },
+          "rotate": {
+            "type": "op",
+            "op": "bits.rotate.bytes",
+            "opVersion": 1,
+            "params": {
+              "direction": "right",
+              "amount": 7
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "rotate.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Right by 7",
+          "request": {
+            "node": "rotate"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "eBinEy"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

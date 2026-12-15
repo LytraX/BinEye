@@ -28,5 +28,9 @@
   },
   "errors": {
     "notWholeWords": "The bytes are {{size}} long, not a whole number of {{width}}-byte words"
+  },
+  "examples": {
+    "comes-back": "81 is 10000001: its top bit leaves on the left and comes back on the right, 00000011.",
+    "byte-order": "In a word of 32 bits, the byte order decides which way the bytes move when the number is rotated left by 8."
   }
 }

@@ -1,0 +1,132 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "same-key-twice",
+      "source": "by hand, from ASCII",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "BinEye",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "key",
+              "valueType": "text"
+            }
+          },
+          "xor": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1
+          },
+          "again": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "xor.in"
+          },
+          {
+            "from": "key.out",
+            "to": "xor.key"
+          },
+          {
+            "from": "xor.out",
+            "to": "again.in"
+          },
+          {
+            "from": "key.out",
+            "to": "again.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "After the first",
+          "request": {
+            "node": "xor"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "290c172e1c1c"
+            }
+          }
+        },
+        {
+          "name": "After the second",
+          "request": {
+            "node": "again"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "difference",
+      "source": "by hand, from ASCII",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "Ladder",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "Lander",
+              "valueType": "text"
+            }
+          },
+          "xor": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "xor.in"
+          },
+          {
+            "from": "key.out",
+            "to": "xor.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Difference",
+          "request": {
+            "node": "xor"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00000a000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
