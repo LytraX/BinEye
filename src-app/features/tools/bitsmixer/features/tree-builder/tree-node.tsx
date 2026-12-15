@@ -46,7 +46,7 @@ import {
   type TreeEdit,
 } from '@/bitsmixer/stores/tree-edits';
 import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
-import { categoryColor } from '../nodes/node-look';
+import { categoryColor } from '../nodes/category-colour';
 import { nodePoint, portDescription, useNodePortWiring } from '../nodes/node-ports';
 import { ResultStrip } from '../nodes/result-strip';
 import { useCornerResize } from '../nodes/use-corner-resize';

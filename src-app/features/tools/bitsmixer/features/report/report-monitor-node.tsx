@@ -31,7 +31,7 @@ import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
 import { MonitorCopyButton, useMonitorCopy } from '../nodes/monitor-copy-button';
 import { monitorHeader } from '../nodes/monitor-header';
 import { CornerHandle, type MonitorViewProps } from '../nodes/monitor-view';
-import { portGlyph } from '../nodes/node-ports';
+import { portGlyph } from '../nodes/port-glyph';
 import { useCornerResize } from '../nodes/use-corner-resize';
 import { MonitorSaveButton } from '../save/monitor-save-button';
 import { suggestedName } from '../save/save-value';

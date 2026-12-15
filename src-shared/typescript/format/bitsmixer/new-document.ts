@@ -1,7 +1,7 @@
 /**
  * A new BitsMixer document: its id and its empty manifest; a document of chains (an export).
  */
-import { MANIFEST_VERSION, MASKING_ALGORITHM, ManifestDoc, type ChainDoc } from './schema';
+import { MANIFEST_VERSION, MASKING_ALGORITHM, type ChainDoc, type ManifestDoc } from './schema';
 
 /** A new document's id: "doc-" and 32 hex digits from the platform's random source */
 export function newDocumentId(): string {

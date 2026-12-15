@@ -6,7 +6,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
-import { allOps, CATEGORY_ORDER, registerOpTexts } from '@/bitsmixer/engine/ops';
+import { CATEGORY_ORDER } from '@shared/tools/bitsmixer/op-spec';
+import { allOps, registerOpTexts } from '@/bitsmixer/engine/ops';
 import { opSignature } from '@/bitsmixer/features/nodes/port-hover';
 import type { Entry } from '@/bitsmixer/features/picker/entry';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';

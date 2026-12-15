@@ -49,7 +49,7 @@ import { hoverType } from './port-hover';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { NodeActionButton } from './node-action-button';
 import { chainColor } from './node-look';
-import { portGlyph } from './node-ports';
+import { portGlyph } from './port-glyph';
 import { ChainMark } from './chain-node';
 import { ResultStrip } from './result-strip';
 import { NumberConstant } from './chain-number-constant';

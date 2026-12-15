@@ -7,7 +7,7 @@ import React, { memo, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { portGlyph } from '../node-ports';
+import { portGlyph } from '../port-glyph';
 import {
   MONITOR_IN,
   type TreeMonitorNode as TreeMonitorModel,

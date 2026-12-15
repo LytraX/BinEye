@@ -1,7 +1,8 @@
 import { HeaderIcon } from '@features/node-canvas/nodes/header-mark';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { MonitorIcon, type MonitorKind } from './monitor-icon';
-import { categoryColor, headerTextColor, nodeTitle } from './node-look';
+import { categoryColor } from './category-colour';
+import { headerTextColor, nodeTitle } from './node-look';
 
 export function monitorHeader(node: Extract<BmUiNode, { kind: MonitorKind }>, hint: string) {
   return {

@@ -2,10 +2,11 @@
 import i18n from 'i18next';
 import { themeColor } from '@shared/theme/theme';
 import { cardCategory, cardColour } from '@shared/format/bitsmixer/schema';
-import { opText, opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { chainPortLabel, chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { categoryColor } from './category-colour';
 import { isMonitorKind, type MonitorKind } from './monitor-icon';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
@@ -25,14 +26,6 @@ export function outputLabel(node: BmUiNode, port: string): string {
     if (pin?.name) return pin.name;
   }
   return nodeTitle(node);
-}
-
-/**
- * The header colours: each op category's, the inputs' (a file: where data comes in) and
- * the monitors' (views: a dark header with light text, so a monitor never reads as an input)
- */
-export function categoryColor(category: OpCategory | 'input' | 'monitor'): string {
-  return themeColor(`tools.bitsmixer.categories.${category}`);
 }
 
 /** The header's text colour: dark on the light headers, light on the monitors' dark one */

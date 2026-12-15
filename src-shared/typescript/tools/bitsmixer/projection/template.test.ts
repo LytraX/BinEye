@@ -7,6 +7,7 @@ import {
   TEMPLATE_DEFAULT,
   templateEdit,
   templateEnginePort,
+  templatePagePort,
   templateNames,
   templatePortId,
   templateProblem,
@@ -172,6 +173,12 @@ describe('the Template node', () => {
     expect(
       ['slot:out', 'slot:in', 'slot:slot1', 'out', 'slot1'].map(n => templateEnginePort(q, n))
     ).toEqual(['slot1', 'slot2', 'slot3', null, null]);
+    expect(['slot1', 'slot3', 'slot4', 'out'].map(n => templatePagePort(q, n))).toEqual([
+      'slot:out',
+      'slot:slot1',
+      'slot4',
+      'out',
+    ]);
     expect(templateSlotOf('slot:out')).toBe('out');
     expect(templateSlotOf('out')).toBeNull();
     expect(templatePortId('in')).toBe('slot:in');

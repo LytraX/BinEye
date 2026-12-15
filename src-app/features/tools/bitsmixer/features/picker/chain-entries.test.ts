@@ -1,6 +1,5 @@
 import { hashChain } from '@shared/format/bitsmixer/chains';
-import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
-import { CATEGORY_ORDER } from '@/bitsmixer/engine/ops';
+import { CATEGORIES, CATEGORY_ORDER } from '@shared/tools/bitsmixer/op-spec';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { Entry } from './entry';
 import { chainEntry, chainsGroup, withBuiltInChains } from './chain-entries';

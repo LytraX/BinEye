@@ -7,7 +7,14 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { currentHeading, type NavHeading } from './current-heading';
 import styles from './page-nav.module.scss';
 
-export function PageNav({ label, headings }: { label: string; headings: NavHeading[] }) {
+interface PageNavProps {
+  label: string;
+  headings: NavHeading[];
+  /** A heading jumped to by a press: for a page whose address names it */
+  onJump?: (id: string) => void;
+}
+
+export function PageNav({ label, headings, onJump }: PageNavProps) {
   const nav = useRef<HTMLElement>(null);
   const scroller = () => nav.current?.closest<HTMLElement>('[data-page-scroller]') ?? null;
   const [current, setCurrent] = useState(headings[0]?.id ?? '');
@@ -46,6 +53,7 @@ export function PageNav({ label, headings }: { label: string; headings: NavHeadi
     heading.scrollIntoView({ block: 'start' });
     pressed.current = { id, at: page.scrollTop };
     setCurrent(id);
+    onJump?.(id);
   };
 
   const item = ({ id, text }: NavHeading, className = '') => (

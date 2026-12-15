@@ -38,7 +38,7 @@ import { type CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmi
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
-import { portGlyph } from '../nodes/node-ports';
+import { portGlyph } from '../nodes/port-glyph';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';

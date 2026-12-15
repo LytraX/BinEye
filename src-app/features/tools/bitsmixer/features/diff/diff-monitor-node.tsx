@@ -59,7 +59,7 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
-import { portGlyph } from '@/bitsmixer/features/nodes/node-ports';
+import { portGlyph } from '@/bitsmixer/features/nodes/port-glyph';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import { engineProblemWords } from '@/bitsmixer/features/sheets/bitsmixer-sheet/engine-notice';
 import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';

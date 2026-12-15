@@ -11,6 +11,7 @@
  */
 import { RefObject, useEffect, useRef } from 'react';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
+import { isTypingTarget } from '@utils/typing-target';
 
 /** What a Space on it would press; a row of the operations sidebar adds its node */
 const CONTROL =
@@ -20,18 +21,6 @@ const CONTROL =
 
 /** An open menu or popup over the page */
 const POPUP = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';
-
-const isTyping = (target: EventTarget | null) => {
-  if (!(target instanceof HTMLElement)) return false;
-  const tagName = target.tagName.toLowerCase();
-  return (
-    tagName === 'input' ||
-    tagName === 'textarea' ||
-    tagName === 'select' ||
-    target.isContentEditable ||
-    target.contentEditable === 'true'
-  );
-};
 
 export function useSpacePan(
   containerRef: RefObject<HTMLElement | null>,
@@ -62,7 +51,10 @@ export function useSpacePan(
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
-      if (!panning && (isTyping(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target)))
+      if (
+        !panning &&
+        (isTypingTarget(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target))
+      )
         return;
       const control = controlOutside(e.target);
       if (control && !panning && !over) return;

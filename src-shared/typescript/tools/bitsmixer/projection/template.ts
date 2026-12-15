@@ -258,6 +258,13 @@ export function templateEnginePort(params: Params, port: string): string | null 
   return k < 0 ? null : `slot${k + 1}`;
 }
 
+/** A slot's page port for the engine's (`slot1`): the inverse. Any other port is its own */
+export function templatePagePort(params: Params, port: string): string {
+  const k = /^slot(\d+)$/.exec(port)?.[1];
+  const name = k === undefined ? undefined : templateNamesOf(params)[Number(k) - 1];
+  return name === undefined ? port : templatePortId(name);
+}
+
 const specs = new WeakMap<OpSpec, Map<string, OpSpec>>();
 
 /**
