@@ -5,7 +5,7 @@
  * under More options), and the result strip with the output's port at its right edge. Texts are
  * the op's (texts.en.json); nothing here is op-specific.
  */
-import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
+import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import React, { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NodeFold } from '../node-fold';
@@ -172,6 +172,10 @@ function OpBody({
   );
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
+  // Folded, the ones that make the op do something else are still named
+  const changed = advanced.filter(
+    p => shownParams[p.id] !== undefined && !isDefaultValue(p, shownParams[p.id])
+  );
   const row = (p: (typeof visible)[number]) =>
     isQuery && p.id === 'expression' ? (
       <div key={p.id} data-bm-param={p.id} data-node-canvas-port-row>
@@ -274,6 +278,7 @@ function OpBody({
                 ? 'tools.bitsmixer.nodes.fewerOptions'
                 : 'tools.bitsmixer.nodes.moreOptions'
             )}
+            summary={changed.map(p => opText(spec.id, `params.${p.id}.label`)).join(', ')}
             onToggle={() => useSheetStore.getState().setAdvanced(node.id, !node.advanced)}
           />
         )}
