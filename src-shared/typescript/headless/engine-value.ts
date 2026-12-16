@@ -10,9 +10,18 @@ import {
 } from '../tools/bitsmixer/list-value';
 import { isList } from '../tools/bitsmixer/list-types';
 import { readNumber } from '../tools/bitsmixer/number-value';
+import { FACTS_TAIL, formatName, recordFactsOf } from '../tools/bitsmixer/record/record-facts';
 import { bytesToHex } from '../utils/hex';
 import type { Edge } from '@features/node-canvas/graph/edges';
-import { jsonFloat, jsonInteger, type OutputValue, type RunError } from './output';
+import { runError, type EngineError } from './host';
+import {
+  jsonFloat,
+  jsonInteger,
+  JsonText,
+  type OutputValue,
+  type RecordSummary,
+  type RunError,
+} from './output';
 
 /** The most of a value that is printed */
 export const VALUE_MAX = 64 * 1024;
@@ -28,6 +37,9 @@ export class ValueError extends Error {
   }
 }
 
+/** A value that never comes: it needs an input that only a page gives */
+export class NeedsPage extends Error {}
+
 interface Piece {
   bytes: Uint8Array;
   size: number | null;
@@ -35,15 +47,10 @@ interface Piece {
 
 function piece({ node, port }: Port, offset: number, length: number): Piece {
   const { reply: json, bytes } = bineyeHost.window(node, port, offset, length);
-  const reply = JSON.parse(json) as BmPieceReply;
-  if (!reply.ok || reply.outcome !== 'value') {
-    const { key, values, node: at, code } = reply.error ?? {};
-    throw new ValueError({
-      key: key ?? `engine.errors.${code ?? reply.outcome ?? 'failed'}`,
-      ...(values && Object.keys(values).length ? { values } : {}),
-      node: at ?? node,
-    });
-  }
+  const reply = JSON.parse(json) as Omit<BmPieceReply, 'outcome'> & { outcome?: string };
+  if (reply.outcome === 'waiting') throw new NeedsPage(`${node} waits for a page`);
+  if (!reply.ok || reply.outcome !== 'value')
+    throw new ValueError(runError(reply.error ?? ({ code: reply.outcome } as EngineError), node));
   const size = reply.size ?? -1;
   return { bytes: new Uint8Array(bytes), size: size < 0 ? null : size };
 }
@@ -61,15 +68,20 @@ const PAST_END = Number.MAX_SAFE_INTEGER - 1;
 function openValue(port: Port, headSize: number): OpenValue {
   const first = piece(port, 0, headSize);
   // A value still being made gives its first bytes before its size, and may yet fail
-  const size = first.size ?? piece(port, PAST_END, 1).size ?? first.bytes.length;
+  const whole = first.size === null ? piece(port, PAST_END, 1) : first;
   return {
-    size,
+    size: whole.size ?? first.bytes.length,
     head: first.bytes,
     read: (offset, length) =>
       offset + length <= first.bytes.length
         ? first.bytes.subarray(offset, offset + length)
         : piece(port, offset, length).bytes,
   };
+}
+
+/** Waits for a value to be there whole; throws what stops it */
+export function settleValue(port: Port): void {
+  openValue(port, 1);
 }
 
 /** How many of the bytes are whole UTF-8 characters, the last one maybe cut */
@@ -133,15 +145,49 @@ function listItems(type: string, value: OpenValue): OutputValue {
   };
 }
 
-/** The value a port gives; `json` is the port that gives a record's JSON */
-export function readValue(type: string, port: Port, json: Port | null): OutputValue {
-  if (type === 'record' && json) {
-    const value = openValue(json, VALUE_MAX);
-    const { size } = value;
-    const text = decoder.decode(value.head.subarray(0, wholeCharacters(value.head)));
-    return size > value.head.length
-      ? { type, size, text, cut: true }
-      : { type, size, record: JSON.parse(text) as unknown };
+/** A record's JSON; null where it has none (an XML or HTML tree) */
+function recordJson(type: string, port: Port): OutputValue | null {
+  let value: OpenValue;
+  try {
+    value = openValue(port, VALUE_MAX);
+  } catch (error) {
+    if (error instanceof ValueError) return null;
+    throw error;
+  }
+  const { size, head } = value;
+  const text = decoder.decode(head.subarray(0, wholeCharacters(head)));
+  return size > head.length
+    ? { type, size, text, cut: true }
+    : { type, size, record: new JsonText(text) };
+}
+
+/** What the app's views say of a record they can't show as text */
+function recordSummary(value: OpenValue, query: boolean): RecordSummary | undefined {
+  const { size } = value;
+  const length = Math.min(size, FACTS_TAIL);
+  const facts = length ? recordFactsOf(value.read(size - length, length), size, query) : null;
+  if (!facts) return undefined;
+  const { matches, built, items, format, dialect, text } = facts;
+  if (matches !== null) return { matches };
+  if (built) return { built, items };
+  return { format: formatName(format, dialect), items, textSize: text };
+}
+
+/** Where a record is, beside its own port */
+export interface RecordSource {
+  /** The port that gives its JSON */
+  json: Port | null;
+  /** It's a query's matches */
+  query: boolean;
+}
+
+/** The value a port gives */
+export function readValue(type: string, port: Port, { json, query }: RecordSource): OutputValue {
+  if (type === 'record') {
+    const shown = json && recordJson(type, json);
+    if (shown) return shown;
+    const value = openValue(port, 1);
+    return { type, size: value.size, summary: recordSummary(value, query) };
   }
   const value = openValue(port, VALUE_MAX);
   const { size, head } = value;

@@ -5,6 +5,22 @@ export interface RunError {
   key: string;
   values?: Record<string, string>;
   node?: string;
+  /** Inside a chain: the way to the node in it, from `node` */
+  path?: string;
+  /** For a view with no input: the error of the node that gives it none */
+  cause?: RunError;
+}
+
+/** What a record is, where it has no JSON: what a view of it says */
+export interface RecordSummary {
+  /** The text it was parsed from: its format and its size in bytes */
+  format?: string;
+  textSize?: number;
+  /** An op built it, from no text */
+  built?: true;
+  items?: number;
+  /** A query's result: how many it found */
+  matches?: number;
 }
 
 /** A value's fields: what it is, and the value itself in the field for its type */
@@ -15,6 +31,8 @@ export interface OutputValue {
   size?: number;
   /** Only the value's start is here */
   cut?: true;
+  /** A node stopped at a limit: the value is what was made up to there, or is made from that */
+  stoppedAt?: StoppedAt;
   hex?: string;
   text?: string;
   /** A string where a JSON number would lose digits, and for a float that is none (NaN) */
@@ -24,23 +42,38 @@ export interface OutputValue {
   /** The format of a float */
   float?: string;
   bool?: boolean;
-  record?: unknown;
+  record?: JsonText;
+  /** In place of `record`: the engine's own bytes say nothing */
+  summary?: RecordSummary;
   items?: unknown[];
 }
 
-export interface RunOutput extends Partial<OutputValue> {
+export interface StoppedAt {
+  /** As the engine names it: `passes`, `passSize`, `outputBudget`, `time` */
+  limit: string;
+  value: string;
+  /** The node that stopped, and the way to it inside a chain */
+  node?: string;
+  path?: string;
+}
+
+/** Which node it is: two sheets, or two nodes, can have the same name */
+export interface NamedNode {
   sheet: string;
+  sheetId: string;
   name: string;
   id: string;
+}
+
+export interface RunOutput extends NamedNode, Partial<OutputValue> {
   error?: RunError;
 }
 
-/** A named node that needs the page to give its value */
-export interface NotRun {
-  sheet: string;
-  name: string;
-  id: string;
+/** A named node that only a page, or a newer BinEye, gives a value */
+export interface NotRun extends NamedNode {
   kind: string;
+  /** The node it needs, when it isn't the node itself that can't run */
+  needs?: string;
 }
 
 export interface RunResult {
@@ -76,4 +109,70 @@ export function jsonFloat(value: number): number | string {
     : Object.is(value, -0)
       ? '-0'
       : String(value);
+}
+
+/** JSON text that is printed as it is: `JSON.parse` would reorder its members and round its numbers */
+export class JsonText {
+  readonly text: string;
+
+  constructor(text: string) {
+    this.text = text;
+  }
+}
+
+/** A number's digits and the power of ten of the last one, the same however it's written */
+function decimalOf(number: string): string {
+  const [, whole, fraction = '', power = '0'] =
+    /^-?(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(number) ?? [];
+  const digits = `${whole}${fraction}`.replace(/^0+/, '');
+  const kept = digits.replace(/0+$/, '');
+  return kept ? `${kept}e${Number(power) - fraction.length + digits.length - kept.length}` : '0';
+}
+
+/** Whether a JSON number is one for every reader: a double keeps all its digits */
+function fitsDouble(number: string): boolean {
+  const value = Number(number);
+  if (/^-?\d+$/.test(number)) return Number.isSafeInteger(value);
+  return Number.isFinite(value) && decimalOf(String(value)) === decimalOf(number);
+}
+
+const TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[-\d][\d.eE+-]*|true|false|null|[[\]{},:]/g;
+
+/** Valid JSON text with a member or an item on each line, and no number that a reader would round */
+function printText(text: string, indent: string): string {
+  let out = '';
+  let line = `\n${indent}`;
+  let last = '';
+  for (const [token] of text.matchAll(TOKEN)) {
+    const closes = token === '}' || token === ']';
+    if (closes) line = line.slice(0, -2);
+    if (closes ? last !== '{' && last !== '[' : last === '{' || last === '[' || last === ',')
+      out += line;
+    if (token === '{' || token === '[') line += '  ';
+    if (token === ':') out += ': ';
+    else out += /^[-\d]/.test(token) && !fitsDouble(token) ? `"${token}"` : token;
+    last = token;
+  }
+  return out;
+}
+
+/** `value` as JSON, two spaces a level */
+export function printJson(value: unknown, indent = ''): string {
+  if (value instanceof JsonText) return printText(value.text, indent);
+  const inner = `${indent}  `;
+  const block = (open: string, parts: string[], close: string) =>
+    parts.length
+      ? `${open}\n${inner}${parts.join(`,\n${inner}`)}\n${indent}${close}`
+      : `${open}${close}`;
+  if (Array.isArray(value))
+    return block(
+      '[',
+      value.map(item => printJson(item, inner)),
+      ']'
+    );
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value);
+  const members = Object.entries(value).flatMap(([name, member]) =>
+    member === undefined ? [] : [`${JSON.stringify(name)}: ${printJson(member, inner)}`]
+  );
+  return block('{', members, '}');
 }

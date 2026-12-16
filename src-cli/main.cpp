@@ -1,5 +1,6 @@
 // bineye-cli: BinEye's command line. `run <document>` prints the document's named outputs as JSON;
-// the exit code is 0 when all of them have a value, else 1.
+// the exit code is 0 when all of them have a value, 1 when one has none, 3 when the document can't
+// be read.
 #include "script_host.h"
 
 #include <cmrc/cmrc.hpp>
@@ -32,7 +33,12 @@ int runCommand(const std::vector<std::string>& arguments) {
         bineye::cli::ScriptHost host;
         host.load(std::string_view(file.begin(), file.size()));
         const auto [text, exitCode] = host.run(arguments[1]);
-        std::fwrite(text.data(), 1, text.size(), stdout);
+        // A full disk or a closed pipe shows at the flush, after the program would have said 0
+        if (std::fwrite(text.data(), 1, text.size(), stdout) != text.size() ||
+            std::fflush(stdout) != 0) {
+            std::fputs("bineye-cli: the output can't be written\n", stderr);
+            return 1;
+        }
         return exitCode;
     } catch (const std::exception& e) {
         std::fprintf(stderr, "bineye-cli: %s\n", e.what());

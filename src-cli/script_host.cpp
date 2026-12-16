@@ -15,6 +15,10 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
@@ -136,6 +140,24 @@ JSValue hostAbsolutePath(JSContext* context, ScriptHost&, JSValueConst* a) {
     return textValue(context, utf8Path(path.lexically_normal()));
 }
 
+// The path with its links followed, or null when nothing is there
+JSValue hostRealPath(JSContext* context, ScriptHost&, JSValueConst* a) {
+    std::error_code error;
+    const fs::path real = fs::canonical(pathOf(stringOf(context, a[0])), error);
+    return error ? JS_NULL : textValue(context, utf8Path(real));
+}
+
+// Whether a drive letter is a mapped network drive: the mount table's answer, no share is touched
+JSValue hostRemoteDrive(JSContext* context, ScriptHost&, JSValueConst* a) {
+#ifdef _WIN32
+    const fs::path root = pathOf(stringOf(context, a[0]) + ":\\");
+    return JS_NewBool(context, GetDriveTypeW(root.c_str()) == DRIVE_REMOTE);
+#else
+    (void)a;
+    return JS_NewBool(context, false);
+#endif
+}
+
 JSValue hostReadFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
     std::string bytes;
     if (!host.readFile(stringOf(context, a[0]), offsetOf(context, a[1]), offsetOf(context, a[2]),
@@ -193,6 +215,17 @@ JSValue hostDecodeText(JSContext* context, ScriptHost&, JSValueConst* a) {
     return JS_NewStringUTF16(context, sink.units.data(), sink.units.size());
 }
 
+// Why a file that is there can't be opened, in the links' words (links/rules.ts, OpenFailure)
+const char* openFailure(int error) {
+#ifdef _WIN32
+    if (error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION) return "locked";
+    if (error == ERROR_VIRUS_INFECTED) return "virus";
+#else
+    if (error == ENOENT) return "missing";
+#endif
+    return "denied";
+}
+
 // The pending exception, with its stack
 std::string takeException(JSContext* context) {
     const Value error(context, JS_GetException(context));
@@ -225,6 +258,8 @@ ScriptHost::ScriptHost() {
     };
     add("openFile", hostFunction<hostOpenFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
+    add("realPath", hostFunction<hostRealPath>, 1);
+    add("remoteDrive", hostFunction<hostRemoteDrive>, 1);
     add("readFile", hostFunction<hostReadFile>, 3);
     add("command", hostFunction<hostCommand>, 1);
     add("window", hostFunction<hostWindow>, 4);
@@ -298,9 +333,15 @@ std::string ScriptHost::openFile(const std::string& path) {
     std::error_code error;
     const fs::file_status status = fs::status(pathOf(path), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
-    if (status.type() != fs::file_type::regular) return R"({"error":"other"})";
-    const std::shared_ptr<const FileSource> file = FileSource::open(path);
-    if (!file) return R"({"error":"denied"})";
+    // Its folder may not be read, so what it is can't be told
+    if (status.type() == fs::file_type::none || status.type() == fs::file_type::unknown) {
+        return R"({"error":"denied"})";
+    }
+    // A pipe or a device could block the open
+    if (status.type() != fs::file_type::regular) return R"({"error":"notRegular"})";
+    const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
+    if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
+    const std::shared_ptr<const FileSource> file = FileSource::adopt(opened);
     const std::string id = "file-" + std::to_string(files_.size() + 1);
     files_[id] = file;
     return json{{"file", id}, {"size", file->size()}}.dump();
@@ -352,6 +393,8 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                 wakeSignal_.wait(lock, [this] { return woken_; });
                 woken_ = false;
             }
+            // Asked before the answers are taken: one that comes in between wakes us again
+            const bool idle = engine.evaluator().idle();
             for (bitsmixer::Completion& c : engine.takeCompletions()) {
                 if (c.rid != id) continue;
                 done = true;
@@ -364,6 +407,12 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                     bytes.clear();
                     reply = bitsmixer::failedWindowReply(reply);
                 }
+            }
+            if (!done && idle) {
+                // Nothing runs and nothing can: it waits for an input that only a page gives
+                engine.cancel(id);
+                done = true;
+                reply = json{{"ok", true}, {"outcome", "waiting"}, {"state", "waiting"}};
             }
         }
     } catch (const std::exception&) {

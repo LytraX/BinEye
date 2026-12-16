@@ -5,7 +5,7 @@
 import './globals';
 import { baseName } from '../utils/path';
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
-import { DocumentError, type RunError, type RunResult } from './output';
+import { DocumentError, printJson, type RunError, type RunResult } from './output';
 import { runBitsMixer } from './run-bitsmixer';
 import { runWords } from './run-words';
 
@@ -25,6 +25,11 @@ async function runDocument(path: string): Promise<Pick<RunResult, 'outputs' | 'n
   return { outputs: runWords(text), notRun: [] };
 }
 
+/** The program's exit codes: every value is there, one isn't, the document can't be read */
+const DONE = 0;
+const INCOMPLETE = 1;
+const UNREADABLE = 3;
+
 /** Runs a document: what to print, and the program's exit code */
 export async function run(document: string): Promise<{ text: string; exitCode: number }> {
   const start = Date.now();
@@ -36,7 +41,10 @@ export async function run(document: string): Promise<{ text: string; exitCode: n
     if (!(caught instanceof DocumentError)) throw caught;
     ({ error } = caught);
   }
-  const ok = !error && !found.notRun.length && found.outputs.every(output => !output.error);
+  const ok =
+    !error &&
+    !found.notRun.length &&
+    found.outputs.every(output => !output.error && !output.stoppedAt);
   const result: RunResult = {
     version: 1,
     document: baseName(document),
@@ -45,5 +53,8 @@ export async function run(document: string): Promise<{ text: string; exitCode: n
     ...(error ? { error } : {}),
     ms: Date.now() - start,
   };
-  return { text: `${JSON.stringify(result, null, 2)}\n`, exitCode: ok ? 0 : 1 };
+  return {
+    text: `${printJson(result)}\n`,
+    exitCode: error ? UNREADABLE : ok ? DONE : INCOMPLETE,
+  };
 }

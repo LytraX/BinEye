@@ -67,6 +67,7 @@ export function runWords(json: string): RunOutput[] {
       const value = getNodeValue(node, ports.get(node.id));
       return {
         sheet: sheet.displayName,
+        sheetId: sheet.id,
         name,
         id: node.id,
         ...(value ? valueFields(value) : { error: { key: NO_INPUT, node: node.id } }),

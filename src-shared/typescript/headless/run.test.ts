@@ -62,7 +62,7 @@ describe('a Words document', () => {
     expect(result).toMatchObject({ version: 1, document: 'doc.bineye', ok: true, notRun: [] });
     expect(result.outputs).toEqual([
       {
-        ...{ sheet: 'Sheet', name: 'Answer', id: 'a', type: 'number' },
+        ...{ sheet: 'Sheet', sheetId: 's', name: 'Answer', id: 'a', type: 'number' },
         ...{ number: 42, bits: 32, signed: false, hex: '0000002a' },
       },
     ]);
@@ -92,7 +92,7 @@ describe('a Words document', () => {
     ['of no tool', '{}', 'messages.document.load.invalidStructure'],
   ])('names the error of a file that is %s', async (_, content, key) => {
     const { result, exitCode } = await runDocument({ files: { '/work/doc.bineye': content } });
-    expect(exitCode).toBe(1);
+    expect(exitCode).toBe(3);
     expect(result.error).toEqual({ key });
   });
 });
@@ -108,12 +108,21 @@ it('gives the values of the sentence too', async () => {
 
 it('says which file is missing by a key, and opens the path in full', async () => {
   const { result, exitCode, log } = await runDocument({}, 'none.bineye');
-  expect(exitCode).toBe(1);
+  expect(exitCode).toBe(3);
   expect(result.error).toEqual({ key: 'cli.file.missing' });
   expect(log.opened).toEqual(['/work/none.bineye']);
 });
 
+it('says why a document that is there has no bytes', async () => {
+  const { result, exitCode } = await runDocument({
+    files: { '/work/doc.bineye': { error: 'locked' } },
+  });
+  expect(exitCode).toBe(3);
+  expect(result.error).toEqual({ key: 'cli.file.locked' });
+});
+
 describe('a BitsMixer document', () => {
+  const OUT = { sheet: 'Sheet', sheetId: 's', name: 'Out', id: 'm' };
   const view = { x: 0, y: 0 };
   const manifest = (nodes: object[], edges: object[], sources: object[] = []) => ({
     ...{ tool: 'bitsmixer', version: 1, id: 'doc' },
@@ -150,9 +159,7 @@ describe('a BitsMixer document', () => {
       manifest: hashOf({ ...text, value: 'abc' }),
       values: { 'sha:out': Uint8Array.from([1, 2, 0xff]) },
     });
-    expect(result.outputs).toEqual([
-      { sheet: 'Sheet', name: 'Out', id: 'm', type: 'bytes', size: 3, hex: '0102ff' },
-    ]);
+    expect(result.outputs).toEqual([{ ...OUT, type: 'bytes', size: 3, hex: '0102ff' }]);
     expect(exitCode).toBe(0);
     const graph = log.commands.find(c => c.cmd === 'load')?.graph as { nodes: object };
     expect(graph.nodes).toMatchObject({ in: { value: { hex: '616263' } } });
@@ -174,9 +181,219 @@ describe('a BitsMixer document', () => {
     const { result, exitCode } = await runDocument({ manifest: hashOf(link) });
     expect(exitCode).toBe(1);
     expect(result.outputs[0].error).toEqual({
-      key: 'tools.bitsmixer.sources.missingNowhere',
+      key: 'tools.bitsmixer.sources.missing',
+      values: { name: 'big.bin', tried: 'big.bin or /elsewhere/big.bin' },
       node: 'in',
     });
+  });
+
+  it('names a link that no path says where to find', async () => {
+    const { result } = await runDocument({ manifest: hashOf({ ...link, path: undefined }) });
+    expect(result.outputs[0].error).toEqual({
+      key: 'tools.bitsmixer.sources.missingNowhere',
+      values: { name: 'big.bin' },
+      node: 'in',
+    });
+  });
+
+  it('never takes a file of the same name that the link does not name', async () => {
+    const { result } = await runDocument({
+      manifest: hashOf({ ...link, path: { relative: 'sub/big.bin', platform: 'posix' } }),
+      files: { '/work/big.bin': 'another' },
+    });
+    expect(result.outputs[0].error?.key).toBe('tools.bitsmixer.sources.missing');
+  });
+
+  it('stops at a linked file that is there and can not be opened', async () => {
+    const { result } = await runDocument({
+      manifest: hashOf(link),
+      files: { '/work/big.bin': { error: 'denied' }, '/elsewhere/big.bin': 'another' },
+    });
+    expect(result.outputs[0].error).toEqual({
+      key: 'tools.bitsmixer.sources.blocked.denied',
+      values: { name: 'big.bin' },
+      node: 'in',
+    });
+  });
+
+  it.each([
+    ['a share', String.raw`\\server\share\big.bin`],
+    ['a mapped drive', String.raw`Z:\big.bin`],
+  ])('never opens a link on %s', async (_, absolute) => {
+    const { result, log } = await runDocument(
+      {
+        ...{ manifest: hashOf({ ...link, path: { absolute, platform: 'windows' } }) },
+        ...{ platform: 'windows', remoteDrives: 'Z' },
+        files: { [String.raw`C:\work\doc.bineye`]: CONTAINER, [absolute]: 'far' },
+      },
+      String.raw`C:\work\doc.bineye`
+    );
+    expect(result.outputs[0].error).toEqual({
+      key: 'cli.source.network',
+      values: { name: 'big.bin', path: absolute },
+      node: 'in',
+    });
+    expect(log.opened).toEqual([String.raw`C:\work\doc.bineye`]);
+  });
+
+  it('names the encoding that this build lacks', async () => {
+    const { result } = await runDocument({
+      manifest: hashOf({ ...text, value: 'x', encoding: 'klingon-8' }),
+    });
+    expect(result.outputs[0].error).toMatchObject({
+      key: 'tools.bitsmixer.sources.unsupported.encoding',
+      values: { encoding: 'klingon-8' },
+      node: 'in',
+    });
+  });
+
+  it('gives the value of a bypassed op whose key can not be read', async () => {
+    const hmac = { ...opNode('mac', 'hash.hmac.digest'), bypass: true };
+    const { result } = await runDocument({
+      manifest: manifest(
+        [input, { ...input, id: 'key', source: 'gone' }, hmac, monitor('hex')],
+        [
+          wire('in', 'mac'),
+          { ...wire('key', 'mac'), to: { node: 'mac', port: 'key' } },
+          wire('mac', 'm'),
+        ],
+        [
+          { ...text, value: 'abc' },
+          { ...link, id: 'gone' },
+        ]
+      ),
+      values: { 'mac:out': utf8('abc') },
+    });
+    expect(result.outputs[0]).toMatchObject({ hex: '616263' });
+  });
+
+  it('names the node whose value only a page gives, and runs the others', async () => {
+    const report = {
+      ...{ id: 'rep', type: 'monitor', monitorType: 'report', kindVersion: 1, ...view },
+      ...{ width: 400, height: 200, text: '# a', syntax: 'dollar', mode: 'edit' },
+      ...{ slots: [], images: [] },
+    };
+    const { result, exitCode } = await runDocument({
+      manifest: manifest(
+        [
+          report,
+          input,
+          opNode('sha', 'hash.sha1.digest'),
+          monitor('hex'),
+          { ...monitor('hex'), id: 'n', name: 'Other' },
+        ],
+        [
+          { ...wire('rep', 'sha'), from: { node: 'rep', port: 'html' } },
+          wire('sha', 'm'),
+          wire('in', 'n'),
+        ],
+        [{ ...text, value: 'abc' }]
+      ),
+      values: { 'sha:out': 'waiting', 'in:out': utf8('abc') },
+    });
+    expect(exitCode).toBe(1);
+    expect(result.notRun).toEqual([{ ...OUT, kind: 'monitor.hex', needs: 'rep' }]);
+    expect(result.outputs).toMatchObject([{ name: 'Other', hex: '616263' }]);
+  });
+
+  it('gives an error for a value that nothing will ever give', async () => {
+    const { result } = await runDocument({
+      manifest: hashOf({ ...text, value: '' }),
+      values: { 'sha:out': 'waiting' },
+    });
+    expect(result.outputs[0].error).toEqual({ key: 'cli.output.neverReady', node: 'sha' });
+  });
+
+  it('says which limit stopped a node that the value is made from', async () => {
+    const { result, exitCode } = await runDocument({
+      manifest: manifest(
+        [
+          input,
+          opNode('first', 'hash.sha1.digest'),
+          opNode('sha', 'hash.sha1.digest'),
+          monitor('hex'),
+        ],
+        [wire('in', 'first'), wire('first', 'sha'), wire('sha', 'm')],
+        [{ ...text, value: 'x' }]
+      ),
+      values: { 'sha:out': Uint8Array.from([1]) },
+      limits: { first: { limit: 'passes', value: '64' } },
+    });
+    expect(exitCode).toBe(1);
+    expect(result).toMatchObject({
+      ok: false,
+      outputs: [{ hex: '01', stoppedAt: { limit: 'passes', value: '64', node: 'first' } }],
+    });
+  });
+
+  it('says nothing of a limit that stopped only the key of a bypassed op', async () => {
+    const { result } = await runDocument({
+      manifest: manifest(
+        [
+          input,
+          opNode('key', 'hash.sha1.digest'),
+          { ...opNode('mac', 'hash.hmac.digest'), bypass: true },
+          monitor('hex'),
+        ],
+        [
+          ...[wire('in', 'mac'), wire('in', 'key'), wire('mac', 'm')],
+          { from: { node: 'key', port: 'out' }, to: { node: 'mac', port: 'key' } },
+        ],
+        [{ ...text, value: 'x' }]
+      ),
+      values: { 'mac:out': utf8('x') },
+      limits: { key: { limit: 'passes', value: '64' } },
+    });
+    expect(result).toMatchObject({ ok: true, outputs: [{ hex: '78' }] });
+  });
+
+  it('gives a refused sheet its error, and prints the others', async () => {
+    const one = hashOf({ ...text, value: 'abc' });
+    const { result, exitCode } = await runDocument({
+      manifest: {
+        ...one,
+        sheets: [
+          {
+            ...one.sheets[0],
+            id: 'bad',
+            nodes: [...one.sheets[0].nodes, opNode('odd', 'hash.sha1.digest')],
+          },
+          one.sheets[0],
+        ],
+      },
+      refuses: { node: 'odd', error: { code: 'bad-request', message: 'no' } },
+      values: { 'sha:out': Uint8Array.from([1]) },
+    });
+    expect(exitCode).toBe(1);
+    expect(result.outputs).toEqual([
+      {
+        ...OUT,
+        sheetId: 'bad',
+        error: { key: 'engine.errors.bad-request', values: { message: 'no' } },
+      },
+      { ...OUT, type: 'bytes', size: 1, hex: '01' },
+    ]);
+  });
+
+  it("names the document's node for one the program added, and the way to one in a chain", async () => {
+    const errorOn = async (node: string) => {
+      const error = { key: 'encode.base64.decode.errors.badCharacter', node };
+      const { result } = await runDocument({
+        manifest: hashOf({ ...text, value: '' }),
+        values: { 'sha:out': error },
+      });
+      return result.outputs[0].error;
+    };
+    expect(await errorOn('sha~pin~p1')).toMatchObject({ node: 'sha' });
+    expect(await errorOn('sha/n2')).toMatchObject({ node: 'sha', path: 'sha/n2' });
+  });
+
+  it('lists a named node that a newer BinEye made', async () => {
+    const { result } = await runDocument({
+      manifest: manifest([{ ...monitor('hologram'), kindVersion: 1 }], []),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.notRun).toEqual([{ ...OUT, kind: 'monitor.hologram' }]);
   });
 
   it("gives an op's own error and the node it happened on", async () => {
@@ -212,14 +429,12 @@ describe('a BitsMixer document', () => {
       manifest: hashOf({ ...text, value: 'abc' }, 'entropy'),
     });
     expect(exitCode).toBe(1);
-    expect(result.notRun).toEqual([
-      { sheet: 'Sheet', name: 'Out', id: 'm', kind: 'monitor.entropy' },
-    ]);
+    expect(result.notRun).toEqual([{ ...OUT, kind: 'monitor.entropy' }]);
   });
 
   it("names a damaged container by the app's key", async () => {
     const { result, exitCode } = await runDocument({ manifest: { reason: 'damaged' } });
-    expect(exitCode).toBe(1);
+    expect(exitCode).toBe(3);
     expect(result.error).toEqual({ key: 'tools.bitsmixer.document.container.damaged' });
   });
 });

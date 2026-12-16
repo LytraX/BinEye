@@ -1,19 +1,32 @@
 /** The tests' stand-in for the program's C++ functions: files and node values are given as bytes */
 import { TextDecoder, TextEncoder } from 'node:util';
+import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { HeadlessHost } from './host';
 
 const encoder = new TextEncoder();
 const bufferOf = (bytes: Uint8Array): ArrayBuffer => new Uint8Array(bytes).buffer;
 
-export type StandInValue = Uint8Array | { key: string; node?: string };
+export type StandInValue =
+  | Uint8Array
+  | { key: string; node?: string }
+  /** It needs a page */
+  | 'waiting';
 
 export interface StandIn {
-  files?: Record<string, Uint8Array | string>;
+  /** A file's bytes, or why it can't be opened though it's there */
+  files?: Record<string, Uint8Array | string | { error: OpenFailure }>;
+  platform?: LinkPlatform;
+  /** Windows' mapped network drives */
+  remoteDrives?: string;
+  /** The engine refuses each sheet that has this node */
+  refuses?: { node: string; error: object };
   /** The manifest the engine finds in any document, or the container's error */
   manifest?: object | { reason: string };
   entries?: readonly string[];
   /** A node's output, by `node:port` */
   values?: Record<string, StandInValue>;
+  /** The nodes that stopped at a limit */
+  limits?: Record<string, { limit: string; value: string }>;
   /** A value's size is known only once a window asks past its start */
   sizeLater?: boolean;
 }
@@ -27,26 +40,43 @@ export interface StandInLog {
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = { opened: [], commands: [], windows: [] };
-  const files = new Map(
+  const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
       path,
       typeof content === 'string' ? encoder.encode(content) : content,
     ])
   );
   const host: HeadlessHost = {
-    platform: 'posix',
-    absolutePath: path => (path.startsWith('/') ? path : `/work/${path}`),
+    platform: given.platform ?? 'posix',
+    absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
+    realPath: path => (files.has(path) ? path : null),
+    remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
     openFile(path) {
       log.opened.push(path);
-      const bytes = files.get(path);
-      return bytes ? { file: path, size: bytes.length } : { error: 'missing' };
+      const file = files.get(path);
+      if (!file) return { error: 'missing' };
+      return file instanceof Uint8Array ? { file: path, size: file.length } : file;
     },
-    readFile: (file, offset, length) =>
-      bufferOf((files.get(file) ?? new Uint8Array()).subarray(offset, offset + length)),
+    readFile(path, offset, length) {
+      const file = files.get(path);
+      if (!(file instanceof Uint8Array)) throw new Error(`${path} isn't open`);
+      return bufferOf(file.subarray(offset, offset + length));
+    },
     command(json) {
       const command = JSON.parse(json) as Record<string, unknown>;
       log.commands.push(command);
-      if (command.cmd !== 'docOpen') return JSON.stringify({ ok: true });
+      if (command.cmd === 'status') {
+        const nodes = (command.nodes as string[]).map(id => [id, { cut: given.limits?.[id] }]);
+        return JSON.stringify({ ok: true, nodes: Object.fromEntries(nodes) as object });
+      }
+      if (command.cmd !== 'docOpen') {
+        const { nodes = {} } = (command.graph ?? {}) as { nodes?: object };
+        return JSON.stringify(
+          given.refuses && given.refuses.node in nodes
+            ? { ok: false, error: given.refuses.error }
+            : { ok: true }
+        );
+      }
       const manifest = given.manifest ?? {};
       return JSON.stringify(
         'reason' in manifest
@@ -63,11 +93,11 @@ export function installHost(given: StandIn): StandInLog {
       log.windows.push({ port: id, offset, length });
       const value = given.values?.[id];
       if (!value) throw new Error(`the test gives ${id} no value`);
-      if (!(value instanceof Uint8Array))
-        return {
-          reply: JSON.stringify({ ok: true, outcome: 'error', state: 'error', error: value }),
-          bytes: new ArrayBuffer(0),
-        };
+      if (value === 'waiting' || 'key' in value) {
+        const outcome =
+          value === 'waiting' ? { outcome: value } : { outcome: 'error', error: value };
+        return { reply: JSON.stringify({ ok: true, ...outcome }), bytes: new ArrayBuffer(0) };
+      }
       const size = given.sizeLater && offset < value.length ? -1 : value.length;
       return {
         reply: JSON.stringify({ ok: true, outcome: 'value', state: 'ready', size }),
