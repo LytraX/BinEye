@@ -107,6 +107,8 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
   let watched = 0;
   let applying = 0;
   let sequence = 0;
+  /** A rewind that kept no step: what the document stands on until the next step is made */
+  let rewound: { standing: number; sequence: number } | undefined;
 
   const seen = () => observed ?? tool.capture();
 
@@ -140,6 +142,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     future.length = 0;
     skipped.clear();
     dropped = false;
+    rewound = undefined;
     observed = tool.capture();
     saved = observed.content;
     savedSeq = sequence;
@@ -154,6 +157,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     past.length = 0;
     past.push(...all);
     future.length = 0;
+    rewound = { standing: savedSeq, sequence };
     observed = tool.capture();
     saved = observed.content;
     publish();
@@ -322,13 +326,15 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
 
   /**
    * The number of the step the document stands on: the top of the undo list, or, with every step
-   * undone, the one before the first of the redo list
+   * undone, the one before the first of the redo list. With no steps at all it is the last one made,
+   * unless a rewind dropped that one
    */
   function standingStep(): number {
     const top = past.at(-1);
     if (top) return top.id;
     const next = future.at(-1);
-    return next ? next.id - 1 : sequence;
+    if (next) return next.id - 1;
+    return rewound?.sequence === sequence ? rewound.standing : sequence;
   }
 
   /** Grows with every change of the stores, so two reads tell whether there was one */

@@ -21,6 +21,7 @@ import {
   historyDirty,
   historyOnlyBytes,
   historySnapshot,
+  historyStanding,
   historyTyping,
   historyTypingTarget,
   markHistorySaved,
@@ -665,6 +666,32 @@ describe('a revert and a restore', () => {
     expect(applyHistoryStep('redo', first)).toBe('applied');
     expect(applyHistoryStep('redo', second)).toBe('applied');
     expect(at()).toMatchObject({ x: 20, y: 20 });
+    expect(historyDirty()).toBe(false);
+  });
+
+  it('stands before the dropped steps when none was saved, and on the next one made', async () => {
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    const opened = historyStanding().standing;
+    const file = tabs().tabs.map(tab => ({
+      id: tab.id,
+      displayName: tab.displayName,
+      nodes: historySnapshot().sheets[tab.id].nodes,
+      edges: historySnapshot().sheets[tab.id].edges,
+      viewport,
+      hideSpeedNotes: false,
+    }));
+    sheet().moveNode(id, 10, 10);
+    flushHistory();
+    await loadKeepingSavedSteps(() => Promise.resolve(tabs().loadAll(file, 'a')));
+    expect(historyStanding().standing).toBe(opened);
+    expect(historyDirty()).toBe(false);
+    sheet().moveNode(id, 20, 20);
+    flushHistory();
+    const next = useHistoryStore.getState().undo?.id as number;
+    expect(historyStanding().standing).toBe(next);
+    expect(applyHistoryStep('undo', next)).toBe('applied');
     expect(historyDirty()).toBe(false);
   });
 
