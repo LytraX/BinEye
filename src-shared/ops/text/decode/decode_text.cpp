@@ -178,7 +178,8 @@ private:
             }
             throw InputError(spec::errors::invalid, {{"encoding", used_ ? used_->name : set_->name},
                                                      {"bytes", hex},
-                                                     {"offset", std::to_string(skipped_ + at)}});
+                                                     {"offset", std::to_string(skipped_ + at)},
+                                                     {"count", std::to_string(n)}});
         }
         }
     }

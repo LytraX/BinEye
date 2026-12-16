@@ -5,6 +5,7 @@
  */
 import i18n from 'i18next';
 import { bitsmixerTexts, opFolders, opSpecs } from 'virtual:bitsmixer-ops';
+import { sizeHint } from '@ui/controls/compact-number/shared/size-units';
 import { bypassPair, isBypassPair, repeatPair, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
@@ -113,6 +114,10 @@ export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic
   chainTitleOfDiagnostic = resolve;
 }
 
+/** The engine's limits whose values count bytes */
+const BYTE_LIMITS =
+  /^engine\.errors\.(limitMemory|limitSpill|limitSpillOff|limitOutput|limitInput|outOfMemory)$/;
+
 /**
  * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
  * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
@@ -161,6 +166,15 @@ export function errorText(
         values[k] = spec.params.some(p => p.id === port)
           ? opText(spec.id, `params.${port}.label`)
           : opText(spec.id, `ports.${port}.label`);
+      }
+    }
+  }
+  if (BYTE_LIMITS.test(error.key)) {
+    for (const k of ['needed', 'budget', 'spillLimit', 'size', 'max']) {
+      // Exact, never rounded: an input one byte over its limit doesn't read as the limit
+      if (/^\d+$/.test(values[k] ?? '')) {
+        const bytes = BigInt(values[k]);
+        values[k] = sizeHint(bytes) ?? `${bytes.toLocaleString('en-US')} B`;
       }
     }
   }

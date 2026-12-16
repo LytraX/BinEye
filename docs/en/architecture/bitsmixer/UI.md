@@ -3931,7 +3931,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
 - **`bytes` into a port that takes only `text`** (an op's input or a text parameter's port; a list
   of bytes too, decoded per item): the wire is accepted with a **Decode text** chip, UTF-8 and
   _Invalid bytes: Error_ (the user, 2026-11-24), never _Detect_. Binary data is the chip's error,
-  naming the first byte that isn't UTF-8 ("Not valid UTF-8: the bytes 89 at offset 0"), never
+  naming the first byte that isn't UTF-8 ("Not valid UTF-8: the byte 89 at offset 0"), never
   U+FFFD flowing on.
 - **`text` into a `bytes` port** (task 120 fix 1's `UTF-8` chip): an **Encode text** chip, UTF-8
   by default, its encoding, _Unencodable_ and BOM changeable. **At UTF-8 without a BOM it's a

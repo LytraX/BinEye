@@ -60,3 +60,45 @@ describe("an error's counts", () => {
     ).toBe("There's no item 5: the list has 1 items");
   });
 });
+
+describe('bytes that are not text', () => {
+  const invalid = (bytes: string, count: string) =>
+    errorText(
+      {
+        key: 'text.encoding.decode.errors.invalid',
+        values: { encoding: 'UTF-8', bytes, offset: '3', count },
+      },
+      'text.encoding.decode'
+    );
+
+  it('are one byte or several', () => {
+    expect(invalid('e9', '1')).toBe('Not valid UTF-8: the byte e9 at offset 3');
+    expect(invalid('f0 9f 98', '3')).toBe('Not valid UTF-8: the 3 bytes f0 9f 98 at offset 3');
+  });
+});
+
+describe("an engine limit's sizes", () => {
+  const limit = (name: string, values: Record<string, string>) =>
+    errorText({ key: `engine.errors.${name}`, values });
+
+  it('read in their largest exact unit, and to the byte when none divides them', () => {
+    expect(limit('limitInput', { size: '1073741824', max: '65536' })).toBe(
+      'Exceeds the limit: the input is 1 GiB, and this operation takes at most 64 KiB'
+    );
+    expect(limit('limitInput', { size: '65537', max: '65536' })).toBe(
+      'Exceeds the limit: the input is 65,537 B, and this operation takes at most 64 KiB'
+    );
+  });
+
+  it('read so in every limit counted in bytes', () => {
+    expect(limit('limitOutput', { budget: '4294967296' })).toContain('its budget of 4 GiB');
+    expect(limit('limitSpill', { needed: '1024', budget: '2048', spillLimit: '4096' })).toBe(
+      'Exceeds the limit: the 2 KiB memory budget is full and the spill on disk has reached its 4 KiB limit'
+    );
+    expect(limit('outOfMemory', { size: '1048576' })).toContain('refused 1 MiB');
+  });
+
+  it('leaves a limit that counts items as it is', () => {
+    expect(limit('limitItems', { max: '1024' })).toContain('at most 1024 items');
+  });
+});

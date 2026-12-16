@@ -36,7 +36,7 @@ button shows as small bars when there is only a note, for example about speed.
 ## When the wire is red
 
 The small label on a wire between bytes and text can fail too. Give an Input the hex `63 61 66 e9` and wire it to
-<Op id="text.case.change" />: the label turns red, and the node says *Not valid UTF-8: the bytes e9 at offset 3*.
+<Op id="text.case.change" />: the label turns red, and the node says *Not valid UTF-8: the byte e9 at offset 3*.
 
 The bytes are fine, they are in another encoding. Press the label and set **Encoding** to `Latin-1 (ISO-8859-1)`: the
 result is `CAFÉ`.
