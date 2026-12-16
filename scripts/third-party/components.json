@@ -121,6 +121,15 @@
         "text": "vcpkg/openssl.txt"
       },
       {
+        "home": "https://github.com/quickjs-ng/quickjs",
+        "name": "quickjs-ng",
+        "version": "0.16.2",
+        "license": "MIT AND Unicode-3.0",
+        "ships": "cli",
+        "textEnd": "authorization of the copyright holder.",
+        "text": "vcpkg/quickjs-ng.txt"
+      },
+      {
         "name": "re2",
         "version": "2025-11-05",
         "license": "BSD-3-Clause",

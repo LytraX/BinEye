@@ -63,6 +63,7 @@ const SHIPS = {
   engine: "In BitsMixer's engine (desktop, web and VS Code)",
   wasm: "In the engine's WebAssembly build (web and VS Code)",
   desktop: 'In the desktop app',
+  cli: 'In the command-line program',
   windows: 'In the desktop app on Windows',
   'windows-packages': 'Beside the desktop app, in the Windows installer and the MSIX package',
   installer: "The Windows installer's own program (separate from BinEye)",
@@ -226,7 +227,8 @@ function nativeComponents(data) {
   const refresh = 'run --update (this script says how)';
   if (vcpkg.baseline !== baseline)
     errors.push(`vcpkg's baseline is ${baseline}, components.json's ${vcpkg.baseline}: ${refresh}`);
-  for (const d of [...manifest.dependencies, ...manifest.features.engine.dependencies]) {
+  const features = Object.values(manifest.features).flatMap(f => f.dependencies);
+  for (const d of [...manifest.dependencies, ...features]) {
     const name = typeof d === 'string' ? d : d.name;
     if (!vcpkg.packages.some(p => p.name === name))
       errors.push(`vcpkg.json has ${name}, components.json not: ${refresh}`);
@@ -259,15 +261,23 @@ function checkNative(data, vcpkg) {
 /** Takes the vcpkg packages and their texts again; what components.json says besides stays */
 function update(data, vcpkg, installed) {
   const { manifest, baseline } = vcpkgManifest();
-  const own = new Set(manifest.dependencies.map(d => (typeof d === 'string' ? d : d.name)));
-  const engine = new Set(manifest.features.engine.dependencies.map(d => d.name));
+  const names = deps => new Set(deps.map(d => (typeof d === 'string' ? d : d.name)));
+  const own = names(manifest.dependencies);
+  const engine = names(manifest.features.engine.dependencies);
+  const cli = names(manifest.features.cli.dependencies);
+  const ships = name =>
+    engine.has(name) ? 'engine' : own.has(name) ? 'desktop' : cli.has(name) ? 'cli' : 'engine';
   const packages = new Map();
   for (const p of vcpkgPackages(vcpkg).filter(q => q.name === q.what)) {
     const old = data.vcpkg.packages.find(q => q.name === p.name);
     const text = `vcpkg/${p.name}.txt`;
+    const whole = read(path.join(installed, 'share', p.name, 'copyright')).replace(/[ \t]+$/gm, '');
+    // A port can give a whole source file for the license at its top
+    const end = old?.textEnd ? whole.indexOf(old.textEnd) : -1;
+    if (old?.textEnd && end < 0) errors.push(`${p.name}'s license text has no "${old.textEnd}"`);
     fs.writeFileSync(
       path.join(DIR, 'licenses', text),
-      read(path.join(installed, 'share', p.name, 'copyright')).replace(/[ \t]+$/gm, '')
+      end < 0 ? whole : `${whole.slice(0, end + old.textEnd.length)}\n`
     );
     packages.set(p.name, {
       home: '',
@@ -275,7 +285,7 @@ function update(data, vcpkg, installed) {
       name: p.name,
       version: p.version,
       license: p.license,
-      ships: own.has(p.name) && !engine.has(p.name) ? 'desktop' : 'engine',
+      ships: ships(p.name),
       text,
     });
   }
