@@ -3,9 +3,9 @@ import { MemoryRouter } from 'react-router';
 import '@i18n';
 import { SideBar } from './sidebar';
 
-jest.mock('@assets/appicon.svg?react', () => () => <svg />, { virtual: true });
-jest.mock('@assets/wordsicon.svg?react', () => () => <svg />, { virtual: true });
-jest.mock('@assets/bitsmixericon.svg?react', () => () => <svg />, { virtual: true });
+jest.mock('@assets/appicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 
 describe('the side bar', () => {
   it.each([
