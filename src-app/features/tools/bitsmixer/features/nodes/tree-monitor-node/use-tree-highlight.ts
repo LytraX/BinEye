@@ -37,18 +37,19 @@ export function useTreeHighlight({
   const selOffset = sel?.item.offset ?? -1;
   const selLength = sel?.item.length ?? 0;
   useEffect(() => {
-    if (made) {
-      const h = useHighlight.getState();
-      if (h.range?.tree === node.id) h.setRange(null);
-      return;
-    }
-    if (selOffset < 0 || !valuesKey) return;
-    useHighlight.getState().setRange({
+    if (made || selOffset < 0 || !valuesKey) return;
+    const range = {
       values: valuesKey.split('|'),
       offset: selOffset,
       length: selLength,
       tree: node.id,
-    });
+    };
+    useHighlight.getState().setRange(range);
+    return () => {
+      // Only its own: the same view in the sidebar may have marked a row since
+      const h = useHighlight.getState();
+      if (h.range === range) h.setRange(null);
+    };
   }, [selOffset, selLength, valuesKey, node.id, made]);
   // A byte picked in a hex monitor on one of them: the deepest row that holds it
   const pick = useHighlight(s =>
