@@ -1379,7 +1379,7 @@ chip or an `any` port. A bytes input takes a text wire (its bytes) as an exact m
 a text input takes a bytes wire only behind its _Decode text_ chip, and lands lowest for it. An
 op whose list output follows its input (a bare spec `list`) is offered to list ports in the input
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
-or alias; Enter takes the first row, or the best match once something is typed; Escape or a click outside leaves nothing.
+or alias; Enter takes the first row, or the best match once something is typed (nothing when there is none); Escape or a click outside leaves nothing.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
 moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules

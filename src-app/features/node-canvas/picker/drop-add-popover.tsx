@@ -74,9 +74,12 @@ export function DropAddPopover<E extends DropEntry>({
     inputRef.current?.focus();
   }, []);
 
-  // Enter takes the best match, so a pinned entry on top only when it is that or nothing is found
-  const best = query.trim() === '' ? undefined : search(entries, query.trim())[0];
-  const first = best ? Math.max(0, shown.indexOf(best)) : 0;
+  // Enter takes the best match: a pinned entry on top only when it is that, and nothing (-1) when
+  // nothing is found
+  const searching = query.trim() !== '';
+  const best = searching ? search(entries, query.trim())[0] : undefined;
+  const nothing = searching && !best;
+  const first = nothing ? -1 : best ? shown.indexOf(best) : 0;
   useEffect(() => setActive(first), [query, first]);
 
   // A chosen row scrolls into view when the arrows walk the list
@@ -159,7 +162,6 @@ export function DropAddPopover<E extends DropEntry>({
       {/* The list scrolls under the app's scrollbar, drawn over its right edge */}
       <div className={styles.listWrap}>
         <div className={styles.list} ref={listRef}>
-          {shown.length === 0 && <div className={styles.none}>{t('ui.dropAdd.none')}</div>}
           {shown.map((entry, i) => (
             <div
               key={entry.key}
@@ -179,6 +181,11 @@ export function DropAddPopover<E extends DropEntry>({
               {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
             </div>
           ))}
+          {(nothing || shown.length === 0) && (
+            <div className={styles.none}>
+              {nothing ? t('ui.opsSidebar.noMatch', { query: query.trim() }) : t('ui.dropAdd.none')}
+            </div>
+          )}
         </div>
         <FlexyScrollbar
           contentRef={listRef}

@@ -617,7 +617,7 @@ floats over the canvas), with every entry.
 **The popover frame** (`picker/drop-add-popover.tsx`): `DropAddPopover` opens at the screen point
 given (flipping near a window edge, always inside it), a focused search the moment it opens, arrow
 keys through the list, Enter to choose (with something typed the best match is picked, the pinned
-entry only when it is that or nothing is found), Escape or a click outside to cancel leaving nothing. Its
+entry only when it is that, and nothing when nothing is found), Escape or a click outside to cancel leaving nothing. Its
 entries are `DropEntry`s the tool built: `key`, `title`, an `icon` (the tool's glyph), a `detail`
 line (the landing port: `ui.dropAdd.into`, `ui.dropAdd.from`), `pinned` (offered above the rest, wherever the
 search stands — both tools pin Reroute first) and `disabled` (with the reason as its detail). Each
