@@ -83,6 +83,7 @@ import {
   sourceReferences,
 } from '@shared/tools/bitsmixer/projection/node-sources';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { embeddedValue } from '@shared/tools/bitsmixer/projection/embedded-data';
 import {
   lookFields,
   lookOf,
@@ -707,11 +708,7 @@ export class Documents {
 
   private embeddedValue(src: EmbeddedSourceDoc): BmInputValue | null {
     const doc = this.homes.get(src.entry);
-    if (!doc) return null;
-    const value = { entry: { doc, name: src.entry, mask: src.masking?.seed ?? null } };
-    // An Input's edits since the entry was written: read in place by the engine
-    const patch = patchOfRef(src);
-    return patch.length ? { ...value, patch } : value;
+    return doc ? embeddedValue(src, doc) : null;
   }
 
   /** A source's runtime from its reference: embedded and inline ones are ready (or damaged) */

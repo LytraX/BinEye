@@ -785,5 +785,15 @@ export function graphProjection(specOf: OpLookup) {
     return cur;
   }
 
-  return { projectGraph, engineEndOf };
+  /**
+   * Where a wire's value comes from in the engine: its converter when one runs on it
+   * (`<to>~conv~<port>`), else its start through its reroutes
+   */
+  function wireSource(sheet: BmSheet, edge: BmEdge): { node: string; port: string } | null {
+    const conv = converterOf(sheet, edge);
+    if (conv && !passesThrough(conv)) return { node: converterId(edge.to), port: 'out' };
+    return engineEndOf(sheet, edge.from);
+  }
+
+  return { projectGraph, engineEndOf, wireSource };
 }

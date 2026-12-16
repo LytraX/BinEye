@@ -18,12 +18,9 @@ import type {
   SourceNodeDoc,
   TwinSocketsDoc,
 } from '@shared/format/bitsmixer/schema';
-import type { BmChain } from '@shared/tools/bitsmixer/client/types';
-import { projectDefinition } from '@shared/tools/bitsmixer/projection';
-import { documentSheetReader } from '@shared/tools/bitsmixer/projection/document-sheet';
+import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
-import { chainsOf, type ChainRead } from '@shared/format/bitsmixer/chains';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@/bitsmixer/stores/ports';
@@ -33,7 +30,7 @@ import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
 import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';
 
-export const sheetFromDoc = documentSheetReader(specOf);
+export const { sheetFromDoc, fromManifest } = manifestReader(specOf);
 
 /** The op version to write: this build's, or the document's when that is newer or the only one */
 function newerVersion(saved: number | undefined, own: number | undefined): number | undefined {
@@ -299,15 +296,6 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
   }
 }
 
-export interface ReadDocument {
-  /** Every sheet, in the manifest's order (at least one) */
-  sheets: DocSheet[];
-  /** The sheet to show: the manifest's `activeSheet` when it names one, else the first */
-  activeSheet: string;
-  sources: SourceDoc[];
-  chains: ChainRead;
-}
-
 /**
  * A wire with a converter as the app's: its parameters that aren't the defaults. One
  * this build can't run (another op, fields it doesn't know) is kept as read (`raw`), and written back
@@ -367,37 +355,6 @@ function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
         ]
       : []
   );
-}
-
-/** Every sheet, the one to show, and every source */
-export function fromManifest(m: ManifestDoc): ReadDocument {
-  const chains = chainsOf(m.chains);
-  const sheets: DocSheet[] = m.sheets.map(sheet => sheetFromDoc(sheet, chains));
-  const graph: Record<string, BmChain> = {};
-  const names: Record<string, string> = {};
-  for (const entry of chains.entries) {
-    if (!('definition' in entry)) continue;
-    const d = entry.definition;
-    graph[d.hash] = projectDefinition(d, chains, specOf);
-    names[d.hash] = d.card.name;
-  }
-  if (Object.keys(graph).length) {
-    const context = { graph, names };
-    for (const sheet of sheets) sheet.chains = context;
-  }
-  if (sheets.length === 0) {
-    sheets.push({
-      id: 'sheet-1',
-      displayName: 'Sheet 1',
-      nodes: [],
-      edges: [],
-      viewport: { x: 0, y: 0, zoom: 1 },
-      hideSpeedNotes: false,
-    });
-  }
-  const named = typeof m.activeSheet === 'string' ? m.activeSheet : null;
-  const activeSheet = sheets.some(s => s.id === named) ? (named as string) : sheets[0].id;
-  return { sheets, activeSheet, sources: m.sources, chains };
 }
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */

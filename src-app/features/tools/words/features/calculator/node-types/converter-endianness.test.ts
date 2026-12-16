@@ -2,6 +2,7 @@
  * The Endianness Converter's model: the byte swap, the hex rows, the copy text and the values.
  * Spec: docs/en/architecture/sheets/calculator/nodes/CONVERTER.md, Endianness Converter.
  */
+import '@i18n';
 import { maskInt } from '@shared/format/common/int-value';
 import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';

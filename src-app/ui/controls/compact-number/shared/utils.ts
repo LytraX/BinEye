@@ -1,4 +1,4 @@
-import { i18n } from '@i18n';
+import i18n from 'i18next';
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';

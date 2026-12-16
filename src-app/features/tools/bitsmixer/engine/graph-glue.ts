@@ -8,30 +8,19 @@ import type {
 } from '@shared/tools/bitsmixer/client/types';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
-import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterId, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
-import { converterOf, pinHasValue } from '@/bitsmixer/stores/ports';
+import { pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from './ops';
 import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 
 const projection = graphProjection(specOf);
-export const engineEndOf = projection.engineEndOf;
-
-/**
- * Where a wire's value comes from in the engine: its converter when one runs on it (`<to>~conv~
- * <port>`), else its start through its reroutes
- */
-export function wireSource(sheet: BmSheet, edge: BmEdge): { node: string; port: string } | null {
-  const conv = converterOf(sheet, edge);
-  if (conv && !passesThrough(conv)) return { node: converterId(edge.to), port: 'out' };
-  return engineEndOf(sheet, edge.from);
-}
+export const { engineEndOf, wireSource } = projection;
 
 export function projectGraph(
   sheet: BmSheet,
