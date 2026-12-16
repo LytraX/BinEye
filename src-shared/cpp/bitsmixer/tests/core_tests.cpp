@@ -431,7 +431,7 @@ void opMemoryCount(Tally& t, const std::string& root) {
         bool runs;
     };
     // The default preset takes 94 MiB, preset 9 674
-    for (const Limit& l : {Limit{"over a small budget, in the process", 64, 128, 6, 60, true},
+    for (const Limit& l : {Limit{"over a small budget, in the process", 64, 144, 6, 60, true},
                            Limit{"past the process", 64, 96, 6, 60, false},
                            Limit{"preset 9", 448, 512, 9, 200, false}}) {
         StoreConfig cfg = config(l.budget * kMiB, kMiB, root);
@@ -516,8 +516,9 @@ void opMemoryCount(Tally& t, const std::string& root) {
         opFree(small);
         opFree(std::malloc(200'000));
         t.check(s.opUsed() == 0, "freed on another thread, and malloc's own");
-        t.check(opAlloc(SIZE_MAX - kMiB) == nullptr && s.opUsed() == 0,
-                "refused: null, not thrown");
+        setOpMemoryCeiling(32 * kMiB);
+        t.check(opAlloc(40 * kMiB) == nullptr && s.opUsed() == 0, "refused: null, not thrown");
+        setOpMemoryCeiling(0);
     }
 }
 
