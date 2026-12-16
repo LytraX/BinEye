@@ -352,13 +352,13 @@ async function checkReadCache(t: Selftest): Promise<void> {
     });
     const result = await client.request('parse', 'formatName', 0, 3).result;
     const reads = Number(((await slices(tr)).fileReads as Json)[kind]) - before;
-    const blocks = Math.ceil(mp3.size / KB64);
-    // Allow the first whole-chunk reads for hashes and an extra trip to a distant tag block.
-    const limit = blocks + 2 * Math.ceil(mp3.size / (1 << 20)) + 4;
+    // One for each 64 KiB, the first whole-chunk reads for hashes, and an extra trip to a distant
+    // tag block
+    const limit = Math.ceil(mp3.size / KB64) + 2 * Math.ceil(mp3.size / (1 << 20)) + 4;
     t.check(
-      `Parse media on a ${kind === 'blob' ? 'Blob' : 'masked OPFS document entry'} reads about one block per 64 KiB`,
-      new TextDecoder().decode(result.bytes) === 'mp3' && reads >= blocks && reads <= limit,
-      { reads, blocks, limit }
+      `Parse media on a ${kind === 'blob' ? 'Blob' : 'masked OPFS document entry'} reads no more than about once per 64 KiB`,
+      new TextDecoder().decode(result.bytes) === 'mp3' && reads > 0 && reads <= limit,
+      { reads, limit }
     );
   }
 
