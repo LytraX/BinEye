@@ -286,6 +286,8 @@ private:
     // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
+    bool roomToBury() noexcept;
+    void freeEvicted(Chunk* c);
     void lruRemove(Chunk* c);
     const uint8_t* pin(Chunk* c, size_t* loaded, bool residentOnly);
     void unpin(Chunk* c);
@@ -298,7 +300,7 @@ private:
     // chunk itself is shared and never changes)
     bool writeSpill(uint64_t offset, const uint8_t* p, size_t n);
     int64_t allocExtent(size_t length);
-    void freeExtent(int64_t offset, size_t length);
+    void freeExtent(int64_t offset, size_t length) noexcept;
     void hashChunk(Chunk* c, const uint8_t* data);
     [[noreturn]] void throwFull(size_t n);
     ChunkPtr adopt(Chunk* c);

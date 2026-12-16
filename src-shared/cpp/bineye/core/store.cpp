@@ -448,11 +448,34 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
     if (used_ > peak_) peak_ = used_;
 }
 
+// Room for one more reference in the graveyard. Asked before the reference is taken: one dropped
+// by an exception would destroy its chunk under the lock
+bool Store::roomToBury() noexcept {
+    try {
+        if (graveyard_.size() == graveyard_.capacity())
+            graveyard_.reserve(std::max<size_t>(16, 2 * graveyard_.capacity()));
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+void Store::freeEvicted(Chunk* c) {
+    plat::chunkFree(c->data_, c->reserved_);
+    c->data_ = nullptr;
+    used_ -= c->reserved_;
+    c->reserved_ = 0;
+    stats_.evictions++;
+    stats_.chunksResident--;
+    released_.notify_all();
+}
+
 // Under mutex_ (released while a spill copy is written). Evicts the least recently used chunk that
 // can go; false if none can.
 bool Store::evictOne(std::unique_lock<std::mutex>& l) {
     for (auto it = lru_.end(); it != lru_.begin();) {
         --it;
+        if (!roomToBury()) return false;
         Chunk* c = *it;
         ChunkPtr keep = c->self_.lock();
         if (!keep) continue; // being destroyed: its destructor releases its memory
@@ -467,7 +490,11 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
                 continue;
             }
             size_t len = roundUp(c->size_);
-            int64_t off = allocExtent(len);
+            int64_t off = -1;
+            try {
+                off = allocExtent(len);
+            } catch (const std::bad_alloc&) {
+            }
             if (off < 0) { // the spill is at its cap
                 graveyard_.push_back(std::move(keep));
                 continue;
@@ -479,30 +506,30 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
             bool ok = writeSpill(static_cast<uint64_t>(off), c->data_, len);
             l.lock();
             c->pins_--;
+            // Another thread may have filled the graveyard meanwhile
+            auto bury = [&] {
+                if (roomToBury()) return graveyard_.push_back(std::move(keep));
+                l.unlock();
+                keep.reset();
+                l.lock();
+            };
             if (!ok) {
                 freeExtent(off, len);
-                graveyard_.push_back(std::move(keep));
+                bury();
                 return false;
             }
             c->spillOffset_ = off;
             c->spillLength_ = len;
             stats_.spillWrites++;
             stats_.spillWriteBytes += len;
-            if (c->pins_) { // pinned again meanwhile: it stays, now with a copy on disk
-                graveyard_.push_back(std::move(keep));
-                return true;
-            }
-        } else {
-            lruRemove(c);
-            if (c->fromInput()) stats_.sourceDrops++;
+            if (!c->pins_) freeEvicted(c);
+            // Pinned again meanwhile: it stays, now with a copy on disk
+            bury();
+            return true;
         }
-        plat::chunkFree(c->data_, c->reserved_);
-        c->data_ = nullptr;
-        used_ -= c->reserved_;
-        c->reserved_ = 0;
-        stats_.evictions++;
-        stats_.chunksResident--;
-        released_.notify_all();
+        lruRemove(c);
+        if (c->fromInput()) stats_.sourceDrops++;
+        freeEvicted(c);
         graveyard_.push_back(std::move(keep));
         return true;
     }
@@ -716,9 +743,13 @@ int64_t Store::allocExtent(size_t length) {
     return off;
 }
 
-void Store::freeExtent(int64_t offset, size_t length) {
-    freeExtents_[length].push_back(offset);
+void Store::freeExtent(int64_t offset, size_t length) noexcept {
     spillLive_ -= length;
+    try {
+        freeExtents_[length].push_back(offset);
+    } catch (...) {
+        // Its place in the spill file is lost until the store ends
+    }
 }
 
 void Store::evictAll() {
