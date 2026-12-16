@@ -195,7 +195,10 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
     else if (mode != OpenMode::Read)
         flags = O_RDWR | O_CREAT | O_TRUNC;
     int d = ::open(utf8Path.c_str(), flags, 0600);
-    if (d < 0) return f;
+    if (d < 0) {
+        f.error = errno;
+        return f;
+    }
     if (mode == OpenMode::CreateTempDeleteOnClose) ::unlink(utf8Path.c_str());
     struct stat st{};
     fstat(d, &st);

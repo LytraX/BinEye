@@ -40,6 +40,9 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
     DWORD flags = FILE_ATTRIBUTE_NORMAL;
     switch (mode) {
     case OpenMode::Read:
+        // Another program that has the file open for writing would refuse a reader that doesn't
+        // share writing: BinEye has a document open so
+        share |= FILE_SHARE_WRITE | FILE_SHARE_DELETE;
         flags |= FILE_FLAG_SEQUENTIAL_SCAN;
         break;
     case OpenMode::CreateTemp:
@@ -66,7 +69,10 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
     File f;
     HANDLE fh =
         CreateFileW(wide(utf8Path).c_str(), access, share, nullptr, disposition, flags, nullptr);
-    if (fh == INVALID_HANDLE_VALUE) return f;
+    if (fh == INVALID_HANDLE_VALUE) {
+        f.error = static_cast<int>(GetLastError());
+        return f;
+    }
     LARGE_INTEGER size{};
     GetFileSizeEx(fh, &size);
     f.handle = reinterpret_cast<intptr_t>(fh);

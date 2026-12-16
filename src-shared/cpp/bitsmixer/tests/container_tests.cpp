@@ -588,6 +588,17 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         report("hostile", h.name, json{{"code", code}});
     }
 
+    // ---- a file that another program has open for writing is read all the same
+    {
+        plat::File writer = plat::openFile(basic, plat::OpenMode::ReadWrite);
+        const auto reader = FileSource::open(basic);
+        t.check(writer.ok() && reader && reader->size() == writer.size,
+                "a file open for writing elsewhere opens for reading");
+        plat::closeFile(writer);
+        const plat::File none = plat::openFile(tmpPath("none.bin"), plat::OpenMode::Read);
+        t.check(!none.ok() && none.error != 0, "a file that doesn't open says why");
+    }
+
     // ---- the session: a document's commands, and an embedded source as an input
     {
         SessionConfig sc;
