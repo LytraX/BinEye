@@ -39,7 +39,7 @@
     "native": true,
     "wasm": true
   },
-  "failsOnInput": true,
+  "failsOnInput": false,
   "purity": "pure",
   "notes": []
 }
