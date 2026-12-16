@@ -1,0 +1,60 @@
+---
+title: Flags and overflow
+description: Make a sum wrap at 8 bits as a processor does, and read its carry and overflow flags.
+order: 6
+words: calculator, carry, borrow, overflow, flag, wrap, modulo, CY, OV, BW, processor, integer overflow, LED
+---
+
+200 + 100 is 300, and the calculator makes room for it: the result has 16 bits. A processor that adds 8-bit
+numbers has no such room. It keeps the low eight bits, and sets a flag.
+
+## Wrap a sum
+
+1. On a calculator sheet, wire two <Node id="number" /> nodes, `200` and `100`, to an
+   <Operation id="add" />. [Your first calculator sheet](/help/en/guides/words/calculator-first-sheet) has the
+   steps.
+2. Tick **Wrap at input width** on the ADD node.
+
+The result is 44, at 8 bits: 300 - 256.
+
+## Show the flags
+
+With the wrap come two more boxes.
+
+1. Tick **Carry (CY)** and **Overflow (OV)**. Each adds an output at the node's right edge, a diamond: one bit,
+   yes or no.
+2. Drag a wire out of each one, and choose <Node id="monitor.led" />. Its light is on when the flag is 1.
+
+<Picture src="calculator-flags.png" caption="200 + 100 at 8 bits: 44, and both flags are set" />
+
+## Carry and overflow
+
+Both lights are on here. They come apart when the numbers are signed. Press **UNSIGNED** under each Number to
+make it signed, and try these:
+
+| A | B | Signs | Result | CY | OV |
+| --- | --- | --- | --- | --- | --- |
+| `200` | `50` | unsigned | 250 | 0 | 0 |
+| `200` | `100` | unsigned | 44 | 1 | 1 |
+| `-56` | `100` | signed | 44 | 1 | 0 |
+| `100` | `100` | signed | -56 | 0 | 1 |
+
+- **Carry** is the ninth bit of the sum, whatever the signs are. The second and the third row add the same bits,
+  so both have it.
+- **Overflow** says that the result isn't the true sum. -56 + 100 is 44, which fits; 100 + 100 is 200, and
+  the largest signed 8-bit number is 127.
+
+## Other operations
+
+<Operation id="sub" /> has a **Borrow (BW)** in the carry's place: with unsigned numbers, 1 - 2 wraps to 255, and
+borrow and overflow are 1. Without the wrap the result is -1, a signed number.
+
+Each node under [Math](/help/en/reference/words/calculator/math) has its flags on its page. Float operations
+have flags of their own, and they need no wrap: see
+[Floats in the calculator](/help/en/guides/words/calculator-floats).
+
+## Where to go next
+
+- A flag is a number like any other. Wire it to <Operation id="mux" />, as **SEL**, to choose between two
+  results.
+- [Logic gates](/help/en/guides/words/calculator-gates) builds the carry from its parts.

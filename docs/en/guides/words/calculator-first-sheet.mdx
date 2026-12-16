@@ -1,0 +1,63 @@
+---
+title: Your first calculator sheet
+description: Add two numbers with wires, see the result in four bases, and link a number sheet to it.
+order: 4
+words: getting started, tutorial, calculator, node, wire, add, monitor, number link, reroute
+---
+
+A calculator sheet is made of small boxes, called nodes, joined by wires. Numbers come in at the left, an
+operation does something with them, and a monitor shows what comes out.
+
+## Add two numbers
+
+1. Press **Calculator** on the start screen. A new document opens with an empty sheet.
+2. Press **Number** in the list at the left. A node with a 0 appears on the sheet.
+3. Press the 0, type `200` and press <Keys keys="Enter" />.
+4. Drag a wire out of the blue dot at the Number's right edge, and let it go on the empty sheet. A list
+   opens with what can take the number. Type `add` and press <Keys keys="Enter" />.
+5. Press **Number** in the list at the left again, and give the new one the value `100`.
+6. Drag a wire from its blue dot to the pink one beside **B**.
+
+The <Operation id="add" /> node shows 300.
+
+## See it in other bases
+
+Drag a wire out of the ADD node's right edge, let it go on the empty sheet, type `number monitor` and press
+<Keys keys="Enter" />.
+
+<Picture src="calculator-first-sheet.png" caption="200 + 100, and the result in decimal, binary, octal and hexadecimal" />
+
+Change the 200: the result and the monitor follow at once. A Number also takes hexadecimal, such as
+`0x1F`, and a minus.
+
+## Change the wires
+
+- A new wire into an input that has one takes its place.
+- To take a wire off, drag its end away from the input and let it go on the empty sheet.
+- An output can have as many wires as you like.
+- To add a bend, double-click the wire: it gets a <Node id="words/reroute" />.
+
+Drag a node by its header to move it. The `⋮` there, which shows when the pointer is over it, opens the
+node's menu. A Number's has the bases it can show under its value. *Documentation*, in every node's, opens its
+page, with each input and setting.
+
+<Note>
+The shape of a dot says what goes through it: a circle is a number, a diamond is one bit, yes or no. `?`
+in the sheet's toolbar shows them all.
+</Note>
+
+## Use a number sheet
+
+A number that you work on bit by bit can come from a sheet of its own:
+
+1. Press **+** beside the tabs, choose **Number Sheet**, and set its number to `75`.
+2. Go back to the calculator's tab, press <Node id="number.link" /> in the list, and choose **Number A**.
+3. Drag a wire from it to **A** of the ADD node.
+
+The sum is 175. Every change on the number sheet goes on to the calculator.
+
+## Where to go next
+
+- [Widths and signs in the calculator](/help/en/guides/words/calculator-widths): why the result has 16 bits, and what
+  **UNSIGNED** under a number means.
+- [Every node of the calculator](/help/en/reference/words/calculator), by group.

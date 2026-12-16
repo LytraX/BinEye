@@ -1,0 +1,69 @@
+---
+title: Widths and signs in the calculator
+description: Why 200 can show as -56, how wide a result is, and how to set both.
+order: 5
+words: calculator, width, 8-bit, 16-bit, 32-bit, signed, unsigned, negative, sign extend, zero extend, truncate, resize, two's complement, NOT
+---
+
+Every number on a calculator sheet has a width in bits and a sign: signed or unsigned. Both are written
+under it, as in `8 BIT UNSIGNED`.
+
+## When 200 shows as -56
+
+1. On a calculator sheet, add a <Node id="number" /> and type `200`. It is 8 bits wide and unsigned.
+2. Drag a wire out of it and choose <Node id="monitor.number" />.
+
+The monitor says -56. It shows the same eight bits, `11001000`, but a new monitor reads them as a signed
+number, and then the highest bit counts as -128. Press **SIGNED** under its value: it becomes **UNSIGNED**, and
+the monitor says 200.
+
+The same press on a Number changes the number itself, and everything wired to it.
+
+## The width of a number
+
+A Number takes the smallest width that holds what you type: 8, 16, 32 bits and so on.
+
+| You type | It becomes |
+| --- | --- |
+| `200` | 8 bits, unsigned |
+| `300` | 16 bits |
+| `-1` | 8 bits, signed |
+| `-200` | 16 bits, signed |
+
+A minus makes it signed, and it stays so until you press **SIGNED**.
+
+## Work at 32 bits
+
+For many operations the width doesn't matter: 5 + 1 is 6 at any. For others it does.
+<Operation id="bitwise-not" /> turns every bit over, so the result depends on how many there are.
+
+1. Give the Number the value `5`, and wire it to a NOT. The result is 250.
+2. Drag another wire out of the Number, and choose <Operation id="zero-extend" />. Set **To** to 32 bits.
+3. Wire that to a second NOT. The result is 4294967290.
+
+<Picture src="calculator-widths.png" caption="NOT of 5 at 8 bits and at 32" />
+
+## Which one to use
+
+These are in the list under **Width**. The last column is what each does with an unsigned 8-bit 200, or with a
+16-bit 300:
+
+| Node | What it's for | Result |
+| --- | --- | --- |
+| <Operation id="zero-extend" /> | more bits, filled with zeros | 200 is 200 at 16 bits |
+| <Operation id="sign-extend" /> | more bits, filled with the top one | 200 is -56 at 16 bits |
+| <Operation id="resize" /> | more bits and the same value, by the number's own sign | 200 is 200 at 16 bits |
+| <Operation id="truncate" /> | fewer bits | 300 is 44 at 8 bits |
+
+<Operation id="as-signed" /> and <Operation id="as-unsigned" /> change the sign alone.
+
+## Signs in a comparison
+
+<Operation id="less-than" /> reads each side by its own sign. An unsigned 255 isn't below 1, so the result
+is 0. Press **UNSIGNED** under the 255: the same bits are now -1, and the result is 1.
+
+## Where to go next
+
+- [Flags and overflow](/help/en/guides/words/calculator-flags): keep a result at the width of its inputs,
+  and find out when it doesn't fit.
+- [Widths, signs and formats](/help/en/guides/words/widths-and-formats) of a bits sheet.
