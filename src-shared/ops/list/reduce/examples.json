@@ -1,0 +1,246 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "sum-and-average",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sizes": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080078"
+                  },
+                  {
+                    "hex": "0000080050"
+                  },
+                  {
+                    "hex": "00000800fa"
+                  }
+                ]
+              }
+            }
+          },
+          "sum": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 1
+          },
+          "average": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 1,
+            "params": {
+              "by": "average"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "sizes.out",
+            "to": "sum.in"
+          },
+          {
+            "from": "sizes.out",
+            "to": "average.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Sum",
+          "request": {
+            "node": "sum"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00001000c201"
+            }
+          }
+        },
+        {
+          "name": "Average",
+          "request": {
+            "node": "average"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000c06240"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "median-or-average",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "times": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "000008000c"
+                  },
+                  {
+                    "hex": "000010009001"
+                  },
+                  {
+                    "hex": "000008000a"
+                  },
+                  {
+                    "hex": "000008000e"
+                  }
+                ]
+              }
+            }
+          },
+          "median": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 1,
+            "params": {
+              "by": "median"
+            }
+          },
+          "average": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 1,
+            "params": {
+              "by": "average"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "times.out",
+            "to": "median.in"
+          },
+          {
+            "from": "times.out",
+            "to": "average.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Median",
+          "request": {
+            "node": "median"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000002a40"
+            }
+          }
+        },
+        {
+          "name": "Average",
+          "request": {
+            "node": "average"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000405b40"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sum-in-8-bits",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "numbers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "00000800c8"
+                  },
+                  {
+                    "hex": "0000080064"
+                  }
+                ]
+              }
+            }
+          },
+          "narrow": {
+            "type": "op",
+            "op": "math.width.change",
+            "opVersion": 1,
+            "params": {
+              "operation": "zeroExtend",
+              "target": "w8"
+            }
+          },
+          "wraps": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 1
+          },
+          "sum": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "numbers.out",
+            "to": "narrow.a"
+          },
+          {
+            "from": "narrow.out",
+            "to": "wraps.in"
+          },
+          {
+            "from": "numbers.out",
+            "to": "sum.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "At 8 bits",
+          "request": {
+            "node": "wraps"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000208002c"
+            }
+          }
+        },
+        {
+          "name": "No chosen width",
+          "request": {
+            "node": "sum"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010002c01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

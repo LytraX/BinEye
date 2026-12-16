@@ -1,0 +1,197 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "comma-and-space",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "tea"
+                  },
+                  {
+                    "text": "milk"
+                  },
+                  {
+                    "text": "bread"
+                  }
+                ]
+              }
+            }
+          },
+          "join": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2c20"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "join.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Joined",
+          "request": {
+            "node": "join"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "tea, milk, bread"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-item",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "Ann"
+                  },
+                  {
+                    "text": ""
+                  },
+                  {
+                    "text": "Oslo"
+                  }
+                ]
+              }
+            }
+          },
+          "join": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "join.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Joined",
+          "request": {
+            "node": "join"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Ann,,Oslo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chunks-of-bytes",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "chunks": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "bytes",
+                "items": [
+                  {
+                    "hex": "ffd8"
+                  },
+                  {
+                    "hex": "ffe0"
+                  },
+                  {
+                    "hex": "0010"
+                  }
+                ]
+              }
+            }
+          },
+          "break": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1
+          },
+          "none": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": ""
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "chunks.out",
+            "to": "break.in"
+          },
+          {
+            "from": "chunks.out",
+            "to": "none.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With 0A between",
+          "request": {
+            "node": "break"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ffd80affe00a0010"
+            }
+          }
+        },
+        {
+          "name": "No separator",
+          "request": {
+            "node": "none"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ffd8ffe00010"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

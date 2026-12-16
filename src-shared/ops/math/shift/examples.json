@@ -1,0 +1,185 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "top-bit-lost",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a8": {
+            "type": "input",
+            "value": {
+              "hex": "00020800c8",
+              "valueType": "number"
+            }
+          },
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00000800c8",
+              "valueType": "number"
+            }
+          },
+          "eight": {
+            "type": "op",
+            "op": "math.bits.shift",
+            "opVersion": 1
+          },
+          "auto": {
+            "type": "op",
+            "op": "math.bits.shift",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a8.out",
+            "to": "eight.a"
+          },
+          {
+            "from": "a.out",
+            "to": "auto.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "At 8 bits",
+          "request": {
+            "node": "eight"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002080090"
+            }
+          }
+        },
+        {
+          "name": "No chosen width",
+          "request": {
+            "node": "auto"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010009001"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "with-or-without-the-sign",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00030800f0",
+              "valueType": "number"
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "math.bits.shift",
+            "opVersion": 1,
+            "params": {
+              "operation": "shiftRight",
+              "amount": 2
+            }
+          },
+          "zeros": {
+            "type": "op",
+            "op": "math.bits.shift",
+            "opVersion": 1,
+            "params": {
+              "operation": "shiftRightUnsigned",
+              "amount": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "sign.a"
+          },
+          {
+            "from": "a.out",
+            "to": "zeros.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": ">> 2",
+          "request": {
+            "node": "sign"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00030800fc"
+            }
+          }
+        },
+        {
+          "name": ">>> 2",
+          "request": {
+            "node": "zeros"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000208003c"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rotate",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "0002080081",
+              "valueType": "number"
+            }
+          },
+          "rotate": {
+            "type": "op",
+            "op": "math.bits.shift",
+            "opVersion": 1,
+            "params": {
+              "operation": "rotateLeft"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "rotate.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "ROL by 1",
+          "request": {
+            "node": "rotate"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002080003"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

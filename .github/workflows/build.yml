@@ -141,6 +141,19 @@ jobs:
       - name: Build the web app
         run: npm run build
 
+      # The documentation's static pages, only for the web server: an artifact of their own, so the
+      # desktop jobs don't embed them
+      - name: Build the static pages
+        run: npm run build:pages
+
+      - name: Upload the static pages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ needs.version.outputs.version }}-web-pages
+          path: dist-pages/site/
+          if-no-files-found: error
+          retention-days: 7
+
       # The deployable site, and the input the desktop jobs embed
       - name: Upload the web build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

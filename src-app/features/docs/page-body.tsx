@@ -128,13 +128,13 @@ function List({ start, fold, items }: Extract<Block, { kind: 'list' }>) {
   const [open, setOpen] = useState(false);
   // One or two more than the fold say themselves instead of a button that would say so
   const folds = fold !== undefined && items.length > fold + 2;
-  const shown = folds && !open ? items.slice(0, fold) : items;
   const Kind = start === undefined ? 'ul' : 'ol';
   return (
     <>
       <Kind {...(start !== undefined && start !== 1 ? { start } : {})}>
-        {shown.map((item, i) => (
-          <li key={i}>
+        {items.map((item, i) => (
+          // A folded item is in the page all the same, for who reads it without a script
+          <li key={i} hidden={folds && !open && i >= fold}>
             <Blocks>{item}</Blocks>
           </li>
         ))}

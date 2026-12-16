@@ -39,5 +39,10 @@
       "tooltip": "On: from −2^(w−1) to 2^(w−1) − 1. Off: from 0 to 2^w − 1, a negative clamped to 0"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "toward-zero": "To an integer, the fraction is cut off and nothing is rounded: 2.9 is 2, and -2.9 is -2.",
+    "past-the-range": "8 unsigned bits go from 0 to 255: 300.0 and -5.0 stop at the nearest end, and don't wrap.",
+    "large-integer": "A 64-bit float has 53 bits for its digits: 9007199254740993 needs 54, and becomes a float next to it."
+  }
 }

@@ -12,5 +12,9 @@
       "values": { "all": "All", "any": "Any" }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "a-line-with-error": "Contains text says true or false for each line: one line has ERROR, so Any is true and All is false.",
+    "empty-list": "An empty list has no false in it, so All is true; it has no true in it either, so Any is false."
+  }
 }

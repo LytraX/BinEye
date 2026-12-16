@@ -11,6 +11,7 @@ import { askPersistentStorage } from '@utils/store/persistent-storage';
 import { localStorageStorage } from '@utils/store/host-storage';
 import { markLoad } from '@utils/load-marks';
 import { trackStartBytes } from '@ui/start-loader/start-bytes';
+import { staticPageIn, takeOverStaticPage } from '@features/help/static-start';
 import { startToolNow } from '@features/index-controller/start-route';
 import { loadBitsMixer } from '@features/tools/bitsmixer-route';
 import { App } from './app';
@@ -38,13 +39,24 @@ if (!isCppBackend && !isVSCode) {
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
 startVscodeHost();
 
+const render = () =>
+  ReactDOM.createRoot(root).render(
+    // In VS Code the file is the source, not the session: Reload only
+    <AppErrorBoundary onStartEmpty={isVSCode ? undefined : startEmptyAfterCrash}>
+      <App />
+    </AppErrorBoundary>
+  );
+
 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  // In VS Code the file is the source, not the session: Reload only
-  <AppErrorBoundary onStartEmpty={isVSCode ? undefined : startEmptyAfterCrash}>
-    <App />
-  </AppErrorBoundary>
-);
+const root = document.getElementById('root')!;
+const page = staticPageIn(root);
+if (page === null) render();
+else {
+  takeOverStaticPage(root, page).then(render, (error: unknown) => {
+    // The page stays as the server sent it: its text and its links work without the app
+    console.error('the documentation', error);
+  });
+}
 
 // On the web host: the offline worker, and the "new version" notice after a deploy
 registerServiceWorker();

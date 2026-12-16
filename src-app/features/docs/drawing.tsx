@@ -14,8 +14,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import cc from 'classcat';
+import type { Point } from '@shared/domain/geometry';
 import type { Drawing, DrawnNode, DrawnPort, DrawnValue } from '@shared/docs/drawing';
-import { layoutGraph } from '@shared/docs/drawing-layout';
+import { layoutGraph, type Lane } from '@shared/docs/drawing-layout';
 import {
   DRAWING_GAP,
   drawnSize,
@@ -27,6 +28,7 @@ import { wrapWords } from '@shared/docs/text-format';
 import { getCurvedPath } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { categoryStyle } from './category-style';
+import { drawingScale } from './drawing-scale';
 import { TOOL_LOOKS, type ToolLook } from './tool-look';
 import styles from './drawing.module.scss';
 
@@ -38,10 +40,6 @@ const frameStyle = ({ sheet, ground }: ToolLook) =>
     '--node-background-color': ground,
   }) as CSSProperties;
 const PORT_RADIUS = 6;
-/** The graph's own padding on both sides, as in drawing.module.scss */
-const SIDE_PADDING = 44;
-/** How much smaller a graph is drawn to show all of it; one that needs less scrolls at full size */
-const LEAST_SCALE = 0.85;
 
 /** The scale that shows a graph of this width whole in its frame */
 function useScale(frame: RefObject<HTMLDivElement | null>, width: number): number {
@@ -55,12 +53,26 @@ function useScale(frame: RefObject<HTMLDivElement | null>, width: number): numbe
     observer.observe(element);
     return () => observer.disconnect();
   }, [frame]);
-  const scale = room ? Math.min(1, room / (width + SIDE_PADDING)) : 1;
-  return scale < LEAST_SCALE ? 1 : scale;
+  return drawingScale(room, width);
 }
 
 const errorLines = (node: DrawnNode) =>
   node.error === undefined ? [] : wrapWords(node.error, ERROR_COLUMNS);
+
+function wirePath(from: Point, to: Point, lanes: readonly Lane[] = []): string {
+  const curve = (a: Point, b: Point) =>
+    getCurvedPath({ ...a, relativeX: 1 }, { ...b, relativeX: 0 });
+  const parts: string[] = [];
+  let at = from;
+  for (const { left, right, y } of lanes) {
+    // The node may be drawn wider than it was placed
+    if (right <= at.x) continue;
+    if (left > at.x) parts.push(curve(at, { x: left, y }));
+    parts.push(`M ${Math.max(left, at.x)} ${y} H ${right}`);
+    at = { x: right, y };
+  }
+  return [...parts, curve(at, to)].join(' ');
+}
 
 export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Drawing }) {
   const look = TOOL_LOOKS[tool];
@@ -103,13 +115,10 @@ export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Dra
     <div ref={frame} className={styles.frame} style={frameStyle(look)} data-doc-drawing>
       <div className={styles.graph} style={{ width: layout.width, height: layout.height, zoom }}>
         <svg className={styles.wires} width={layout.width} height={layout.height} aria-hidden>
-          {wires.map(wire => (
+          {wires.map((wire, i) => (
             <path
               key={`${wire.from.node}.${wire.from.port}-${wire.to.node}.${wire.to.port}`}
-              d={getCurvedPath(
-                { ...end(wire.from, 'out'), relativeX: 1 },
-                { ...end(wire.to, 'in'), relativeX: 0 }
-              )}
+              d={wirePath(end(wire.from, 'out'), end(wire.to, 'in'), layout.lanes.get(i))}
               stroke={look.wire}
               fill="none"
               strokeLinecap="round"
@@ -236,16 +245,24 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
   const { t } = useTranslation();
   const { lines, folds } = shownLines(node, open);
   const looks = node.value?.looks;
-  const count = folds && !open ? shownLines(node, true).lines.length : lines.length;
+  const all = folds && !open ? shownLines(node, true).lines : lines;
   return (
     <>
       {node.error === undefined ? (
         <pre className={styles.value}>
           {node.value?.src && <img className={styles.picture} src={node.value.src} alt="" />}
           {looks ? <LookRows lines={lines} looks={looks} /> : lines.join('\n')}
+          {/* What is folded is in the page all the same, for who reads it without a script */}
+          {all.length > lines.length && (
+            <span hidden data-rest>
+              {['', ...all.slice(lines.length)].join('\n')}
+            </span>
+          )}
           {/* Without it the browser leaves out an empty line at the end */}
           {!looks && !node.value?.note && lines.at(-1) === '' && <br />}
-          {node.value?.note && <span className={styles.note}>{`\n${node.value.note}`}</span>}
+          {node.value?.note && (
+            <span className={styles.note}>{`${lines.length ? '\n' : ''}${node.value.note}`}</span>
+          )}
         </pre>
       ) : (
         <div className={styles.error}>
@@ -256,7 +273,7 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
       )}
       {folds && (
         <button type="button" className={styles.fold} aria-expanded={open} onClick={onToggle}>
-          {open ? t('docs.foldValue') : t('docs.showValue', { count })}
+          {open ? t('docs.foldValue') : t('docs.showValue', { count: all.length })}
         </button>
       )}
     </>

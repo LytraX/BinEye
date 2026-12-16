@@ -6,17 +6,23 @@
  */
 import { readFixture } from '@shared/format/test-utils';
 import { serializeDocument } from '@shared/format/words';
+import { parseFixture } from '@/words/stores/format-test-utils';
 import { VSCODE_PROTOCOL_VERSION } from '@shared/tools/words/vscode/protocol';
 
 interface Modules {
   host: typeof import('./host');
   stores: typeof import('@/words/stores');
+  sheetFit: (typeof import('@/words/stores/sheet-fit'))['sheetFit'];
 }
 
 async function freshModules(): Promise<Modules> {
   let modules: Modules | undefined;
   await jest.isolateModulesAsync(async () => {
-    modules = { host: await import('./host'), stores: await import('@/words/stores') };
+    modules = {
+      host: await import('./host'),
+      stores: await import('@/words/stores'),
+      sheetFit: (await import('@/words/stores/sheet-fit')).sheetFit,
+    };
   });
   if (!modules) throw new Error('modules did not load');
   return modules;
@@ -58,6 +64,18 @@ afterEach(() => {
 });
 
 describe('VS Code host', () => {
+  it('shows an example whole as it opens, and leaves the view alone after that', async () => {
+    installVsCode();
+    const { host, sheetFit } = await freshModules();
+    const document = parseFixture('feature-calculator/document.words.bineye');
+    const sheets = document.sheets.filter(sheet => sheet.type === 'calculator');
+    const text = serializeDocument({ ...document, sheets });
+    host.handleExtensionMessage({ ...loadMessage(text, 1), example: true });
+    expect(sheetFit.pending).toBe(true);
+    host.handleExtensionMessage(loadMessage(text, 2));
+    expect(sheetFit.pending).toBe(false);
+  });
+
   it('says ready with the protocol on start, once', async () => {
     const vscode = installVsCode();
     const { host } = await freshModules();

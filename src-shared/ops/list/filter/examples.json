@@ -1,0 +1,241 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "lines-with-error",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "lines": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "INFO started"
+                  },
+                  {
+                    "text": "ERROR disk full"
+                  },
+                  {
+                    "text": "INFO retry"
+                  },
+                  {
+                    "text": "ERROR no network"
+                  }
+                ]
+              }
+            }
+          },
+          "test": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": "ERROR"
+            }
+          },
+          "filter": {
+            "type": "op",
+            "op": "list.choose.filter",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "lines.out",
+            "to": "filter.in"
+          },
+          {
+            "from": "lines.out",
+            "to": "test.in"
+          },
+          {
+            "from": "test.out",
+            "to": "filter.keep"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Kept",
+          "request": {
+            "node": "filter"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "ERROR disk full"
+                },
+                {
+                  "text": "ERROR no network"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not-matching",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "lines": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "# local settings"
+                  },
+                  {
+                    "text": "port=8022"
+                  },
+                  {
+                    "text": "# for tests"
+                  },
+                  {
+                    "text": "debug=on"
+                  }
+                ]
+              }
+            }
+          },
+          "test": {
+            "type": "op",
+            "op": "text.test.contains",
+            "opVersion": 1,
+            "params": {
+              "find": "#",
+              "where": "start"
+            }
+          },
+          "filter": {
+            "type": "op",
+            "op": "list.choose.filter",
+            "opVersion": 1,
+            "params": {
+              "which": "notMatching"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "lines.out",
+            "to": "filter.in"
+          },
+          {
+            "from": "lines.out",
+            "to": "test.in"
+          },
+          {
+            "from": "test.out",
+            "to": "filter.keep"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Kept",
+          "request": {
+            "node": "filter"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "port=8022"
+                },
+                {
+                  "text": "debug=on"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lengths-differ",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "red"
+                  },
+                  {
+                    "text": "green"
+                  },
+                  {
+                    "text": "blue"
+                  }
+                ]
+              }
+            }
+          },
+          "keep": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "bool",
+                "items": [
+                  {
+                    "hex": "01"
+                  },
+                  {
+                    "hex": "00"
+                  }
+                ]
+              }
+            }
+          },
+          "filter": {
+            "type": "op",
+            "op": "list.choose.filter",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "filter.in"
+          },
+          {
+            "from": "keep.out",
+            "to": "filter.keep"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Kept",
+          "request": {
+            "node": "filter"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "list.choose.filter.errors.lengths",
+            "errorValues": {
+              "count": "3",
+              "keep": "2"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

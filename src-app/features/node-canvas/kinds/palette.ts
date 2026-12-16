@@ -5,7 +5,7 @@
  */
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
-import type { Point } from '../geometry/ports';
+import type { Point } from '@shared/domain/geometry';
 import type { NodeKindModel, NodeKindTypes, PaletteItem } from './types';
 
 /** One way to create a node */

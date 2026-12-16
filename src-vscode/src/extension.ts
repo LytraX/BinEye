@@ -9,6 +9,7 @@ import { registerBinEyeView } from './view/documents-view';
 import { BM_VIEW_TYPE, BmEditorProvider } from './bitsmixer/bm-editor-provider';
 import { newBitsMixerSheet } from './bitsmixer/new-sheet';
 import { createSettingsSync, registerSettingsCommand } from './settings/settings-vscode';
+import { registerDocumentation } from './documentation/docs-vscode';
 
 /** The language of `*.words.bineye` (package.json); its extension names the file Save suggests */
 const WORDS_LANGUAGE_ID = 'bineye-words-session';
@@ -32,7 +33,15 @@ export function activate(context: vscode.ExtensionContext) {
     const settings = createSettingsSync(context);
     registerSettingsCommand(context);
 
-    const editorProvider = new BinEyeWordsEditorProvider(context, legacyBackups, settings);
+    // The editors ask for a page of the documentation, whose panel opens the examples in them
+    const documentation = (message: unknown) => docs.receiveFromEditor(message);
+
+    const editorProvider = new BinEyeWordsEditorProvider(
+      context,
+      legacyBackups,
+      settings,
+      documentation
+    );
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(EDITOR_VIEW_TYPE, editorProvider, {
         webviewOptions: {
@@ -44,7 +53,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     // BitsMixer's editor for *.bitsmixer.bineye (docs/en/architecture/bitsmixer/VSCODE.md): a
     // binary custom editor; the only part of the extension that uses Node's fs
-    const bitsMixer = new BmEditorProvider(context, settings);
+    const bitsMixer = new BmEditorProvider(context, settings, documentation);
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(BM_VIEW_TYPE, bitsMixer, {
         webviewOptions: { retainContextWhenHidden: true },
@@ -56,7 +65,7 @@ export function activate(context: vscode.ExtensionContext) {
       ),
       vscode.commands.registerCommand('bineye.bitsmixer.newSheet', async () => {
         try {
-          await newBitsMixerSheet();
+          await newBitsMixerSheet(bitsMixer);
         } catch (error) {
           logger.error('New BitsMixer Sheet failed:', error);
           void vscode.window.showErrorMessage(
@@ -65,6 +74,11 @@ export function activate(context: vscode.ExtensionContext) {
         }
       })
     );
+
+    const docs = registerDocumentation(context, settings, {
+      words: text => newDocument(text, uri => editorProvider.openAsExample(uri)),
+      bitsmixer: text => newBitsMixerSheet(bitsMixer, text),
+    });
 
     // The BinEye view: the workspace's documents, the New/Open commands (docs/en/architecture/HOST.md)
     registerBinEyeView(context);
@@ -102,16 +116,20 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 /**
- * A new untitled document with a new document, as the app's New makes it, in its own BinEye
- * editor. VS Code creates it, so it is a plain untitled document like Ctrl+N's: it has its own
- * name (`Untitled-N`) and no associated file, so Save asks where to save
- * (docs/en/architecture/HOST.md#new-documents).
+ * A new untitled document with `content`, or with a new document as the app's New makes it, in its
+ * own BinEye editor; `beforeShown` gets its URI first. VS Code creates it, so it is a plain
+ * untitled document like Ctrl+N's: it has its own name (`Untitled-N`) and no associated file, so
+ * Save asks where to save (docs/en/architecture/HOST.md#new-documents).
  */
-async function newDocument(): Promise<void> {
+async function newDocument(
+  content = serializeDocument(createEmptyDocument()),
+  beforeShown?: (uri: vscode.Uri) => void
+): Promise<void> {
   const document = await vscode.workspace.openTextDocument({
     language: WORDS_LANGUAGE_ID,
-    content: serializeDocument(createEmptyDocument()),
+    content,
   });
+  beforeShown?.(document.uri);
   await vscode.commands.executeCommand('vscode.openWith', document.uri, EDITOR_VIEW_TYPE);
 }
 

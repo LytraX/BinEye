@@ -215,12 +215,12 @@ export function nodeSettings(
     case 'number':
       return [
         own('sign', types.choice, { values: signs, default: values.unsigned }),
-        own('formats', types.list, { default: DefaultIntConverters.join(', ') }),
+        own('formats', types.list, { default: values.none }),
       ];
     case 'number.link':
       return [
         own('sign', types.choice, { values: signs }, 'linkSign'),
-        own('formats', types.list, { default: DefaultIntConverters.join(', ') }),
+        own('formats', types.list, { default: values.none }),
       ];
     case 'switch':
       return [own('state', types.switch, { default: values.off })];

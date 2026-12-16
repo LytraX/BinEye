@@ -1,0 +1,149 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "digits-kept",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\n  \"price\": 1.10,\n  \"id\": 9007199254740993\n}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSON again",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"price\": 1.10,\n  \"id\": 9007199254740993\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "comment-refused",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\n  \"port\": 8022 // test\n}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSON",
+          "request": {
+            "node": "parse"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "parse.json.parse.errors.commentNotJson",
+            "errorValues": {
+              "line": "2",
+              "column": "16",
+              "offset": "17"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "comment-read",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\n  \"port\": 8022 // test\n}",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1,
+            "params": {
+              "dialect": "jsonc"
+            }
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSONC",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"port\": 8022\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

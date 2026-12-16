@@ -49,5 +49,9 @@
     "limitDepth": "More than {{limit}} tables and arrays are open inside each other (Deepest nesting), at line {{line}}, column {{column}} (byte {{offset}})",
     "limitItems": "The TOML has more than {{limit}} values, at line {{line}}, column {{column}} (byte {{offset}})",
     "limitComments": "The input has more than {{limit}} comments (Most values)"
+  },
+  "examples": {
+    "table-in-a-table": "The dot in [server.paths] puts the table paths inside the table server.",
+    "list-of-tables": "Each [[job]] adds one more table to the array job."
   }
 }

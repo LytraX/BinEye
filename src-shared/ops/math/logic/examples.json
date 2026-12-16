@@ -1,0 +1,297 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "every-pair",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "bool",
+                "items": [
+                  {
+                    "hex": "01"
+                  },
+                  {
+                    "hex": "01"
+                  },
+                  {
+                    "hex": "00"
+                  },
+                  {
+                    "hex": "00"
+                  }
+                ]
+              }
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "bool",
+                "items": [
+                  {
+                    "hex": "01"
+                  },
+                  {
+                    "hex": "00"
+                  },
+                  {
+                    "hex": "01"
+                  },
+                  {
+                    "hex": "00"
+                  }
+                ]
+              }
+            }
+          },
+          "and": {
+            "type": "op",
+            "op": "math.logic.two",
+            "opVersion": 1
+          },
+          "or": {
+            "type": "op",
+            "op": "math.logic.two",
+            "opVersion": 1,
+            "params": {
+              "operation": "or"
+            }
+          },
+          "xor": {
+            "type": "op",
+            "op": "math.logic.two",
+            "opVersion": 1,
+            "params": {
+              "operation": "xor"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "and.a"
+          },
+          {
+            "from": "b.out",
+            "to": "and.b"
+          },
+          {
+            "from": "a.out",
+            "to": "or.a"
+          },
+          {
+            "from": "b.out",
+            "to": "or.b"
+          },
+          {
+            "from": "a.out",
+            "to": "xor.a"
+          },
+          {
+            "from": "b.out",
+            "to": "xor.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "AND",
+          "request": {
+            "node": "and"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "00"
+                },
+                {
+                  "hex": "00"
+                },
+                {
+                  "hex": "00"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "OR",
+          "request": {
+            "node": "or"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "00"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "XOR",
+          "request": {
+            "node": "xor"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "00"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "00"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "between",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sizes": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080005"
+                  },
+                  {
+                    "hex": "0000080032"
+                  },
+                  {
+                    "hex": "00001000f401"
+                  }
+                ]
+              }
+            }
+          },
+          "low": {
+            "type": "input",
+            "value": {
+              "hex": "000008000a",
+              "valueType": "number"
+            }
+          },
+          "high": {
+            "type": "input",
+            "value": {
+              "hex": "0000080064",
+              "valueType": "number"
+            }
+          },
+          "over": {
+            "type": "op",
+            "op": "math.compare.compare",
+            "opVersion": 1,
+            "params": {
+              "operation": "gt"
+            }
+          },
+          "under": {
+            "type": "op",
+            "op": "math.compare.compare",
+            "opVersion": 1,
+            "params": {
+              "operation": "lt"
+            }
+          },
+          "both": {
+            "type": "op",
+            "op": "math.logic.two",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "sizes.out",
+            "to": "over.a"
+          },
+          {
+            "from": "low.out",
+            "to": "over.b"
+          },
+          {
+            "from": "sizes.out",
+            "to": "under.a"
+          },
+          {
+            "from": "high.out",
+            "to": "under.b"
+          },
+          {
+            "from": "over.out",
+            "to": "both.a"
+          },
+          {
+            "from": "under.out",
+            "to": "both.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Both",
+          "request": {
+            "node": "both"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "00"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "00"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

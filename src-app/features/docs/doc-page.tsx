@@ -3,18 +3,17 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { Link, useNavigate } from 'react-router';
-import { installAddress, type InstallPage } from '@shared/docs/address';
+import type { DocLanguage } from '@shared/docs/address';
 import type { Block } from '@shared/docs/body';
 import { pageHeadings, type DocPage } from '@shared/docs/page';
 import help from '@features/help/help.module.scss';
 import { useStartActions } from '@features/welcome/use-start-actions';
 import { PageNav } from '@ui/page-nav';
-import { detectPlatform } from '@utils/system';
-import { OsPlatforms } from '@utils/types';
 import { categoryStyle } from './category-style';
 import { DocsSearch } from './docs-search';
 import { OpenExample } from './open-example';
 import { Blocks, Run, NodeSymbol } from './page-body';
+import { listsSystems, ownInstallAddress } from './readers-system';
 import text from './page-body.module.scss';
 import styles from './doc-page.module.scss';
 
@@ -110,23 +109,14 @@ export function UnknownPage({
   );
 }
 
-const INSTALL_OF: Partial<Record<string, InstallPage>> = {
-  [OsPlatforms.Windows]: 'windows',
-  [OsPlatforms.MacOS]: 'macos',
-  [OsPlatforms.Linux]: 'linux',
-  // A phone or a tablet has the app in its browser
-  [OsPlatforms.Android]: 'pwa',
-  [OsPlatforms.iOS]: 'pwa',
-};
-
 /** The first page and Install list the systems: the reader's own comes first, and says so */
-function readersSystemFirst({ kind, section, address, body }: DocPage, note: string): Block[] {
-  const own = INSTALL_OF[detectPlatform().os];
-  if (!own || !(kind === 'home' || (kind === 'section' && section === 'install'))) return body;
-  const language = address.split('/')[2];
+function readersSystemFirst(page: DocPage, note: string): Block[] {
+  const { address, body } = page;
+  const own = listsSystems(page) ? ownInstallAddress(address.split('/')[2] as DocLanguage) : null;
+  if (!own) return body;
   return body.map(block => {
     if (block.kind !== 'index') return block;
-    const mine = block.items.find(item => item.address === installAddress(language as 'en', own));
+    const mine = block.items.find(item => item.address === own);
     if (!mine) return block;
     return { ...block, items: [{ ...mine, note }, ...block.items.filter(item => item !== mine)] };
   });

@@ -29,7 +29,8 @@ better checked before the merge: start `build.yml` by hand on its branch.
 5. `node scripts/bitsmixer/check-version-bump.mjs`: the versions of BitsMixer's ops, format
    descriptions and built-in chains, against the last release's tag
    ([ENGINE.md, How to add an op](../architecture/bitsmixer/ENGINE.md#how-to-add-an-op), "Versions").
-6. The web app and the extension are built.
+6. The web app, the documentation's static pages ([DOCS.md](../architecture/DOCS.md#the-static-pages))
+   and the extension are built.
 7. `node scripts/third-party-notices.mjs --check`: `THIRD-PARTY-NOTICES.txt` lists every package
    in the two builds, each under a license BinEye can ship.
 

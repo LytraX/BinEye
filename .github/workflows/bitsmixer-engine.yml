@@ -27,6 +27,7 @@ on:
       - 'src-shared/typescript/tools/bitsmixer/client/types.ts'
       - 'src-shared/typescript/tools/bitsmixer/list-types.ts'
       - 'src-shared/typescript/tools/bitsmixer/op-folders.ts'
+      - 'src-shared/typescript/tools/bitsmixer/example-input.ts'
       - 'src-shared/typescript/tools/bitsmixer/op-spec.ts'
       - 'src-shared/typescript/format/bitsmixer/chain-constants.ts'
       - 'src-shared/typescript/format/bitsmixer/chains.ts'

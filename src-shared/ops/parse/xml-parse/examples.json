@@ -1,0 +1,157 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "attributes",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "xml": {
+            "type": "input",
+            "value": {
+              "text": "<day>\n<bus to=\"Patras\">8:15</bus>\n<bus to=\"Volos\">9:40</bus>\n</day>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.xml.parse",
+            "opVersion": 1
+          },
+          "to": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "//bus/@to"
+            }
+          },
+          "time": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "//bus"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "xml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "to.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "time.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "//bus/@to",
+          "request": {
+            "node": "to",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Patras"
+                },
+                {
+                  "text": "Volos"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "//bus",
+          "request": {
+            "node": "time",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "8:15"
+                },
+                {
+                  "text": "9:40"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "xml": {
+            "type": "input",
+            "value": {
+              "text": "<shop>\n<name>Tea &amp; Milk</name>\n</shop>",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.xml.parse",
+            "opVersion": 1
+          },
+          "name": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "//name"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "xml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "name.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "//name",
+          "request": {
+            "node": "name",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Tea & Milk"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

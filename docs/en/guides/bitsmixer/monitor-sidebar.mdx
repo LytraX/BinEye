@@ -1,0 +1,52 @@
+---
+title: The monitor sidebar
+description: Keep a view in sight beside the sheet, or in a window of its own on another screen.
+order: 13
+words: sidebar, panel, monitor, window, second screen, tab, pin, lock, show in sidebar, large view
+---
+
+On a large sheet the result is often far from the node you are changing. The sidebar shows a view at the right, at full
+height, wherever you are on the sheet.
+
+## Show a value in it
+
+1. Put this into an <Node id="bitsmixer/input" />, and wire it to <Op id="parse.json.parse" />:
+
+```
+{"station": "North", "temperature": [21.5, 22.1]}
+```
+
+2. Right-click the Input's output and choose **Show in sidebar**. A Hex view is added to the sheet, and the sidebar
+   opens with it.
+3. Press the pin on its tab, to keep it.
+4. Do the same with the **Tree** output of Parse JSON. It gets a tab of its own.
+
+<Picture src="monitor-sidebar.png" caption="The sheet at the left, the Input in hex in the sidebar, the tree one tab away" />
+
+Change the text in the Input, and both follow.
+
+**Show in sidebar as…** offers the other views for the same value.
+
+## Which view it shows
+
+- Select a view on the sheet and the sidebar shows it. Its tab, with the name in italics, is replaced by the next view
+  that you select.
+- A **pinned** tab stays.
+- The **lock**, at the right of the tabs, holds the view that is shown, whatever you select.
+- A tab's menu has **Reveal monitor on canvas**, which finds the view on the sheet.
+
+The view in the sidebar and the one on the sheet are the same. An encoding or a pin that you change in one changes in
+the other.
+
+## In a window of its own
+
+The button before the sidebar's, at the right of the toolbar, opens the sidebar in a window, for a second screen. The
+window has its own tabs, pins and lock: lock one view there and let the sidebar follow your selection.
+
+The window closes with BinEye's. In the browser, allow the pop-up if it asks. BinEye in VS Code has the sidebar but
+not the window.
+
+## Where to go next
+
+- [Views](/help/en/guides/bitsmixer/views): which one to choose for your data.
+- [Templates and reports](/help/en/guides/bitsmixer/templates-and-reports): a Report beside the sheet, as a page.

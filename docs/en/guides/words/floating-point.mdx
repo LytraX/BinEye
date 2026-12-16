@@ -1,0 +1,67 @@
+---
+title: Floating point
+description: Type 0.1, see which number is really stored, and what its sign, exponent and mantissa are.
+order: 3
+words: float, double, IEEE 754, binary32, binary64, binary16, bfloat16, E4M3, E5M2, exponent, mantissa, fraction, infinity, NaN, rounding, precision, 0.1, subnormal
+---
+
+A float keeps a number in three parts of its bits: a sign, an exponent and a mantissa. A bits sheet shows
+them, and lets you change each.
+
+## Type a fraction
+
+1. Press **Numbers** on the start screen, or **+** beside the tabs and **Number Sheet**.
+2. Set **Resolution** to 32.
+3. Press **Formats** and then **FLOAT** in the list. Each integer gets a line that starts with `F:`.
+4. Press that line in the top number. Select what is in it with <Keys keys="Ctrl+A" />, type `0.1` and
+   press <Keys keys="Enter" />.
+
+<Picture src="floating-point.png" caption="0.1 as a 32-bit float" />
+
+## Read what is stored
+
+The `≈` before 0.1 says that the bits hold another number, the nearest one there is. Move the pointer
+over the line to see it: 0.100000001490116119384765625.
+
+The bars over the bits have the three parts:
+
+- **S +** is bit 32, the sign.
+- **Exponent −4** is the power of two.
+- **Mantissa 1.6** is what it multiplies: 1.6 × 2⁻⁴ is 0.1.
+
+The large number at the top, 1036831949, is the same 32 bits read as an integer.
+
+## Step to the next one
+
+Press `↑` in the line of buttons under the number. The float is now 0.10000001, the next one above, and the
+hexadecimal line goes from `3DCCCCCD` to `3DCCCCCE`. Between the two there is nothing a 32-bit float can hold.
+`↓` goes back.
+
+Then press bit 32. Only the sign changes: -0.1.
+
+## Values that aren't ordinary numbers
+
+The float line also takes `inf`, `nan` and `-0`:
+
+| Type | Hexadecimal | Why |
+| --- | --- | --- |
+| `inf` | `7F800000` | every bit of the exponent is 1, and the mantissa's are 0 |
+| `nan` | `7FC00000` | the same exponent, with a mantissa that isn't 0 |
+| `-0` | `80000000` | only the sign is set |
+
+A number that is too large, such as `1e39`, isn't taken: the message says that it's beyond the largest
+value of the format, and the line stays red.
+
+## Other sizes
+
+**FLOAT** reads each integer by its width: 64 bits are a binary64, the usual "double", and 16 bits a
+binary16. **BF16** and **E5M2** in the same list add the other 16-bit and 8-bit formats.
+
+Set the width first, then type the number. A new width keeps the bits and not the float, so 0.1 typed at 64
+bits isn't 0.1 any more at 32.
+
+## Where to go next
+
+- [Floats in the calculator](/help/en/guides/words/calculator-floats) adds them, compares them and turns one
+  format into another.
+- All [formats](/help/en/reference/words/bits-sheet#formats) of the bits sheet.

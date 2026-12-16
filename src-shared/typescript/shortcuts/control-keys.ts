@@ -10,6 +10,9 @@ const SPECS = {
   'node.name': { place: 'sheet', keys: ['Double-click'] },
   'drag.cancel': { place: 'sheet', keys: ['Escape'] },
 
+  // The browser's own, and the panel's in VS Code (src-vscode/package.json)
+  'docs.back': { place: 'documentation', keys: ['Alt+ArrowLeft'], mac: ['Ctrl+['] },
+  'docs.forward': { place: 'documentation', keys: ['Alt+ArrowRight'], mac: ['Ctrl+]'] },
   'found.move': { place: 'documentation', keys: ['ArrowUp', 'ArrowDown'] },
   'found.open': { place: 'documentation', keys: ['Enter'] },
   'found.clear': { place: 'documentation', keys: ['Escape'] },

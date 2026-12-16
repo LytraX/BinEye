@@ -1,0 +1,70 @@
+---
+title: Compare and check
+description: See what differs between two values, and let the sheet say whether a result is right.
+order: 11
+words: diff, check, compare, verify, checksum, hash, equal, expected, test, changes, lines, bytes, verdict, passed, failed
+---
+
+A Diff shows what differs between two values. A Check says whether a value is what you expect, and goes on saying
+it each time the data changes.
+
+## What changed between two texts
+
+1. Paste the older text into an <Node id="bitsmixer/input" />, and the newer one into another:
+
+```
+name: North
+port: 8080
+log: off
+```
+
+```
+name: North
+port: 8443
+log: off
+tls: on
+```
+
+2. Wire the first to **A** of a <Node id="bitsmixer/monitor.diff" />, and the second to **B**.
+
+<Picture src="diff.png" caption="Red was in A, green is in B, and the part that differs is marked" />
+
+There are 2 changes. Press **Lines** and choose `Bytes` to compare byte by byte, at the same offsets.
+**⋯** has the options to ignore spaces and case.
+
+## Check a download against its hash
+
+A site that offers a file often gives its SHA-256 hash too. Here a short text stands for the file.
+
+1. Type `Hello world` into an Input. For a real file, use a <Node id="bitsmixer/file" /> instead.
+2. Wire it to <Op id="hash.sha2.digest" />, and that to a <Node id="bitsmixer/monitor.check" />.
+3. Press **Add a check** and choose **=**.
+4. Press the empty value beside it and paste the hash that you expect:
+
+```
+64ec88ca00b268e5ba1a35678a1b5316d212f4f366b2477232534a8aeca37f3c
+```
+
+The check passes. Change the text to `hello world` and it fails, and says where the two hashes differ first.
+
+## Check more than one thing
+
+1. Wire the Input into the Check's free port. It becomes **b**.
+2. Add a check, press its **a**, and choose `b size`. Choose **=** and type `11`.
+
+<Picture src="compare-and-check.png" caption="The size is right, the hash isn't" />
+
+A check can also look for a text at the start or anywhere in a value, or compare two inputs with each other.
+
+## Use the verdict
+
+The Check has two outputs: **passed**, true or false, and **failures**, how many didn't pass. Wire them into a
+Report, or to a node that takes a true or false. The Diff has **same** and **changes** in the same way.
+
+To compare values inside the sheet, for each item of a list for example, use <Op id="text.compare.compare" /> or
+<Op id="bytes.test.equal" />.
+
+## Where to go next
+
+- [Templates and reports](/help/en/guides/bitsmixer/templates-and-reports): write the result down.
+- [Chains and the library](/help/en/guides/bitsmixer/chains): keep a check that you need often.

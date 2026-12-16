@@ -23,6 +23,9 @@ export interface DocsPageTexts {
     outputs: string;
     parameters: string;
     examples: string;
+    /** In place of an example the VS Code extension doesn't carry; a link to the page follows it */
+    exampleWithKey: string;
+    exampleOnWeb: string;
     errors: string;
     more: string;
     alsoFoundAs: string;
@@ -61,7 +64,15 @@ export interface DocsPageTexts {
     or: string;
   };
   paramTypes: Record<(typeof PARAM_TYPES)[number], string>;
-  drawing: { input: string; result: string; moreOutputs: string; moreInputs: string };
+  drawing: {
+    input: string;
+    result: string;
+    moreOutputs: string;
+    moreInputs: string;
+    emptyList: string;
+    signed: string;
+    unsigned: string;
+  };
   /** A readable name for each value an error fills in; the rest are read from their own names */
   slots: Record<string, string>;
   /** An op's own names, by its id, for the values that `slots` would name wrongly there */

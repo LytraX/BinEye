@@ -1,0 +1,139 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "absolute-at-8-bits",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "0001080080",
+              "valueType": "number"
+            }
+          },
+          "a8": {
+            "type": "input",
+            "value": {
+              "hex": "0003080080",
+              "valueType": "number"
+            }
+          },
+          "auto": {
+            "type": "op",
+            "op": "math.arithmetic.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "absolute"
+            }
+          },
+          "wraps": {
+            "type": "op",
+            "op": "math.arithmetic.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "absolute"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "auto.a"
+          },
+          {
+            "from": "a8.out",
+            "to": "wraps.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "No chosen width",
+          "request": {
+            "node": "auto"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080080"
+            }
+          }
+        },
+        {
+          "name": "At 8 bits",
+          "request": {
+            "node": "wraps"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0003080080"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "square-root",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "numbers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080010"
+                  },
+                  {
+                    "hex": "0000080002"
+                  }
+                ]
+              }
+            }
+          },
+          "root": {
+            "type": "op",
+            "op": "math.arithmetic.one",
+            "opVersion": 1,
+            "params": {
+              "operation": "sqrt"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "numbers.out",
+            "to": "root.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Roots",
+          "request": {
+            "node": "root"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "010140000000000000001040"
+                },
+                {
+                  "hex": "01014000cd3b7f669ea0f63f"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

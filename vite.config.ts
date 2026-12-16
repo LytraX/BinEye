@@ -27,8 +27,12 @@ import {
 // src-vscode/dist. No PWA (service worker, web manifest) and no `public/` files (favicons, app
 // icons): the webview loads only the entry script, its CSS and the fonts
 // (docs/en/architecture/HOST.md#loading-the-app)
-export default defineConfig(({ mode }) => {
+//
+// An SSR build (scripts/docs/static-pages.mjs) is a module for Node that draws the documentation's
+// pages: the app's own code and styles, with nothing a browser installs
+export default defineConfig(({ mode, isSsrBuild }) => {
   const vscode = isVscodeMode(mode);
+  const web = !vscode && !isSsrBuild;
   // The dev server's port: BINEYE_DEV_PORT from the environment, else from .env / .env.local at the
   // repo root (the environment wins), else 5173. strictPort: the dev HTML and the desktop app's
   // debug build name this port, so Vite must fail rather than move to the next free one
@@ -152,7 +156,7 @@ export default defineConfig(({ mode }) => {
       },
       // sw-handoff.js (a public file, copied as it is) gets the engine's cache name and its .wasm's
       // path, for the update's fetch and the activation's cleanup (task 148 fix 1)
-      !vscode && {
+      web && {
         name: 'bineye-sw-engine',
         apply: 'build',
         enforce: 'post',
@@ -186,7 +190,7 @@ export default defineConfig(({ mode }) => {
             ? 'export const examples = [];'
             : null,
       },
-      !vscode &&
+      web &&
         // The offline worker (web host only): sw.js precaches the whole app but the engine's .wasm. The
         // app registers it (src-app/services/service-worker.tsx; never in the desktop app) and
         // offers a new deploy with a Reload notice: no skipWaiting, the new worker waits for it.
@@ -230,7 +234,7 @@ export default defineConfig(({ mode }) => {
             ],
           },
         }),
-      bundledModules(vscode ? 'vscode' : 'web', __dirname),
+      !isSsrBuild && bundledModules(vscode ? 'vscode' : 'web', __dirname),
     ],
     // BitsMixer's engine worker is a module worker: it imports the engine's ES module glue
     worker: {

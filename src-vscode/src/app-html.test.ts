@@ -93,6 +93,34 @@ describe("BitsMixer's editor (VSCODE.md)", () => {
   });
 });
 
+describe("the documentation's panel (HOST.md)", () => {
+  const address = '/help/en/reference/bitsmixer/ops/cipher/aes-decrypt';
+  const html = bundledAppHtml(
+    CSP_SOURCE,
+    'n0nce',
+    'https://x/dist/assets/index-A.js',
+    [],
+    'documentation',
+    undefined,
+    address
+  );
+
+  it('allows its chunks and its pictures from the extension, and nothing of the engine', () => {
+    const policy = policyOf(html);
+    expect(policy.get('default-src')).toBe("'none'");
+    expect(policy.get('script-src')).toBe(`'nonce-n0nce' ${CSP_SOURCE}`);
+    expect(policy.get('img-src')).toBe(`${CSP_SOURCE} data:`);
+    expect(policy.get('connect-src')).toBe(CSP_SOURCE);
+    expect(policy.get('worker-src')).toBeUndefined();
+  });
+
+  it('says what it is and the page it opens at; an editor says no page', () => {
+    expect(html).toContain('<meta name="bineye-tool" content="documentation">');
+    expect(html).toContain(`<meta name="bineye-docs-address" content="${address}">`);
+    expect(bundledAppHtml(CSP_SOURCE, 'n0nce', 'https://x/a.js', [])).not.toContain('docs-address');
+  });
+});
+
 describe('the dev server', () => {
   it('reads an http(s) URL as its origin and its HMR socket', () => {
     expect(devServerOf('http://localhost:5173')).toEqual({

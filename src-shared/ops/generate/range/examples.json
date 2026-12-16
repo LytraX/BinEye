@@ -1,0 +1,197 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "steps",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "three": {
+            "type": "op",
+            "op": "generate.list.range",
+            "opVersion": 1,
+            "params": {
+              "step": "3"
+            }
+          },
+          "four": {
+            "type": "op",
+            "op": "generate.list.range",
+            "opVersion": 1,
+            "params": {
+              "step": "4"
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Step 3",
+          "request": {
+            "node": "three"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080001"
+                },
+                {
+                  "hex": "0000080004"
+                },
+                {
+                  "hex": "0000080007"
+                },
+                {
+                  "hex": "000008000a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Step 4",
+          "request": {
+            "node": "four"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080001"
+                },
+                {
+                  "hex": "0000080005"
+                },
+                {
+                  "hex": "0000080009"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "counting-down",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "down": {
+            "type": "op",
+            "op": "generate.list.range",
+            "opVersion": 1,
+            "params": {
+              "from": "3",
+              "to": "1",
+              "step": "-1"
+            }
+          },
+          "away": {
+            "type": "op",
+            "op": "generate.list.range",
+            "opVersion": 1,
+            "params": {
+              "from": "3",
+              "to": "1"
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Step -1",
+          "request": {
+            "node": "down"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080003"
+                },
+                {
+                  "hex": "0000080002"
+                },
+                {
+                  "hex": "0000080001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Step 1",
+          "request": {
+            "node": "away"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tenths",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "range": {
+            "type": "op",
+            "op": "generate.list.range",
+            "opVersion": 1,
+            "params": {
+              "from": "0",
+              "to": "0.4",
+              "step": "0.1"
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Numbers",
+          "request": {
+            "node": "range"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "010140000000000000000000"
+                },
+                {
+                  "hex": "010140009a9999999999b93f"
+                },
+                {
+                  "hex": "010140009a9999999999c93f"
+                },
+                {
+                  "hex": "01014000343333333333d33f"
+                },
+                {
+                  "hex": "010140009a9999999999d93f"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

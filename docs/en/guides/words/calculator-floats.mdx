@@ -1,0 +1,57 @@
+---
+title: Floats in the calculator
+description: Add 0.1 and 0.2 as a computer does, compare the sum with 0.3, and turn integers into floats.
+order: 8
+words: calculator, float, double, 0.1 + 0.2, 0.30000000000000004, IEEE 754, binary32, binary64, rounding, inexact, NaN, infinity, convert, FADD, FDIV, ITOF
+---
+
+The operations under **Float** in the list read their inputs as the bits of floats, compute the exact result, and
+round it once to the format.
+
+## Add 0.1 and 0.2
+
+A number sheet is the easiest place to type a float, so start with two.
+
+1. Press **Numbers** on the start screen. In **Formats**, press **FLOAT**.
+2. Press the line that starts with `F:`, select what is in it with <Keys keys="Ctrl+A" />, type `0.1` and press
+   <Keys keys="Enter" />.
+3. Press **+** beside the tabs, choose **Number Sheet**, and give this one `0.2` in the same way.
+4. Press **+** again and choose **Calculator Sheet**. Press <Node id="number.link" /> in the list and choose
+   **Number A**, then once more for **Number B**.
+5. Drag a wire out of Number A, type `fadd` and press <Keys keys="Enter" />. Wire Number B to **B**.
+
+<Picture src="calculator-floats.png" caption="0.1 + 0.2 in 64 bits" />
+
+The links show integers at first. Press `⋮` in a link's header and then **FLOAT** to see the float too.
+
+## Why it isn't 0.3
+
+Neither 0.1 nor 0.2 can be stored exactly, and their sum is rounded again. The `≈` after a result says that
+what you read is short for a longer number.
+
+- Tick **Inexact (NX)** on the FADD node, and wire the new output to an <Node id="monitor.led" />: it's on when the
+  result was rounded.
+- Set **Rounding** to *Toward zero*. The result is 0.3, the next float below.
+- To compare, set the rounding back, make a third number sheet with `0.3`, link it, and wire it and the sum to
+  <Operation id="float-equals" /> (FEQ). The result is 0.
+
+## Start from integers
+
+The float operations read bits, so an integer has to be converted first. This is 3 / 10:
+
+1. Add two <Node id="number" /> nodes, `3` and `10`.
+2. Wire each to an <Operation id="int-to-float" />, and set **Format** to *binary64* on both. *Auto* takes the format
+   that is as wide as the integer, which is E4M3 for these two.
+3. Wire the first to **DIVIDEND** of a <Operation id="float-div" /> (FDIV), and the second to **DIVISOR**.
+
+The result is 0.3. If you wire the 10 itself, the wire turns red and the result is `?`: an 8-bit
+number can't be one side of a 64-bit division.
+
+<Operation id="float-to-int" /> goes the other way, and <Operation id="float-convert" /> changes the format: the sum
+above, with **To** set to *binary32*, is 0.3.
+
+## Where to go next
+
+- [Floating point](/help/en/guides/words/floating-point) has the sign, the exponent and the mantissa of one float.
+- [All float operations](/help/en/reference/words/calculator/float), with their flags, infinity and NaN.
+- The example *Fixed-point number* on the start screen divides a 32-bit integer by 65536.

@@ -1,0 +1,93 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "picture-size",
+      "source": "the file made from the PNG specification, its CRCs and the compression of its data by Python's binascii and zlib",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d49484452000000030000000208020000001216f14d000000104944415478da63f8cfc000410c70160041d205fb6ff116c70000000049454e44ae426082"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.media.parse",
+            "opVersion": 1
+          },
+          "width": {
+            "type": "op",
+            "op": "record.path.number",
+            "opVersion": 1,
+            "params": {
+              "path": "$.width"
+            }
+          },
+          "height": {
+            "type": "op",
+            "op": "record.path.number",
+            "opVersion": 1,
+            "params": {
+              "path": "$.height"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.media",
+            "to": "width.in"
+          },
+          {
+            "from": "parse.media",
+            "to": "height.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Format",
+          "request": {
+            "node": "parse",
+            "port": "formatName"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "png"
+            }
+          }
+        },
+        {
+          "name": "Width",
+          "request": {
+            "node": "width"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080003"
+            }
+          }
+        },
+        {
+          "name": "Height",
+          "request": {
+            "node": "height"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080002"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

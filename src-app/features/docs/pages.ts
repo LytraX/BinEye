@@ -14,6 +14,18 @@ export const isDocPage = (address: string) => groupOf.has(address);
 /** The groups read so far: a page of one shows at once */
 const read = new Map<string, Record<string, DocPage>>();
 
+async function readGroup(group: string) {
+  const { default: pages } = await loadGroup[group]();
+  read.set(group, pages);
+  return pages;
+}
+
+/** Reads a page before it's shown: it's there at the view's first render. Null when there is none */
+export async function readPage(address: string): Promise<DocPage | null> {
+  const group = groupOf.get(address);
+  return group ? (await readGroup(group))[address] : null;
+}
+
 export type PageState =
   | { kind: 'page'; page: DocPage }
   | { kind: 'unknown' }
@@ -28,9 +40,8 @@ export function useDocPage(address: string): PageState {
   useEffect(() => {
     if (!group || read.has(group)) return;
     let live = true;
-    loadGroup[group]().then(
-      ({ default: pages }) => {
-        read.set(group, pages);
+    readGroup(group).then(
+      () => {
         if (live) setReads(n => n + 1);
       },
       (error: unknown) => {

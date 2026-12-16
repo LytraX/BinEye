@@ -2539,14 +2539,21 @@ export class Documents {
     return parsed.manifest;
   }
 
-  /** Opening: the document's file copied in as the base (an empty or untitled one is new) */
+  /**
+   * Opening: the document's file copied in as the base. An empty file is a new sheet, and so is an
+   * untitled document, which can start as an example
+   */
   private async vsOpen(init: BmInit): Promise<void> {
     const name = this.vsName('base');
     const copy = init.untitled ? null : await this.vsCopy('document', name);
     if (!copy || copy.size === 0) {
       if (copy) await web.removeEditorEntry(name);
-      await this.reset(createManifest());
-      useDocStore.getState().set({ name: init.name, path: init.path });
+      const { start } = init;
+      const example = start === undefined ? null : this.exampleManifest(JSON.parse(start));
+      await this.reset(example ?? createManifest(), true, example && init.name);
+      useDocStore.getState().set({ name: init.name, path: init.path, dirty: !!example });
+      // VS Code keeps what an untitled document holds only while it counts as changed
+      if (example) void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
       return;
     }
     const manifest = await this.vsOpenBase(copy, name);

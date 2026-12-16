@@ -1,5 +1,5 @@
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Point } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
 import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { nodeMinSize } from '@/words/features/calculator/node-types/registry';
 import { findFreePosition } from '@features/node-canvas/placement/placement';

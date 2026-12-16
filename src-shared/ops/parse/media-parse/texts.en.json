@@ -77,5 +77,8 @@
     "flacStreamInfo": "The FLAC's first metadata block isn't a whole STREAMINFO: its header can't be read",
     "oggPage": "The Ogg's first page can't be read: it's cut short, or its CRC is wrong",
     "asfHeader": "The ASF Header Object can't be read: it's cut short of its 30 bytes"
+  },
+  "examples": {
+    "picture-size": "A whole PNG of 3 by 2 pixels: its size is in its header, and no pixel is read for it."
   }
 }

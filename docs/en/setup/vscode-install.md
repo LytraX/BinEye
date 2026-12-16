@@ -1,6 +1,6 @@
 # BinEye for VS Code
 
-The BinEye extension opens **BinEye Words documents** (`*.words.bineye`) in VS Code, with number and calculator sheets inside the editor.
+The BinEye extension opens BinEye's documents in VS Code, each in an editor of its own: **Words documents** (`*.words.bineye`), with number and calculator sheets, and **BitsMixer documents** (`*.bitsmixer.bineye`).
 
 ## VS Code (Marketplace)
 
@@ -21,4 +21,6 @@ Check the download against https://bineye.lytrax.io/downloads/SHA256SUMS: `Get-F
 
 ## After installing
 
-Open or create a `*.bineye` file and it opens in BinEye. The extension works offline.
+Open a `*.words.bineye` or `*.bitsmixer.bineye` file and it opens in BinEye. To make one, run **BinEye: New Words Document** or **BinEye: New BitsMixer Sheet** from the Command Palette (`Ctrl+Shift+P`). **BinEye: Open Documentation** opens the guides and the reference in a tab.
+
+The extension works offline, the documentation included.

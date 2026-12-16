@@ -5,7 +5,7 @@
  */
 import { edgeTo, socketsOf, withSockets, type Edge, type PortRef } from './edges';
 import { JUNCTION_IN, JUNCTION_OUT, JUNCTION_SIZE } from '../nodes/junction';
-import type { Point } from '../geometry/ports';
+import type { Point } from '@shared/domain/geometry';
 
 /**
  * `edges` with `nodeId`'s edges dissolved: each wire that left the junction is re-attached to the

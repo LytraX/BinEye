@@ -6,5 +6,9 @@
     "out": { "label": "Unique", "tooltip": "The first of each, in their order" }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "first-of-each": "The first of each stays where it was; get isn't GET, as letters in another case are other bytes.",
+    "equal-numbers": "1 and 1.0 are equal as numbers, so the first of them stays; as texts they are two."
+  }
 }

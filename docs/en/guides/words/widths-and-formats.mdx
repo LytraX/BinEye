@@ -1,0 +1,62 @@
+---
+title: Widths, signs and formats
+description: Set how many bits a number has, read it with or without a sign, and show it in other bases.
+order: 2
+words: resolution, 32-bit, 64-bit, signed, unsigned, negative, two's complement, hexadecimal, base 32, base 64, bytes, IPv4, rows, LO, HI
+---
+
+The same bits can be a large number, a negative one, or four small ones. This guide takes one value, the
+IPv4 address 192.168.1.10, and reads it in each way. If bits sheets are new to you, start with
+[A number, bit by bit](/help/en/guides/words/bits-sheet).
+
+## Set the width
+
+1. Press **Numbers** on the start screen, or **+** beside the tabs and **Number Sheet**.
+2. At the top left, set **Resolution** to 32.
+3. Press the line that starts with `16:`, right after its 0. Select what is in it with
+   <Keys keys="Ctrl+A" />, type `C0A8010A` and press <Keys keys="Enter" />.
+
+The number is 3232235786. You can type in any line like this, each in its own base. What you type is
+red until <Keys keys="Enter" /> sets it.
+
+## See its bytes
+
+In **Rows**, at the top right, press the × of **Int 16** and of **Color 32**. The number and its four
+bytes are left:
+
+<Picture src="widths-and-formats.png" caption="One 32-bit number, and the four 8-bit ones in it" />
+
+The lowest byte is at the left: 10, 1, 168, 192. Read from right to left, they are the address. The
+arrow in **Rows** opens the list that brings a row back.
+
+## Read it with a sign
+
+Press `32 U` at the top left of the number. It becomes `32 S`, and the number -1062731510. No bit has
+changed: the highest one, bit 32, now counts as the sign.
+
+Each part has a sign of its own. The first press on a part selects it, and the next one, on the letter,
+changes how it's read.
+
+## Show another base
+
+Press **Formats** and then **A32** in the list. Every integer gets one more line, and the one of the whole
+number is `32:30AG08A`. Press A32 again to take the line away. The bases go from A2 to A64;
+[Formats](/help/en/reference/words/bits-sheet#formats) has their digits.
+
+These lines show the bits, so they have no minus sign, whatever the letter after the width is.
+
+## Make it wider or narrower
+
+Set **Resolution** to 64. The new bits are zeros, and the number is 3232235786 again: what was the sign
+is now a bit in the middle.
+
+The other way loses bits. `4294967301` fits in 64 bits; set **Resolution** to 32 and it becomes 5, and
+going back to 64 doesn't bring the rest back. <Keys id="history.undo" /> does.
+
+## Where to go next
+
+- [Floating point](/help/en/guides/words/floating-point) reads the same bits as a number with a
+  fraction.
+- The bits of an integer can also be [moved, cleared and turned over](/help/en/reference/words/bits-sheet#operations).
+- To keep only some bits of a value, or to change its width along the way, use a
+  [calculator sheet](/help/en/guides/words/calculator-first-sheet).

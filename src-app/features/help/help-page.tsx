@@ -4,6 +4,8 @@ import { Button } from '@mui/joy';
 import { CgArrowLeft } from 'react-icons/cg';
 import { useNavigate, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HELP_ROOT } from '@shared/docs/address';
+import { isVSCode } from '@utils/system';
 import styles from './help.module.scss';
 
 /** `wide`: as wide as the start screen, for a long text with a page nav beside it */
@@ -15,8 +17,9 @@ export function HelpPage({ wide, children }: { wide?: boolean; children: ReactNo
 
   // Back to where the user came from. A fresh load has nothing to go back to - navigationType is
   // POP for it (a deep link on the web, the app's start in the VS Code MemoryRouter) - and goes
-  // to the welcome screen instead
-  const goBack = () => (navigationType === 'POP' ? navigate('/') : navigate(-1));
+  // to the welcome screen instead, or to the documentation's first page where that is all there is
+  const home = isVSCode ? HELP_ROOT : '/';
+  const goBack = () => (navigationType === 'POP' ? navigate(home) : navigate(-1));
 
   return (
     <div className={styles.container} data-page-scroller>

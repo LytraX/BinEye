@@ -1,0 +1,69 @@
+---
+title: Trees and records
+description: Take values out of JSON with a press, calculate with them, and write a new record.
+order: 8
+words: JSON, XML, CSV, tree, record, query, path, JSONPath, pin, member, key, array, extract, build, parse
+---
+
+JSON, XML, CSV and file headers become a tree once they are parsed. You press the value you want in the tree, and
+BitsMixer writes the path to it.
+
+## Read an order
+
+1. Paste this into an <Node id="bitsmixer/input" />:
+
+```
+{
+  "order": 1042,
+  "customer": "Ada",
+  "items": [
+    { "name": "tea", "price": 3.5 },
+    { "name": "cup", "price": 8 }
+  ]
+}
+```
+
+2. Wire it to <Op id="parse.json.parse" />, and that to a <Node id="bitsmixer/monitor.tree" />.
+
+Press a row to see its path, and where its bytes are, in the last line.
+
+## Take one value out
+
+Move the pointer to the `customer` row and press its pin. The row appears under **Pins**, with a port of its own.
+Wire that port to whatever needs the name.
+
+The pin holds the path, not the value. Change `Ada` to `Grace` in the Input, and the pin gives `Grace`.
+
+## Take a value from every item
+
+1. Open `items` and its first item. Press **⋯** on the `price` row, and choose **All like this, every item of its
+   array**.
+2. A <Op id="record.path.query" /> node appears, wired, with the path `$.items[*].price`. Set its **Item type** to
+   `Number`.
+3. Wire its **Values** output to <Op id="list.reduce.numbers" />. The sum is 11.5.
+
+## Write a new record
+
+1. Drag a wire out of Reduce and choose <Node id="bitsmixer/tree" />. The sum becomes its first row.
+2. Drag a wire from the pin, and let it go on the empty part of the Tree node. A second row is made.
+3. Press the first row's key and type `total`.
+4. Wire <Op id="format.json.format" /> after the Tree, and a <Node id="bitsmixer/monitor.text" /> after that:
+
+```
+{
+  "total": 11.5,
+  "customer": "Ada"
+}
+```
+
+<Picture src="trees-and-records.png" caption="The customer is pinned in the tree, and the query takes both prices" />
+
+## Other formats
+
+<Op id="parse.xml.parse" /> and <Op id="parse.csv.parse" /> give trees in the same way, and
+<Op id="parse.format.read" /> does it for a file's header. Pins, queries and the rest work the same on all.
+
+## Where to go next
+
+- [Formats and Detect](/help/en/guides/bitsmixer/formats-and-detect): the fields of a file as a tree.
+- [Work with lists](/help/en/guides/bitsmixer/lists): what else to do with the values a query gives.

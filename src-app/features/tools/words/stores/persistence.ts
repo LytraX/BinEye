@@ -151,7 +151,8 @@ if (isVSCode) {
 
 useViewStateStore.subscribe(() => sessionWrite());
 
-if (typeof window !== 'undefined') {
+// Not where the documentation's static pages are drawn: no page there to be left
+if (typeof document !== 'undefined') {
   window.addEventListener('pagehide', () => void flushSession());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

@@ -129,5 +129,10 @@
     "fraction": "“{{text}}” has a fractional part, and As is Integer: nothing is rounded",
     "tooWide": "“{{text}}” needs {{bits}} bits, and an integer holds at most 1024",
     "floatRange": "“{{text}}” is past a float's range (binary64, up to about 1.8e308)"
+  },
+  "examples": {
+    "every-id": "[*] goes through every item of the array, and .id takes each one's id.",
+    "filter": "[?…] keeps the items that pass a test, where @ is the item; a query that finds nothing has a Count of 0 and is no error.",
+    "numbers": "With Item type on Number, Values is a list of numbers, which Reduce can add and Compare can test."
   }
 }

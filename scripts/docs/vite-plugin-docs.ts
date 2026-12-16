@@ -9,15 +9,19 @@
  * - `virtual:bineye-docs/examples`: the examples as documents of their tools, for the first one
  *   opened.
  *
- * A problem in a page stops the build. VS Code's app has no documentation view yet: there the
- * module `features/help/documentation.ts` shows the install notes alone.
+ * A problem in a page stops the build. VS Code's build has no example with a private key
+ * (without-private-keys.ts).
  */
 import path from 'node:path';
 import type { Plugin } from 'vite';
+import type { Block, Inline } from '../../src-shared/typescript/docs/body';
 import type { DocPage } from '../../src-shared/typescript/docs/page';
 import { REPO } from '../bitsmixer/lib/ops.mjs';
 import { checkSite } from './check-site';
 import { loadSite, PICTURE_MARK, type LoadedSite } from './site';
+import { withoutPrivateKeys } from './without-private-keys';
+import docsEn from '../../src-app/i18n/languages/en/docs';
+import { homepage } from '../../src-vscode/package.json';
 
 const ROOT_ID = 'virtual:bineye-docs';
 const PAGES_ID = `${ROOT_ID}/pages/`;
@@ -25,8 +29,6 @@ const SEARCH_ID = `${ROOT_ID}/search`;
 const EXAMPLES_ID = `${ROOT_ID}/examples`;
 
 const REFERENCE = '/reference/';
-
-const DOCUMENTATION = /[\\/]features[\\/]help[\\/]documentation\.ts$/;
 
 /** The chunk a page is in: a category's page and its ops' or nodes' are in one, named by its address */
 function groupOf({ kind, address, trail }: DocPage): string {
@@ -48,6 +50,16 @@ function pagesModule(pages: readonly DocPage[]): string {
     }
   );
   return [...imports, `export default ${body};`, ''].join('\n');
+}
+
+function exampleElsewhere(address: string): Block {
+  const { exampleWithKey, exampleOnWeb } = docsEn.page.op;
+  const link: Inline = {
+    kind: 'link',
+    href: `${homepage}${address}#examples`,
+    children: [exampleOnWeb],
+  };
+  return { kind: 'paragraph', children: [`${exampleWithKey} `, link, '.'] };
 }
 
 export function docs({ vscode }: { vscode: boolean }): Plugin {
@@ -79,18 +91,14 @@ export function docs({ vscode }: { vscode: boolean }): Plugin {
       for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, again);
     },
     resolveId(id) {
-      return !vscode && isOurs(id) ? `\0${id}` : null;
+      return isOurs(id) ? `\0${id}` : null;
     },
     async load(id) {
-      if (vscode) {
-        return DOCUMENTATION.test(id)
-          ? "export { InstallNotes as Documentation } from './install-notes';\n" +
-              'export const readDocExample = async () => null;\n'
-          : null;
-      }
       if (!id.startsWith(`\0${ROOT_ID}`)) return null;
       if (!site) {
-        site = loadSite();
+        site = loadSite().then(read =>
+          vscode ? withoutPrivateKeys(read, exampleElsewhere) : read
+        );
         const loaded = await site;
         files = new Set(loaded.files);
         const problems = checkSite(loaded);

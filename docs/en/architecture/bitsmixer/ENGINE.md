@@ -9323,10 +9323,16 @@ Every example is a test, so the documentation can never show a result the engine
 - **Written for a person:** inputs are literal text where the op takes text, or bytes that are
   text; hex only when the point is binary; each input at most 1 KiB. The op carries only the
   parameters the example is about; a bytes parameter's value is `{ "hex": "…" }`, as a document has
-  it. A number, given or expected, and a bool expected are the engine's bytes in hex ("The number value"), and
-  the documentation shows it as `1000` or `true`. A parser before it or a formatter after it (Parse
+  it. A number and a bool, alone or a list's item, are the engine's bytes in hex ("The number
+  value"), and the documentation shows them as `1000` or `true`: an output that follows an input
+  (Last's) has the type that reaches it through the graph. A parser before it or a formatter after it (Parse
   JSON before Set at path, Format JSON after it; Number to text after a count) keeps the input and
   the output text.
+- **Only what an input node can give**, as *Open in BitsMixer* makes a document of the example
+  (`example-input.ts`; `checkOpExamples` refuses the rest). A list becomes a List node, its items
+  written one a line: texts without a line break, finite numbers of no chosen width, bools, and
+  bytes, given as text or hex. No node gives a single bool: give a list of them, or make it with an
+  op (Compare). A list, given or expected, has its items all as text or all as hex.
 - **The captions:** `texts.en.json`'s `examples.<id>`, one sentence each: what the example shows.
 - **The expected outputs are never copied from the engine:** they are written by hand, or made by
   the op's oracle where it has one, and `source` says which.

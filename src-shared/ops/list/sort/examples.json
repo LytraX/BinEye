@@ -1,0 +1,172 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "numbers-as-text",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "items": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "10"
+                  },
+                  {
+                    "text": "9"
+                  },
+                  {
+                    "text": "100"
+                  }
+                ]
+              }
+            }
+          },
+          "texts": {
+            "type": "op",
+            "op": "list.choose.sort",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "bridge.text.to-number",
+            "opVersion": 1
+          },
+          "numbers": {
+            "type": "op",
+            "op": "list.choose.sort",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "items.out",
+            "to": "texts.in"
+          },
+          {
+            "from": "items.out",
+            "to": "read.in"
+          },
+          {
+            "from": "read.out",
+            "to": "numbers.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As texts",
+          "request": {
+            "node": "texts"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "10"
+                },
+                {
+                  "text": "100"
+                },
+                {
+                  "text": "9"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "As numbers",
+          "request": {
+            "node": "numbers"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080009"
+                },
+                {
+                  "hex": "000008000a"
+                },
+                {
+                  "hex": "0000080064"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "capitals-first",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "names": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "cherry"
+                  },
+                  {
+                    "text": "Banana"
+                  },
+                  {
+                    "text": "apple"
+                  }
+                ]
+              }
+            }
+          },
+          "sort": {
+            "type": "op",
+            "op": "list.choose.sort",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "names.out",
+            "to": "sort.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Sorted",
+          "request": {
+            "node": "sort"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Banana"
+                },
+                {
+                  "text": "apple"
+                },
+                {
+                  "text": "cherry"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -69,5 +69,10 @@
     "badHexEscape": "`\\x` needs two hex digits at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
     "badIdentifier": "{{found}} can't be in a name without quotes, at line {{line}}, column {{column}} (byte {{offset}}): a JSON5 name is an identifier (letters, digits, $ and _, or their \\u escapes) or a string",
     "limitComments": "The input has more than {{limit}} comments (Most values)"
+  },
+  "examples": {
+    "digits-kept": "A number keeps the digits it's written with: 1.10 has its zero, and the id is past what a 64-bit float holds exactly.",
+    "comment-refused": "JSON has no comments: with Dialect on JSON one is an error, which says where the comment is.",
+    "comment-read": "For a settings file with comments, set Dialect to JSONC: the port is read and the comment isn't part of the Tree."
   }
 }

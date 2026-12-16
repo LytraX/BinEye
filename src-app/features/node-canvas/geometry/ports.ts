@@ -4,15 +4,10 @@
  * The engine measures the positions (`engine/node-canvas-engine.ts`); validity (which ports may
  * connect) is each tool's own.
  */
+import type { Point } from '@shared/domain/geometry';
 import { normalizeAngle } from '@shared/format/common/junction';
 import type { TranslationKey } from '@i18n';
 import type { AnchorPositioning } from './anchor-positioning';
-
-/** A point in world (or screen) coordinates */
-export interface Point {
-  x: number;
-  y: number;
-}
 
 /** A transmitter sends (an output), a receiver takes one line (an input) */
 export type PortType = 'transmitter' | 'receiver';

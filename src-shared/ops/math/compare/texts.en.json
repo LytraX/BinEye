@@ -29,5 +29,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "for-filter": "Each size against one number gives a list of true and false, which Filter takes in Keep.",
+    "same-bits": "255 unsigned and -1 signed are both FF in 8 bits, and Compare goes by value: they aren't equal."
+  }
 }

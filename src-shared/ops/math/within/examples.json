@@ -1,0 +1,161 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "tenths",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sum": {
+            "type": "input",
+            "value": {
+              "hex": "01014000343333333333d33f",
+              "valueType": "number"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "01014000333333333333d33f",
+              "valueType": "number"
+            }
+          },
+          "equal": {
+            "type": "op",
+            "op": "math.compare.within",
+            "opVersion": 1
+          },
+          "near": {
+            "type": "op",
+            "op": "math.compare.within",
+            "opVersion": 1,
+            "params": {
+              "tolerance": "1e-9"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "sum.out",
+            "to": "equal.a"
+          },
+          {
+            "from": "b.out",
+            "to": "equal.b"
+          },
+          {
+            "from": "sum.out",
+            "to": "near.a"
+          },
+          {
+            "from": "b.out",
+            "to": "near.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Tolerance 0",
+          "request": {
+            "node": "equal"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Tolerance 1e-9",
+          "request": {
+            "node": "near"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "at-the-edge",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sizes": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "000008005f"
+                  },
+                  {
+                    "hex": "0000080069"
+                  },
+                  {
+                    "hex": "000008006a"
+                  }
+                ]
+              }
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "0000080064",
+              "valueType": "number"
+            }
+          },
+          "within": {
+            "type": "op",
+            "op": "math.compare.within",
+            "opVersion": 1,
+            "params": {
+              "tolerance": "5"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "sizes.out",
+            "to": "within.a"
+          },
+          {
+            "from": "b.out",
+            "to": "within.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Within 5",
+          "request": {
+            "node": "within"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "00"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

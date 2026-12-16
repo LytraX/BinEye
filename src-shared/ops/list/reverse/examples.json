@@ -1,0 +1,68 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "host-name",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "parts": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "www"
+                  },
+                  {
+                    "text": "example"
+                  },
+                  {
+                    "text": "com"
+                  }
+                ]
+              }
+            }
+          },
+          "reverse": {
+            "type": "op",
+            "op": "list.shape.reverse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "parts.out",
+            "to": "reverse.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Reversed",
+          "request": {
+            "node": "reverse"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "com"
+                },
+                {
+                  "text": "example"
+                },
+                {
+                  "text": "www"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

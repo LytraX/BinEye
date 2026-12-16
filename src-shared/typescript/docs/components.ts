@@ -102,8 +102,14 @@ const portNames = (node: DrawnNode, side: 'inputs' | 'outputs') =>
     .join(', ');
 
 /** A value on its own lines, or with what's known of it: "4660 = 0x1234 (16 bits, unsigned)" */
-const valueText = ({ text, note }: DrawnValue) =>
-  note === undefined ? text : `${text.split('\n').join(' = ')} (${note})`;
+const valueText = ({ text, note }: DrawnValue, isList: boolean) => {
+  if (note === undefined) return text;
+  const lines = text ? text.split('\n') : [];
+  return isList ? [...lines, `(${note})`].join('\n') : `${lines.join(' = ')} (${note})`;
+};
+
+const holdsList = ({ inputs, outputs }: DrawnNode) =>
+  [...inputs, ...outputs].some(({ type }) => type.startsWith('list'));
 
 function drawingText(drawing: Drawing, width: number): string[] {
   const title = (id: string) => drawing.nodes.find(n => n.id === id)?.title ?? id;
@@ -113,7 +119,7 @@ function drawingText(drawing: Drawing, width: number): string[] {
       return indent(
         namedValue(
           hexName(node.title, node.value?.form === 'hex'),
-          node.error ?? (node.value ? valueText(node.value) : ''),
+          node.error ?? (node.value ? valueText(node.value, holdsList(node)) : ''),
           inner
         )
       );
@@ -124,7 +130,7 @@ function drawingText(drawing: Drawing, width: number): string[] {
       ...node.params
         .filter(p => p.value !== undefined)
         .flatMap(p => indent(namedValue(hexName(p.label, p.hex), p.value ?? '', inner - 2))),
-      ...(node.value ? indent(valueText(node.value).split('\n')) : []),
+      ...(node.value ? indent(valueText(node.value, false).split('\n')) : []),
     ]);
   });
 }

@@ -19,5 +19,9 @@
   },
   "errors": {
     "outOfRange": "There's no item {{index}}: the list has {{count}} items"
+  },
+  "examples": {
+    "from-either-end": "The index counts from 0, so 1 is the second item; -1 is the last.",
+    "past-the-end": "The indexes start at 0, so the last of these three items is item 2: there is no item 3."
   }
 }

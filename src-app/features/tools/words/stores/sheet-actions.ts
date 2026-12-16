@@ -133,6 +133,10 @@ export function openExampleDocument(document: DocumentV2): void {
   // An example has the same sheets each time: nothing of the one opened before stays
   closeDocument();
   openDocument(document, undefined, { unsaved: false });
+  showWhole(document);
+}
+
+export function showWhole(document: DocumentV2): void {
   // Only a calculator has a canvas to fit
   if (document.sheets[0]?.type === SheetTypes.Calculator) sheetFit.request();
 }

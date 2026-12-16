@@ -1,0 +1,60 @@
+---
+title: Logic gates
+description: Build a half adder from two switches, two gates and two lights, then use a gate as a mask.
+order: 7
+words: calculator, gate, AND, OR, XOR, NOT, NAND, NOR, XNOR, half adder, full adder, switch, LED, truth table, mask, bitmask
+---
+
+The gates are in the list under **Logic**. Given one-bit inputs they work as the gates of a circuit; given
+numbers, they work on every bit at once.
+
+## Build a half adder
+
+It adds two bits. The sum is one gate, the carry another.
+
+1. On a calculator sheet, add two <Node id="switch" /> nodes.
+2. Drag a wire out of the first one, type `xor` and press <Keys keys="Enter" />. Wire the second one to **B**.
+3. Drag another wire out of the first switch and choose <Operation id="bitwise-and" />. Wire the second switch to
+   its **B**.
+4. Drag a wire out of each gate and choose <Node id="monitor.led" />.
+
+Double-click a node's header to give it a name, such as Sum and Carry.
+
+<Picture src="calculator-gates.png" caption="A half adder, with both switches on: 1 + 1 is binary 10" />
+
+Press the switches, and the lights go through the whole table:
+
+| A | B | Sum (XOR) | Carry (AND) |
+| --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 1 |
+
+The list has this one ready made, as <Operation id="half-adder" />, and <Operation id="full-adder" />, which takes a
+carry in too. The start screen has an example, *Full adder*, that builds that one from five gates.
+
+## More inputs
+
+The `−` and `+` at a gate's top left take an input away and add one, up to six. An AND of three is 1 only when
+all three are.
+
+## Use a gate as a mask
+
+With numbers, a gate works on each bit by itself. An AND keeps the bits where the mask has ones:
+
+1. Add a <Node id="number" /> and type `0xC5`. It is 197.
+2. Wire it to an AND, and wire a second Number, `0x0F`, to **B**.
+
+The result is 5, the low four bits. With `0xF0` as the mask it is 192, the high four where they stand. In the
+same way, <Operation id="bitwise-or" /> sets the bits where the mask has ones, and
+<Operation id="bitwise-xor" /> turns them over.
+
+<Note>
+A Switch is one bit wide, so NOT of 1 is 0. A Number with the value 1 has 8 bits, and NOT of it is 254.
+</Note>
+
+## Where to go next
+
+- <Node id="selector.bit-range" /> takes a range of bits out as a number of its own: no mask and no shift.
+- [All gates](/help/en/reference/words/calculator/logic), with examples that open in Words.

@@ -1,0 +1,142 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "no-is-a-text",
+      "source": "by hand, from YAML 1.2.2, 10.3.2",
+      "graph": {
+        "nodes": {
+          "yaml": {
+            "type": "input",
+            "value": {
+              "text": "country: no\nnight: false\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.yaml.parse",
+            "opVersion": 1
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "yaml.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As JSON",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"country\": \"no\",\n  \"night\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "several-documents",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "yaml": {
+            "type": "input",
+            "value": {
+              "text": "name: web\n---\nname: mail\n",
+              "valueType": "text"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "parse.yaml.parse",
+            "opVersion": 1
+          },
+          "all": {
+            "type": "op",
+            "op": "parse.yaml.parse",
+            "opVersion": 1,
+            "params": {
+              "document": "all"
+            }
+          },
+          "one": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          },
+          "list": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1,
+            "params": {
+              "style": "minified"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "yaml.out",
+            "to": "first.in"
+          },
+          {
+            "from": "yaml.out",
+            "to": "all.in"
+          },
+          {
+            "from": "first.out",
+            "to": "one.in"
+          },
+          {
+            "from": "all.out",
+            "to": "list.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First",
+          "request": {
+            "node": "one"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\"name\":\"web\"}"
+            }
+          }
+        },
+        {
+          "name": "All",
+          "request": {
+            "node": "list"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[{\"name\":\"web\"},{\"name\":\"mail\"}]"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

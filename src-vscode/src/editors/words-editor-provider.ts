@@ -30,14 +30,19 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
   private nextEditorId = 1;
 
+  /** The untitled documents that open as an example, by URI, until they open */
+  private readonly examples = new Set<string>();
+
   /**
    * `legacyBackups`: what 1.x left in `workspaceState`, read at activation; `settings`: the app's
-   * settings, kept in step with every webview
+   * settings, kept in step with every webview; `documentation` takes a message for the
+   * documentation, and says whether it was one
    */
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly legacyBackups: LegacyBackups,
-    private readonly settings: SettingsSync
+    private readonly settings: SettingsSync,
+    private readonly documentation: (message: unknown) => boolean
   ) {
     // One listener for all documents: every change goes to the editors that don't show it yet
     context.subscriptions.push(
@@ -47,6 +52,11 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
         }
       })
     );
+  }
+
+  /** The document at `uri`, which isn't open yet, is an example: it is shown whole as it opens */
+  openAsExample(uri: vscode.Uri): void {
+    this.examples.add(uri.toString());
   }
 
   public async resolveCustomTextEditor(
@@ -65,7 +75,11 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
     let sync = this.syncs.get(key);
     if (!sync) {
-      sync = new DocumentSync(fileNameOfPath(document.uri.path), document.isUntitled);
+      sync = new DocumentSync(
+        fileNameOfPath(document.uri.path),
+        document.isUntitled,
+        this.examples.delete(key)
+      );
       this.syncs.set(key, sync);
     }
     const documentSync = sync;
@@ -77,7 +91,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     const settingsPage = this.settings.attach(m => void webviewPanel.webview.postMessage(m));
     const messageSubscription = webviewPanel.webview.onDidReceiveMessage(
       async (message: unknown) => {
-        if (settingsPage.receive(message)) return;
+        if (settingsPage.receive(message) || this.documentation(message)) return;
         if (isReadyMessage(message)) {
           if (!documentSync.ready(editorId, message, document.getText())) {
             void vscode.window.showErrorMessage(

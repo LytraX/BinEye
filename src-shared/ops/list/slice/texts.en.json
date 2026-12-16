@@ -25,5 +25,10 @@
       "tooltip": "The index the range stops before; from the end when negative (-1: all but the last)"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "up-to": "From 1 up to 3 gives the items 1 and 2: the range stops before Up to.",
+    "from-the-end": "A negative index counts from the end: From -2 gives the last two items, and Up to -1 all but the last.",
+    "past-the-end": "An index past the end isn't an error: the range stops where the list does."
+  }
 }

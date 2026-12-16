@@ -1,0 +1,120 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "last-chunk",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00112233445566778899"
+            }
+          },
+          "chunk": {
+            "type": "op",
+            "op": "list.split.chunk",
+            "opVersion": 1,
+            "params": {
+              "size": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "chunk.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Chunks",
+          "request": {
+            "node": "chunk"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bytes",
+              "items": [
+                {
+                  "hex": "00112233"
+                },
+                {
+                  "hex": "44556677"
+                },
+                {
+                  "hex": "8899"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "a-number-in-each",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "e803d007b80b"
+            }
+          },
+          "chunk": {
+            "type": "op",
+            "op": "list.split.chunk",
+            "opVersion": 1,
+            "params": {
+              "size": 2
+            }
+          },
+          "read": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "chunk.in"
+          },
+          {
+            "from": "chunk.out",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Numbers",
+          "request": {
+            "node": "read"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "00021000e803"
+                },
+                {
+                  "hex": "00021000d007"
+                },
+                {
+                  "hex": "00021000b80b"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

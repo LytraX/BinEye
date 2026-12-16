@@ -69,6 +69,8 @@ const shortcuts: ShortcutsTexts = {
     'settings.close': 'Close the settings',
 
     'docs.search': 'Go to the search',
+    'docs.back': 'Go back to the page before, in a browser and in VS Code',
+    'docs.forward': 'Go forward again',
     'found.move': 'Move through the results',
     'found.open': 'Open the marked result',
     'found.clear': 'Clear the search, then leave it',

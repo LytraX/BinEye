@@ -1,0 +1,70 @@
+---
+title: What a document holds
+description: See what is in the file you save, from typed keys to the paths of your files, and save a copy without what you removed.
+order: 3
+words: share, send, privacy, metadata, path, password, key, clean copy, save as, manifest, zip, JSON, earlier versions, history, file size, embedded, linked
+---
+
+A document holds everything needed to open it again as it was: what you typed, and how the nodes are wired. It's
+good to know what that includes before you send one to somebody.
+
+## Look inside one
+
+1. Press **BitsMixer** on the start screen and then **Input** in the list at the left. Type `Pay 250 to Alex`.
+2. Drag a wire out of the Input, let it go on the empty sheet, and choose <Op id="hash.hmac.digest" />.
+3. Press **TEXT** under **Key**, then type `blue-kettle-42` as the key and press <Keys keys="Enter" />.
+4. **Save**, and rename a copy of the file so that it ends in `.zip`. Open it as any ZIP file, and then
+   `manifest.json` in it with a text editor.
+
+The message is there as you typed it. The key is there too, as the hex digits of its bytes: `626c75652d…`. The
+result of the HMAC isn't: BinEye computes it again when the document opens.
+
+A Words document is a plain text file. Any text editor shows what is in it.
+
+## What is in the file
+
+| In the document | What exactly |
+| --- | --- |
+| What you typed | texts, numbers, keys and passwords, the names of sheets and nodes |
+| A file **in the sheet** | all its bytes, its name, size and checksum, when it was changed and when it was loaded |
+| A **linked** file | its name, size and checksum, and when it was changed, but not its bytes |
+| A file's full path | of linked files and of those in the sheet, when chosen in the desktop app or VS Code. A browser doesn't tell a page where a file is, so there it's the name only |
+| Chains | every chain of the document, also one that no node uses |
+
+A path can say more than where the file is: `C:\Users\alex\Clients\…` has a name in it.
+
+Words' documents hold numbers, nodes and names. They have no files and no paths.
+
+Not in the document: the steps of undo, the file that a <Node id="bitsmixer/monitor.save" /> writes to, your library of chains,
+and your settings.
+
+Searching the file for a word doesn't show that it isn't there. Keys are hex digits, and the bytes of files are
+stored in a scrambled form. That isn't encryption: whoever opens the document in BinEye sees them all.
+
+## Save a copy without what you removed
+
+In the desktop app, **Save** adds the new state of a BitsMixer document at the end of its file. That's quick, also with
+large files in it, but what earlier saves wrote is still there. BinEye shows only the last state; another program
+can read the earlier ones.
+
+1. Take out what the copy shouldn't have.
+2. Press the arrow beside **Save**, choose **Save As**, and give it a new name.
+
+The new file has only what is on the sheets now, and in the document's chains. From here on you work in the new file.
+
+In a browser and in VS Code every save writes the file like this. So does Words, everywhere.
+
+## Take out a path
+
+Save As keeps the paths of the files that are still in use. Press a file's name on its node to see what the document
+knows about it.
+
+An <Node id="bitsmixer/input" /> keeps the name and path of the file you loaded into it, even when you edit the text. **Clear**, the
+eraser on the node, forgets them along with the text. What you type or paste after that has no file. Use **Save As** after
+it, as before.
+
+## Where to go next
+
+- [Export a picture](/help/en/guides/app/export-a-picture): show a sheet without sending the document.
+- [Inputs and files](/help/en/guides/bitsmixer/inputs-and-files): in the sheet, or linked.
+- [Files, tabs and undo](/help/en/guides/app/files-tabs-undo): what Save does in each place.

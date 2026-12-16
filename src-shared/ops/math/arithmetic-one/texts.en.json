@@ -22,5 +22,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "absolute-at-8-bits": "8 signed bits go from -128 to 127, so 128 doesn't fit and ABS gives -128 back; without a chosen width it is 128.",
+    "square-root": "A square root is a 64-bit float, also when it is whole: the root of 16 is 4.0."
+  }
 }

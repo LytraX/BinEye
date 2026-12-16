@@ -3,8 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import '@i18n';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { Help } from './help';
-import { InstallNotes } from './install-notes';
 import { releasedChanges } from './released-changes';
+// The page loads as it opens, and its Markdown renderer with it: ready here, so that the first test
+// doesn't wait for them on a busy machine
+import './whats-new';
 
 // The app's own pages; the documentation's, the install notes among them, are docs-view.test.tsx's
 
@@ -106,45 +108,5 @@ describe('Help', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('BinEye');
     fireEvent.click(screen.getByRole('button', { name: /back/i }));
     expect(screen.getByText('welcome screen')).toBeInTheDocument();
-  });
-});
-
-// VS Code's app, which has no documentation: its build puts this module in the view's place
-// (scripts/docs/vite-plugin-docs.ts)
-describe('the install notes alone', () => {
-  const show = (page: string) =>
-    render(
-      <MemoryRouter initialEntries={[page]}>
-        <InstallNotes />
-      </MemoryRouter>
-    );
-
-  it.each([
-    ['/help/windows', 'BinEye for Windows - Install Guide'],
-    ['/help/macos-install', 'BinEye for macOS - Install Guide'],
-    ['/help/en/install/linux', 'BinEye for Linux - Install Guide'],
-    ['/help/pwa', 'BinEye in the Browser - Web App and PWA'],
-    ['/help/vscode', 'BinEye for VS Code'],
-  ])('%s', (page, title) => {
-    show(page);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
-  });
-
-  it('keeps the code blocks and the links', () => {
-    show('/help/windows');
-    // a command from the checksum section (any version: the release bumps it)
-    expect(
-      screen.getByText(/^Get-FileHash \.\\BinEye-\d+\.\d+\.\d+-win64-installer\.exe$/)
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Microsoft Store/ })).toHaveAttribute(
-      'href',
-      'https://apps.microsoft.com/detail/9n9n3k1xxc7k'
-    );
-  });
-
-  it('says when there is no page', () => {
-    show('/help/atari');
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument();
   });
 });

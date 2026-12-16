@@ -12,8 +12,22 @@ export interface NodeSize {
   portY: (port: string, side: 'in' | 'out') => number;
 }
 
+/**
+ * Where a wire is straight, to keep clear of a column's nodes: across a column it passes, and from
+ * its own node to the edge of the column, when a wider node stands there too
+ */
+export interface Lane {
+  left: number;
+  right: number;
+  y: number;
+  /** Beside its own node, not across a column it passes */
+  own?: boolean;
+}
+
 export interface LaidOut {
   places: Map<string, { x: number; y: number }>;
+  /** The lanes of each wire that has some, from left to right, by its place among the wires */
+  lanes: Map<number, Lane[]>;
   width: number;
   height: number;
 }
@@ -45,14 +59,49 @@ function columnsOf(ids: readonly string[], wires: readonly Wire[]): Map<string, 
   return depth;
 }
 
-export function layoutGraph(
-  ids: readonly string[],
+const LANE: NodeSize = { width: 0, height: 0, portY: () => 0 };
+
+/**
+ * The graph with a lane in every column that a wire passes, as a node without a size: the wire
+ * goes from lane to lane, and no node is put over it
+ */
+function withLanes(
+  nodes: readonly string[],
   wires: readonly Wire[],
+  column: Map<string, number>
+): { ids: string[]; links: Wire[]; lanesOf: Map<number, string[]> } {
+  const ids = [...nodes];
+  const links: Wire[] = [];
+  const lanesOf = new Map<number, string[]>();
+  const columnOf = (id: string) => column.get(id) ?? 0;
+  wires.forEach((wire, i) => {
+    let from = wire.from;
+    const lanes: string[] = [];
+    for (let c = columnOf(wire.from.node) + 1; c < columnOf(wire.to.node); c++) {
+      const id = `lane ${i} ${c}`;
+      const port = { node: id, port: '' };
+      column.set(id, c);
+      lanes.push(id);
+      links.push({ from, to: port });
+      from = port;
+    }
+    links.push({ from, to: wire.to });
+    if (lanes.length) lanesOf.set(i, lanes);
+  });
+  ids.push(...[...lanesOf.values()].flat());
+  return { ids, links, lanesOf };
+}
+
+export function layoutGraph(
+  nodes: readonly string[],
+  nodeWires: readonly Wire[],
   sizeOf: (id: string) => NodeSize,
   gap: { x: number; y: number }
 ): LaidOut {
-  const column = columnsOf(ids, wires);
-  const sizes = new Map(ids.map(id => [id, sizeOf(id)]));
+  const column = columnsOf(nodes, nodeWires);
+  const { ids, links: wires, lanesOf } = withLanes(nodes, nodeWires, column);
+  const isLane = (id: string) => !nodes.includes(id);
+  const sizes = new Map(ids.map(id => [id, isLane(id) ? LANE : sizeOf(id)]));
   const size = (id: string) => sizes.get(id) as NodeSize;
   const last = Math.max(0, ...column.values());
   const places = new Map<string, { x: number; y: number }>();
@@ -67,13 +116,18 @@ export function layoutGraph(
           .filter(w => w.from.node === id && places.has(w.to.node))
           .map(w => {
             const port = (places.get(w.to.node) as { y: number }).y;
-            return { port: port + size(w.to.node).portY(w.to.port, 'in'), from: w.from.port };
+            return {
+              port: port + size(w.to.node).portY(w.to.port, 'in'),
+              from: w.from.port,
+              lane: isLane(w.to.node),
+            };
           })
           .sort((a, b) => a.port - b.port);
-        const [first] = feeds;
+        // Beside a node it feeds, rather than beside the lane of a wire that goes further
+        const first = feeds.find(feed => !feed.lane) ?? feeds[0];
         const fed = wires.findIndex(w => w.to.node === id);
         return first
-          ? { id, port: first.port, y: first.port - size(id).portY(first.from, 'out'), order }
+          ? { id, port: feeds[0].port, y: first.port - size(id).portY(first.from, 'out'), order }
           : { id, port: 0, y: 0, order: fed };
       })
       .sort((a, b) => a.port - b.port || a.order - b.order);
@@ -88,12 +142,16 @@ export function layoutGraph(
     here.forEach(({ id }, i) => places.set(id, { x: 0, y: tops[i] - shift }));
   }
 
+  const lines = new Map<string, Lane>();
+  const edges = new Map<string, number>();
   let x = 0;
   for (let c = 0; c <= last; c++) {
     const here = ids.filter(id => column.get(id) === c);
-    if (!here.length) continue;
+    if (here.every(isLane)) continue;
     const width = Math.max(...here.map(id => size(id).width));
     for (const id of here) {
+      edges.set(id, x + width);
+      if (isLane(id)) lines.set(id, { left: x, right: x + width, y: 0 });
       // What feeds the graph stands at its column's right edge, beside what it feeds; the rest at
       // the left one, so the wires into it are of one length
       const fed = wires.some(w => w.to.node === id);
@@ -103,9 +161,26 @@ export function layoutGraph(
   }
   const top = Math.min(...ids.map(id => (places.get(id) as { y: number }).y));
   for (const place of places.values()) place.y = Math.round(place.y - top);
+  const lanes = new Map<number, Lane[]>();
+  nodeWires.forEach(({ from }, i) => {
+    const { x: left, y } = places.get(from.node) as { x: number; y: number };
+    const end = left + size(from.node).width;
+    const edge = edges.get(from.node) ?? end;
+    const own =
+      end < edge
+        ? [{ left: end, right: edge, y: y + size(from.node).portY(from.port, 'out'), own: true }]
+        : [];
+    const passed = (lanesOf.get(i) ?? []).flatMap(id => {
+      const lane = lines.get(id);
+      return lane ? [{ ...lane, y: places.get(id)?.y ?? 0 }] : [];
+    });
+    if (own.length || passed.length) lanes.set(i, [...own, ...passed]);
+  });
+  for (const id of lines.keys()) places.delete(id);
   return {
     places,
+    lanes,
     width: Math.max(0, x - gap.x),
-    height: Math.max(...ids.map(id => (places.get(id) as { y: number }).y + size(id).height)),
+    height: Math.max(...nodes.map(id => (places.get(id) as { y: number }).y + size(id).height)),
   };
 }

@@ -20,5 +20,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "price-and-fee": "Three at 2.5 each, and 4 on top: A × B + C in one step.",
+    "rounded-once": "The float 0.1 is a little more than a tenth: rounded once, 0.1 × 10 - 1 still shows it; MUL then ADD rounds it away."
+  }
 }

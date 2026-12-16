@@ -1,0 +1,174 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "from-the-lowest",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "0000080006",
+              "valueType": "number"
+            }
+          },
+          "zero": {
+            "type": "op",
+            "op": "math.bits.test",
+            "opVersion": 1
+          },
+          "one": {
+            "type": "op",
+            "op": "math.bits.test",
+            "opVersion": 1,
+            "params": {
+              "bit": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "zero.a"
+          },
+          {
+            "from": "a.out",
+            "to": "one.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Bit 0",
+          "request": {
+            "node": "zero"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Bit 1",
+          "request": {
+            "node": "one"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "parity",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "numbers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080007"
+                  },
+                  {
+                    "hex": "0000080005"
+                  }
+                ]
+              }
+            }
+          },
+          "parity": {
+            "type": "op",
+            "op": "math.bits.test",
+            "opVersion": 1,
+            "params": {
+              "operation": "parity"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "numbers.out",
+            "to": "parity.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Odd count",
+          "request": {
+            "node": "parity"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "bool",
+              "items": [
+                {
+                  "hex": "01"
+                },
+                {
+                  "hex": "00"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "past-the-width",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "00020800c8",
+              "valueType": "number"
+            }
+          },
+          "test": {
+            "type": "op",
+            "op": "math.bits.test",
+            "opVersion": 1,
+            "params": {
+              "bit": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "test.a"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Bit 8",
+          "request": {
+            "node": "test"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "math.bits.test.errors.bitPastWidth",
+            "errorValues": {
+              "bit": "8",
+              "width": "8"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

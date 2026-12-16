@@ -75,12 +75,19 @@ describe('the addresses', () => {
   });
 });
 
-it('the window has the page’s title, and its own again after', async () => {
+it('the window has the page’s title, description and address, and its own again after', async () => {
   document.title = 'BinEye';
+  document.head.insertAdjacentHTML('beforeend', '<meta name="description" content="The app" />');
+  const description = () => document.querySelector('meta[name="description"]');
+  const canonical = () => document.querySelector('link[rel="canonical"]');
   const { unmount } = await show(`${PAGES}/encode`);
   expect(document.title).toBe('Encode - BinEye documentation');
+  expect(description()).not.toHaveAttribute('content', 'The app');
+  expect(canonical()).toHaveAttribute('href', `https://bineye.lytrax.io${PAGES}/encode`);
   unmount();
   expect(document.title).toBe('BinEye');
+  expect(description()).toHaveAttribute('content', 'The app');
+  expect(canonical()).toBeNull();
 });
 
 it('the contents mark the open page with everything over it unfolded, and fold', async () => {

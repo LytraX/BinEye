@@ -3,6 +3,7 @@ import { waitFor } from '@testing-library/react';
 import { createManifest, serializeManifest } from '@shared/format/bitsmixer';
 import type { BmRequest } from '@shared/tools/bitsmixer/vscode/protocol';
 import { applyHistory, historyStepIds } from '@/bitsmixer/stores/history';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { Documents } from './document';
 import * as host from './vscode-host';
@@ -91,6 +92,45 @@ it('keeps the restored node’s binding and uses the saved sheet for Undo', asyn
     expect(applyHistory('undo')).toBe(true);
     expect(useSheetStore.getState().nodes).toEqual([]);
     expect(binding.has('output')).toBe(true);
+  } finally {
+    docs.retire();
+  }
+});
+
+it('starts an untitled sheet as the example it was opened with, as a changed one', async () => {
+  const example = createManifest('example');
+  example.sheets[0].nodes.push({
+    id: 'output',
+    type: 'monitor',
+    monitorType: 'save',
+    kindVersion: 1,
+    x: 0,
+    y: 0,
+  });
+  jest.mocked(host.connect).mockResolvedValue({
+    name: 'Untitled-1.bitsmixer.bineye',
+    path: '/sheets/Untitled-1.bitsmixer.bineye',
+    untitled: true,
+    trusted: true,
+    platform: 'posix',
+    file: null,
+    backup: null,
+    start: serializeManifest(example),
+  });
+  jest.spyOn(runtime, 'ensureClient').mockResolvedValue({} as never);
+  const asked: string[] = [];
+  jest.mocked(host.request).mockImplementation((request: BmRequest) => {
+    asked.push(request.op);
+    return Promise.resolve({});
+  });
+  const docs = new Documents();
+  try {
+    docs.start();
+    await waitFor(() => expect(asked).toContain('unsaved'));
+    expect(useSheetStore.getState().nodes.map(n => n.id)).toEqual(['output']);
+    expect(useDocStore.getState().dirty).toBe(true);
+    expect(useDocStore.getState().name).toBe('Untitled-1.bitsmixer.bineye');
+    expect(historyStepIds().undo).toHaveLength(0);
   } finally {
     docs.retire();
   }

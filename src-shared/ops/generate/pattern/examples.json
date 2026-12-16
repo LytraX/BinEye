@@ -1,0 +1,70 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "cut-at-the-size",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "pattern": {
+            "type": "op",
+            "op": "generate.fill.pattern",
+            "opVersion": 1,
+            "params": {
+              "size": 10
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "pattern"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "deadbeefdeadbeefdead"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-byte",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "pattern": {
+            "type": "op",
+            "op": "generate.fill.pattern",
+            "opVersion": 1,
+            "params": {
+              "pattern": {
+                "hex": "ff"
+              },
+              "size": 8
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "pattern"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ffffffffffffffff"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

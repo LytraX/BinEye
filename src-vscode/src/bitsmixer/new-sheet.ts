@@ -9,7 +9,7 @@
  */
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { BM_EXTENSION, BM_VIEW_TYPE } from './bm-editor-provider';
+import { BM_EXTENSION, BM_VIEW_TYPE, type BmEditorProvider } from './bm-editor-provider';
 
 /** The URIs the open tabs show (custom editors and text) */
 function openUris(): Set<string> {
@@ -31,14 +31,13 @@ export function untitledSheetUri(n: number, folder: vscode.Uri | undefined): vsc
     : vscode.Uri.from({ scheme: 'untitled', path: name });
 }
 
-export async function newBitsMixerSheet(): Promise<void> {
+/** `start`: the sheet it starts as, a document's manifest as JSON; without it an empty one */
+export async function newBitsMixerSheet(editor: BmEditorProvider, start?: string): Promise<void> {
   const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
   const open = openUris();
   let n = 1;
   while (open.has(untitledSheetUri(n, folder).toString())) n++;
-  await vscode.commands.executeCommand(
-    'vscode.openWith',
-    untitledSheetUri(n, folder),
-    BM_VIEW_TYPE
-  );
+  const uri = untitledSheetUri(n, folder);
+  editor.startFrom(uri, start);
+  await vscode.commands.executeCommand('vscode.openWith', uri, BM_VIEW_TYPE);
 }

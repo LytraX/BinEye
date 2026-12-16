@@ -641,6 +641,51 @@ describe("An op's examples", () => {
     ).toEqual(['text.case.change examples: "twice": the step name "the output" is used twice']);
   });
 
+  it('refuses an input that no input node can give, and a list of texts and hex', () => {
+    type Value = Parameters<typeof checkOpExamples>[2]['examples'][number]['graph']['nodes'];
+    const problems = (value: unknown, expected?: unknown) => {
+      const base = example('a');
+      const nodes = { ...base.graph.nodes, src: { type: 'input', value } } as Value;
+      const steps = expected
+        ? [{ ...base.steps[0], expect: { outcome: 'value' as const, list: expected as never } }]
+        : base.steps;
+      const file = { examples: [{ ...base, graph: { ...base.graph, nodes }, steps }] };
+      return checkOpExamples({ id: 'text.case.change' }, { examples: { a: 'A.' } }, file).map(p =>
+        p.replace('text.case.change examples: "a": ', '')
+      );
+    };
+    const list = (type: string, ...items: unknown[]) => ({ list: { type, items } });
+    const [number, chosen] = [{ hex: '000008000a' }, { hex: '000208000a' }];
+    const infinity = { hex: '01014000000000000000f07f' };
+    for (const good of [
+      { ...chosen, valueType: 'number' },
+      { ...infinity, valueType: 'number' },
+      list('number', number),
+      list('number'),
+      list('bool', { hex: '00' }, { hex: '01' }),
+      list('bytes', { hex: 'ff' }, { hex: '' }),
+      list('text', { text: 'a' }, { text: '' }),
+    ])
+      expect(problems(good)).toEqual([]);
+    for (const [bad, why] of [
+      [{ hex: '01', valueType: 'bool' }, 'no input node gives a single true or false'],
+      [{ text: '10', valueType: 'number' }, "a number is given as the engine's bytes"],
+      [{ hex: '0a', valueType: 'number' }, "0a isn't a number value"],
+      [list('number', { text: '10' }), 'a list of numbers has its items as hex'],
+      [list('number', chosen), "a List node's numbers have no width of their own"],
+      [list('number', infinity), 'a List node takes finite numbers only'],
+      [list('bool', { hex: '02' }), "02 isn't a bool"],
+      [list('text', { text: 'a\nb' }), 'none has a line break'],
+      [list('text', { hex: '61' }), 'a list of texts has its items as text'],
+      [list('bytes', { text: 'a' }, { hex: 'ff' }), 'all as text or all as hex'],
+    ] as const)
+      expect(problems(bad)).toEqual([expect.stringContaining(why)]);
+    const mixed = { type: 'bytes', items: [{ text: 'a' }, { hex: 'ff' }] };
+    expect(problems({ text: 'a' }, mixed)).toEqual([
+      'the step "the output" expects a list with items as text and as hex',
+    ]);
+  });
+
   it("keeps the rules a schema can't say", () => {
     const spec = { id: 'text.case.change' };
     const big = example('big');

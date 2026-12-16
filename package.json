@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "node scripts/docs/static-pages.mjs",
     "build:release": "node scripts/build-release.mjs",
     "build:vscode": "vite build --mode vscode && npm run --prefix src-vscode package && node scripts/check-vscode-bundle.mjs",
     "smoke:vscode": "node scripts/e2e/vscode-smoke.mjs",

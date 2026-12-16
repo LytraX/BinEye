@@ -53,6 +53,9 @@ const page: DocsPageTexts = {
     outputs: 'Outputs',
     parameters: 'Parameters',
     examples: 'Examples',
+    exampleWithKey:
+      'The extension for VS Code has no example with a private key in it. This one is',
+    exampleOnWeb: 'on BinEye’s site',
     errors: 'Errors',
     more: 'More',
     alsoFoundAs: 'Also found as',
@@ -104,6 +107,9 @@ const page: DocsPageTexts = {
     result: 'Result',
     moreOutputs: '{{count}} more outputs',
     moreInputs: '{{count}} more inputs',
+    emptyList: 'empty list',
+    signed: '{{bits}} bits, signed',
+    unsigned: '{{bits}} bits, unsigned',
   },
   // Each is true in every op that uses the name; `opSlots` has an op's own
   slots: {

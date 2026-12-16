@@ -9,7 +9,8 @@
  */
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
-import type { ConnectionPointDefinition, Point, PortDescription } from '../geometry/ports';
+import type { ConnectionPointDefinition, PortDescription } from '../geometry/ports';
+import type { Point } from '@shared/domain/geometry';
 import type { CanvasNode, NodeProps } from '../nodes/types';
 
 /** What one tool's kinds are made of; each tool fills it in once */

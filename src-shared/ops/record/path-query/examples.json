@@ -1,0 +1,233 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "every-id",
+      "source": "by hand, from RFC 9535",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "[\n{\"id\":\"A1\",\"beds\":1},\n{\"id\":\"B4\",\"beds\":3},\n{\"id\":\"C2\",\"beds\":2}\n]",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "ids": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "$[*].id"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "ids.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Values",
+          "request": {
+            "node": "ids",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "A1"
+                },
+                {
+                  "text": "B4"
+                },
+                {
+                  "text": "C2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Count",
+          "request": {
+            "node": "ids",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080003"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "source": "by hand, from RFC 9535",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "[\n{\"id\":\"A1\",\"beds\":1},\n{\"id\":\"B4\",\"beds\":3},\n{\"id\":\"C2\",\"beds\":2}\n]",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "some": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "$[?@.beds > 1].id"
+            }
+          },
+          "none": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "$[?@.beds > 9]"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "some.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "none.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "More than 1 bed",
+          "request": {
+            "node": "some",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "B4"
+                },
+                {
+                  "text": "C2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "More than 9",
+          "request": {
+            "node": "none",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "numbers",
+      "source": "by hand, from RFC 9535",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "[\n{\"id\":\"A1\",\"beds\":1},\n{\"id\":\"B4\",\"beds\":3},\n{\"id\":\"C2\",\"beds\":2}\n]",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1
+          },
+          "beds": {
+            "type": "op",
+            "op": "record.path.query",
+            "opVersion": 1,
+            "params": {
+              "expression": "$[*].beds",
+              "itemType": "number"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "beds.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Values",
+          "request": {
+            "node": "beds",
+            "port": "values"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080001"
+                },
+                {
+                  "hex": "0000080003"
+                },
+                {
+                  "hex": "0000080002"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

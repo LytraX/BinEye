@@ -1,0 +1,164 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "shortest",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "006f6b0076312e3200"
+            }
+          },
+          "four": {
+            "type": "op",
+            "op": "extract.strings.find",
+            "opVersion": 1
+          },
+          "two": {
+            "type": "op",
+            "op": "extract.strings.find",
+            "opVersion": 1,
+            "params": {
+              "shortest": 2
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "four.in"
+          },
+          {
+            "from": "data.out",
+            "to": "two.in"
+          },
+          {
+            "from": "four.values",
+            "to": "a.in"
+          },
+          {
+            "from": "two.values",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "4 or more",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "v1.2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2 or more",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "ok"
+                },
+                {
+                  "text": "v1.2"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-bytes-a-character",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "010053006100760065000000ff"
+            }
+          },
+          "ascii": {
+            "type": "op",
+            "op": "extract.strings.find",
+            "opVersion": 1
+          },
+          "wide": {
+            "type": "op",
+            "op": "extract.strings.find",
+            "opVersion": 1,
+            "params": {
+              "encoding": "utf16le"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "ascii.in"
+          },
+          {
+            "from": "data.out",
+            "to": "wide.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As ASCII",
+          "request": {
+            "node": "ascii",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080000"
+            }
+          }
+        },
+        {
+          "name": "As UTF-16LE",
+          "request": {
+            "node": "wide",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080001"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

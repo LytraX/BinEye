@@ -1,6 +1,6 @@
 import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffect } from 'react';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { Point } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
 import { themeColor } from '@shared/theme/theme';
 import {
   DOT_RADIUS,

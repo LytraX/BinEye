@@ -10,5 +10,9 @@
     "format": { "label": "Format", "tooltip": "The first match's ID, or empty if none was found" }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "png-or-none": "A PNG starts with a signature of 8 bytes; this note starts like no format that is known, and Format is then empty.",
+    "two-letters": "MZ starts a DOS or Windows program, and this text too: two letters are weak evidence, and the match's strength says so."
+  }
 }

@@ -56,5 +56,10 @@
     "notMarkup": "This tree is {{format}}, not XML or HTML. Use Format JSON",
     "nonFinite": "The XPath number {{text}} is infinite or not a number, and JSON has neither",
     "tooDeep": "The tree nests more than {{limit}} levels"
+  },
+  "examples": {
+    "attributes-and-repeats": "xmltodict-style writes an attribute's name with an @, and an element that appears twice in its parent as an array.",
+    "always-an-array": "With one song there is no array, unless Always arrays for names song: the JSON then has the same shape for one and for many.",
+    "text-around-an-element": "With text on both sides of an element, xmltodict-style joins the two pieces, here to HO, and JsonML keeps the order."
   }
 }

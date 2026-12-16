@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "empty-item": "An empty item is an item too: the second one here is empty, and Count is 3.",
+    "different-items": "Count after Unique says how many different items a list has."
+  }
 }

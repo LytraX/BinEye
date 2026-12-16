@@ -80,12 +80,14 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 1. The page says `ready`; the extension answers with the sheet's name, its path (none for an
    untitled sheet), the workspace's trust, the platform, the file's size and time, and the backup
-   VS Code restores, if any.
+   VS Code restores, if any. For an untitled sheet that is an example of the documentation it also has
+   `start`, the sheet's manifest as JSON ([HOST.md](../HOST.md#the-documentations-panel)).
 2. **The document's file is copied into the page's private file system,** as task 109's copy:
    the extension reads it with Node `fs` (`open`, then `read` 4 MiB at a time, 4 in flight) and the
    page writes each piece into a file of its editor's folder (`base-<n>`). The engine opens the copy
    read-only as the document's **base**: its embedded inputs are read from it in place.
-3. An empty file and an untitled sheet are a new sheet.
+3. An empty file and an untitled sheet are a new sheet. One with a `start` is that sheet, counts as
+   changed and has nothing to undo.
 
 **Edits** go to the **working copy** (`work-<generation>`, a container of the page's own in the same
 folder), appended 300 ms after the last change as on the other hosts: the manifest and only the

@@ -60,3 +60,28 @@ it('a graph of several results fits its size, whatever the nodes are', () => {
   // What's fed stands at its column's left edge, so the wires into it are of one length
   expect(new Set(['r1', 'r2', 'r3'].map(id => at(id).x)).size).toBe(1);
 });
+
+it('a wire that passes a column has a lane there, clear of its nodes', () => {
+  const wires = [wire('a', 'b'), wire('b', 'c.b'), wire('a', 'c')];
+  const ids = ['a', 'b', 'c'];
+  const { places, lanes, height } = layoutGraph(ids, wires, () => size(), GAP);
+  expect([...places.keys()].sort()).toEqual(ids);
+  expect([...lanes.keys()]).toEqual([2]);
+  const [lane] = lanes.get(2) ?? [];
+  const b = places.get('b') ?? { x: 0, y: 0 };
+  expect(lane).toMatchObject({ left: b.x, right: b.x + 200 });
+  expect(lane.y <= b.y - GAP.y || lane.y >= b.y + 100 + GAP.y).toBe(true);
+  expect(lane.y).toBeGreaterThanOrEqual(0);
+  expect(lane.y).toBeLessThanOrEqual(height);
+});
+
+it('a wire from beside a wider node is straight to the edge of their column', () => {
+  const wires = [wire('a', 'b'), wire('b', 'c'), wire('key', 'c.b')];
+  const sizes: Record<string, NodeSize> = { key: size(100, 300) };
+  const ids = ['a', 'b', 'key', 'c'];
+  const { places, lanes } = layoutGraph(ids, wires, id => sizes[id] ?? size(), GAP);
+  const b = places.get('b') ?? { x: 0, y: 0 };
+  expect([...lanes]).toEqual([
+    [1, [{ left: b.x + 200, right: b.x + 300, y: b.y + 90, own: true }]],
+  ]);
+});

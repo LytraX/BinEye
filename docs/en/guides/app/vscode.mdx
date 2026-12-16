@@ -1,0 +1,69 @@
+---
+title: BinEye in VS Code
+description: Make and open BinEye documents as files of the editor, and see what works differently there.
+order: 7
+words: VS Code, Visual Studio Code, extension, editor, command palette, documentation, workspace, Documents view, Restricted Mode, trust, git, text editor, VSIX
+---
+
+The extension opens Words and BitsMixer documents in the editor's own tabs. The sheets, nodes and operations are the
+same as in the app, so the other guides apply. This page is about the file around them.
+
+## Make a document
+
+1. [Install the extension](/help/en/install/vscode).
+2. Open the Command Palette with <Keys keys="Ctrl+Shift+P" /> and run **BinEye: New Words Document** or
+   **BinEye: New BitsMixer Sheet**. Both are under **File > New File…** too.
+3. Change something. The tab gets VS Code's dot for unsaved changes.
+4. Save as you save any file. The first time, VS Code asks for a name and a place.
+
+Keep the ending of the name, `.words.bineye` or `.bitsmixer.bineye`: by it VS Code knows which editor to open.
+
+## Find your documents
+
+BinEye's icon in the Activity Bar opens the **Documents** view, a list of every BinEye document in the workspace. For one
+that is somewhere else, run **BinEye: Open Document…**.
+
+## Read the documentation
+
+Run **BinEye: Open Documentation**. It opens in a tab of its own, and works offline. *Documentation* in a node's menu opens
+that node's page, and your sheet stays open behind it.
+
+**Open in BitsMixer** and **Open in Words** beside an example make a new document of it. Go back and forward with the arrows
+in the tab's title, or with your mouse's buttons for it.
+
+## What is different
+
+| | In VS Code |
+| --- | --- |
+| Start screen, side bar, New, Open and Save | not there: VS Code's own menus and tabs do this |
+| Documentation | in a tab beside your documents, without the few examples that hold a private key |
+| Unsaved changes | VS Code keeps them when you close it, as for other files |
+| Settings | run **BinEye: Settings**. They are with VS Code's, under *BinEye* |
+| **Export** of a picture, and saving a view's data | through VS Code's save dialog |
+| BitsMixer's monitor sidebar | in the editor only, without a window of its own |
+| The library of chains | the extension has one of its own, not the desktop app's |
+| Colours | always dark, also when VS Code's theme is light |
+
+## A Words document is text
+
+A `.words.bineye` file is JSON. Choose **Reopen Editor With… > Text Editor** to read it, or put the text beside BinEye: a change
+in one shows in the other. A change that another program makes to the file, such as git, shows too.
+
+A BitsMixer document isn't text. If another program changes the file while it's open, run **File: Revert File** to read it
+again. Keep it in one editor: in a split, the two don't follow each other.
+
+## Linked files and trust
+
+A BitsMixer document can link to files on your disk. It asks before it reads a link that you didn't make yourself.
+
+In a folder that you haven't trusted, VS Code is in Restricted Mode. The document opens, and what is in it works, but no linked
+file is read until you trust the folder.
+
+VS Code's documents keep the full paths of the files you choose, as the desktop app's do:
+[What a document holds](/help/en/guides/app/what-a-document-holds).
+
+## Where to go next
+
+- [Your first BitsMixer sheet](/help/en/guides/bitsmixer/first-sheet) and
+  [your first calculator sheet](/help/en/guides/words/calculator-first-sheet).
+- [Limits and memory](/help/en/guides/app/limits-and-memory): VS Code has a browser's limits.

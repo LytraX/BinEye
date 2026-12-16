@@ -1,0 +1,63 @@
+---
+title: Offline use and updates
+description: What works without a network, how a new version reaches you, and what the check for updates sends.
+order: 5
+words: offline, no network, internet, update, new version, check for updates, privacy, server, PWA, install, storage, clear site data, Reload
+---
+
+BinEye computes everything on your own device. A network is needed to get BinEye, and to get a newer one.
+
+## Without a network
+
+The desktop app and the VS Code extension have all they need from the start. The web app keeps a copy of itself in the
+browser. Try it:
+
+1. Open the web app and leave it open for a minute. BitsMixer's engine, the largest part, arrives last.
+2. Turn the network off and reload the page.
+
+Words, BitsMixer, the examples and this documentation all work. If you went offline too early, BitsMixer says that it has to be opened
+once while online.
+
+Two things do need a network: a link to a web site, and **Embed** on a picture from the web in a
+<Node id="bitsmixer/monitor.report" />. Such a picture isn't loaded until you press it.
+
+## Where your work is kept
+
+Your settings, and the document you work on, stay on your device: in your user folder with the desktop app, in the
+browser's storage with the web app. Clearing the site's data in the browser deletes them, and your library of
+chains with them. A document you saved to a file isn't touched.
+
+## How a new version reaches you
+
+| You have | Who updates it |
+| --- | --- |
+| The web app | it updates itself. It says that a new version is available: press **Reload**, and your document is still open |
+| The Microsoft Store or the Snap Store version | the store |
+| The VS Code extension | VS Code |
+| The Windows installer or portable version, the macOS app, the AppImage | you. BinEye can tell you when there is one |
+
+## What the check for updates sends
+
+Only the versions in the last row have this check. At its start BinEye asks whether it may look for updates, and it's off
+until you say yes. You can change the answer in <Setting id="updates" />.
+
+With a yes, BinEye asks `bineye.lytrax.io` at most once a day for the number of the newest version. **Check now** in the
+settings asks at once, whatever your answer was.
+
+- **The request says** `BinEye/` and the version you have, such as `BinEye/4.3.0`. Nothing in it is about you, your
+  documents or how you use BinEye.
+- **The server also sees** the time and the internet address the request comes from, as with any web page. Its access log keeps
+  them for up to three months.
+
+When there is a newer version, an icon appears over the settings' gear. Press it for **Download**, **What's new** and
+**Skip this version**. BinEye downloads and installs nothing by itself.
+
+The web app has no such check. It looks for new files of its own on the same server when you open it, when you come back to
+it, and once an hour.
+
+## Where to go next
+
+- Installing: [Windows](/help/en/install/windows), [macOS](/help/en/install/macos),
+  [Linux](/help/en/install/linux), [the browser](/help/en/install/pwa), [VS Code](/help/en/install/vscode).
+- The [privacy policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html) lists every request that BinEye makes.
+- [What a document holds](/help/en/guides/app/what-a-document-holds).

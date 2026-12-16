@@ -1,0 +1,66 @@
+---
+title: What BinEye is for
+description: Take one short message apart in the three places of BinEye, and see which one to open for what.
+order: 1
+words: getting started, introduction, tour, overview, start screen, Words, BitsMixer, numbers, calculator, IP address, netmask, Base64
+---
+
+BinEye shows and changes data at the level of its bits and bytes. It has three places to work in, and the start
+screen has a button for each:
+
+| You have | Open |
+| --- | --- |
+| A number, and you want its bits, its bytes or its other bases | **Numbers** |
+| Numbers to compute with, as a processor does | **Calculator** |
+| A file, a text or a block of bytes to decode, decrypt, parse or check | **BitsMixer** |
+
+Here is one task that goes through all three. A device sent `wKgBCg==`, and you want to know which network it
+is on.
+
+## The bytes: BitsMixer
+
+1. Press **BitsMixer** on the start screen, and then **Input** in the list at the left.
+2. Type `wKgBCg==` into it.
+3. Drag a wire out of the blue square at the Input's right edge, and let it go on the empty sheet. Type `base64`
+   and choose <Op id="encode.base64.decode" />.
+
+The bottom line of the new node has four bytes: `c0 a8 01 0a`.
+
+## The number: a bits sheet
+
+1. Press BinEye's green icon at the top of the side bar to come back to the start screen, and press **Numbers**.
+2. Set **Resolution** to 32.
+3. Press the line that starts with `16:` in the top number. Select what is in it with <Keys keys="Ctrl+A" />, type
+   `C0A8010A` and press <Keys keys="Enter" />.
+
+The row of 8-bit numbers shows the four bytes in decimal, the lowest one first: 10, 1, 168, 192. From the other
+end it's an address: 192.168.1.10.
+
+## The network: a calculator sheet
+
+The first 24 bits of this address are the network, and an AND keeps them.
+
+1. Press **+** beside the tab and choose **Calculator Sheet**. It's a second sheet of the same document.
+2. Press <Node id="number.link" /> in the list and choose **Number A**: the address, from the other sheet.
+3. Press <Node id="number" />, and type `0xFFFFFF00` over its 0. Press <Keys keys="Enter" />.
+4. Drag a wire out of the link, type `and` and press <Keys keys="Enter" />. Wire the Number to **B** of the
+   <Operation id="bitwise-and" />.
+5. Drag a wire out of the AND, and choose <Node id="monitor.number" />. If it starts with a minus, press
+   **SIGNED** under the number.
+
+<Picture src="what-bineye-is-for.png" caption="The address, the mask, and the network in hexadecimal" />
+
+`C0A80100` is 192.168.1.0. Change the number on the first sheet, and the network follows.
+
+## Two tools, two documents
+
+Numbers and Calculator are sheets of one tool, Words, and a document holds as many of both as you like.
+BitsMixer is a tool of its own with a document of its own. The message is still there when you press its button
+in the side bar.
+
+## Where to go next
+
+- [Files, tabs and undo](/help/en/guides/app/files-tabs-undo): how to keep what you made.
+- [Your first BitsMixer sheet](/help/en/guides/bitsmixer/first-sheet) and
+  [your first calculator sheet](/help/en/guides/words/calculator-first-sheet) go on from here.
+- The example *IPv4 mask* on the start screen finds the network, the broadcast address and the number of hosts.

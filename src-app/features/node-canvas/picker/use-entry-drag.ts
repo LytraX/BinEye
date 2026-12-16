@@ -4,7 +4,7 @@
  */
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
-import type { Point } from '../geometry/ports';
+import type { Point } from '@shared/domain/geometry';
 
 /** A drag must move this far before it's a drag, not a click */
 const DRAG_THRESHOLD = 4;

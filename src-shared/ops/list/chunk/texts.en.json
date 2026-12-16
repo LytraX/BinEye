@@ -17,5 +17,9 @@
       "tooltip": "Each chunk's bytes; the last one may be shorter"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "last-chunk": "Ten bytes in chunks of 4: the last chunk has the 2 bytes that are left.",
+    "a-number-in-each": "Chunks of 2 bytes make a list, and Read number then reads a 16-bit number from each."
+  }
 }

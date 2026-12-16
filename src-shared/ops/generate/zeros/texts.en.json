@@ -7,5 +7,8 @@
   "params": {
     "size": { "label": "Size", "tooltip": "How many bytes, up to 1 GiB" }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "eight-zeros": "These are bytes of the value 0, not the digit 0, which in text is the byte 0x30 (48)."
+  }
 }

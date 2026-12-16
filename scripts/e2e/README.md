@@ -185,11 +185,12 @@ failure doesn't hide the rest. Every editor step opens its own copy of the 1.5.4
 | documents view: New, watcher, Refresh | the view header's New button opens an untitled BinEye document; a file written into the workspace appears in the view and its deletion removes the row, without a refresh; the Refresh button leaves the full list |
 | BinEye commands in the palette | the palette lists `BinEye: New Words Document` and `BinEye: Open Document…` and no Refresh command (that one is view-only) |
 | BinEye: Open Document… | the open dialog (simple, so in the workbench DOM) lists the documents and neither `README.md`, `old-index.code-search` nor `hidden.words.bineye` |
+| BinEye: Open Documentation | the command opens the documentation's panel at its first page, a press on *Words* shows that page, and the command again shows the same panel, still there |
 | editor title button | the New Words Document editor-title button shows while a BinEye editor is active and is gone for a text file (`README.md`) |
 | no CSP violations | no console message about the Content Security Policy in any webview during the whole run (the console of every webview frame is recorded from its start) |
 
-Output: one line per step with its time and what it saw, then a summary ending in `PASS: 18
-checks (45.0 s)` or `FAIL: n of 18 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
+Output: one line per step with its time and what it saw, then a summary ending in `PASS: 19
+checks (45.0 s)` or `FAIL: n of 19 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
 setup error (Insiders not found, the build failed, Insiders didn't start). For example, with
 `connect-src` left out of the webview's policy:
 

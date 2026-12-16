@@ -90,7 +90,9 @@ export class BmDocument implements vscode.CustomDocument {
   constructor(
     readonly uri: vscode.Uri,
     readonly backupId: string | undefined,
-    private readonly onDispose: () => void
+    private readonly onDispose: () => void,
+    /** What an untitled sheet starts as (`startFrom`) */
+    readonly start?: string
   ) {}
 
   get untitled(): boolean {
@@ -152,7 +154,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   /** `settings`: the app's settings, kept in step with every webview */
   constructor(
     private readonly context: vscode.ExtensionContext,
-    private readonly settings: SettingsSync
+    private readonly settings: SettingsSync,
+    /** Takes a message for the documentation, and says whether it was one */
+    private readonly documentation: (message: unknown) => boolean
   ) {
     this.links = new LinksHost(context.globalStorageUri.fsPath);
     this.destinations = new SaveDestinations(context.globalStorageUri.fsPath);
@@ -180,6 +184,15 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     for (const d of this.documents) d.editor?.channel.event(e);
   }
 
+  /** The sheets new ones start as, by their untitled URIs, until they open */
+  private readonly starts = new Map<string, string>();
+
+  /** The sheet a new one at `uri` starts as: a document's manifest as JSON, or nothing */
+  startFrom(uri: vscode.Uri, start: string | undefined): void {
+    if (start === undefined) this.starts.delete(uri.toString());
+    else this.starts.set(uri.toString(), start);
+  }
+
   /** A command of the page (a keybinding's), for the active BitsMixer editor */
   pageCommand(command: BmPageCommand): void {
     this.active?.editor?.channel.event({ event: 'command', command });
@@ -195,10 +208,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     bmLog().info(
       `open ${uri.toString()}${openContext.backupId ? ` from the backup ${openContext.backupId}` : ''}`
     );
-    const doc: BmDocument = new BmDocument(uri, openContext.backupId, () => {
+    const start = this.starts.get(uri.toString());
+    this.starts.delete(uri.toString());
+    const onDispose = () => {
       this.documents.delete(doc);
       void doc.editor?.files.closeAll();
-    });
+    };
+    const doc: BmDocument = new BmDocument(uri, openContext.backupId, onDispose, start);
     this.documents.add(doc);
     doc.tracker = new EditTracker(
       {
@@ -244,7 +260,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     document.editor = { channel, files };
     const settingsPage = this.settings.attach(m => void panel.webview.postMessage(m));
     const sub = panel.webview.onDidReceiveMessage(m => {
-      if (!settingsPage.receive(m)) channel.receive(m);
+      if (!settingsPage.receive(m) && !this.documentation(m)) channel.receive(m);
     });
     if (panel.active) this.active = document;
     const view = panel.onDidChangeViewState(e => {
@@ -533,6 +549,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       platform,
       file,
       backup,
+      start: doc.start,
     };
   }
 

@@ -71,5 +71,10 @@
     "patternTooLarge": "The pattern is too large for RE2's memory limit (8 MiB a pattern): a large repeat count on a group makes a large program. Make it smaller",
     "byteChar": "{{fragment}} at character {{at}} isn't a byte: on bytes, a pattern's characters are bytes (U+0000 to U+00FF). Write a byte as \\xNN, or decode the bytes first and match the text",
     "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})"
+  },
+  "examples": {
+    "lines": "The line break at the end ends the last line, and no empty item comes after it.",
+    "empty-items": "Two commas side by side have an empty item between them; with Keep empty items off it is left out.",
+    "name-and-value": "With Most items 2 the text is split at the first = and no more, so the value keeps its own."
   }
 }

@@ -1,0 +1,125 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "steps-of-16",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "counter": {
+            "type": "op",
+            "op": "generate.fill.counter",
+            "opVersion": 1,
+            "params": {
+              "step": 16,
+              "count": 5
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "counter"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0010203040"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wraps",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "counter": {
+            "type": "op",
+            "op": "generate.fill.counter",
+            "opVersion": 1,
+            "params": {
+              "start": 253,
+              "count": 5
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "counter"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "fdfeff0001"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "byte-order",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "little": {
+            "type": "op",
+            "op": "generate.fill.counter",
+            "opVersion": 1,
+            "params": {
+              "width": "w16",
+              "start": 1,
+              "count": 3
+            }
+          },
+          "big": {
+            "type": "op",
+            "op": "generate.fill.counter",
+            "opVersion": 1,
+            "params": {
+              "width": "w16",
+              "start": 1,
+              "count": 3,
+              "order": "big"
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Little-endian",
+          "request": {
+            "node": "little"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010002000300"
+            }
+          }
+        },
+        {
+          "name": "Big-endian",
+          "request": {
+            "node": "big"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000100020003"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -9,5 +9,8 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "letters-of-a-word": "Counts has 256 numbers, one for each byte value: a is byte 97, so item 97 says how many a there are."
+  }
 }

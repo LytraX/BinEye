@@ -12,6 +12,7 @@ The web app needs Node 24 or newer:
 npm ci
 npm run dev     # the dev server, http://localhost:5173/
 npm run build   # the web app into dist/
+npm run build:pages   # the documentation's static pages for a web server, from dist/ into dist-pages/
 ```
 
 BitsMixer's engine runs in the browser as WebAssembly. Without it the web app still builds, and
@@ -59,7 +60,11 @@ clang-format 20.1.8, the version CI uses, on the `PATH` or named by `CLANG_FORMA
 
 ### Comments
 
-A comment says what the code does and why: the cause and its effect, true of the code as it stands.
+A comment is for what the code can't show: why it is done this way, a pitfall, an order that
+matters, a limit that comes from outside (a browser, VS Code, a format). It helps the next person, or
+AI tool, to change the code without breaking it. One that repeats what a name or the next line
+already says is left out. It is true of the code as it stands.
+
 It doesn't say which task wrote it, which fix round changed it, what the code used to do ("used to",
 "no longer", "before X", "now"), or who asked for it or found the problem. That history belongs in
 the commit message and the task's own notes. A comment that only pointed at a task goes; one whose
@@ -149,6 +154,7 @@ the snap are off (macOS's minutes cost ten times Linux's). The first job runs `s
 | Artifact | Contents |
 | --- | --- |
 | `BinEye-<v>-web` | the web app (`dist/`), also embedded by the desktop builds |
+| `BinEye-<v>-web-pages` | the documentation's static pages, only for the web server |
 | `bineye-<v>-vsix` | `bineye-<v>.vsix`; its README's images point at `https://bineye.lytrax.io/downloads/<v>/vscode/images/` for a tag, at bineye-next for any other run |
 | `BinEye-<v>-windows` | x64: `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same Windows runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
@@ -181,7 +187,7 @@ gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>  #
   production's): any successful `build.yml` run with the web artifact. It uploads whichever
   download artifacts the run has, so a run without macOS is fine.
 - **production:** only a run built from a `v*` tag of a final version (`v2.0.0`, not an RC), the
-  tag still on the run's commit, with every artifact (web, Windows, macOS, Linux, `.vsix`).
+  tag still on the run's commit, with every artifact (web, static pages, Windows, macOS, Linux, `.vsix`).
   Anything else is refused before the server is contacted.
 
 What goes where (the docroot of the target site):
@@ -189,6 +195,7 @@ What goes where (the docroot of the target site):
 | Path | Contents |
 | --- | --- |
 | `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/docs`), not files on the server |
+| `/help-pages/`, `/sitemap.xml`, `/robots.txt` | the documentation's static pages (`BinEye-<v>-web-pages`), which the server gives at their `/help/...` addresses ([DOCS.md](../architecture/DOCS.md#the-static-pages)). A page the site has and this version doesn't becomes an empty file |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
 | `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |

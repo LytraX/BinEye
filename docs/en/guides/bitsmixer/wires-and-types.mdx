@@ -1,0 +1,62 @@
+---
+title: Wires and value types
+description: Wire bytes into text and back, choose the encoding on the wire, and read the ports' shapes.
+order: 3
+words: wire, connect, disconnect, port, type, converter, encoding, decode text, encode text, record, reroute, Latin-1, UTF-8
+---
+
+A wire carries a value from a blue port to a pink one. The port's shape is the value's type, and where bytes meet text
+the wire does the converting.
+
+## Follow a text through a sheet
+
+1. Type `café` into an <Node id="bitsmixer/input" />.
+2. Drag a wire out of its blue port, let it go on the empty sheet, and choose <Op id="text.case.change" />. It shows
+   `CAFÉ`.
+3. From there, in the same way, go on to <Op id="encode.base64.encode" /> and a <Node id="bitsmixer/monitor.text" />. The
+   view shows `Q0FGw4k=`.
+
+Two of the three wires have a small label, **UTF-8**. The Input gives bytes and Change case takes text, so the first
+wire decodes. Base64 encode takes bytes, so the second one encodes.
+
+## Choose the encoding on the wire
+
+Press the label on the second wire, then **UTF-8** beside *Encoding*, and choose `Latin-1 (ISO-8859-1)`. The É is
+one byte now instead of two, and the Base64 is `Q0FGyQ==`.
+
+<Picture src="wires-and-types.png" caption="The first wire reads the bytes as UTF-8, the second writes the text as Latin-1" />
+
+**Turn into a node**, in the same place, puts the conversion on the sheet as a node of its own. Without **Converters** in
+the toolbar, bytes aren't taken where a text is needed until you put <Op id="text.encoding.decode" /> between them.
+
+## The shapes
+
+| Shape | Value |
+| --- | --- |
+| Filled square | bytes |
+| Hollow square | text |
+| Square with a dot in it | a record: data with names, from JSON, XML and the like |
+| Diamond | true or false |
+| Circle | a number, or any value |
+| A shape with an outline around it | a list of these |
+
+Point at a port to read what it takes or gives. `?` in the toolbar has the same list.
+
+## Change the wires
+
+- An output can have many wires, an input has one. A new wire into it takes the old one's place.
+- To take a wire off, drag its end away from the input and let it go on the empty sheet.
+- To join two nodes that are there already, let the wire go on the port you want.
+- Double-click a wire to bend it around something. It gets a <Node id="bitsmixer/reroute" />, a dot that you can
+  move, and more wires can start from it.
+
+<Note>
+Most ports are there twice: on the node's side, and on its top or bottom edge, so that a wire can also run straight
+down. The second ones show when the pointer is over the node. Both carry the same value.
+</Note>
+
+## Where to go next
+
+- [Settings from a wire](/help/en/guides/bitsmixer/settings-from-wires): a wire can also set an offset, a length or
+  a key.
+- [Errors](/help/en/guides/bitsmixer/errors): when the bytes aren't the text that a wire expects.

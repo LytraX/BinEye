@@ -8,7 +8,7 @@
  */
 import { memo, useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
-import type { Point } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
 import { useTranslation } from '@i18n';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';

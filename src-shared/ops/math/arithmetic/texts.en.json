@@ -33,5 +33,10 @@
   "errors": {
     "divideByZero": "B is 0: an integer division has no answer (a float divided by 0 is ±∞)",
     "modFloat": "MOD takes integers, and {{name}} is a float"
+  },
+  "examples": {
+    "overflow": "8 unsigned bits hold 255 at most: 200 + 100 at that width leaves 300 - 256, and without a chosen width it is 300.",
+    "tenths": "0.1 and 0.2 have no exact 64-bit float, and their sum isn't quite 0.3.",
+    "negative-division": "-7 over 2 is cut toward zero, to -3, and the remainder has the sign of A: -3 × 2 - 1 is -7."
   }
 }

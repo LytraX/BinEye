@@ -1,0 +1,44 @@
+---
+title: Settings from a wire
+description: Read a length out of the data, and let it set how much another node takes.
+order: 4
+words: parameter, setting, length, offset, length prefix, header, slice, read number, dynamic, key, number
+---
+
+Many of a node's settings have a port at their left. Type a value there, or wire one in and let the data decide.
+
+A common case is a length written before the data it counts. Here the first byte says 5, and the text is
+the 5 bytes after it; the rest isn't part of it.
+
+## Cut out a fixed part
+
+1. Add an <Node id="bitsmixer/input" />, press **Hex**, and type `05 48 65 6c 6c 6f 21 21`.
+2. Drag a wire out of it, let it go on the empty sheet, and choose <Op id="bytes.range.slice" />.
+3. On the Slice, set **Offset** to `1`, to leave the first byte out. Offsets count from 0.
+4. Untick **To the end**. **Length** appears under it, with a port of its own.
+
+## Let the data say the length
+
+1. Drag another wire out of the Input and choose <Op id="bridge.number.read" />.
+2. Set its **Type** to `Integer, 8 bits`. It reads 5, the first byte.
+3. Drag a wire from its output to the round port beside **Length** on the Slice.
+4. Wire a <Node id="bitsmixer/monitor.text" /> after the Slice.
+
+<Picture src="settings-from-wires.png" caption="The first byte sets how many bytes the Slice takes" />
+
+The view shows `Hello`. Change the first byte in the Input to `03`: the length follows, and the view
+shows `Hel`.
+
+## What to know
+
+- A wired setting shows the value that came in, and can't be typed over.
+- Take the wire off, and the value you had typed there before is back.
+- The port's shape says what it takes: a circle is a number, a filled square is bytes, such as a key. A setting
+  without a port, such as a list of choices, is set by hand.
+- The same number for several nodes: put it in one <Node id="bitsmixer/input.number" />, and wire that to all of them.
+
+## Where to go next
+
+- Each operation's page says which of its settings can be wired:
+  [all operations](/help/en/reference/bitsmixer).
+- [Errors](/help/en/guides/bitsmixer/errors): what you see when a value that comes in doesn't fit.

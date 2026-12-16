@@ -22,7 +22,6 @@ import type { Tool } from '@shared/domain/tools';
 import { ContextMenu } from '@ui/menu';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import { SectionHeading } from '@ui/section-heading';
-import { isVSCode } from '@utils/system';
 import type { PortGlyph, PortType } from '../geometry/ports';
 import { portColor, PortShape } from './connection-dot';
 import styles from './port-legend.module.scss';
@@ -228,17 +227,14 @@ export function PortLegend({
             >
               <div className={styles.title}>{title}</div>
               <Ground value={ground}>{children}</Ground>
-              {/* VS Code has no documentation to open. The tool stays mounted behind the page, so
-                  the panel closes as it's left */}
-              {!isVSCode && (
-                <div
-                  className={styles.documentation}
-                  data-legend-documentation
-                  onClick={() => setAnchor(null)}
-                >
-                  {markdownLinkRenderer.link(guideAddress('en', tool), t('ui.help.open'))}
-                </div>
-              )}
+              {/* The tool stays mounted behind the page, so the panel closes as it's left */}
+              <div
+                className={styles.documentation}
+                data-legend-documentation
+                onClick={() => setAnchor(null)}
+              >
+                {markdownLinkRenderer.link(guideAddress('en', tool), t('ui.help.open'))}
+              </div>
             </div>
           </ContextMenu.Surface>
         </ContextMenu>

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "how-many-values",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "one": {
+            "type": "input",
+            "value": {
+              "text": "aaaaaaaa",
+              "valueType": "text"
+            }
+          },
+          "two": {
+            "type": "input",
+            "value": {
+              "text": "abababab",
+              "valueType": "text"
+            }
+          },
+          "eight": {
+            "type": "input",
+            "value": {
+              "text": "abcdefgh",
+              "valueType": "text"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "analyse.bytes.entropy",
+            "opVersion": 1
+          },
+          "second": {
+            "type": "op",
+            "op": "analyse.bytes.entropy",
+            "opVersion": 1
+          },
+          "third": {
+            "type": "op",
+            "op": "analyse.bytes.entropy",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "one.out",
+            "to": "first.in"
+          },
+          {
+            "from": "two.out",
+            "to": "second.in"
+          },
+          {
+            "from": "eight.out",
+            "to": "third.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "One value",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000000000"
+            }
+          }
+        },
+        {
+          "name": "Two values",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01014000000000000000f03f"
+            }
+          }
+        },
+        {
+          "name": "Eight values",
+          "request": {
+            "node": "third"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000000840"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "per-block",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00000000000000000000000000000000000102030405060708090a0b0c0d0e0f"
+            }
+          },
+          "entropy": {
+            "type": "op",
+            "op": "analyse.bytes.entropy",
+            "opVersion": 1,
+            "params": {
+              "blockSize": 16
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "entropy.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Per block",
+          "request": {
+            "node": "entropy",
+            "port": "blocks"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "010140000000000000000000"
+                },
+                {
+                  "hex": "010140000000000000001040"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

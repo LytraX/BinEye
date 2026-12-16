@@ -1281,6 +1281,34 @@ async function main() {
         },
       ],
       [
+        'BinEye: Open Documentation: one panel, a page from a press',
+        async () => {
+          const docs = async expression => {
+            const [frame] = await appFrames(cdp, wb);
+            return frame && evalInApp(cdp, frame.sessionId, expression);
+          };
+          const open = async () => {
+            await wb.focusWorkbench();
+            await wb.command('showPalette');
+            await waitFor('the palette', async () => (await wb.quickInput())?.value !== undefined);
+            await wb.type('BinEye: Open Documentation');
+            await wb.clickElement('.quick-input-widget .monaco-list-row .label-name', {
+              text: 'BinEye: Open Documentation',
+            });
+          };
+          const title = () => docs(`document.querySelector('h1')?.textContent`);
+          await open();
+          await waitFor('the first page', async () => (await title()) === 'Documentation');
+          await docs(`document.querySelector('a[href="/help/en/guides/words"]').click()`);
+          await waitFor('the page of Words', async () => (await title()) === 'Words');
+          await open();
+          const panels = (await wb.tabs()).filter(t => t.label === 'BinEye Documentation');
+          if (panels.length !== 1) throw new Error(`${panels.length} panels`);
+          if ((await title()) !== 'Words') throw new Error(`the panel is at ${await title()}`);
+          return 'Documentation → Words, still there when opened again';
+        },
+      ],
+      [
         'editor title: New Words Document only for BinEye editors',
         async () => {
           const hasButton = () =>

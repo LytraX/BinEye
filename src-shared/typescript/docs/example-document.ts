@@ -4,14 +4,15 @@
  */
 import { createManifest } from '../format/bitsmixer/new-document';
 import type { ManifestDoc } from '../format/bitsmixer/schema';
+import { exampleInputProblem, listInputText } from '../tools/bitsmixer/example-input';
 import { numberValueText, readNumber } from '../tools/bitsmixer/number-value';
 import { paramShown, type OpExample, type OpPort, type OpSpec } from '../tools/bitsmixer/op-spec';
 import { isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
 import { DECODE_TEXT } from '../tools/bitsmixer/projection/converters';
 import { nodeSpec } from '../tools/bitsmixer/projection/template';
 import { hexToBytes } from '../utils/hex';
-import { exampleWires, type Drawing, type PortRef } from './drawing';
-import { layoutGraph, type NodeSize } from './drawing-layout';
+import { exampleWires, type Drawing, type DrawnWire, type PortRef } from './drawing';
+import { layoutGraph, type Lane, type NodeSize } from './drawing-layout';
 
 type GraphNode = OpExample['graph']['nodes'][string];
 type Json = Record<string, unknown>;
@@ -72,6 +73,51 @@ const valueSize = (height: number): NodeSize => ({
   portY: () => height / 2,
 });
 
+/** A List node: its type and, for numbers, how they are read stand above its items */
+function listSize(type: string, text: string): NodeSize {
+  const rows = type === 'number' ? 4 : 1;
+  const lines = Math.min(12, Math.max(3, text.split('\n').length));
+  const body = APP.header + rows * APP.param + lines * VALUE.line + 10;
+  return {
+    width: VALUE.width,
+    height: body + APP.strip,
+    portY: () => body + APP.strip / 2,
+  };
+}
+
+const DOT: NodeSize = { width: 32, height: 32, portY: () => 16 };
+
+/**
+ * The wires with a Reroute in each column of nodes they pass, as a wire between two nodes would go
+ * behind the ones there; wires of one output share theirs. `add` makes one, which may stand
+ * anywhere up to the column's right edge
+ */
+function aroundNodes(
+  wires: readonly DrawnWire[],
+  lanes: ReadonlyMap<number, readonly Lane[]>,
+  add: (id: string, right: number) => void
+): DrawnWire[] {
+  const made = new Map<string, string>();
+  const links: DrawnWire[] = [];
+  wires.forEach(({ from, to }, i) => {
+    let at = from;
+    for (const lane of lanes.get(i) ?? []) {
+      if (lane.own) continue;
+      const passed = `${at.node}.${at.port}`;
+      let id = made.get(passed);
+      if (id === undefined) {
+        id = `reroute${made.size + 1}`;
+        made.set(passed, id);
+        add(id, lane.right);
+        links.push({ from: at, to: { node: id, port: 'in' } });
+      }
+      at = { node: id, port: 'out' };
+    }
+    links.push({ from: at, to });
+  });
+  return links;
+}
+
 /** A port that tells text from bytes: a text given to it needs Decode text */
 const tellsText = (port: Pick<OpPort, 'type' | 'accepts'> | undefined) =>
   port !== undefined && port.type !== 'text' && !!port.accepts?.includes('text');
@@ -90,8 +136,8 @@ export function exampleDocument(
     const spec = nodeSpec(specOf(node.op), node.params ?? {});
     const port =
       spec.inputs.find(p => p.id === to.port) ?? spec.params.find(p => p.id === to.port)?.port;
-    // A list's items are texts or bytes as the input it follows is
-    return tellsText(port) || spec.outputs.some(o => o.type === 'list' && o.typeOf === to.port);
+    // An output that follows the input is text or bytes as it is
+    return tellsText(port) || spec.outputs.some(o => o.typeOf === to.port);
   };
 
   const sizes = new Map<string, NodeSize>();
@@ -113,6 +159,22 @@ export function exampleDocument(
     const node = nodes[id] as GraphNode | undefined;
     if (drawn.kind === 'result') {
       const height = Math.max(MONITOR_LEAST, heightOfText(drawn.value?.text ?? drawn.error ?? ''));
+      // A Tree view shows all the items of a list, where the others show one at a time
+      if (drawn.inputs.some(port => port.type.startsWith('list'))) {
+        add(
+          id,
+          {
+            type: 'monitor',
+            monitorType: 'tree',
+            kindVersion: 1,
+            width: VALUE.width,
+            height,
+            name: drawn.title,
+          },
+          valueSize(height)
+        );
+        continue;
+      }
       const monitorType = drawn.value?.form === 'hex' ? 'hex' : 'text';
       const width = monitorType === 'hex' ? 600 : VALUE.width;
       add(
@@ -141,30 +203,32 @@ export function exampleDocument(
     }
     if (!node) throw new Error(`the drawing has a node "${id}" that the example hasn't`);
     const { value } = node;
+    const problem = exampleInputProblem(value);
+    if (problem) throw new Error(`"${example.id}": the input ${id}: ${problem}`);
     const name = drawn.title;
     if ('list' in value) {
-      const { type, items } = value.list;
-      const form = items.some(item => 'hex' in item) ? 'hex' : 'text';
-      if (form === 'hex' && type !== 'bytes')
-        throw new Error(`"${example.id}": a list of ${type} as hex has no input node`);
-      const text = items.map(item => ('hex' in item ? item.hex : item.text)).join('\n');
+      const text = listInputText(value.list);
       add(
         id,
-        { type: 'listInput', source: addSource(id, 'text', text), itemType: type, name },
-        valueSize(heightOfText(text))
+        {
+          type: 'listInput',
+          source: addSource(id, 'text', text),
+          itemType: value.list.type,
+          width: VALUE.width,
+          name,
+        },
+        listSize(value.list.type, text)
       );
       continue;
     }
-    if (value.valueType === 'number') {
-      const number = 'hex' in value ? readNumber(hexToBytes(value.hex)) : null;
-      if (!number || number.kind === 'unknownKind' || !('hex' in value))
-        throw new Error(`"${example.id}": the number of ${id} can't be read`);
+    if (value.valueType === 'number' && 'hex' in value) {
+      const number = readNumber(hexToBytes(value.hex));
       add(
         id,
         {
           type: 'numberInput',
           text: numberValueText(hexToBytes(value.hex)),
-          ...(number.kind === 'integer'
+          ...(number?.kind === 'integer'
             ? {
                 bits: number.width,
                 signed: number.signed,
@@ -177,8 +241,6 @@ export function exampleDocument(
       );
       continue;
     }
-    if (value.valueType === 'bool')
-      throw new Error(`"${example.id}": a true or false has no input node`);
     const [form, text] = 'hex' in value ? ['hex', value.hex] : ['text', value.text];
     const height = heightOfText(text);
     add(
@@ -205,7 +267,26 @@ export function exampleDocument(
   const results = new Set(drawing.nodes.filter(n => n.kind === 'result').map(n => n.id));
   wires.push(...drawing.wires.filter(w => results.has(w.to.node)));
 
-  const { places } = layoutGraph([...made.keys()], wires, id => sizes.get(id) as NodeSize, APP.gap);
+  const layout = (links: readonly DrawnWire[]) =>
+    layoutGraph([...made.keys()], links, id => sizes.get(id) as NodeSize, APP.gap);
+  const reroutes = new Map<string, number>();
+  const edges = aroundNodes(wires, layout(wires).lanes, (id, right) => {
+    reroutes.set(id, right);
+    add(id, { type: 'reroute' }, DOT);
+  });
+  const { places } = layout(edges);
+  const heightOf = ({ node, port }: PortRef, side: 'in' | 'out') =>
+    (places.get(node)?.y ?? 0) + (sizes.get(node)?.portY(port, side) ?? 0);
+  for (const [id, right] of reroutes) {
+    const place = places.get(id);
+    const before = edges.find(w => w.to.node === id);
+    const after = edges.find(w => w.from.node === id);
+    if (!place || !before || !after) continue;
+    // The flatter of its two wires is the one that goes along the column's nodes
+    const y = place.y + DOT.height / 2;
+    const rise = Math.abs(heightOf(before.from, 'out') - y);
+    if (rise < Math.abs(heightOf(after.to, 'in') - y)) place.x = right - DOT.width;
+  }
   const manifest = createManifest('doc-example');
   return {
     ...manifest,
@@ -214,7 +295,7 @@ export function exampleDocument(
         ...manifest.sheets[0],
         displayName: title,
         nodes: [...made].map(([id, node]) => ({ id, ...places.get(id), ...node })),
-        edges: wires,
+        edges,
       },
     ],
     sources,

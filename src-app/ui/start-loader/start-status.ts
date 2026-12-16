@@ -100,6 +100,18 @@ export function reportStartFailure(message: string, offline = false): void {
 }
 
 /**
+ * The start goes on over a page the server sent with its text (a page of the documentation): there is
+ * something to read, so no loader shows over it, and the app's first page comes without its fade-in
+ */
+let overPage = false;
+
+export function startOverPage(): void {
+  overPage = true;
+}
+
+export const startsOverPage = () => overPage;
+
+/**
  * Whether the start is over: the tool's first frame; BitsMixer's when its engine has answered too
  * (an empty sheet is drawn before the engine is there, and on a slow network its .wasm takes most of
  * the start). A route that isn't a tool (Settings, Help: a link to it on the web) is shown at React's

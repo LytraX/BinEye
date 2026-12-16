@@ -6,6 +6,10 @@
   overflow: hidden;
   background-color: var(--tool-layout-background);
   animation: fade-in 0.3s ease-out;
+
+  &.still {
+    animation: none;
+  }
 }
 
 @keyframes fade-in {

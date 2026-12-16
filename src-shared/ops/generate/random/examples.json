@@ -1,0 +1,79 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "same-seed",
+      "source": "Python, from the published xoshiro256** and SplitMix64 algorithms",
+      "graph": {
+        "nodes": {
+          "first": {
+            "type": "op",
+            "op": "generate.random.bytes",
+            "opVersion": 1,
+            "params": {
+              "size": 8,
+              "seed": 42
+            }
+          },
+          "again": {
+            "type": "op",
+            "op": "generate.random.bytes",
+            "opVersion": 1,
+            "params": {
+              "size": 8,
+              "seed": 42
+            }
+          },
+          "other": {
+            "type": "op",
+            "op": "generate.random.bytes",
+            "opVersion": 1,
+            "params": {
+              "size": 8,
+              "seed": 43
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Seed 42",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "16c72e0c2e0b7815"
+            }
+          }
+        },
+        {
+          "name": "Seed 42 again",
+          "request": {
+            "node": "again"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "16c72e0c2e0b7815"
+            }
+          }
+        },
+        {
+          "name": "Seed 43",
+          "request": {
+            "node": "other"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "c8174a7093b46790"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
