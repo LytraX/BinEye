@@ -1,6 +1,7 @@
 // bzip2 (bzip2 1.0.8): streams, each "BZh" and its block size, one after another. codec.h has
 // the rules.
 #include "compress/chain.h"
+#include "core/op_memory.h"
 
 #include <bzlib.h>
 
@@ -8,6 +9,15 @@
 
 namespace bineye::compress {
 namespace {
+
+bz_stream newBzip2Stream() {
+    bz_stream z{};
+    z.bzalloc = [](void*, int count, int size) {
+        return opAlloc(static_cast<size_t>(count) * static_cast<size_t>(size));
+    };
+    z.bzfree = [](void*, void* p) { opFree(p); };
+    return z;
+}
 
 class Bzip2Decoder : public ChainDecoder {
 public:
@@ -17,7 +27,7 @@ public:
 protected:
     void startStream() override {
         end();
-        std::memset(&z_, 0, sizeof z_);
+        z_ = newBzip2Stream();
         if (BZ2_bzDecompressInit(&z_, 0, 0) != BZ_OK) throw MemoryError();
         init_ = true;
     }
@@ -70,7 +80,7 @@ private:
 class Bzip2Encoder : public Encoder {
 public:
     explicit Bzip2Encoder(int blockSize) {
-        std::memset(&z_, 0, sizeof z_);
+        z_ = newBzip2Stream();
         if (BZ2_bzCompressInit(&z_, blockSize, 0, 0) != BZ_OK) throw MemoryError();
         init_ = true;
         buf_.reserve(kFeed);

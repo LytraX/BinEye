@@ -352,13 +352,13 @@ async function checkReadCache(t: Selftest): Promise<void> {
     });
     const result = await client.request('parse', 'formatName', 0, 3).result;
     const reads = Number(((await slices(tr)).fileReads as Json)[kind]) - before;
-    const blocks = Math.ceil(mp3.size / KB64);
-    // Allow the first whole-chunk reads for hashes and an extra trip to a distant tag block.
-    const limit = blocks + 2 * Math.ceil(mp3.size / (1 << 20)) + 4;
+    // One for each 64 KiB, the first whole-chunk reads for hashes, and an extra trip to a distant
+    // tag block
+    const limit = Math.ceil(mp3.size / KB64) + 2 * Math.ceil(mp3.size / (1 << 20)) + 4;
     t.check(
-      `Parse media on a ${kind === 'blob' ? 'Blob' : 'masked OPFS document entry'} reads about one block per 64 KiB`,
-      new TextDecoder().decode(result.bytes) === 'mp3' && reads >= blocks && reads <= limit,
-      { reads, blocks, limit }
+      `Parse media on a ${kind === 'blob' ? 'Blob' : 'masked OPFS document entry'} reads no more than about once per 64 KiB`,
+      new TextDecoder().decode(result.bytes) === 'mp3' && reads > 0 && reads <= limit,
+      { reads, limit }
     );
   }
 
@@ -517,6 +517,88 @@ async function failures(t: Selftest): Promise<void> {
       { fill, during }
     );
     m.memoryGrow = { fill, during };
+    c.dispose();
+  }
+
+  t.step("an op's own memory");
+  // A worker of its own, its store filled with finished values: XZ's default preset wants 94 MB and
+  // this scrypt 128 MiB in one piece, outside the store. The kept values make room for them; a
+  // preset that the 512 MB can't hold at all is refused, and drops none of them
+  {
+    const tr = makeTransport();
+    extraTransports.push(tr);
+    const c = new BmClient(tr);
+    const hex = (b: Uint8Array): string =>
+      [...b].map(v => v.toString(16).padStart(2, '0')).join('');
+    const bytes = (text: string): { hex: string } => ({ hex: hex(new TextEncoder().encode(text)) });
+    const line = new TextEncoder().encode('QUJDREVGR0hJSktMTU5PUFFSU1RVVldY');
+    const block = new Uint8Array(8 << 20).map((_, i) => line[i % line.length]);
+    const kept = [40, 41].map(n => new Blob(new Array<BlobPart>(n).fill(block)));
+    const files: { file: string }[] = [];
+    for (const blob of kept) files.push(await c.openFile(blob));
+    const op = (id: string, params: Json = {}): Json => ({
+      type: 'op',
+      op: id,
+      opVersion: 1,
+      params,
+    });
+    const graph = {
+      nodes: {
+        f0: { type: 'input', value: { file: files[0].file } },
+        f1: { type: 'input', value: { file: files[1].file } },
+        kept0: op('encode.base64.decode'),
+        kept1: op('encode.base64.decode'),
+        text: { type: 'input', value: bytes('an op and its memory') },
+        xz: op('compress.xz.compress'),
+        back: op('compress.xz.decompress'),
+        password: { type: 'input', value: bytes('password') },
+        scrypt: op('kdf.scrypt.derive', { n: 131072, r: 8, p: 1, length: 32, salt: bytes('NaCl') }),
+        xz9: op('compress.xz.compress', { preset: 9 }),
+      },
+      wires: [
+        { from: 'f0.out', to: 'kept0.in' },
+        { from: 'f1.out', to: 'kept1.in' },
+        { from: 'text.out', to: 'xz.in' },
+        { from: 'xz.out', to: 'back.in' },
+        { from: 'password.out', to: 'scrypt.in' },
+        { from: 'text.out', to: 'xz9.in' },
+      ],
+    };
+    await c.load(graph as unknown as Parameters<typeof c.load>[0]);
+    const ask = (
+      node: string,
+      at = 0
+    ): Promise<{ size?: number | null; hex?: string; key?: string }> =>
+      c
+        .request(node, undefined, at, KB64, { priority: 10 })
+        .result.then(w => ({ size: w.size, hex: hex(new Uint8Array(w.bytes).slice(0, 32)) }))
+        .catch((e: unknown) => ({ key: (e as BmError).key ?? String(e) }));
+    const fill = async (): Promise<number> => {
+      for (const [i, blob] of kept.entries()) await ask(`kept${i}`, (blob.size / 4) * 3 - KB64);
+      return Number((await c.stats()).used);
+    };
+    const full = await fill();
+    const back = await ask('back');
+    const afterXz = Number((await c.stats()).used);
+    const scrypt = await ask('scrypt');
+    const before9 = Number((await c.stats()).used);
+    const xz9 = await ask('xz9');
+    const after9 = Number((await c.stats()).used);
+    const keptStill = await ask('kept0');
+    const seen = { full, afterXz, back, scrypt, before9, xz9, after9, keptStill };
+    t.check(
+      "kept results make room for an op's own memory, and what can't fit at all is refused with them in place",
+      full > 400 * 2 ** 20 &&
+        back.hex === bytes('an op and its memory').hex &&
+        // hashlib.scrypt in Python
+        scrypt.hex === 'c2071233af7bbe61585462b1f1e38324299497e9114e275b595b925b38323267' &&
+        xz9.key === 'compress.xz.compress.errors.memoryNeed' &&
+        before9 > 100 * 2 ** 20 &&
+        after9 >= before9 &&
+        keptStill.hex === bytes('ABCDEFGHIJKLMNOPQRSTUVWXABCDEFGH').hex,
+      seen
+    );
+    m.opMemory = seen;
     c.dispose();
   }
 

@@ -125,6 +125,7 @@ BinEye's `core/` and BitsMixer's `engine/`:
 | File | What it is |
 | --- | --- |
 | `core/store.h` | The chunk store: immutable chunks of 1 MiB under one memory budget, an LRU, and spill to disk. Going over the budget is a `LimitError`, never a crash. |
+| `core/op_memory.h` | An op's memory outside the chunks (a library's, an op's arrays): counted in the store's budget while it's held, idle chunks making room first ("An op's own memory", below). |
 | `core/rope.h` | A value's bytes: a rope of pieces of chunks. Slicing and concatenating copy no bytes. A rope's key is structural: the chunk hashes, offsets and lengths of its pieces. |
 | `core/value.h` | An input value: a rope's size, random access and pinned runs (an op's `ctx.input(i)`). |
 | `core/hash.h` | The chunk hash (xxh3-128 under a random secret made per launch) and key hashing (BLAKE3). The secret and the chunk hashes never leave the engine. The hash algorithm's id is part of every key. |
@@ -167,7 +168,44 @@ The store's rules:
   of 367 KB on average, and a 1 MiB chunk couldn't be cut from their gaps afterwards
   (`outOfMemory` while the store held 101 MB of its 448 MiB). A chunk's allocation, and a spilled
   chunk's read back, now evict chunks one at a time until one fits (`Store::allocEvicting`):
-  each evicted buffer goes back whole to the pool, or to malloc beside its neighbours.
+  each evicted buffer goes back whole to the pool, or to malloc beside its neighbours. Idle chunks
+  that can't be spilled go with the cached values that hold them (`Store::dropIdle`).
+- **An op's own memory** (`core/op_memory.h`): a library an op calls, and an op's large arrays,
+  take memory outside the store's chunks, so results kept only to be quick would leave it none. It
+  counts in the store's budget beside the chunks for as long as it's held, on every host: chunks and
+  op memory together stay under the budget, and what's above it (64 MiB on the desktop and in the
+  web worker) stays for the rest of the engine.
+  - **Room first:** `opAlloc` asks the store (`Store::takeForOp`), which counts the block and evicts
+    idle chunks until both fit, then allocates. Never a pinned chunk or a held value. A chunk
+    reserved while the op runs finds the same count, so the room isn't taken back.
+  - **What can't fit is refused first, with nothing evicted** (null, never an exception: the callers
+    are C). `Store::roomForOp` says the most there is: what's free where the host knows it (the web
+    worker), else the limit on the engine's process (`StoreConfig::memoryLimit`, from the host's
+    Hello), less what's in use, the chunks' 16 MiB below, and the engine's own memory; plus every
+    idle chunk. A library that takes its memory in pieces is asked for as a whole first (`opFits`:
+    XZ compress), or its first pieces would evict values for a run its last piece refuses.
+  - **An op larger than the budget still runs when the process can hold it:** a budget isn't a
+    reason to refuse it. The chunks keep 16 MiB then, or the op couldn't write its result; the
+    total passes the budget for that long. When chunks in use can't be evicted either (no spill, or
+    no room left in it), the chunks may take up to the budget alone, while the process holds both.
+  - **The count falls by what it rose:** a block of 64 KiB or more is listed by its address, so
+    whoever frees it needs no size. It goes back through `opFree`, libarchive's `free` too; a plain
+    `free()` would leave it counted. Smaller blocks aren't counted.
+  - A C library gets `opAlloc` and `opFree` through its allocator hook: liblzma
+    (`compress/op_lzma.h`), zstd, bzip2, ryml, and libarchive
+    (`libarchive/include/bm_libarchive_config.h`). An op's own array uses `OpVector`: scrypt's
+    table, SLH-DSA's message, the line diff's. **A new library or array that can take more than a
+    few MB needs one of them**: C++'s `new` isn't counted.
+  - **When an allocation fails anyway** (memory in pieces, or taken by something not counted) while
+    an op runs (`OpMemoryScope`, set by the evaluator around each slice), idle chunks are evicted
+    until it fits; C++'s `new` has this through a new-handler.
+  - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`), and an
+    eviction that runs out of memory itself ends without one: it never throws to the library, and
+    never ends the engine.
+- **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
+  isn't known. A value that ends in its first chunk, at most a quarter full, is copied into a buffer
+  of its own size (`ChunkWriter::fit`), so one of a few bytes holds 4 KiB. A long run's short chunks
+  stay whole: the pool takes their buffers back as they are.
 - **A spill extent can be split** (task 140): a freed extent waits for a chunk of its length; with
   none, the shortest longer one is taken and its rest freed again. Before, a spill at its cap whose
   extents were all freed whole chunks' (a decompression bomb stopped at `limitSpill`) refused
@@ -3532,11 +3570,12 @@ them and lands within one):**
   only its key's number (4 bytes); no offsets.
 - **Memory:** before any buffer grows (the lines' numbers, the keys, the table, the arena, the
   hunks, the stack, and the carry holding a line a piece's end cut), what the diff would hold is
-  checked against what the host gives (`OpContext::memoryAvailable`: on the web the heap's most
-  less what's in use, kept 32 MiB short; natively unbounded; `RunOptions::memoryLimit` lowers it in
-  the tests). A buffer grows to twice its size, or when that doesn't fit, to what it needs and an
-  eighth more. On the web the pool's free chunks aren't counted as free: they stay the store's,
-  and go back to malloc only when the store can't get a chunk (`platform_web.cpp`). Past it, the
+  checked against what the host gives (`OpContext::memoryAvailable`, the store's `roomForOp` ("An
+  op's own memory"): on the web the heap's most less what's in use, kept 32 MiB short, on the
+  desktop the limit on the engine's process less what's in use, and the store's idle chunks, which
+  give way; `RunOptions::memoryLimit` lowers it in the tests). The arrays count as the op's own
+  memory. A buffer grows to
+  twice its size, or when that doesn't fit, to what it needs and an eighth more. Past it, the
   rest of the values is counted (lines only, no keys) and the op refuses: "Too large to compare as
   lines here: 25,000,000 lines need about 2.4 GB" (`tooLarge`), never a failed allocation.
   The figure is what the whole diff would hold: 4 bytes a line, the keys and the arena as read so
@@ -4439,8 +4478,8 @@ keys in and out are `cipher/pq.h`'s; the twelve sets' sizes and SLH-DSA's encode
   the set (`lenBy`, "UUIDs and stored parameter actions").
 - **The message is held in memory,** up to 128 MiB (`maxInput`, then `limitInput`): slh_sign hashes
   it twice, so ML-DSA's streaming isn't possible. It's copied once, behind the context's header, into
-  one buffer that OpenSSL reads (`slhMessage`). When the heap has no piece that large (the web
-  worker's 512 MiB, full of other nodes' values) the node says `outOfMemory`.
+  one buffer that OpenSSL reads (`slhMessage`). When the heap has no piece that large with every idle
+  chunk gone, the node says `outOfMemory`.
 - **A signature is one call with nothing to stop it.** On the desktop it holds one of the pool's
   threads and other nodes go on. In the web worker, one thread runs everything: other nodes wait for
   it, and the page never does. An s set's call takes seconds there, so it's a step of its own that
@@ -5171,14 +5210,14 @@ get in on the web's one thread.
 **Memory:** XZ preset 9 (and 9e) needs 65 MiB to decompress (its 64 MiB dictionary) and 674 MiB to
 compress (liblzma's figure, 705,794,219 bytes: its match finder); preset 6 compresses in 94 MiB,
 7 in 186, 8 in 370. Zstandard's largest window is 128 MiB, plus its block buffers. All of these are
-mallocs outside the store's budget. **In the web worker** (512 MiB in all, the store's budget 448
+an op's own memory ("The core"), counted in the store's budget. **In the web worker** (512 MiB in all, the store's budget 448
 MiB), measured in Chrome Beta: XZ compresses at presets 0 to 8 (8 took its heap to 485 MB);
 **preset 9 can't compress there at all**: it's XZ compress's `memoryNeed` ("This preset needs
 705794219 bytes of memory to compress as xz, more than there is here (BinEye in a browser has 512
-MB in all): choose a lower preset"). Decompressing preset 9's data and a 128 MiB zstd window fit
-while the store and they stay under the 512 MiB together (not measured at a full store); past that
-a library's own malloc can fail (the store doesn't give up chunks for it): `memory`, never a crash
-(`-sABORTING_MALLOC=0`). Natively there's no such ceiling.
+MB in all): choose a lower preset"). Idle results make room for it, so results kept from before never refuse a preset: `memoryNeed`
+and `memory` are for what can't fit with nothing left to drop, said before anything is dropped, and
+never a crash (`-sABORTING_MALLOC=0`).
+Natively the ceiling is the desktop's limit on the engine process.
 
 ### Entropy and Byte frequency
 
@@ -8436,10 +8475,12 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   A successful seek whose output size is exact includes that full size in the window reply, when
   the size is what a run would give: the op can't fail on its input (`failsOnInput` false, so
   nothing past the window can fail it, as a stored ZIP entry's CRC-32 does), and the size is within
-  the node's output limit (over it, a run ends at the limit). Otherwise the window has no size, and
-  the page shows "≥ N B so far". An instance's output reports done from such a seek for its
-  expanded value key while nothing ran the value: a run's own state (cancelled, an error, cut) is
-  what the instance says. The evaluator keeps this fact while the key is live. The window itself is
+  the node's output limit (over it, a run ends at the limit). A window that is all of the value,
+  from an op that can fail, isn't computed alone: its ticket joins a run, which costs no more and
+  gives the size, or the failure (graph scenario `seek-size`). Otherwise the window has no size, and
+  the page shows "≥ N B so far": a preview of a longer value. An instance's output reports done from
+  such a seek for its expanded value key while nothing ran the value: a run's own state (cancelled,
+  an error, cut) is what the instance says. The evaluator keeps this fact while the key is live. The window itself is
   still computed without materializing the full output. A window that ends past the node's output
   limit is one no run gives: a whole op's (or a holding op's) seek fails on the limit
   (`limitOutput`), and that failure is kept as the value's failed run, so the node's state and its
@@ -8676,8 +8717,8 @@ passes' memo.
 
 **Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). **`until: fails`
 needs an op some inputs fail** (task 123 fix 1): every op's spec says so in `failsOnInput` (`true`
-for the decoders, Parse JSON, the pins, Unpad, Slice, AES-CBC decrypt, Decode and Encode text;
-`false` for the encoders, XOR, Reverse, the ciphers that accept any bytes, Format JSON), and
+for the decoders, Parse JSON, the pins, Unpad, AES-CBC decrypt, Decode and Encode text;
+`false` for the encoders, XOR, Reverse, Slice, the ciphers that accept any bytes, Format JSON), and
 `failsWith` names the parameter that decides which inputs fail, where one does (Base64 decode's
 Strict). An encoder never fails, so *until it fails* ran it to its pass limit: `setRepeat` asking
 it of an op with `failsOnInput: false` is refused (`repeatNeverFails`), and a graph that comes

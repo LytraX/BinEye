@@ -41,6 +41,8 @@ public:
     // Drops unheld values, least recently used first, until about `bytes` are freed or none is
     // left; true if it dropped any. The store calls it with its lock released.
     bool relieve(uint64_t bytes);
+    // The bytes of the values relieve() may drop
+    uint64_t droppable();
 
 private:
     struct Entry {
@@ -51,6 +53,10 @@ private:
     };
     Store& store_;
     std::mutex mutex_;
+    // An allocation that fails under the pool's lock can't evict: eviction drops values here
+    struct Lock : private NoEviction, public std::lock_guard<std::mutex> {
+        explicit Lock(ValuePool& p) : std::lock_guard<std::mutex>(p.mutex_) {}
+    };
     std::list<Entry> lru_; // front: the most recently used
     std::unordered_map<ValueKey, std::list<Entry>::iterator, ValueKeyHash> index_;
     uint64_t dropped_ = 0;

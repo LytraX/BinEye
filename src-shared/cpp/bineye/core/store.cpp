@@ -53,7 +53,7 @@ void Chunk::read(size_t offset, uint8_t* dst, size_t n) {
 }
 
 bool Chunk::resident() const {
-    std::lock_guard<std::mutex> l(store_->mutex_);
+    Store::Lock l(*store_);
     return data_ != nullptr;
 }
 
@@ -179,32 +179,151 @@ struct GraveyardGuard {
     ~GraveyardGuard() { dead.clear(); }
 };
 
+// Only where at least three quarters are free, so a copy costs less than the hash that follows
+void Store::shrink(Chunk* c, size_t size) {
+    const size_t need = roundUp(std::max<size_t>(size, 1)), had = c->reserved_;
+    if (need > had / 4) return;
+    uint8_t* fitted = plat::chunkAlloc(need);
+    if (!fitted) return;
+    std::memcpy(fitted, c->data_, size);
+    uint8_t* whole = c->data_;
+    Lock l(*this);
+    c->data_ = fitted;
+    c->reserved_ = need;
+    plat::chunkFree(whole, had);
+    used_ -= had - need;
+    released_.notify_all();
+}
+
+// The engine's own memory beside the chunks and the ops': its threads, its tables, the frames it
+// reads. macOS' malloc keeps more of what was freed, and its limit is on the footprint
+#ifdef __APPLE__
+constexpr uint64_t kEngineOwn = 28ull << 20;
+#else
+constexpr uint64_t kEngineOwn = 16ull << 20;
+#endif
+// Below it takeForOp() doesn't ask what's free: on the web that walks the whole heap
+constexpr uint64_t kAsk = 1ull << 20;
+
+bool Store::dropIdle() {
+    GraveyardGuard g;
+    PressureHandler handler;
+    {
+        Lock l(*this);
+        const bool evicted = evictOne(l);
+        g.dead.swap(graveyard_);
+        if (evicted) return true;
+        // Idle chunks that can't be spilled go only with the values that hold them
+        if (!lru_.empty()) handler = pressure_;
+        if (handler) stats_.pressureCalls++;
+    }
+    if (!handler) return false;
+    std::lock_guard<std::mutex> pl(pressureMutex_);
+    return handler(config_.chunkSize);
+}
+
 // The memory is full though the store is under its budget: its free space is in pieces too small
 // for a chunk (the web worker, where short chunks' buffers go back to malloc: a fused run whose
-// producer flushes a short chunk every step). Each chunk evicted gives its buffer back
-// (whole to the pool, or to malloc beside its neighbours): evict until one fits. Called without
-// the lock
+// producer flushes a short chunk every step), or an op's own memory took it. Each chunk evicted
+// gives its buffer back (whole to the pool, or to malloc beside its neighbours): evict until one
+// fits. Called without the lock
 uint8_t* Store::allocEvicting(size_t n) {
+    NoEviction guard;
     uint8_t* p = nullptr;
-    for (int tries = 0; !p && tries < 4096; ++tries) {
-        GraveyardGuard g;
-        bool evicted;
-        {
-            std::unique_lock<std::mutex> l(mutex_);
-            evicted = evictOne(l);
-            g.dead.swap(graveyard_);
-        }
-        if (!evicted) break;
-        p = plat::chunkAlloc(n);
-    }
+    for (int tries = 0; !p && tries < 4096 && dropIdle(); ++tries) p = plat::chunkAlloc(n);
     return p;
+}
+
+uint64_t Store::freeIdle(uint64_t bytes) {
+    NoEviction guard;
+    uint64_t freed = plat::chunkTrim();
+    while (freed < bytes) {
+        const uint64_t before = used_;
+        if (!dropIdle()) break;
+        const uint64_t after = used_;
+        // A value dropped can free only spill space, and another thread can take memory meanwhile
+        if (after < before) freed += before - after;
+    }
+    plat::chunkTrim();
+    return freed;
+}
+
+uint64_t Store::droppableBytes() {
+    if (config_.spill) return UINT64_MAX;
+    DroppableBytes droppable;
+    {
+        Lock l(*this);
+        droppable = droppable_;
+    }
+    return droppable ? droppable() : UINT64_MAX;
+}
+
+uint64_t Store::roomForOp() {
+    const uint64_t droppable = droppableBytes();
+    Lock l(*this);
+    return roomLocked(droppable);
+}
+
+uint64_t Store::roomLocked(uint64_t droppable) const {
+    const uint64_t idle = std::min(idle_, droppable);
+    uint64_t room = plat::memoryForOps();
+    room = room > UINT64_MAX - idle ? UINT64_MAX : room + idle;
+    if (config_.memoryLimit) {
+        const uint64_t chunks = std::max(used_ - idle, std::min(kChunkFloor, config_.memoryBudget));
+        const uint64_t taken = chunks + opUsed_ + kEngineOwn;
+        room = std::min(room, config_.memoryLimit - std::min(config_.memoryLimit, taken));
+    }
+    return room;
+}
+
+bool Store::fitsProcess(uint64_t n) const {
+    if (config_.memoryLimit) return used_ + opUsed_ + n + kEngineOwn <= config_.memoryLimit;
+    return n <= plat::memoryForOps();
+}
+
+bool Store::takeForOp(uint64_t n) {
+    NoEviction guard;
+    const bool ask = n >= kAsk;
+    const uint64_t droppable = ask ? droppableBytes() : 0;
+    {
+        Lock l(*this);
+        if (ask && n > roomLocked(droppable)) return false;
+        stats_.opTakes++;
+        opUsed_ += n; // first, so no chunk takes the room being made
+    }
+    try {
+        while (over(0) && dropIdle()) {
+        }
+    } catch (...) {
+        giveBackFromOp(n);
+        throw;
+    }
+    Lock l(*this);
+    // Less went than was idle (pinned meanwhile, or the spill is full). macOS would still give the
+    // memory, and the host would then end the engine
+    if (ask && config_.memoryLimit && used_ + opUsed_ + kEngineOwn > config_.memoryLimit) {
+        opUsed_ -= n;
+        released_.notify_all();
+        return false;
+    }
+    const uint64_t both = used_ + opUsed_;
+    if (both > peak_) peak_ = both;
+    // Pooled buffers are memory too, and the budget doesn't know them
+    plat::chunkTrim(config_.memoryBudget - std::min(config_.memoryBudget, both));
+    return true;
+}
+
+void Store::giveBackFromOp(uint64_t n) {
+    Lock l(*this);
+    opUsed_ -= n;
+    released_.notify_all();
 }
 
 ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
     size_t reserved = roundUp(std::max<size_t>(capacity, 1));
     GraveyardGuard g;
     {
-        std::unique_lock<std::mutex> l(s.mutex_);
+        Store::Lock l(s);
         try {
             s.reserve(reserved, l);
         } catch (...) {
@@ -218,7 +337,7 @@ ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
     uint8_t* p = plat::chunkAlloc(reserved);
     if (!p) p = s.allocEvicting(reserved);
     if (!p) {
-        std::lock_guard<std::mutex> l(s.mutex_);
+        Store::Lock l(s);
         s.used_ -= reserved;
         s.stats_.chunksLive--;
         s.stats_.chunksResident--;
@@ -232,6 +351,13 @@ ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
     chunk_ = s.adopt(c);
     data_ = p;
     capacity_ = capacity;
+}
+
+void ChunkWriter::fit(size_t size) {
+    Chunk* c = chunk_.get();
+    c->store_->shrink(c, std::min(size, capacity_));
+    data_ = c->data_;
+    capacity_ = std::min(capacity_, c->reserved_);
 }
 
 ChunkPin ChunkWriter::seal(size_t size) {
@@ -263,6 +389,7 @@ Store::Store(const StoreConfig& config) : config_(config) {
 }
 
 Store::~Store() {
+    forgetOpMemory(*this);
     if (stats_.chunksLive != 0) {
         // A chunk that outlives its store would free into a dead store: a bug, stopped here
         std::fprintf(stderr, "bineye::Store destroyed with %llu live chunks\n",
@@ -316,15 +443,17 @@ std::vector<std::string> Store::sweepStaleSpill(const std::string& root) {
     return removed;
 }
 
-void Store::setPressureHandler(PressureHandler h) {
-    std::lock_guard<std::mutex> l(mutex_);
+void Store::setPressureHandler(PressureHandler h, DroppableBytes droppable) {
+    Lock l(*this);
     pressure_ = std::move(h);
+    droppable_ = std::move(droppable);
 }
 
 StoreStats Store::stats() {
-    std::lock_guard<std::mutex> l(mutex_);
+    Lock l(*this);
     StoreStats s = stats_;
     s.used = used_;
+    s.opUsed = opUsed_;
     s.peak = peak_;
     s.spillFileBytes = spillEnd_;
     s.spillLiveBytes = spillLive_;
@@ -338,6 +467,7 @@ void Store::hashChunk(Chunk* c, const uint8_t* data) {
 
 void Store::lruRemove(Chunk* c) {
     if (!c->inLru_) return;
+    idle_ -= c->reserved_;
     lru_.erase(c->lruIt_);
     c->inLru_ = false;
 }
@@ -366,13 +496,17 @@ void Store::flushGraveyard(std::unique_lock<std::mutex>& l) {
 // Under mutex_. Evicts, waits for other threads, asks the pressure handler, or throws LimitError.
 void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
     auto deadline = Clock::now() + std::chrono::milliseconds(config_.waitMs);
-    bool askedPressure = false;
-    while (used_ + n > config_.memoryBudget) {
+    bool askedPressure = false, waited = false;
+    // Whether an op's memory is all that's in the way: the chunks alone within the budget are right
+    // while the process holds both
+    auto besideOp = [&] { return opUsed_ && used_ + n <= config_.memoryBudget && fitsProcess(n); };
+    while (over(n)) {
         if (evictOne(l)) continue;
         // The references evictOne() kept from being dropped under the lock may be the last ones:
         // let them go (outside the lock) before asking for more or waiting
         flushGraveyard(l);
-        if (pressure_ && !askedPressure) {
+        // With a spill the idle values are on disk by now: dropping them would free no memory
+        if (pressure_ && !askedPressure && !(config_.spill && besideOp())) {
             // Drop whole values, with the lock released: their chunks' destructors take it
             PressureHandler h = pressure_;
             stats_.pressureCalls++;
@@ -386,6 +520,9 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
             if (freed) continue;
             askedPressure = true;
         }
+        // Other threads' pins get a moment first
+        if ((waited || Clock::now() >= deadline) && besideOp()) break;
+        waited = true;
         if (Clock::now() < deadline) {
             released_.wait_for(l, std::chrono::milliseconds(5));
             continue;
@@ -393,7 +530,29 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
         throwFull(n);
     }
     used_ += n;
-    if (used_ > peak_) peak_ = used_;
+    if (used_ + opUsed_ > peak_) peak_ = used_ + opUsed_;
+}
+
+// Room for one more reference in the graveyard. Asked before the reference is taken: one dropped
+// by an exception would destroy its chunk under the lock
+bool Store::roomToBury() noexcept {
+    try {
+        if (graveyard_.size() == graveyard_.capacity())
+            graveyard_.reserve(std::max<size_t>(16, 2 * graveyard_.capacity()));
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+void Store::freeEvicted(Chunk* c) {
+    plat::chunkFree(c->data_, c->reserved_);
+    c->data_ = nullptr;
+    used_ -= c->reserved_;
+    c->reserved_ = 0;
+    stats_.evictions++;
+    stats_.chunksResident--;
+    released_.notify_all();
 }
 
 // Under mutex_ (released while a spill copy is written). Evicts the least recently used chunk that
@@ -401,6 +560,7 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
 bool Store::evictOne(std::unique_lock<std::mutex>& l) {
     for (auto it = lru_.end(); it != lru_.begin();) {
         --it;
+        if (!roomToBury()) return false;
         Chunk* c = *it;
         ChunkPtr keep = c->self_.lock();
         if (!keep) continue; // being destroyed: its destructor releases its memory
@@ -415,7 +575,11 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
                 continue;
             }
             size_t len = roundUp(c->size_);
-            int64_t off = allocExtent(len);
+            int64_t off = -1;
+            try {
+                off = allocExtent(len);
+            } catch (const std::bad_alloc&) {
+            }
             if (off < 0) { // the spill is at its cap
                 graveyard_.push_back(std::move(keep));
                 continue;
@@ -427,30 +591,30 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
             bool ok = writeSpill(static_cast<uint64_t>(off), c->data_, len);
             l.lock();
             c->pins_--;
+            // Another thread may have filled the graveyard meanwhile
+            auto bury = [&] {
+                if (roomToBury()) return graveyard_.push_back(std::move(keep));
+                l.unlock();
+                keep.reset();
+                l.lock();
+            };
             if (!ok) {
                 freeExtent(off, len);
-                graveyard_.push_back(std::move(keep));
+                bury();
                 return false;
             }
             c->spillOffset_ = off;
             c->spillLength_ = len;
             stats_.spillWrites++;
             stats_.spillWriteBytes += len;
-            if (c->pins_) { // pinned again meanwhile: it stays, now with a copy on disk
-                graveyard_.push_back(std::move(keep));
-                return true;
-            }
-        } else {
-            lruRemove(c);
-            if (c->fromInput()) stats_.sourceDrops++;
+            if (!c->pins_) freeEvicted(c);
+            // Pinned again meanwhile: it stays, now with a copy on disk
+            bury();
+            return true;
         }
-        plat::chunkFree(c->data_, c->reserved_);
-        c->data_ = nullptr;
-        used_ -= c->reserved_;
-        c->reserved_ = 0;
-        stats_.evictions++;
-        stats_.chunksResident--;
-        released_.notify_all();
+        lruRemove(c);
+        if (c->fromInput()) stats_.sourceDrops++;
+        freeEvicted(c);
         graveyard_.push_back(std::move(keep));
         return true;
     }
@@ -485,7 +649,7 @@ ChunkPtr Store::sourceChunk(std::shared_ptr<const ChunkSource> src, uint64_t off
     c->external_ = std::move(src);
     c->sourceOffset_ = offset;
     {
-        std::lock_guard<std::mutex> l(mutex_);
+        Lock l(*this);
         stats_.chunksLive++;
     }
     return adopt(c);
@@ -497,7 +661,7 @@ ChunkPtr Store::sourceChunk(const plat::File& f, uint64_t offset, size_t length)
     c->source_ = &f;
     c->sourceOffset_ = offset;
     {
-        std::lock_guard<std::mutex> l(mutex_);
+        Lock l(*this);
         stats_.chunksLive++;
     }
     return adopt(c);
@@ -505,7 +669,7 @@ ChunkPtr Store::sourceChunk(const plat::File& f, uint64_t offset, size_t length)
 
 const uint8_t* Store::pin(Chunk* c, size_t* loaded, bool residentOnly) {
     GraveyardGuard g; // before the lock: what it holds is destroyed after the lock is released
-    std::unique_lock<std::mutex> l(mutex_);
+    Lock l(*this);
     if (!residentOnly) released_.wait(l, [c] { return !c->loading_; });
     if (c->data_) {
         if (!c->readers_) lruRemove(c);
@@ -566,7 +730,7 @@ const uint8_t* Store::pin(Chunk* c, size_t* loaded, bool residentOnly) {
 }
 
 void Store::unpin(Chunk* c) {
-    std::lock_guard<std::mutex> l(mutex_);
+    Lock l(*this);
     if (--c->pins_ > 0 || !c->data_) return;
     if (c->fromInput() && !c->readers_) {
         dropSource(c);
@@ -579,15 +743,16 @@ void Store::unpin(Chunk* c) {
     lru_.push_front(c);
     c->lruIt_ = lru_.begin();
     c->inLru_ = true;
+    idle_ += c->reserved_;
 }
 
 void Store::retainSource(Chunk* c) {
-    std::lock_guard<std::mutex> l(mutex_);
+    Lock l(*this);
     ++c->readers_;
 }
 
 void Store::releaseSource(Chunk* c) {
-    std::lock_guard<std::mutex> l(mutex_);
+    Lock l(*this);
     if (--c->readers_ == 0) {
         if (c->pins_)
             lruRemove(c);
@@ -609,7 +774,7 @@ void Store::dropSource(Chunk* c) {
 }
 
 void Store::destroyed(Chunk* c) {
-    std::lock_guard<std::mutex> l(mutex_);
+    Lock l(*this);
     lruRemove(c);
     if (c->data_) {
         plat::chunkFree(c->data_, c->reserved_);
@@ -622,15 +787,22 @@ void Store::destroyed(Chunk* c) {
 }
 
 bool Store::writeSpill(uint64_t offset, const uint8_t* p, size_t n) {
-    // 64 KiB at a time, so the buffer stays small and outside the budget
+    // 64 KiB at a time, so the buffer stays small and outside the budget. With no memory left for
+    // it, a smaller one on the stack: this write is what frees memory
+    struct Free {
+        void operator()(uint8_t* b) const { std::free(b); }
+    };
     constexpr size_t kPiece = 64u << 10;
-    thread_local std::vector<uint8_t> buf;
-    if (buf.size() < kPiece) buf.resize(kPiece);
+    thread_local std::unique_ptr<uint8_t, Free> heap;
+    if (!heap) heap.reset(static_cast<uint8_t*>(std::malloc(kPiece)));
+    uint8_t local[4096];
+    uint8_t* buf = heap ? heap.get() : local;
+    const size_t piece = heap ? kPiece : sizeof local;
     for (size_t done = 0; done < n;) {
-        size_t m = std::min(kPiece, n - done);
-        std::memcpy(buf.data(), p + done, m);
-        maskXor(spillKey_, offset + done, buf.data(), m);
-        if (!plat::writeAt(spill_, offset + done, buf.data(), m)) return false;
+        size_t m = std::min(piece, n - done);
+        std::memcpy(buf, p + done, m);
+        maskXor(spillKey_, offset + done, buf, m);
+        if (!plat::writeAt(spill_, offset + done, buf, m)) return false;
         done += m;
     }
     return true;
@@ -657,14 +829,18 @@ int64_t Store::allocExtent(size_t length) {
     return off;
 }
 
-void Store::freeExtent(int64_t offset, size_t length) {
-    freeExtents_[length].push_back(offset);
+void Store::freeExtent(int64_t offset, size_t length) noexcept {
     spillLive_ -= length;
+    try {
+        freeExtents_[length].push_back(offset);
+    } catch (...) {
+        // Its place in the spill file is lost until the store ends
+    }
 }
 
 void Store::evictAll() {
     GraveyardGuard g;
-    std::unique_lock<std::mutex> l(mutex_);
+    Lock l(*this);
     while (evictOne(l)) {
     }
     g.dead.swap(graveyard_);

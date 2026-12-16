@@ -45,7 +45,7 @@ public:
 
 private:
     static bool verifies(const char* name, const std::vector<uint8_t>& pk,
-                         const std::vector<uint8_t>& sig, const std::vector<uint8_t>& m) {
+                         const std::vector<uint8_t>& sig, const OpVector<uint8_t>& m) {
         cipher::Pkey key = cipher::keyFromRaw(name, false, pk);
         if (!key) throw std::runtime_error("OpenSSL refused the public key");
         EVP_SIGNATURE* alg = EVP_SIGNATURE_fetch(nullptr, name, nullptr);

@@ -354,10 +354,19 @@ static size_t g_poolSize = 0;
 static std::vector<uint8_t*> g_pool;
 static uint64_t g_chunkBytes = 0; // handed out, not freed yet (the worker's heap numbers)
 
+uint64_t chunkTrim(uint64_t keep) {
+    uint64_t bytes = 0;
+    while (!g_pool.empty() && g_pool.size() * uint64_t{g_poolSize} > keep) {
+        free(g_pool.back());
+        g_pool.pop_back();
+        bytes += g_poolSize;
+    }
+    return bytes;
+}
+
 uint8_t* chunkAlloc(size_t n) {
     if (n > g_poolSize) {
-        for (uint8_t* q : g_pool) free(q);
-        g_pool.clear();
+        chunkTrim();
         g_poolSize = n;
     }
     if (n == g_poolSize && !g_pool.empty()) {
@@ -377,8 +386,7 @@ uint8_t* chunkAlloc(size_t n) {
     if (!p) {
         // The memory is at its maximum (memory.grow failed): give the pooled buffers back to
         // malloc, and try again; null is the store's LimitError, never a trap
-        for (uint8_t* q : g_pool) free(q);
-        g_pool.clear();
+        chunkTrim();
         p = aligned_alloc(4096, n);
     }
     if (p) g_chunkBytes += n;
@@ -404,13 +412,12 @@ uint64_t webPoolBytes() {
 }
 
 // What malloc can still give: the heap's maximum less what's allocated. The chunk pool's buffers
-// are allocated (malloc counts them as used) and stay the store's: they go back to malloc only
-// when a chunk can't be had otherwise (chunkAlloc), so an op's `new` can't reach them and they
-// aren't counted as free
+// are allocated (malloc counts them as used), but an op's allocation that fails gets them back
+// (chunkTrim), so they count as free
 uint64_t memoryForOps() {
     struct mallinfo mi = mallinfo();
     const uint64_t max = emscripten_get_heap_max();
-    const uint64_t used = static_cast<uint64_t>(mi.uordblks);
+    const uint64_t used = static_cast<uint64_t>(mi.uordblks) - webPoolBytes();
     return max > used ? max - used : 0;
 }
 

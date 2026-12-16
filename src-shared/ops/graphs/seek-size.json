@@ -1,0 +1,199 @@
+{
+  "source": "made: windows computed alone of values that another node has just made. The slices are Python's b[10:42] and b[10:]; the ZIPs are chain-seek-bad-crc.json's (one stored entry a.txt, 'hello world'), one with its CRC-32 right, checked by Python's zipfile",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+        }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "cut": {
+        "type": "op",
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": {
+          "start": 10,
+          "toEnd": false,
+          "length": 32
+        }
+      },
+      "rest": {
+        "type": "op",
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": {
+          "start": 10
+        }
+      },
+      "zip": {
+        "type": "input",
+        "value": {
+          "hex": "504b03041400000000000000215c85114a0d0b0000000b00000005000000612e74787468656c6c6f20776f726c64504b010214001400000000000000215c85114a0d0b0000000b000000050000000000000000000000800100000000612e747874504b05060000000001000100330000002e0000000000"
+        }
+      },
+      "zipBad": {
+        "type": "input",
+        "value": {
+          "hex": "504b03041400000000000000215c7aeeb5f20b0000000b00000005000000612e74787468656c6c6f20776f726c64504b010214001400000000000000215c7aeeb5f20b0000000b000000050000000000000000000000800100000000612e747874504b05060000000001000100330000002e0000000000"
+        }
+      },
+      "entry": {
+        "type": "op",
+        "op": "compress.archive.extract",
+        "opVersion": 1,
+        "params": {
+          "entry": "a.txt"
+        }
+      },
+      "entryBad": {
+        "type": "op",
+        "op": "compress.archive.extract",
+        "opVersion": 1,
+        "params": {
+          "entry": "a.txt"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "rev.in"
+      },
+      {
+        "from": "rev.out",
+        "to": "cut.in"
+      },
+      {
+        "from": "rev.out",
+        "to": "rest.in"
+      },
+      {
+        "from": "zip.out",
+        "to": "entry.in"
+      },
+      {
+        "from": "zipBad.out",
+        "to": "entryBad.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "The value the slices read, finished",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "3f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100"
+        },
+        "size": 64
+      }
+    },
+    {
+      "name": "All of a short slice: its size at once, with no run",
+      "request": {
+        "node": "cut",
+        "offset": 0,
+        "length": 16384
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "3534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a19181716"
+        },
+        "size": 32,
+        "runs": {
+          "cut": 0
+        },
+        "seeks": {
+          "cut": 1
+        }
+      }
+    },
+    {
+      "name": "The start of a slice: the size of all of it",
+      "request": {
+        "node": "rest",
+        "offset": 0,
+        "length": 16
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "3534333231302f2e2d2c2b2a29282726"
+        },
+        "size": 54,
+        "runs": {
+          "rest": 0
+        },
+        "seeks": {
+          "rest": 1
+        }
+      }
+    },
+    {
+      "name": "The start of an entry that could fail past it: no size",
+      "request": {
+        "node": "entry",
+        "offset": 0,
+        "length": 4
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "hell"
+        },
+        "size": null,
+        "length": 4,
+        "runs": {
+          "entry": 0
+        }
+      }
+    },
+    {
+      "name": "All of the entry: a run, which checks the CRC-32, gives the size",
+      "request": {
+        "node": "entry",
+        "offset": 0,
+        "length": 16384
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "hello world"
+        },
+        "size": 11,
+        "runs": {
+          "entry": 1
+        },
+        "status": {
+          "entry": "done"
+        }
+      }
+    },
+    {
+      "name": "All of an entry whose CRC-32 is wrong: the run's error, not its bytes",
+      "request": {
+        "node": "entryBad",
+        "offset": 0,
+        "length": 16384
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "compress.archive.extract.errors.badCrc",
+        "errorNode": "entryBad",
+        "runs": {
+          "entryBad": 1
+        }
+      }
+    }
+  ]
+}

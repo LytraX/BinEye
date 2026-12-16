@@ -16,11 +16,10 @@
 #include "compress/archive.h"
 
 #include "compress/archive_internal.h"
+#include "compress/op_lzma.h"
 #include "compress/sevenzip.h"
 #include "core/crc32.h"
 #include "text/unicode.h"
-
-#include <lzma.h>
 
 #include <algorithm>
 #include <cstring>
@@ -661,7 +660,7 @@ private:
         filters[1].options = nullptr;
         if (lzma_properties_decode(&filters[0], nullptr, k.props.data(), k.props.size()) != LZMA_OK)
             damaged();
-        lzma_stream s = LZMA_STREAM_INIT;
+        lzma_stream s = newLzmaStream();
         lzma_ret r = lzma_raw_decoder(&s, filters);
         free(filters[0].options);
         if (r != LZMA_OK) damaged();

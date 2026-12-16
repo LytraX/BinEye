@@ -14,10 +14,10 @@
 // doesn't match (the op checks the CRC-32), in the same words as damage. Header-only, for the ops'
 // TUs (OpenSSL is theirs, not bineye_shared's).
 #include "compress/archive.h"
+#include "compress/op_lzma.h"
 #include "compress/sevenzip_aes.h"
 #include "core/rope.h"
 
-#include <lzma.h>
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
 
@@ -207,7 +207,7 @@ private:
     const Entry::SevenZipChain& c_;
     uint64_t size_;
     std::unique_ptr<EVP_CIPHER_CTX, FreeCipher> aes_;
-    lzma_stream lz_ = LZMA_STREAM_INIT;
+    lzma_stream lz_ = newLzmaStream();
     bool ready_ = false;
     uint64_t at_ = 0, decrypted_ = 0, skip_ = 0, given_ = 0;
     std::vector<uint8_t> in_, out_;

@@ -2,8 +2,7 @@
 // 5.8.4. codec.h has the rules. One thread, no time, nothing of the machine: the same bytes
 // everywhere.
 #include "compress/chain.h"
-
-#include <lzma.h>
+#include "compress/op_lzma.h"
 
 namespace bineye::compress {
 namespace {
@@ -16,7 +15,7 @@ public:
 protected:
     void startStream() override {
         lzma_end(&z_);
-        z_ = LZMA_STREAM_INIT;
+        z_ = newLzmaStream();
         // Each xz stream on its own (the chain finds the next, and the padding between): no
         // LZMA_CONCATENATED, so bytes after the last one are this decoder's to count
         lzma_ret rc =
@@ -74,7 +73,7 @@ protected:
     bool padded() const override { return fmt_ == Format::Xz; }
 
 private:
-    lzma_stream z_ = LZMA_STREAM_INIT;
+    lzma_stream z_ = newLzmaStream();
     uint64_t max_;
 };
 
@@ -95,6 +94,9 @@ class XzEncoder : public Encoder {
 public:
     XzEncoder(Format f, const EncodeOptions& o) {
         uint32_t preset = static_cast<uint32_t>(o.level) | (o.extreme ? LZMA_PRESET_EXTREME : 0);
+        // A preset's memory (674 MiB for 9: more than the web worker has) said in the error
+        const uint64_t need = lzma_easy_encoder_memusage(preset);
+        if (!opFits(need)) throw MemoryError(need);
         lzma_ret rc;
         if (f == Format::Xz) {
             rc = lzma_easy_encoder(&z_, preset, checkOf(o.check));
@@ -103,8 +105,7 @@ public:
             if (lzma_lzma_preset(&opt, preset)) throw MemoryError();
             rc = lzma_alone_encoder(&z_, &opt);
         }
-        // A preset's memory (674 MiB for 9: more than the web worker has) said in the error
-        if (rc != LZMA_OK) throw MemoryError(lzma_easy_encoder_memusage(preset));
+        if (rc != LZMA_OK) throw MemoryError(need);
         buf_.reserve(kFeed);
         out_.resize(kFeed + kFeed / 2 + 1024);
     }
@@ -145,7 +146,7 @@ private:
         }
     }
 
-    lzma_stream z_ = LZMA_STREAM_INIT;
+    lzma_stream z_ = newLzmaStream();
     std::vector<uint8_t> buf_, out_;
 };
 

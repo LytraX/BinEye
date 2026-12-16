@@ -1,6 +1,7 @@
 #include "yaml_index.h"
 
 #include "comments.h"
+#include "core/op_memory.h"
 
 #include "scalar_text.h"
 
@@ -18,7 +19,6 @@
 #include <c4/yml/tag.hpp>
 
 #include <algorithm>
-#include <cstdlib>
 #include <cstring>
 #include <new>
 #include <string_view>
@@ -55,12 +55,12 @@ struct RymlFail {
     throw RymlFail{std::string(msg.str, msg.len), static_cast<size_t>(-1)};
 }
 void* rymlAllocate(size_t len, void*, void*) {
-    void* p = std::malloc(len ? len : 1);
+    void* p = opAlloc(len ? len : 1);
     if (!p) throw std::bad_alloc();
     return p;
 }
 void rymlFree(void* mem, size_t, void*) {
-    std::free(mem);
+    opFree(mem);
 }
 
 ry::Callbacks rymlCallbacks() {
@@ -223,7 +223,9 @@ struct YamlIndexer::Impl {
             size_t p = static_cast<size_t>(static_cast<const char*>(f) - d);
             uint64_t off = base + p;
             for (; k < hashRanges.size() && hashRanges[k].off <= off; ++k) {
-                if (hashRanges[k].block) headerComment(hashRanges[k]);
+                // A name with an anchor is there twice: as the name and as the anchor's value
+                const bool again = k && hashRanges[k - 1].off == hashRanges[k].off;
+                if (hashRanges[k].block && !again) headerComment(hashRanges[k]);
                 covered = std::max(covered, hashRanges[k].off + hashRanges[k].len);
             }
             char before = p ? d[p - 1] : '\n';

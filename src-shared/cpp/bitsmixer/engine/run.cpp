@@ -27,7 +27,7 @@ void CancelToken::checkDeadline() const {
 }
 
 uint64_t OpContext::memoryAvailable() const {
-    return std::min(plat::memoryForOps(), memoryLimit);
+    return std::min(store_ ? store_->roomForOp() : plat::memoryForOps(), memoryLimit);
 }
 
 Store& OpContext::store() const {
@@ -285,6 +285,7 @@ void feed(OpContext& ctx, StreamingOp& op, const Rope& rope, uint64_t from, cons
 
 RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
                 const RunOptions& options) {
+    OpMemoryScope memory(store);
     // A wired parameter given a list, whose port accepts one, takes it whole (as the graph's
     // typing says); one that doesn't would be run per item by the evaluator
     std::vector<std::string> listParams;
@@ -350,6 +351,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
 
 std::optional<Rope> runFrom(Store& store, const OpSpec& spec, const RawParams& params,
                             const RunInputs& inputs, uint64_t offset, uint64_t n) {
+    OpMemoryScope memory(store);
     if (!spec.seekable) throw std::logic_error(spec.id + " isn't seekable");
     PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}));
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);

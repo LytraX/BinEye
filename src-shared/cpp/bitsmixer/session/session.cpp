@@ -372,6 +372,7 @@ json Session::command(const json& cmd) {
     if (name == "stats") {
         StoreStats s = store_->stats();
         return json{{"used", s.used},
+                    {"opUsed", s.opUsed},
                     {"peak", s.peak},
                     {"budget", s.budget},
                     {"spillFileBytes", s.spillFileBytes},

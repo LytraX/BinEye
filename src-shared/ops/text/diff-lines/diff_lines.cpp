@@ -47,6 +47,7 @@
 // steps and does a bounded amount of work a step, so a cancel lands within a step. The vectors are
 // made by scripts/bitsmixer/diff-oracle.py, with its own Myers.
 #include "bm_ops_gen.h"
+#include "core/op_memory.h"
 #include "core/number.h"
 #include "engine/op.h"
 #include "text/codec.h"
@@ -134,10 +135,10 @@ struct Hunk {
 // One value read once: its lines' key numbers, where the reading is, and the line it's in the
 // middle of (its bytes from earlier pieces)
 struct Side {
-    std::vector<uint32_t> ids;
+    OpVector<uint32_t> ids;
     uint64_t pos = 0;
     uint64_t mark = 0; // where the line being read starts
-    std::string carry;
+    std::basic_string<char, std::char_traits<char>, OpAllocator<char>> carry;
     bool done = false;
     SpanPin pin;
     // How it's read: its newline's unit, and for an encoding that isn't a UTF its decoder (the
@@ -169,10 +170,10 @@ public:
     size_t openSize() const { return open_; }
     const uint8_t* openData() const {
         const Block& b = blocks_.back();
-        return b.data.get() + (b.used - open_);
+        return b.data.data() + (b.used - open_);
     }
     const uint8_t* at(uint64_t off) const {
-        return blocks_[static_cast<size_t>(off >> kShift)].data.get() + (off & kMask);
+        return blocks_[static_cast<size_t>(off >> kShift)].data.data() + (off & kMask);
     }
 
     // The new block `put` of n bytes needs (0: none): the open key and its next bytes, twice that
@@ -184,10 +185,10 @@ public:
     // A new last block of `size` bytes, the open key moved into it; the last block freed when it
     // held only that key
     void grow(size_t size) {
-        Block next{std::make_unique<uint8_t[]>(size), size, open_};
+        Block next{OpVector<uint8_t>(size), size, open_};
         if (!blocks_.empty()) {
             Block& last = blocks_.back();
-            if (open_) std::memcpy(next.data.get(), last.data.get() + (last.used - open_), open_);
+            if (open_) std::memcpy(next.data.data(), last.data.data() + (last.used - open_), open_);
             last.used -= open_;
             if (last.used == 0) {
                 capacity_ -= last.size;
@@ -200,7 +201,7 @@ public:
     // Bytes at the open key's end (room for them made)
     void put(const uint8_t* p, size_t n) {
         Block& b = blocks_.back();
-        if (n) std::memcpy(b.data.get() + b.used, p, n);
+        if (n) std::memcpy(b.data.data() + b.used, p, n);
         b.used += n;
         open_ += n;
         size_ += n;
@@ -224,7 +225,7 @@ private:
     static constexpr unsigned kShift = 40;
     static constexpr uint64_t kMask = (uint64_t{1} << kShift) - 1;
     struct Block {
-        std::unique_ptr<uint8_t[]> data;
+        OpVector<uint8_t> data;
         size_t size;
         size_t used;
     };
@@ -786,7 +787,7 @@ private:
         if (keys_.size() * 2 > slots_.size()) {
             const size_t grownSlots = slots_.size() * 2;
             if (held() + grownSlots * sizeof(uint32_t) > allowance_) refuse(ctx);
-            std::vector<uint32_t> next(grownSlots, 0);
+            OpVector<uint32_t> next(grownSlots, 0);
             mask = grownSlots - 1;
             for (uint32_t k = 0; k < keys_.size(); ++k) {
                 size_t j = static_cast<size_t>(keys_[k].hash) & mask;
@@ -1119,15 +1120,15 @@ private:
     Side sides_[2];
     // The distinct keys: their records, their bytes, and the open-addressing table of their
     // numbers + 1 (0: empty)
-    std::vector<Key> keys_;
+    OpVector<Key> keys_;
     KeyArena arena_;
-    std::vector<uint32_t> slots_;
-    std::vector<int64_t> v1_, v2_;
+    OpVector<uint32_t> slots_;
+    OpVector<int64_t> v1_, v2_;
     Search search_;
     bool began_ = false;
     uint64_t ticks_ = 0;
-    std::vector<Range> stack_;
-    std::vector<Hunk> hunks_;
+    OpVector<Range> stack_;
+    OpVector<Hunk> hunks_;
     uint64_t removed_ = 0, added_ = 0;
     bool stopped_ = false;
     uint64_t stopA_ = 0, stopB_ = 0;

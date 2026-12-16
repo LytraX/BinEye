@@ -25,6 +25,7 @@
 #include "errors.h"
 #include "hash.h"
 #include "mask.h"
+#include "op_memory.h"
 #include "platform.h"
 
 #include <array>
@@ -197,6 +198,10 @@ public:
     ChunkWriter& operator=(ChunkWriter&&) = default;
     uint8_t* data() { return data_; }
     size_t capacity() const { return capacity_; }
+    // Gives back most of what `size` bytes don't use. Only for a value that ends in its first
+    // chunk: a long run's short chunks stay whole, and the pool takes their buffers back as they
+    // are
+    void fit(size_t size);
     ChunkPin seal(size_t size);
 
 private:
@@ -210,7 +215,10 @@ struct StoreConfig {
     size_t chunkSize = kDefaultChunkSize;
     bool spill = true;                 // in WebAssembly, only with a spillFolder
     uint64_t spillLimit = 16ull << 30; // the disk cap
-    std::string spillRoot;             // default: the OS's temp folder
+    // The most the engine's process may hold before its host or the OS ends it; 0: not known, or
+    // the platform says what's left (plat::memoryForOps)
+    uint64_t memoryLimit = 0;
+    std::string spillRoot; // default: the OS's temp folder
     // A folder its host made for this store, with its lock already held (the web worker, in
     // OPFS): used as it is, and nothing under spillRoot is swept or named
     std::string spillFolder;
@@ -219,18 +227,22 @@ struct StoreConfig {
 };
 
 struct StoreStats {
-    uint64_t used = 0, peak = 0, budget = 0;
+    // used: the chunks; opUsed: the ops' own memory; peak: both together
+    uint64_t used = 0, opUsed = 0, peak = 0, budget = 0;
     uint64_t chunksLive = 0, chunksResident = 0;
     uint64_t evictions = 0, sourceDrops = 0, sourceReloads = 0;
     uint64_t spillWrites = 0, spillWriteBytes = 0, spillReads = 0, spillReadBytes = 0;
     uint64_t spillFileBytes = 0; // the spill file's length
     uint64_t spillLiveBytes = 0; // of which still used
     uint64_t pressureCalls = 0;
+    uint64_t opTakes = 0; // the blocks of op memory counted so far
 };
 
 // Asked to free memory or spill space when the store can't evict anything more: drops whole
 // values and returns true if it released anything (value_pool.h)
 using PressureHandler = std::function<bool(uint64_t bytesNeeded)>;
+// The bytes of the values it could drop
+using DroppableBytes = std::function<uint64_t()>;
 
 class Store {
 public:
@@ -247,7 +259,7 @@ public:
     const ChunkHasher& hasher() const { return hasher_; }
     std::string spillFolder() const { return spillFolder_; }
 
-    void setPressureHandler(PressureHandler h);
+    void setPressureHandler(PressureHandler h, DroppableBytes droppable = {});
 
     // A chunk over [offset, offset + length) of an input file; nothing is read until it's pinned.
     // The file must outlive the chunk.
@@ -261,17 +273,52 @@ public:
     // Evicts every chunk it can (tests)
     void evictAll();
 
+    // Gives idle chunks' memory back to the system until `bytes` of it are free or nothing more
+    // can go; returns what it freed. For an op's own memory (op_memory.h)
+    uint64_t freeIdle(uint64_t bytes);
+
+    // An op's own memory counts in the budget with the chunks while it's held (op_memory.h), so
+    // what's above the budget stays for the rest of the engine. takeForOp() evicts idle chunks
+    // until both fit. False, with nothing evicted, when the memory couldn't hold it with every
+    // idle chunk gone; also when less went than was idle.
+    //
+    // One that fits in the memory but not in the budget is given: a small budget isn't a reason
+    // to refuse an op. The chunks keep kChunkFloor of memory then, or the op couldn't write, and
+    // more when what's in use can't be evicted.
+    bool takeForOp(uint64_t n);
+    void giveBackFromOp(uint64_t n);
+    uint64_t opUsed() const { return opUsed_.load(); }
+    // The most takeForOp() would give now
+    uint64_t roomForOp();
+
 private:
     friend class Chunk;
     friend class ChunkPin;
     friend class ChunkWriter;
     friend class SourceChunkWalk;
 
+    // The smallest budget the engine runs with
+    static constexpr uint64_t kChunkFloor = 16ull << 20;
+    // Whether n more bytes of chunks don't fit beside the ops' memory
+    bool over(uint64_t n) const {
+        return used_ + opUsed_ + n > config_.memoryBudget &&
+               used_ + n > std::min(kChunkFloor, config_.memoryBudget);
+    }
+    bool fitsProcess(uint64_t n) const;
+    // With no spill a chunk goes only with the value that holds it: the bytes of those that can.
+    // Called without the lock, as the pool's is taken before it
+    uint64_t droppableBytes();
+    uint64_t roomLocked(uint64_t droppable) const; // roomForOp(), under the lock
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
+    void shrink(Chunk* c, size_t size); // one being written, its writer's alone
+    // Evicts a chunk, or drops whole values when idle chunks can't be spilled
+    bool dropIdle();
     // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
+    bool roomToBury() noexcept;
+    void freeEvicted(Chunk* c);
     void lruRemove(Chunk* c);
     const uint8_t* pin(Chunk* c, size_t* loaded, bool residentOnly);
     void unpin(Chunk* c);
@@ -284,20 +331,28 @@ private:
     // chunk itself is shared and never changes)
     bool writeSpill(uint64_t offset, const uint8_t* p, size_t n);
     int64_t allocExtent(size_t length);
-    void freeExtent(int64_t offset, size_t length);
+    void freeExtent(int64_t offset, size_t length) noexcept;
     void hashChunk(Chunk* c, const uint8_t* data);
     [[noreturn]] void throwFull(size_t n);
     ChunkPtr adopt(Chunk* c);
+
+    // The store's lock. An allocation that fails under it can't evict: eviction takes it too
+    class Lock : private NoEviction, public std::unique_lock<std::mutex> {
+    public:
+        explicit Lock(Store& s) : std::unique_lock<std::mutex>(s.mutex_) {}
+    };
 
     StoreConfig config_;
     ChunkHasher hasher_;
     std::mutex mutex_;
     std::condition_variable released_;
-    std::atomic<uint64_t> used_{0};
+    std::atomic<uint64_t> used_{0}, opUsed_{0};
     uint64_t peak_ = 0;
+    uint64_t idle_ = 0;     // the memory of the chunks in lru_
     std::list<Chunk*> lru_; // front: the most recently used
     StoreStats stats_;
     PressureHandler pressure_;
+    DroppableBytes droppable_;
     std::mutex pressureMutex_; // one pressure call at a time
     // Spill
     std::string spillFolder_;
