@@ -7,21 +7,17 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { TOOL_ROUTES, type Tool } from '@shared/domain/tools';
+import { TOOL_ROUTES } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { toolOfKind, type Example, type ExampleKind } from '@features/examples';
 import { openPickedDocument } from '@features/tools/open-document';
-import {
-  requestBitsMixerOpen,
-  unsavedBitsMixerDocument,
-} from '@features/tools/bitsmixer/open-request';
-import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
+import { requestBitsMixerOpen } from '@features/tools/bitsmixer/open-request';
+import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 import { serializeDocument } from '@shared/format/words';
 import { openExampleInEditor } from '@services/vscode/documentation';
 import { isVSCode } from '@utils/system';
-import { newDocument, openExampleDocument, useViewStateStore } from '@/words/stores';
-import { usePrompts } from '@/words/ui/use-prompts';
+import { newDocument, openExampleDocument } from '@/words/stores';
 
 function readWords(data: unknown) {
   const loaded = tryLoadDocumentData({ data, showErrorSnack: false });
@@ -32,8 +28,7 @@ function readWords(data: unknown) {
 export function useStartActions() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { askForUnsavedFile } = usePrompts();
-  const askBitsMixer = useDiscardQuestion();
+  const confirm = useConfirmReplace();
 
   const turn = useRef(0);
   useEffect(
@@ -46,20 +41,6 @@ export function useStartActions() {
   const begin = () => {
     const mine = ++turn.current;
     return () => turn.current === mine;
-  };
-
-  /** True when the tool's open document may be replaced */
-  const confirm = async (tool: Tool): Promise<boolean> => {
-    switch (tool) {
-      case 'words':
-        return !useViewStateStore.getState().isUnsaved || (await askForUnsavedFile());
-      case 'bitsmixer': {
-        const unsaved = unsavedBitsMixerDocument();
-        return unsaved === null || (await askBitsMixer(unsaved));
-      }
-      default:
-        return tool satisfies never;
-    }
   };
 
   const startNew = async (kind: ExampleKind) => {

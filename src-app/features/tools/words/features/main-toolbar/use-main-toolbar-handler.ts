@@ -16,28 +16,26 @@ import {
 } from '@/words/stores';
 import { BINEYE_FILE_FILTER, openPickedDocument } from '@features/tools/open-document';
 import { useCloseDocument } from '@features/tools/use-close-document';
+import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 import type { SheetType } from '@shared/tools/words/domain/sheet';
-import { usePrompts } from '@/words/ui/use-prompts';
 
 export function useMainToolbarHandler() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isUnsaved = useIsUnsaved();
   const documentFile = useDocumentFile();
-  const { askForUnsavedFile } = usePrompts();
+  const confirmReplace = useConfirmReplace();
   /** The save under way, its dialog included */
   const saving = useRef<Promise<void>>(Promise.resolve());
 
-  // Read at click time: the last render can be older than the store
-  const confirmLeave = async () =>
-    !useViewStateStore.getState().isUnsaved || (await askForUnsavedFile());
+  const confirmLeave = () => confirmReplace('words');
 
   const handleNewPress = async (type?: SheetType) => {
     if (await confirmLeave()) newDocument(type);
   };
 
   const handleOpenPress = async () => {
-    if (await confirmLeave()) await openPickedDocument(navigate);
+    await openPickedDocument(navigate, confirmReplace);
   };
 
   const doSaveFile = async (askForFile = false) => {
