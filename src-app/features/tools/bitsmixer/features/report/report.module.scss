@@ -159,14 +159,19 @@
 }
 
 .slotOptionsSurface.slotOptionsSurface {
-  width: min(320px, calc(100vw - 24px));
+  width: max-content;
+  min-width: min(320px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
 }
 
 .slotOptions {
   display: grid;
   gap: 8px;
 
+  // The choices set the popover's width; a long sentence wraps in it
   p {
+    width: 0;
+    min-width: 100%;
     margin: 0;
     color: var(--joy-palette-text-secondary);
   }
