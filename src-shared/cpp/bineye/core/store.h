@@ -283,7 +283,8 @@ public:
     // idle chunk gone.
     //
     // One that fits in the memory but not in the budget is given: a small budget isn't a reason
-    // to refuse an op. The chunks keep kChunkFloor of memory then, or the op couldn't write.
+    // to refuse an op. The chunks keep kChunkFloor of memory then, or the op couldn't write, and
+    // more when what's in use can't be evicted.
     bool takeForOp(uint64_t n);
     void giveBackFromOp(uint64_t n);
     uint64_t opUsed() const { return opUsed_.load(); }
@@ -303,6 +304,7 @@ private:
         return used_ + opUsed_ + n > config_.memoryBudget &&
                used_ + n > std::min(kChunkFloor, config_.memoryBudget);
     }
+    bool fitsProcess(uint64_t n) const;
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
     void shrink(Chunk* c, size_t size); // one being written, its writer's alone

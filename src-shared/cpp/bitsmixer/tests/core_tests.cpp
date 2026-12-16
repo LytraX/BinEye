@@ -452,6 +452,26 @@ void opMemoryCount(Tally& t, const std::string& root) {
             t.check(s.used() >= before - 2 * kMiB && pool.dropped() == 0,
                     std::string(l.what) + ": refused with every kept result still there");
     }
+    for (const bool room : {true, false}) {
+        // 40 MiB in use that can't be spilled, an op of 94 MiB, and a budget of 64
+        const std::string what = room ? "beside values in use" : "the same, past the process";
+        StoreConfig cfg = config(64 * kMiB, kMiB, root);
+        cfg.spill = false;
+        cfg.memoryLimit = (room ? 192 : 128) * kMiB;
+        cfg.waitMs = 0; // as in the web worker
+        Store s(cfg);
+        ValuePool pool(s);
+        std::vector<Rope> used;
+        for (int i = 0; i < 40; ++i) {
+            data[0] = static_cast<uint8_t>(i);
+            used.push_back(ropeFromBytes(s, data.data(), data.size()));
+        }
+        Rope in = ropeFromBytes(s, text.data(), 100'000);
+        std::string e = errorOf([&] { runOp(s, *xz, {}, {{"in", in}}); });
+        t.check(e == (room ? "" : "memoryNeed"), what + ": " + e);
+        t.check(s.opUsed() == 0, what + ": given back");
+        t.check(s.stats().peak <= cfg.memoryLimit - 16 * kMiB, what + ": inside the process");
+    }
     {
         Store s(config(64 * kMiB, kMiB, root));
         OpMemoryScope scope(s);

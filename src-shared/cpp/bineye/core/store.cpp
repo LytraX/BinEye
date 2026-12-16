@@ -269,6 +269,11 @@ uint64_t Store::roomForOp() {
     return room;
 }
 
+bool Store::fitsProcess(uint64_t n) const {
+    if (config_.memoryLimit) return used_ + opUsed_ + n + kEngineOwn <= config_.memoryLimit;
+    return n <= plat::memoryForOps();
+}
+
 bool Store::takeForOp(uint64_t n) {
     NoEviction guard;
     if (n >= kAsk && n > roomForOp()) return false;
@@ -475,7 +480,7 @@ void Store::flushGraveyard(std::unique_lock<std::mutex>& l) {
 // Under mutex_. Evicts, waits for other threads, asks the pressure handler, or throws LimitError.
 void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
     auto deadline = Clock::now() + std::chrono::milliseconds(config_.waitMs);
-    bool askedPressure = false;
+    bool askedPressure = false, waited = false;
     while (over(n)) {
         if (evictOne(l)) continue;
         // The references evictOne() kept from being dropped under the lock may be the last ones:
@@ -494,6 +499,12 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
             l.lock();
             if (freed) continue;
             askedPressure = true;
+        }
+        // Nothing can go, and an op's memory is what's in the way: the chunks alone within the
+        // budget are right while the process holds both. Other threads' pins get a moment first
+        if (opUsed_ && used_ + n <= config_.memoryBudget) {
+            if ((waited || Clock::now() >= deadline) && fitsProcess(n)) break;
+            waited = true;
         }
         if (Clock::now() < deadline) {
             released_.wait_for(l, std::chrono::milliseconds(5));

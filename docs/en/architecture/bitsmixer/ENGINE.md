@@ -186,7 +186,8 @@ The store's rules:
     XZ compress), or its first pieces would evict values for a run its last piece refuses.
   - **An op larger than the budget still runs when the process can hold it:** a budget isn't a
     reason to refuse it. The chunks keep 16 MiB then, or the op couldn't write its result; the
-    total passes the budget for that long.
+    total passes the budget for that long. When chunks in use can't be evicted either (no spill, or
+    no room left in it), the chunks may take up to the budget alone, while the process holds both.
   - **The count falls by what it rose:** a block of 64 KiB or more is listed by its address, so
     whoever frees it needs no size. It goes back through `opFree`, libarchive's `free` too; a plain
     `free()` would leave it counted. Smaller blocks aren't counted.
