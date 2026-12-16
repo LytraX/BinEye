@@ -33,6 +33,11 @@ it('other long text is cut to the node’s width', () => {
   expect(drawnSize(result(text)).width).toBeLessThanOrEqual(304);
 });
 
+it('each line end of a value ends a line, a lone carriage return too', () => {
+  const text = 'one\r\ntwo\nthree\rfour';
+  expect(valueLines({ form: 'text', text })).toEqual(['one', 'two', 'three', 'four']);
+});
+
 it('a parameter’s value has room beside a name of wide letters', () => {
   const { width } = drawnSize({
     ...result(''),
