@@ -1,0 +1,180 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "abc",
+      "source": "FIPS 180-4's example",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-digit-changed",
+      "source": "Python's hashlib",
+      "graph": {
+        "nodes": {
+          "first": {
+            "type": "input",
+            "value": {
+              "text": "Pay 100 euros",
+              "valueType": "text"
+            }
+          },
+          "second": {
+            "type": "input",
+            "value": {
+              "text": "Pay 900 euros",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "first.out",
+            "to": "a.in"
+          },
+          {
+            "from": "second.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Of 100",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "b1dbc5c26491e67c95d11e56486ab05e5c4c2a4bb6c9e0d3013955b46fe26f9d"
+            }
+          }
+        },
+        {
+          "name": "Of 900",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "d8fc65ad9890c5f19ce9861d1ca497b6df06ff3d2dc01cf658501a5ea909f399"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha-512-256",
+      "source": "FIPS 180-4's examples",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "short": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1,
+            "params": {
+              "variant": "sha512t256"
+            }
+          },
+          "long": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1,
+            "params": {
+              "variant": "sha512"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "short.in"
+          },
+          {
+            "from": "data.out",
+            "to": "long.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "SHA-512/256",
+          "request": {
+            "node": "short"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23"
+            }
+          }
+        },
+        {
+          "name": "SHA-512",
+          "request": {
+            "node": "long"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

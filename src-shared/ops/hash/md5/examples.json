@@ -1,0 +1,111 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "empty-input",
+      "source": "RFC 1321 section A.5",
+      "graph": {
+        "nodes": {
+          "nothing": {
+            "type": "input",
+            "value": {
+              "text": "",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.md5.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "nothing.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "d41d8cd98f00b204e9800998ecf8427e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "line-break",
+      "source": "Python's hashlib",
+      "graph": {
+        "nodes": {
+          "word": {
+            "type": "input",
+            "value": {
+              "hex": "68656c6c6f"
+            }
+          },
+          "line": {
+            "type": "input",
+            "value": {
+              "hex": "68656c6c6f0a"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "hash.md5.digest",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "hash.md5.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "word.out",
+            "to": "a.in"
+          },
+          {
+            "from": "line.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Of hello",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "5d41402abc4b2a76b9719d911017c592"
+            }
+          }
+        },
+        {
+          "name": "With a line break",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "b1946ac92492d2347c6235b4d2611184"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

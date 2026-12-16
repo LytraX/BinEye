@@ -1,0 +1,117 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "abc",
+      "source": "RFC 7693 Appendix B",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.blake2.blake2s",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "with-a-key",
+      "source": "Python's hashlib.blake2s",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "our secret",
+              "valueType": "text"
+            }
+          },
+          "plain": {
+            "type": "op",
+            "op": "hash.blake2.blake2s",
+            "opVersion": 1
+          },
+          "keyed": {
+            "type": "op",
+            "op": "hash.blake2.blake2s",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "plain.in"
+          },
+          {
+            "from": "message.out",
+            "to": "keyed.in"
+          },
+          {
+            "from": "key.out",
+            "to": "keyed.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Without a key",
+          "request": {
+            "node": "plain"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "e0935b5b6ff3f234555183468c031be5de1c46949d044fa0afb39ff3f50adb7c"
+            }
+          }
+        },
+        {
+          "name": "With the key",
+          "request": {
+            "node": "keyed"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "79f989677f603b32857c77448c233161e952c52636f4aeeab068ec075bef95cb"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

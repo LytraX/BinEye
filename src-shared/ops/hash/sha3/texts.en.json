@@ -23,5 +23,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "not-keccak": "The SHA3-256 of an empty input. A tool that gives C5 D2 46 01 … for it makes Keccak-256, whose padding is another.",
+    "not-sha-256": "SHA3-256 and SHA-256 both give 32 bytes, and they are two different functions."
+  }
 }

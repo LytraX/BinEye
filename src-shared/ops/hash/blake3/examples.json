@@ -1,0 +1,138 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "longer-output",
+      "source": "Python, from BLAKE3's specification, checked on its published test vectors",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "short": {
+            "type": "op",
+            "op": "hash.blake3.digest",
+            "opVersion": 1,
+            "params": {
+              "length": 16
+            }
+          },
+          "long": {
+            "type": "op",
+            "op": "hash.blake3.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "short.in"
+          },
+          {
+            "from": "data.out",
+            "to": "long.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "16 bytes",
+          "request": {
+            "node": "short"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "6437b3ac38465133ffb63b75273a8db5"
+            }
+          }
+        },
+        {
+          "name": "32 bytes",
+          "request": {
+            "node": "long"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-contexts",
+      "source": "Python, from BLAKE3's specification, checked on its published test vectors",
+      "graph": {
+        "nodes": {
+          "secret": {
+            "type": "input",
+            "value": {
+              "text": "one shared secret",
+              "valueType": "text"
+            }
+          },
+          "files": {
+            "type": "op",
+            "op": "hash.blake3.digest",
+            "opVersion": 1,
+            "params": {
+              "mode": "derive",
+              "context": "example.com 2026-01-15 files"
+            }
+          },
+          "mail": {
+            "type": "op",
+            "op": "hash.blake3.digest",
+            "opVersion": 1,
+            "params": {
+              "mode": "derive",
+              "context": "example.com 2026-01-15 mail"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "secret.out",
+            "to": "files.in"
+          },
+          {
+            "from": "secret.out",
+            "to": "mail.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key for files",
+          "request": {
+            "node": "files"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "72bcbb2ad6a4c5222af117026a604b231bfbbd47468457d436ca6b893dfb6c00"
+            }
+          }
+        },
+        {
+          "name": "Key for mail",
+          "request": {
+            "node": "mail"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "dc7d4722b8baf0f19659cc3c412282526aac409329456506adc2bf118a7e2297"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

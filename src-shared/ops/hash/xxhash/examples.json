@@ -1,0 +1,116 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "two-of-64-bits",
+      "source": "Python's xxhash",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "old": {
+            "type": "op",
+            "op": "hash.xxhash.digest",
+            "opVersion": 1
+          },
+          "new": {
+            "type": "op",
+            "op": "hash.xxhash.digest",
+            "opVersion": 1,
+            "params": {
+              "variant": "xxh3v64"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "old.in"
+          },
+          {
+            "from": "data.out",
+            "to": "new.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "XXH64",
+          "request": {
+            "node": "old"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "44bc2cf5ad770999"
+            }
+          }
+        },
+        {
+          "name": "XXH3-64",
+          "request": {
+            "node": "new"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "78af5f94892f3950"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "seed-too-big",
+      "source": "by hand, from XXH32's 32-bit seed",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.xxhash.digest",
+            "opVersion": 1,
+            "params": {
+              "variant": "xxh32",
+              "seed": 4294967296
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "hash.xxhash.digest.errors.seedRange",
+            "errorValues": {
+              "value": "4294967296",
+              "variant": "XXH32",
+              "max": "4294967295 (0xFFFFFFFF)"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

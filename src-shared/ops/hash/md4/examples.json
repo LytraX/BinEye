@@ -1,0 +1,112 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "abc",
+      "source": "RFC 1320 section A.5",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.md4.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "a448017aaf21d8525fc10ae87aa6729d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ntlm-password",
+      "source": "PyCryptodome's MD4",
+      "graph": {
+        "nodes": {
+          "utf8": {
+            "type": "input",
+            "value": {
+              "text": "password",
+              "valueType": "text"
+            }
+          },
+          "utf16": {
+            "type": "input",
+            "value": {
+              "hex": "700061007300730077006f0072006400"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "hash.md4.digest",
+            "opVersion": 1
+          },
+          "ntlm": {
+            "type": "op",
+            "op": "hash.md4.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "utf8.out",
+            "to": "a.in"
+          },
+          {
+            "from": "utf16.out",
+            "to": "ntlm.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Of UTF-8",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "8a9d093f14f8701df17732b2bb182c74"
+            }
+          }
+        },
+        {
+          "name": "Of UTF-16LE",
+          "request": {
+            "node": "ntlm"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "8846f7eaee8fb117ad06bdd830b7586c"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

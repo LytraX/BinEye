@@ -1,0 +1,112 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "abc",
+      "source": "RFC 7693 Appendix A",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.blake2.blake2b",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "shorter-length",
+      "source": "Python's hashlib.blake2b",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "short": {
+            "type": "op",
+            "op": "hash.blake2.blake2b",
+            "opVersion": 1,
+            "params": {
+              "length": 16
+            }
+          },
+          "long": {
+            "type": "op",
+            "op": "hash.blake2.blake2b",
+            "opVersion": 1,
+            "params": {
+              "length": 32
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "short.in"
+          },
+          {
+            "from": "data.out",
+            "to": "long.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "16 bytes",
+          "request": {
+            "node": "short"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "cf4ab791c62b8d2b2109c90275287816"
+            }
+          }
+        },
+        {
+          "name": "32 bytes",
+          "request": {
+            "node": "long"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

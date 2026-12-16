@@ -1,0 +1,134 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "two-variants",
+      "source": "the FNV authors' test values (test_fnv.c)",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "a",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "hash.fnv.digest",
+            "opVersion": 1
+          },
+          "one": {
+            "type": "op",
+            "op": "hash.fnv.digest",
+            "opVersion": 1,
+            "params": {
+              "variant": "fnv1v32"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "a.in"
+          },
+          {
+            "from": "data.out",
+            "to": "one.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "FNV-1a 32",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "e40c292c"
+            }
+          }
+        },
+        {
+          "name": "FNV-1 32",
+          "request": {
+            "node": "one"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "050c5d7e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "as-a-number",
+      "source": "the FNV authors' test values (test_fnv.c)",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "foobar",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.fnv.digest",
+            "opVersion": 1
+          },
+          "number": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1,
+            "params": {
+              "type": "int32",
+              "order": "big"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          },
+          {
+            "from": "hash.out",
+            "to": "number.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "bf9cf968"
+            }
+          }
+        },
+        {
+          "name": "As a number",
+          "request": {
+            "node": "number"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0002200068f99cbf"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

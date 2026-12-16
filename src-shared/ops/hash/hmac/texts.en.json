@@ -38,5 +38,9 @@
       "tooltip": "Any length, empty included. It can be wired from another node"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "key-and-message": "Whoever has the key, here the bytes of Jefe, can make the same MAC of the message and compare.",
+    "not-key-then-text": "HMAC with SHA-256 isn't the SHA-256 of the key with the message after it."
+  }
 }

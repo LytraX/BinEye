@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "abc": "The MD4 digest of abc: 16 bytes.",
+    "ntlm-password": "NTLM takes the MD4 of a password in UTF-16LE, a zero byte after each of these letters; as UTF-8 it has another digest."
+  }
 }

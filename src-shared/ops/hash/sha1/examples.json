@@ -1,0 +1,84 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "abc",
+      "source": "FIPS 180-4's example",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.sha1.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "a9993e364706816aba3e25717850c26c9cd0d89d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "git-blob",
+      "source": "git hash-object",
+      "graph": {
+        "nodes": {
+          "blob": {
+            "type": "input",
+            "value": {
+              "hex": "626c6f6220360068656c6c6f0a"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.sha1.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "blob.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Its name in git",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ce013625030ba8dba906f756967f9e9ca394464a"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
