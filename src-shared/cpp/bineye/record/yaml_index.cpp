@@ -223,7 +223,9 @@ struct YamlIndexer::Impl {
             size_t p = static_cast<size_t>(static_cast<const char*>(f) - d);
             uint64_t off = base + p;
             for (; k < hashRanges.size() && hashRanges[k].off <= off; ++k) {
-                if (hashRanges[k].block) headerComment(hashRanges[k]);
+                // A name with an anchor is there twice: as the name and as the anchor's value
+                const bool again = k && hashRanges[k - 1].off == hashRanges[k].off;
+                if (hashRanges[k].block && !again) headerComment(hashRanges[k]);
                 covered = std::max(covered, hashRanges[k].off + hashRanges[k].len);
             }
             char before = p ? d[p - 1] : '\n';
