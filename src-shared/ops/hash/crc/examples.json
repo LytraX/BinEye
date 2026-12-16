@@ -1,0 +1,170 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "three-presets",
+      "source": "the CRC RevEng catalogue's check values",
+      "graph": {
+        "nodes": {
+          "digits": {
+            "type": "input",
+            "value": {
+              "text": "123456789",
+              "valueType": "text"
+            }
+          },
+          "iso": {
+            "type": "op",
+            "op": "hash.crc.checksum",
+            "opVersion": 1
+          },
+          "iscsi": {
+            "type": "op",
+            "op": "hash.crc.checksum",
+            "opVersion": 1,
+            "params": {
+              "preset": "crc32Iscsi"
+            }
+          },
+          "bzip2": {
+            "type": "op",
+            "op": "hash.crc.checksum",
+            "opVersion": 1,
+            "params": {
+              "preset": "crc32Bzip2"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "digits.out",
+            "to": "iso.in"
+          },
+          {
+            "from": "digits.out",
+            "to": "iscsi.in"
+          },
+          {
+            "from": "digits.out",
+            "to": "bzip2.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "ISO-HDLC",
+          "request": {
+            "node": "iso"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000220002639f4cb"
+            }
+          }
+        },
+        {
+          "name": "ISCSI",
+          "request": {
+            "node": "iscsi"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00022000839206e3"
+            }
+          }
+        },
+        {
+          "name": "BZIP2",
+          "request": {
+            "node": "bzip2"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00022000181989fc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "byte-order",
+      "source": "the CRC RevEng catalogue's check values; the byte orders from PNG 1.2 section 2.1 and RFC 1952",
+      "graph": {
+        "nodes": {
+          "digits": {
+            "type": "input",
+            "value": {
+              "text": "123456789",
+              "valueType": "text"
+            }
+          },
+          "crc": {
+            "type": "op",
+            "op": "hash.crc.checksum",
+            "opVersion": 1
+          },
+          "png": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "type": "int32",
+              "order": "big"
+            }
+          },
+          "gzip": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "type": "int32"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "digits.out",
+            "to": "crc.in"
+          },
+          {
+            "from": "crc.out",
+            "to": "png.in"
+          },
+          {
+            "from": "crc.out",
+            "to": "gzip.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "In a PNG",
+          "request": {
+            "node": "png"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "cbf43926"
+            }
+          }
+        },
+        {
+          "name": "In a gzip file",
+          "request": {
+            "node": "gzip"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "2639f4cb"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

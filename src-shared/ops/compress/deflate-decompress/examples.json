@@ -1,0 +1,152 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "gzip",
+      "source": "Python's gzip",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "1f8b080000000000020a4b4dcec85748c5240095c7223918000000"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.deflate.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo echo echo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "zlib-not-gzip",
+      "source": "Python's zlib",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "78da4b4dcec85748c524006b52089c"
+            }
+          },
+          "gzip": {
+            "type": "op",
+            "op": "compress.deflate.decompress",
+            "opVersion": 1
+          },
+          "zlib": {
+            "type": "op",
+            "op": "compress.deflate.decompress",
+            "opVersion": 1,
+            "params": {
+              "format": "zlib"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "gzip.in"
+          },
+          {
+            "from": "data.out",
+            "to": "zlib.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As gzip",
+          "request": {
+            "node": "gzip"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "compress.deflate.decompress.errors.notFormatIs",
+            "errorValues": {
+              "format": "gzip",
+              "head": "78 DA 4B 4D",
+              "other": "zlib"
+            }
+          }
+        },
+        {
+          "name": "As zlib",
+          "request": {
+            "node": "zlib"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo echo echo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "changed-byte",
+      "source": "by hand, from RFC 1951 and RFC 1952",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "1f8b08000000000000ff010500faff6a656c6c6f86a6103605000000"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.deflate.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "compress.deflate.decompress.errors.badCheck",
+            "errorValues": {
+              "format": "gzip",
+              "check": "CRC-32",
+              "offset": "24"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

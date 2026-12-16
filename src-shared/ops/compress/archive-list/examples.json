@@ -1,0 +1,108 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "names",
+      "source": "Python's zipfile",
+      "graph": {
+        "nodes": {
+          "zip": {
+            "type": "input",
+            "value": {
+              "hex": "504b0304140000000000c04b2f5c5fdeb4a80e0000000e0000000a000000726561646d652e74787452656164206d652066697273742e504b0304140000000000c04b2f5c87b61fb009000000090000000e0000006e6f7465732f746f646f2e747874427579206d696c6b2e504b01021400140000000000c04b2f5c5fdeb4a80e0000000e0000000a0000000000000000000000800100000000726561646d652e747874504b01021400140000000000c04b2f5c87b61fb009000000090000000e00000000000000000000008001360000006e6f7465732f746f646f2e747874504b05060000000002000200740000006b0000000000"
+            }
+          },
+          "list": {
+            "type": "op",
+            "op": "compress.archive.list",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "zip.out",
+            "to": "list.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Names",
+          "request": {
+            "node": "list",
+            "port": "names"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "readme.txt"
+                },
+                {
+                  "text": "notes/todo.txt"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Count",
+          "request": {
+            "node": "list",
+            "port": "count"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080002"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gzip-is-no-archive",
+      "source": "Python's gzip",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "1f8b080000000000020acb48cdc9c9070086a6103605000000"
+            }
+          },
+          "list": {
+            "type": "op",
+            "op": "compress.archive.list",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "list.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Names",
+          "request": {
+            "node": "list",
+            "port": "names"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "compress.archive.list.errors.detectNoneIs",
+            "errorValues": {
+              "head": "1F 8B 08 00 00 00 00 00",
+              "other": "gzip"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

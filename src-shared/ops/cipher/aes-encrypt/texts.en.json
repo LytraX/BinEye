@@ -59,5 +59,10 @@
   },
   "errors": {
     "notBlocks": "{{mode}} with no padding takes whole 16-byte blocks: {{size}} bytes is {{rest}} past the last whole block"
+  },
+  "examples": {
+    "whole-block-padded": "The text is 16 bytes, a whole block, and PKCS #7 still adds a block; None adds nothing.",
+    "equal-blocks": "The text is the same 16 bytes twice: ECB's two blocks are equal too, and CBC's aren't.",
+    "gcm-tag": "GCM gives two results, a ciphertext as long as the text and a tag, and AES decrypt needs both."
   }
 }

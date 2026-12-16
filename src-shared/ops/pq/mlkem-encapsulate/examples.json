@@ -1,0 +1,159 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "ciphertext-and-secret",
+      "source": "Python, from FIPS 203, checked on ACVP's test vectors; the seeds and the randomness are theirs",
+      "graph": {
+        "nodes": {
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "28266a088b3482439bca01afb7ca5c6136a979b5159985a9484b36b679a5f7b9819eb63577891f7bb9cb98413ccc434adc79a16d6ab3076569ce6291c59b5d64612a7fb0c15013200bc8bebb03a570174b5e4363aed86eb02a220d281fb5457f0a549fc5051d49a6b2015259a2c3084f405e1769952260675586a584904059275a265234ef3abf88c171a80898fc783358bbc9803c8789027d917c9ebacbc568cc18de84c85454b94249586c0c6e2b8a16fa789c51212dd1728ee9b8c6c40528bf93826fa82368419623032af27b5694305816811d3ca85805100e9c1a9621e5089e54cb47f5a8fea0b49ef81c6b5187f48924c7947d6b61697a4a8a18452ef803336ad4be503275bcacc03c181405f7b1dc9b47fb169eb37bbe27e29c763a4e52b9a42520388cf09b8edbcdf41ccf6537190e6156c37cc1aac63c0f90ce78d0b9b190c548d71b6f26cc8f585ea14004b5b30aaa100b2adc1263828833b24e46163b41446f98c882092a39941867b80632e2097674a793935227db0b8577e03a69c50a514c7473c892e3fba7c4316bdabc952a70644176687d4191323bad93d85a3ca250868c0747e6c44f6126c874afbec0bdd4503cb2c59a69816e7d4109941467579a1ffe6a4f50fa379051729dab6e2f61432f15be67d667c7cc1054742b2b953078a5cf88d9133087309d88c61da240d99c59137329907b47865321ecd5564e987333b4cb607b0afca86769dc95b2f921357213fcb80c3b152918e9bab2228c0a1b77897ac68ce55088165f87f397da9790873b62c5383c0ccc370f0267cbe195651ccf336182c22ac3924b76c9e779b7a271d166b6d24b84242b7e73cc723f764039f6c851744034c3304db0c091a5764fdc9d593556ff734b82a87ccbc38ca99564d988bbd2d1bf071bb160722d365104fb27610651a8ed817f2742a6b5a1273a61acaf4460b0ab1456a9922351400a1c7d95d856d6e3370622c9c4164bc6b401435624a98b95caeb274f34ce92038d785068cdd8cf44c38d84acb2c466a2756c870ee78c26e738cc451002304eb8c90ab24b6463eb124d779f937a2e3692611d2e34d57b36cc4b2cd3b31ff485c6684d408b972e0d5ca7d2224aae4e"
+            }
+          },
+          "random": {
+            "type": "input",
+            "value": {
+              "hex": "dcacfe4de1c115da106acd1eefeafdc7f0f4e5707453ee2d6b0d69d34cc0ef4a"
+            }
+          },
+          "enc": {
+            "type": "op",
+            "op": "pq.mlkem.encapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "key.out",
+            "to": "enc.ek"
+          },
+          {
+            "from": "random.out",
+            "to": "enc.randomness"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Ciphertext",
+          "request": {
+            "node": "enc",
+            "port": "ciphertext"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ecf4f4fc391bb98393032b21471b8912992e8e08b2a3a9605310fe9645d98dea1493684f792ed3b4f0c09b1d83aef7262f15c674edc9b5c8c582103d32c398e89a8009be2f2e8bfd65f05e45e5c160b0603c1fae7ba6331a66c687902b1b78767f18abfb26f1ebcd99b276cd399ffb2f4509de15b5ac020265fc74ca0a34ce90fd0ff081f06d6f042036f3fd60b8b5a6201f80319864920aa86f4934701a25040fca444212db0cbd717cb9d8a30b8b57330889be683806d1959605bdc3fb2921d992bfb910dd0fa29953a79781f221ecad769d991d03b60331e1fb7b3da81fd3d35ed7d1bb87fb84cff1b9d77bec509c39ab236c20581d0d710310cab8b1ad4644c812d4dcc9816ff1eee2568ef5b54f10a24bb81d277d894a7b3f8ba5aedc2e1ce7a297c618b04c78c8d4b1156bf85bfae3b544515957dc576b933ce67182346c04def97cfc7a5f09f1f8c89e8d283a0b8546ce669a4d35f59985b98f6e06b9952c9fee74f56d7718a7da6196c80948ec777900516e398be5455e2561e1989d912aab004ff45b079e676c7fa06088ba60cbe5cb652f71a2baf883edde58ebdaf29391b88a63cd0b9cbf7ffaf9773165bb2dd1da5ec363eb2301a105eb88d36d089129044e664594f5fd840f01a519ffc18a0800a9ea3469f7b290eeea31f8ec5ce8e202e6769e32feb2334e336764cb2898930077c4e46c89a0f172755f6a23c8f15435b0f0ac88bf0237b90d4084f24b168742071e0330d87a2971ccc32f2e9994b23c534afda25cfabf784ffdfccf570b5ad71fcdebfbd3f8e4d2aad1a5e48e0d6151bd05d2e9c43f466c0690061396e9aff53bff09c2d1790b61e86ceecb73a335ba91b875957128fcc376912812824f2a8dc79261b4ce33d7bb771359670e7be597cfe521ae81433f67e3749977e028080f4dbf946311fd091bb795c2dd6fd3f98db879458e6afe5e137866af8f1d4e77d316b0a28a189a9570522f6c894d4455b0fe2bd8a7e94556440dbabc3c20221a777f03f4aac979c1af5f47618dfb12aa5ce218de753858dde52975559046e021428823e83324137b1367bc0876"
+            }
+          }
+        },
+        {
+          "name": "Shared secret",
+          "request": {
+            "node": "enc",
+            "port": "secret"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "9693863e3c2fd8ddd49dbee67d93860cda866a3495f9876eaf39e78b209818b7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "other-randomness",
+      "source": "Python, from FIPS 203, checked on ACVP's test vectors; the seeds and the randomness are theirs",
+      "graph": {
+        "nodes": {
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "28266a088b3482439bca01afb7ca5c6136a979b5159985a9484b36b679a5f7b9819eb63577891f7bb9cb98413ccc434adc79a16d6ab3076569ce6291c59b5d64612a7fb0c15013200bc8bebb03a570174b5e4363aed86eb02a220d281fb5457f0a549fc5051d49a6b2015259a2c3084f405e1769952260675586a584904059275a265234ef3abf88c171a80898fc783358bbc9803c8789027d917c9ebacbc568cc18de84c85454b94249586c0c6e2b8a16fa789c51212dd1728ee9b8c6c40528bf93826fa82368419623032af27b5694305816811d3ca85805100e9c1a9621e5089e54cb47f5a8fea0b49ef81c6b5187f48924c7947d6b61697a4a8a18452ef803336ad4be503275bcacc03c181405f7b1dc9b47fb169eb37bbe27e29c763a4e52b9a42520388cf09b8edbcdf41ccf6537190e6156c37cc1aac63c0f90ce78d0b9b190c548d71b6f26cc8f585ea14004b5b30aaa100b2adc1263828833b24e46163b41446f98c882092a39941867b80632e2097674a793935227db0b8577e03a69c50a514c7473c892e3fba7c4316bdabc952a70644176687d4191323bad93d85a3ca250868c0747e6c44f6126c874afbec0bdd4503cb2c59a69816e7d4109941467579a1ffe6a4f50fa379051729dab6e2f61432f15be67d667c7cc1054742b2b953078a5cf88d9133087309d88c61da240d99c59137329907b47865321ecd5564e987333b4cb607b0afca86769dc95b2f921357213fcb80c3b152918e9bab2228c0a1b77897ac68ce55088165f87f397da9790873b62c5383c0ccc370f0267cbe195651ccf336182c22ac3924b76c9e779b7a271d166b6d24b84242b7e73cc723f764039f6c851744034c3304db0c091a5764fdc9d593556ff734b82a87ccbc38ca99564d988bbd2d1bf071bb160722d365104fb27610651a8ed817f2742a6b5a1273a61acaf4460b0ab1456a9922351400a1c7d95d856d6e3370622c9c4164bc6b401435624a98b95caeb274f34ce92038d785068cdd8cf44c38d84acb2c466a2756c870ee78c26e738cc451002304eb8c90ab24b6463eb124d779f937a2e3692611d2e34d57b36cc4b2cd3b31ff485c6684d408b972e0d5ca7d2224aae4e"
+            }
+          },
+          "r1": {
+            "type": "input",
+            "value": {
+              "hex": "dcacfe4de1c115da106acd1eefeafdc7f0f4e5707453ee2d6b0d69d34cc0ef4a"
+            }
+          },
+          "r2": {
+            "type": "input",
+            "value": {
+              "hex": "ae20c9ec4338ea981044ef1a50be66910559525a020e87026bdaa78d3b1aea5d"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "pq.mlkem.encapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512"
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "pq.mlkem.encapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "key.out",
+            "to": "a.ek"
+          },
+          {
+            "from": "r1.out",
+            "to": "a.randomness"
+          },
+          {
+            "from": "key.out",
+            "to": "b.ek"
+          },
+          {
+            "from": "r2.out",
+            "to": "b.randomness"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First secret",
+          "request": {
+            "node": "a",
+            "port": "secret"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "9693863e3c2fd8ddd49dbee67d93860cda866a3495f9876eaf39e78b209818b7"
+            }
+          }
+        },
+        {
+          "name": "Second secret",
+          "request": {
+            "node": "b",
+            "port": "secret"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "38d9214dd2bbc9e76be4162813bb80ecc2d59c4adc4e401a1e5eeebbe2c83cf6"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

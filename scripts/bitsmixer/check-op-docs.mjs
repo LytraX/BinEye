@@ -8,72 +8,11 @@
 // check` runs this, and so does CI.
 //
 //   node scripts/bitsmixer/check-op-docs.mjs
-//
-// ALLOWLIST: the public ops that existed without examples when this check came, sorted. It only
-// shrinks: an op on it that gains examples fails the check until it is taken off, and an id on it
-// that isn't a public op fails it too. A new op is never added to the list: it comes with its
-// examples.
 import { OPS_DIR } from './lib/ops.mjs';
 import { importRepo } from './lib/ts-hooks.mjs';
 
-const ALLOWLIST = [
-  'cipher.aes.decrypt',
-  'cipher.aes.encrypt',
-  'cipher.blowfish.decrypt',
-  'cipher.blowfish.encrypt',
-  'cipher.chacha20.crypt',
-  'cipher.chacha20.poly1305-decrypt',
-  'cipher.chacha20.poly1305-encrypt',
-  'cipher.des.decrypt',
-  'cipher.des.encrypt',
-  'cipher.rc4.crypt',
-  'cipher.rot.caesar',
-  'cipher.rot.rot13',
-  'cipher.rot.rot47',
-  'compress.archive.extract',
-  'compress.archive.list',
-  'compress.bzip2.compress',
-  'compress.bzip2.decompress',
-  'compress.deflate.compress',
-  'compress.deflate.decompress',
-  'compress.xz.compress',
-  'compress.xz.decompress',
-  'compress.zstd.compress',
-  'compress.zstd.decompress',
-  'hash.adler32.checksum',
-  'hash.blake2.blake2b',
-  'hash.blake2.blake2s',
-  'hash.blake3.digest',
-  'hash.crc.checksum',
-  'hash.fnv.digest',
-  'hash.hmac.digest',
-  'hash.md4.digest',
-  'hash.md5.digest',
-  'hash.murmur3.digest',
-  'hash.ripemd160.digest',
-  'hash.sha1.digest',
-  'hash.sha2.digest',
-  'hash.sha3.digest',
-  'hash.shake.digest',
-  'hash.whirlpool.digest',
-  'hash.xxhash.digest',
-  'kdf.hkdf.derive',
-  'kdf.pbkdf2.derive',
-  'kdf.scrypt.derive',
-  'pq.mldsa.keygen',
-  'pq.mldsa.sign',
-  'pq.mldsa.verify',
-  'pq.mlkem.decapsulate',
-  'pq.mlkem.encapsulate',
-  'pq.mlkem.keygen',
-];
-
 const { checkOpDocs } = await importRepo('scripts/bitsmixer/lib/op-docs.ts');
-const problems = checkOpDocs(OPS_DIR, ALLOWLIST);
+const problems = checkOpDocs(OPS_DIR);
 for (const p of problems) console.log(p);
-console.log(
-  problems.length
-    ? `op docs: ${problems.length} problem(s)`
-    : `op docs: ok (${ALLOWLIST.length} public ops still without examples)`
-);
+console.log(problems.length ? `op docs: ${problems.length} problem(s)` : 'op docs: ok');
 process.exit(problems.length ? 1 : 0);

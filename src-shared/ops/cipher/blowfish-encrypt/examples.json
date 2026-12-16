@@ -1,0 +1,145 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "whole-block-padded",
+      "source": "the Blowfish reference code's test value; PyCryptodome's Blowfish",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "BLOWFISH",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "abcdefghijklmnopqrstuvwxyz",
+              "valueType": "text"
+            }
+          },
+          "plain": {
+            "type": "op",
+            "op": "cipher.blowfish.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "padding": "none"
+            }
+          },
+          "padded": {
+            "type": "op",
+            "op": "cipher.blowfish.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "plain.in"
+          },
+          {
+            "from": "key.out",
+            "to": "plain.key"
+          },
+          {
+            "from": "text.out",
+            "to": "padded.in"
+          },
+          {
+            "from": "key.out",
+            "to": "padded.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "None: 8 bytes",
+          "request": {
+            "node": "plain"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "324ed0fef413a203"
+            }
+          }
+        },
+        {
+          "name": "PKCS #7: 16 bytes",
+          "request": {
+            "node": "padded"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "324ed0fef413a2038aeabdf4f7afaaae"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "any-length",
+      "source": "PyCryptodome's Blowfish",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hello",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "abcdefghijklmnopqrstuvwxyz",
+              "valueType": "text"
+            }
+          },
+          "ofb": {
+            "type": "op",
+            "op": "cipher.blowfish.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ofb",
+              "iv": {
+                "hex": "0001020304050607"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "ofb.in"
+          },
+          {
+            "from": "key.out",
+            "to": "ofb.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Ciphertext",
+          "request": {
+            "node": "ofb"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "5f46f9a93e"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

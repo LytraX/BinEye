@@ -28,5 +28,9 @@
     "mostOutput": "The decompressed {{format}} data passed Most output ({{limit}} bytes). Raise it if the data is meant to be this large: a few bytes that expand this far may be a decompression bomb",
     "memory": "There isn't enough memory to decompress {{format}}",
     "window": "This {{format}} frame needs a window of {{window}} bytes; at most {{max}} (128 MiB, zstd's default without --long) is read"
+  },
+  "examples": {
+    "repeated-byte": "The frame has one letter, its last byte, and its block says that it's repeated 20 times.",
+    "two-frames": "The input is two .zst files, one after the other: it's read to the end, and both texts come out."
   }
 }

@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "abc": "The RIPEMD-160 digest of abc: 20 bytes.",
+    "hash160": "The second step of HASH160, which Bitcoin's addresses use: the input is the SHA-256 digest of a public key."
+  }
 }

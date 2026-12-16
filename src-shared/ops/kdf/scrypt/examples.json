@@ -1,0 +1,107 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "rfc-7914",
+      "source": "RFC 7914 section 12",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "password",
+              "valueType": "text"
+            }
+          },
+          "salt": {
+            "type": "input",
+            "value": {
+              "text": "NaCl",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.scrypt.derive",
+            "opVersion": 1,
+            "params": {
+              "n": 1024,
+              "p": 16
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "key.in"
+          },
+          {
+            "from": "salt.out",
+            "to": "key.salt"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key",
+          "request": {
+            "node": "key"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "n-a-power-of-two",
+      "source": "by hand, from RFC 7914 section 2",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "password",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.scrypt.derive",
+            "opVersion": 1,
+            "params": {
+              "salt": {
+                "hex": "4e61436c"
+              },
+              "n": 1000
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "key.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key",
+          "request": {
+            "node": "key"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "kdf.scrypt.derive.errors.notPowerOfTwo",
+            "errorValues": {
+              "n": "1000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "empty-input": "An empty input has a digest too: where this one turns up, there was probably nothing to hash.",
+    "line-break": "The second input ends in a line break, 0A, as a text file often does, and it's hashed too."
+  }
 }

@@ -25,5 +25,10 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "abc": "The SHA-256 digest of abc: 32 bytes.",
+    "one-digit-changed": "The two texts differ in one digit, and their digests don't look alike.",
+    "sha-512-256": "SHA-512/256 isn't SHA-512 cut to 32 bytes: it starts from other values."
+  }
 }

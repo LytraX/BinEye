@@ -1,0 +1,148 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "fips-81",
+      "source": "FIPS 81 Table B1",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Now is the time for all ",
+              "valueType": "text"
+            }
+          },
+          "des": {
+            "type": "op",
+            "op": "cipher.des.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "key": {
+                "hex": "0123456789abcdef"
+              },
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "des.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Ciphertext",
+          "request": {
+            "node": "des"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3fa40e8a984d48156a271787ab8883f9893d51ec4b563b53"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "weak-key",
+      "source": "PyCryptodome's DES; FIPS 74 section 3.6",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "8 bytes!",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "hex": "0101010101010101"
+            }
+          },
+          "once": {
+            "type": "op",
+            "op": "cipher.des.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "padding": "none"
+            }
+          },
+          "twice": {
+            "type": "op",
+            "op": "cipher.des.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "once.in"
+          },
+          {
+            "from": "key.out",
+            "to": "once.key"
+          },
+          {
+            "from": "once.out",
+            "to": "twice.in"
+          },
+          {
+            "from": "key.out",
+            "to": "twice.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Once",
+          "request": {
+            "node": "once"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "5880413a1e987926"
+            }
+          }
+        },
+        {
+          "name": "Weak key",
+          "request": {
+            "node": "once",
+            "port": "weakKey"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080001"
+            }
+          }
+        },
+        {
+          "name": "Twice",
+          "request": {
+            "node": "twice"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "8 bytes!"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

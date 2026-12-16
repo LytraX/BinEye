@@ -31,5 +31,9 @@
   },
   "errors": {
     "tooLong": "RFC 8439 encrypts at most {{limit}} bytes under one nonce (2^32 − 1 blocks of 64): this input is longer"
+  },
+  "examples": {
+    "ciphertext-and-tag": "There are two results, a ciphertext as long as the text and a 16-byte tag, and decrypting needs both.",
+    "another-nonce": "The nonces differ in their last byte alone, and the two ciphertexts of the same text have nothing in common to see."
   }
 }

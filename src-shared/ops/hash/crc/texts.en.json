@@ -62,5 +62,9 @@
   },
   "errors": {
     "tooWide": "{{name}} has {{bits}} significant bits: a {{width}}-bit CRC takes at most {{width}}"
+  },
+  "examples": {
+    "three-presets": "Three CRCs of 32 bits give three numbers for the same digits, so two programs have to use the same one; the first is CBF43926 in hex.",
+    "byte-order": "The same CRC is written in two orders: big-endian in a PNG, little-endian in a gzip file or a ZIP."
   }
 }

@@ -30,7 +30,8 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 - **A change to what BinEye saves** keeps the format tests passing:
   [Formats](docs/en/architecture/formats/README.md). Test fixtures are files written by released
   versions, never snapshots of what the current code writes.
-- **Commit subjects are `type(scope): what changed`**, at most 100 characters, the reasons in the
-  body: [CONTRIBUTING.md, Commit messages](CONTRIBUTING.md#commit-messages).
+- **Commit subjects are `type(scope): what changed`**, at most 100 characters. A body only for what
+  the subject and the diff can't show, such as a bug's cause:
+  [CONTRIBUTING.md, Commit messages](CONTRIBUTING.md#commit-messages).
 - **A change users see gets a line in [CHANGELOG.md](CHANGELOG.md)**, in the same pull request.
 - **Tests never touch your own app data**: give a test its own profile and data folder.

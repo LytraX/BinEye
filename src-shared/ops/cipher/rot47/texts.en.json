@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "twice": "There are 94 characters from ! to ~, so 47 places twice give the text back.",
+    "digits-too": "ROT47 changes the digits and the ! too, where ROT13 changes the letters alone."
+  }
 }

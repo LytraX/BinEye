@@ -1,0 +1,113 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "wraps-around",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Gate 7, xyz",
+              "valueType": "text"
+            }
+          },
+          "caesar": {
+            "type": "op",
+            "op": "cipher.rot.caesar",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "caesar.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "caesar"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Jdwh 7, abc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Phhw dw qrrq",
+              "valueType": "text"
+            }
+          },
+          "back": {
+            "type": "op",
+            "op": "cipher.rot.caesar",
+            "opVersion": 1,
+            "params": {
+              "direction": "decrypt"
+            }
+          },
+          "other": {
+            "type": "op",
+            "op": "cipher.rot.caesar",
+            "opVersion": 1,
+            "params": {
+              "direction": "decrypt",
+              "shift": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "back.in"
+          },
+          {
+            "from": "text.out",
+            "to": "other.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Shift 3",
+          "request": {
+            "node": "back"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet at noon"
+            }
+          }
+        },
+        {
+          "name": "Shift 4",
+          "request": {
+            "node": "other"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Ldds zs mnnm"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

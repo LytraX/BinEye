@@ -1,0 +1,135 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "block-size",
+      "source": "the bzip2 file format's header",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hello",
+              "valueType": "text"
+            }
+          },
+          "small": {
+            "type": "op",
+            "op": "compress.bzip2.compress",
+            "opVersion": 1,
+            "params": {
+              "blockSize": 1
+            }
+          },
+          "large": {
+            "type": "op",
+            "op": "compress.bzip2.compress",
+            "opVersion": 1
+          },
+          "a": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "length": 4
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "length": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "small.in"
+          },
+          {
+            "from": "text.out",
+            "to": "large.in"
+          },
+          {
+            "from": "small.out",
+            "to": "a.in"
+          },
+          {
+            "from": "large.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Block size 1",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BZh1"
+            }
+          }
+        },
+        {
+          "name": "Block size 9",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BZh9"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-input",
+      "source": "the bzip2 file format; Python's bz2",
+      "graph": {
+        "nodes": {
+          "nothing": {
+            "type": "input",
+            "value": {
+              "text": "",
+              "valueType": "text"
+            }
+          },
+          "bzip2": {
+            "type": "op",
+            "op": "compress.bzip2.compress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "nothing.out",
+            "to": "bzip2.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Compressed",
+          "request": {
+            "node": "bzip2"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "425a683917724538509000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

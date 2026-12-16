@@ -1,0 +1,109 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "xz-file",
+      "source": "Python's lzma",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "fd377a585a000004e6d6b4460200210116000000742fe5a301000468656c6c6f00000000b137b9dbe5da1e9b00011d05b82d80af1fb6f37d010000000004595a"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.xz.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "hello"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "old-lzma",
+      "source": "Python's lzma",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "5d00008000ffffffffffffffff00341949ee8e6821ffffffb9e00000"
+            }
+          },
+          "xz": {
+            "type": "op",
+            "op": "compress.xz.decompress",
+            "opVersion": 1
+          },
+          "lzma": {
+            "type": "op",
+            "op": "compress.xz.decompress",
+            "opVersion": 1,
+            "params": {
+              "format": "lzma"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "xz.in"
+          },
+          {
+            "from": "file.out",
+            "to": "lzma.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As xz",
+          "request": {
+            "node": "xz"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "compress.xz.decompress.errors.notFormat",
+            "errorValues": {
+              "format": "xz",
+              "head": "5D 00 00 80"
+            }
+          }
+        },
+        {
+          "name": "As .lzma",
+          "request": {
+            "node": "lzma"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "hello"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

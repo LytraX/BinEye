@@ -1,0 +1,228 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "whole-block-padded",
+      "source": "PyCryptodome's AES",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon!",
+              "valueType": "text"
+            }
+          },
+          "padded": {
+            "type": "op",
+            "op": "cipher.aes.encrypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f"
+              },
+              "iv": {
+                "hex": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+              }
+            }
+          },
+          "plain": {
+            "type": "op",
+            "op": "cipher.aes.encrypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f"
+              },
+              "iv": {
+                "hex": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+              },
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "padded.in"
+          },
+          {
+            "from": "text.out",
+            "to": "plain.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "PKCS #7: 32 bytes",
+          "request": {
+            "node": "padded"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "26aa508e6e38acc784c041f6fdf04021445b3362971fbc6ef9d0cfbe5fe3240f"
+            }
+          }
+        },
+        {
+          "name": "None: 16 bytes",
+          "request": {
+            "node": "plain"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "26aa508e6e38acc784c041f6fdf04021"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "equal-blocks",
+      "source": "PyCryptodome's AES",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "sixteen letters.sixteen letters.",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "our 16-byte key.",
+              "valueType": "text"
+            }
+          },
+          "ecb": {
+            "type": "op",
+            "op": "cipher.aes.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "padding": "none"
+            }
+          },
+          "cbc": {
+            "type": "op",
+            "op": "cipher.aes.encrypt",
+            "opVersion": 1,
+            "params": {
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "ecb.in"
+          },
+          {
+            "from": "key.out",
+            "to": "ecb.key"
+          },
+          {
+            "from": "text.out",
+            "to": "cbc.in"
+          },
+          {
+            "from": "key.out",
+            "to": "cbc.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "ECB",
+          "request": {
+            "node": "ecb"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "37a2d7bee58c3d07501f6ed0bdaef22a37a2d7bee58c3d07501f6ed0bdaef22a"
+            }
+          }
+        },
+        {
+          "name": "CBC",
+          "request": {
+            "node": "cbc"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "37a2d7bee58c3d07501f6ed0bdaef22ade1c33b7dc7a83ac70fab444eea73a1a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gcm-tag",
+      "source": "PyCryptodome's AES-GCM",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "gcm": {
+            "type": "op",
+            "op": "cipher.aes.encrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "gcm",
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f"
+              },
+              "nonce": {
+                "hex": "a0a1a2a3a4a5a6a7a8a9aaab"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "gcm.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Ciphertext",
+          "request": {
+            "node": "gcm"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "e7e35dcf5ee4562aeb0c956e297dde"
+            }
+          }
+        },
+        {
+          "name": "Tag",
+          "request": {
+            "node": "gcm",
+            "port": "tag"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "29505e3dab322a40a18df9e29c229bae"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

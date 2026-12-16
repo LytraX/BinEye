@@ -96,5 +96,9 @@
     "rarVolumeOther": "This RAR is a volume of a set, not its first: its entries go on in the other volumes, and a set of volumes isn't read here",
     "rarHeadersEncrypted": "This RAR's headers are encrypted (rar -hp): without the password even its names can't be listed, and RAR's encryption isn't read here",
     "rarNoEnd": "The RAR ends at {{offset}} without its end of archive header: it's cut short"
+  },
+  "examples": {
+    "names": "The ZIP has two files, and the one in a folder is named by its whole path.",
+    "gzip-is-no-archive": "A gzip file holds data without a list of files, so it's refused: Deflate decompress opens it."
   }
 }

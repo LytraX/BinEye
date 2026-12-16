@@ -12,5 +12,8 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "abc": "The Whirlpool digest of abc: 64 bytes."
+  }
 }

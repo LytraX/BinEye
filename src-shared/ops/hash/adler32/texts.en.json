@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "two-sums": "Two sums of 16 bits: the second half, 01 27, is 1 plus the bytes, 295; the first, 02 4D, adds up its steps, 98 + 196 + 295 = 589.",
+    "order-of-letters": "Stop and spot have the same letters, and their checksums differ: the order of the bytes counts too."
+  }
 }

@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "abc": "The SHA-1 digest of abc: 20 bytes.",
+    "git-blob": "git names a file's content by this SHA-1: the word blob, the size and a zero byte come before the content, here hello and a line break."
+  }
 }

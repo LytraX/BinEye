@@ -36,5 +36,9 @@
     "mostOutput": "The decompressed {{format}} data passed Most output ({{limit}} bytes). Raise it if the data is meant to be this large: a few bytes that expand this far may be a decompression bomb",
     "memory": "There isn't enough memory to decompress {{format}}",
     "dictionary": "This {{format}} data needs {{need}} bytes of memory to decompress (its dictionary); at most {{max}} are used"
+  },
+  "examples": {
+    "xz-file": "An .xz file that another program made; every one starts with FD 37 7A 58 5A 00.",
+    "old-lzma": "A file in the old .lzma format: read as xz it's refused, and with Format at .lzma it unpacks."
   }
 }

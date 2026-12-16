@@ -25,5 +25,9 @@
       "tooltip": "The output's size in bytes, 1 to 1,048,576. It can be wired from another node"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "longer-output": "A longer output starts with the shorter one: the first 16 bytes are the same.",
+    "two-variants": "SHAKE128 and SHAKE256 both give 32 bytes here: the number in the name isn't the output's size, and Length is."
+  }
 }

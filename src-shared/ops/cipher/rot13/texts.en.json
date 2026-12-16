@@ -12,5 +12,9 @@
     }
   },
   "params": {},
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "twice": "There are 26 letters, so 13 places twice give the text back.",
+    "ascii-letters-only": "The letters A to Z change; the é, the digits and the space stay."
+  }
 }

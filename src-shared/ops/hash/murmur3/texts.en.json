@@ -26,5 +26,9 @@
       "tooltip": "A 32-bit number, 0 to 4294967295; 0 by default"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "as-a-number": "The digest's four bytes are a little-endian number: read as signed, it's what Python's mmh3.hash shows.",
+    "seed": "Two seeds give two hashes of the same input, so hashes are compared under the same seed."
+  }
 }

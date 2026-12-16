@@ -1,0 +1,127 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "twice",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at 12:30",
+              "valueType": "text"
+            }
+          },
+          "once": {
+            "type": "op",
+            "op": "cipher.rot.rot47",
+            "opVersion": 1
+          },
+          "twice": {
+            "type": "op",
+            "op": "cipher.rot.rot47",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "once.in"
+          },
+          {
+            "from": "once.out",
+            "to": "twice.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Once",
+          "request": {
+            "node": "once"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "|66E >6 2E `aib_"
+            }
+          }
+        },
+        {
+          "name": "Twice",
+          "request": {
+            "node": "twice"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet me at 12:30"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "digits-too",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Room 101!",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "cipher.rot.rot47",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "cipher.rot.rot13",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "a.in"
+          },
+          {
+            "from": "text.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "ROT47",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "#@@> `_`P"
+            }
+          }
+        },
+        {
+          "name": "ROT13",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Ebbz 101!"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

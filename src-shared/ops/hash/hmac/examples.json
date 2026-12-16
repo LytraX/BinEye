@@ -1,0 +1,135 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "key-and-message",
+      "source": "RFC 4231 section 4.3",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "what do ya want for nothing?",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "Jefe",
+              "valueType": "text"
+            }
+          },
+          "mac": {
+            "type": "op",
+            "op": "hash.hmac.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "mac.in"
+          },
+          {
+            "from": "key.out",
+            "to": "mac.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "MAC",
+          "request": {
+            "node": "mac"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not-key-then-text",
+      "source": "Python's hmac and hashlib",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "amount=100",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "k3y",
+              "valueType": "text"
+            }
+          },
+          "both": {
+            "type": "input",
+            "value": {
+              "text": "k3yamount=100",
+              "valueType": "text"
+            }
+          },
+          "mac": {
+            "type": "op",
+            "op": "hash.hmac.digest",
+            "opVersion": 1
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "mac.in"
+          },
+          {
+            "from": "key.out",
+            "to": "mac.key"
+          },
+          {
+            "from": "both.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "HMAC",
+          "request": {
+            "node": "mac"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7a9c5ea080b9ca5ac916cc47557769a1189824f3892120b2487d45ead0480caf"
+            }
+          }
+        },
+        {
+          "name": "SHA-256",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "50ac0808c47e1cb3541faddbee06a081d17078e7e2309fc1326d5114d84a2be9"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

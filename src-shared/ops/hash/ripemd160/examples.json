@@ -1,0 +1,84 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "abc",
+      "source": "the RIPEMD-160 authors' test values",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.ripemd160.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hash160",
+      "source": "BIP 173's example key",
+      "graph": {
+        "nodes": {
+          "sha": {
+            "type": "input",
+            "value": {
+              "hex": "0f715baf5d4c2ed329785cef29e562f73488c8a2bb9dbc5700b361d54b9b0554"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.ripemd160.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "sha.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "HASH160",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "751e76e8199196d454941c45d1b3a323f1433bd6"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -32,5 +32,9 @@
   "errors": {
     "badTag": "The tag doesn't match: the output isn't authentic (wrong key, nonce, associated data or tag, or changed ciphertext)",
     "tooLong": "RFC 8439 decrypts at most {{limit}} bytes under one nonce (2^32 − 1 blocks of 64): this input is longer"
+  },
+  "examples": {
+    "with-its-tag": "The tag fits the ciphertext and the associated data, so the text comes out.",
+    "other-associated-data": "The associated data was to: Ada when it was encrypted: with to: Ben the tag doesn't match, and no text comes out."
   }
 }

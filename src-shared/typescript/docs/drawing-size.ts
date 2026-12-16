@@ -36,6 +36,10 @@ const SMALL = 6.6;
 const SIDES = 32;
 /** Between a parameter's name and its value, with room for a name of wide letters */
 const PARAM_GAP = 24;
+/** Between a port's name and its type */
+const PORT_GAP = 16;
+/** What an m or a w of an input's name takes past the other letters; an output's is in smaller type */
+const WIDE = 7;
 const OP_WIDTH = { least: 150, most: 330 };
 /** A value's node is as wide as its lines; its title widens it to this and is cut past it */
 const VALUE_TITLE_MOST = 210;
@@ -69,6 +73,11 @@ export const ERROR_COLUMNS = 34;
 
 const clamp = (value: number, least: number, most: number) =>
   Math.ceil(Math.min(most, Math.max(least, value)));
+
+const portWidth = ({ label, words }: DrawnPort) =>
+  textColumns(label) * LABEL + textColumns(words) * SMALL + SIDES + PORT_GAP;
+
+const wideLetters = ({ label }: DrawnPort) => (label.match(/[mw]/gi)?.length ?? 0) * WIDE;
 
 const titleWidth = (node: DrawnNode) => textColumns(node.title) * LABEL + SIDES;
 
@@ -115,9 +124,8 @@ export function drawnSize(node: DrawnNode, open = false, errorLines = 0): NodeSi
       titleWidth(node),
       node.value ? value.width : 0,
       node.mark && rows.length ? textColumns(rows[0].label) * LABEL + SIDES + MARK : 0,
-      ...[...node.inputs, ...node.outputs].map(
-        p => textColumns(p.label) * LABEL + textColumns(p.words) * SMALL + SIDES + 16
-      ),
+      ...node.inputs.map(p => portWidth(p) + wideLetters(p)),
+      ...node.outputs.map(portWidth),
       ...node.params.map(
         p => textColumns(p.label) * LABEL + textColumns(p.value ?? '') * MONO + SIDES + PARAM_GAP
       )

@@ -41,5 +41,9 @@
   },
   "errors": {
     "notBlocks": "{{mode}} with no padding takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block"
+  },
+  "examples": {
+    "whole-block-padded": "The word is 8 bytes, a whole block, and PKCS #7 still adds a block; None adds nothing.",
+    "any-length": "OFB takes an input of any length and adds no padding: 5 bytes stay 5."
   }
 }

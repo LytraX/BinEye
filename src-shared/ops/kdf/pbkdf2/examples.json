@@ -1,0 +1,227 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "rfc-6070",
+      "source": "RFC 6070 section 2",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "password",
+              "valueType": "text"
+            }
+          },
+          "salt": {
+            "type": "input",
+            "value": {
+              "text": "salt",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.pbkdf2.derive",
+            "opVersion": 1,
+            "params": {
+              "iterations": 4096,
+              "hash": "sha1",
+              "length": 20
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "key.in"
+          },
+          {
+            "from": "salt.out",
+            "to": "key.salt"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key",
+          "request": {
+            "node": "key"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "4b007901b765489abead49d926f721d065a429c1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-salts",
+      "source": "Python's hashlib.pbkdf2_hmac",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "correct horse",
+              "valueType": "text"
+            }
+          },
+          "s1": {
+            "type": "input",
+            "value": {
+              "text": "Ada's salt",
+              "valueType": "text"
+            }
+          },
+          "s2": {
+            "type": "input",
+            "value": {
+              "text": "Ben's salt",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "kdf.pbkdf2.derive",
+            "opVersion": 1,
+            "params": {
+              "iterations": 1000,
+              "length": 16
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "kdf.pbkdf2.derive",
+            "opVersion": 1,
+            "params": {
+              "iterations": 1000,
+              "length": 16
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "a.in"
+          },
+          {
+            "from": "s1.out",
+            "to": "a.salt"
+          },
+          {
+            "from": "password.out",
+            "to": "b.in"
+          },
+          {
+            "from": "s2.out",
+            "to": "b.salt"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First salt",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "6fd482931358261675aa19c82ce3f4c3"
+            }
+          }
+        },
+        {
+          "name": "Second salt",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "c452f17510f3b2c2174b1323c6ef09b2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-iteration-more",
+      "source": "Python's hashlib.pbkdf2_hmac",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "correct horse",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "kdf.pbkdf2.derive",
+            "opVersion": 1,
+            "params": {
+              "salt": {
+                "hex": "73616c74"
+              },
+              "iterations": 1000,
+              "length": 16
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "kdf.pbkdf2.derive",
+            "opVersion": 1,
+            "params": {
+              "salt": {
+                "hex": "73616c74"
+              },
+              "iterations": 1001,
+              "length": 16
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "a.in"
+          },
+          {
+            "from": "password.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "1,000 iterations",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "6e8453a042a842bdb62de0d3c870ec12"
+            }
+          }
+        },
+        {
+          "name": "1,001 iterations",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "fef9bd3f21bf8147ee92e6f8b05d5862"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

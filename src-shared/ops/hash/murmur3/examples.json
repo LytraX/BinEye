@@ -1,0 +1,134 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "as-a-number",
+      "source": "the README of Python's mmh3",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "foo",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.murmur3.digest",
+            "opVersion": 1
+          },
+          "number": {
+            "type": "op",
+            "op": "bridge.number.read",
+            "opVersion": 1,
+            "params": {
+              "type": "int32",
+              "isSigned": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "hash.in"
+          },
+          {
+            "from": "hash.out",
+            "to": "number.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "20c4a5f6"
+            }
+          }
+        },
+        {
+          "name": "As a number",
+          "request": {
+            "node": "number"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0003200020c4a5f6"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "source": "the README of Python's mmh3",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "foo",
+              "valueType": "text"
+            }
+          },
+          "zero": {
+            "type": "op",
+            "op": "hash.murmur3.digest",
+            "opVersion": 1
+          },
+          "other": {
+            "type": "op",
+            "op": "hash.murmur3.digest",
+            "opVersion": 1,
+            "params": {
+              "seed": 42
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "zero.in"
+          },
+          {
+            "from": "data.out",
+            "to": "other.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Seed 0",
+          "request": {
+            "node": "zero"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "20c4a5f6"
+            }
+          }
+        },
+        {
+          "name": "Seed 42",
+          "request": {
+            "node": "other"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "9e482fb1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

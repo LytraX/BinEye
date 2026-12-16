@@ -46,5 +46,10 @@
       "tooltip": "The key's size in bytes, 1 to 1,048,576 (RFC 8018 allows up to (2³² − 1) × the hash's size). It can be wired from another node"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "rfc-6070": "A password and a salt, with 4,096 iterations on SHA-1, give this key of 20 bytes.",
+    "two-salts": "One password with two salts gives two keys, so two people with the same password don't have the same key.",
+    "one-iteration-more": "One iteration more gives another key, so the count has to be kept with the salt."
+  }
 }

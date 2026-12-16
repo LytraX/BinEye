@@ -1,0 +1,164 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "key-pair",
+      "source": "ACVP's ML-DSA-44 keyGen tcId 1",
+      "graph": {
+        "nodes": {
+          "pair": {
+            "type": "op",
+            "op": "pq.mldsa.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44",
+              "seed": {
+                "hex": "7194b13c95231010afd2c909992bd2003ba6f437c3886bdbe3f6b867a14ba161"
+              }
+            }
+          },
+          "sha": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          },
+          "pk": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          },
+          "sk": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "pair.publicKey",
+            "to": "sha.in"
+          },
+          {
+            "from": "pair.publicKey",
+            "to": "pk.in"
+          },
+          {
+            "from": "pair.privateKey",
+            "to": "sk.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Public key's SHA-256",
+          "request": {
+            "node": "sha"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "838b88b6ac41e2c60698173e08ca173d0b0d2839205806e56a8a3d53195f3a03"
+            }
+          }
+        },
+        {
+          "name": "Public key's size",
+          "request": {
+            "node": "pk"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010002005"
+            }
+          }
+        },
+        {
+          "name": "Private key's size",
+          "request": {
+            "node": "sk"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00001000000a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-start",
+      "source": "ACVP's ML-DSA-44 keyGen tcId 1",
+      "graph": {
+        "nodes": {
+          "pair": {
+            "type": "op",
+            "op": "pq.mldsa.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44",
+              "seed": {
+                "hex": "7194b13c95231010afd2c909992bd2003ba6f437c3886bdbe3f6b867a14ba161"
+              }
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "length": 32
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "length": 32
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pair.publicKey",
+            "to": "a.in"
+          },
+          {
+            "from": "pair.privateKey",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Public key's start",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0b89806f0eec39f2891116152ed4319d4260dfb8ac0710765bd497e6e1de1778"
+            }
+          }
+        },
+        {
+          "name": "Private key's start",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0b89806f0eec39f2891116152ed4319d4260dfb8ac0710765bd497e6e1de1778"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

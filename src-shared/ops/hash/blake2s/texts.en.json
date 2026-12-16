@@ -31,5 +31,9 @@
   },
   "errors": {
     "needsKey": "A salt or a personalisation is taken only with a key (OpenSSL's BLAKE2 MAC): set a key, or leave them empty"
+  },
+  "examples": {
+    "abc": "The digest of abc: BLAKE2s gives 32 bytes unless Length says less.",
+    "with-a-key": "With a key the same message gives another result, and whoever checks it needs the key too."
   }
 }

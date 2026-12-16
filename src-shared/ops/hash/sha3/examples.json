@@ -1,0 +1,106 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "not-keccak",
+      "source": "FIPS 202's example; PyCryptodome's Keccak-256",
+      "graph": {
+        "nodes": {
+          "nothing": {
+            "type": "input",
+            "value": {
+              "text": "",
+              "valueType": "text"
+            }
+          },
+          "hash": {
+            "type": "op",
+            "op": "hash.sha3.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "nothing.out",
+            "to": "hash.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digest",
+          "request": {
+            "node": "hash"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not-sha-256",
+      "source": "FIPS 202's and FIPS 180-4's examples",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "three": {
+            "type": "op",
+            "op": "hash.sha3.digest",
+            "opVersion": 1
+          },
+          "two": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "three.in"
+          },
+          {
+            "from": "data.out",
+            "to": "two.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "SHA3-256",
+          "request": {
+            "node": "three"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
+            }
+          }
+        },
+        {
+          "name": "SHA-256",
+          "request": {
+            "node": "two"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

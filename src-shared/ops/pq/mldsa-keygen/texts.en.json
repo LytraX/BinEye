@@ -27,5 +27,9 @@
       "empty": "Press Generate or supply bytes"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "key-pair": "This seed always gives these two keys, of 1,312 and 2,560 bytes; the first is shown by its SHA-256.",
+    "same-start": "The two keys of a pair start with the same 32 bytes."
+  }
 }

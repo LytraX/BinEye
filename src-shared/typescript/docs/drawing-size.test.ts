@@ -48,3 +48,14 @@ it('a parameter’s value has room beside a name of wide letters', () => {
   // The name takes 43 px, a character of the value 7.2, the sides and the gap 46
   expect(width).toBeGreaterThanOrEqual(43 + 12 * 7.2 + 46);
 });
+
+it('a port’s type has room beside a name of wide letters', () => {
+  const { width } = drawnSize({
+    ...result(''),
+    kind: 'op',
+    value: undefined,
+    inputs: [{ id: 'in', label: 'Compressed', type: 'bytes', words: 'bytes, from a file' }],
+  });
+  // The name takes 83 px, a character of the type 6.6, the sides and the gap 48
+  expect(width).toBeGreaterThanOrEqual(83 + 18 * 6.6 + 48);
+});

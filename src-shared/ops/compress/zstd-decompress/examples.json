@@ -1,0 +1,83 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "repeated-byte",
+      "source": "by hand, from RFC 8878 section 3.1.1.2",
+      "graph": {
+        "nodes": {
+          "frame": {
+            "type": "input",
+            "value": {
+              "hex": "28b52ffd2014a3000061"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.zstd.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "frame.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "aaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-frames",
+      "source": "by hand, from RFC 8878 section 3.1.1",
+      "graph": {
+        "nodes": {
+          "files": {
+            "type": "input",
+            "value": {
+              "hex": "28b52ffd20042100006f6e652028b52ffd200319000074776f"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.zstd.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "files.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "one two"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

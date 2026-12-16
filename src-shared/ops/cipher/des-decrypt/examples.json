@@ -1,0 +1,127 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "fips-81",
+      "source": "FIPS 81 Table C1",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "e5c7cdde872bf27c43e934008c389c0f683788499a7c05f6"
+            }
+          },
+          "des": {
+            "type": "op",
+            "op": "cipher.des.decrypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "0123456789abcdef"
+              },
+              "iv": {
+                "hex": "1234567890abcdef"
+              },
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "des.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "des"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Now is the time for all "
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "parity-bits",
+      "source": "PyCryptodome's DES",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "76319261eee61112"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "cipher.des.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "key": {
+                "hex": "0123456789abcdef"
+              },
+              "padding": "none"
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "cipher.des.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "key": {
+                "hex": "0022446688aaccee"
+              },
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "a.in"
+          },
+          {
+            "from": "data.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First key",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "8 bytes!"
+            }
+          }
+        },
+        {
+          "name": "Second key",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "8 bytes!"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

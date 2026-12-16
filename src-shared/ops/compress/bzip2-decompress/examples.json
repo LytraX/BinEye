@@ -1,0 +1,83 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "bz2-file",
+      "source": "Python's bz2",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "425a6839314159265359933b6ae3000004910040000a40a00030cd00548694e8cd3a2c78bb9229c2848499db5718"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.bzip2.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo echo echo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-streams",
+      "source": "Python's bz2",
+      "graph": {
+        "nodes": {
+          "files": {
+            "type": "input",
+            "value": {
+              "hex": "425a6839314159265359cfbaa0b4000001910040000201a000219a68334d0cbc5dc914e142433eea82d0425a6839314159265359cddc8d9a0000008180000084802000219819846177245385090cddc8d9a0"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "compress.bzip2.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "files.out",
+            "to": "open.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Output",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "one two"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

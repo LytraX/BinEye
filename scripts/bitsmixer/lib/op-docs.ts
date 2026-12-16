@@ -1,12 +1,8 @@
 /**
  * What each op carries for its documentation (ENGINE.md, "An op's examples"): every public op has an
  * examples.json of one to four examples, each with its caption in texts.en.json, and nothing else
- * than the examples has a caption. check-op-docs.mjs runs it on src-shared/ops with its allowlist;
+ * than the examples has a caption. check-op-docs.mjs runs it on src-shared/ops;
  * op-docs.test.ts runs it on fixtures.
- *
- * The allowlist holds the public ops that existed without examples when the check came. It may only
- * shrink: an op on it that has examples, or an id on it that isn't a public op, is a problem, and so
- * is a list out of order or with an id twice.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,13 +22,13 @@ interface Folder {
   examples?: OpExamples;
   /**
    * Its examples.json isn't JSON or doesn't fit the schema: that problem is said once, and its
-   * captions and its place on the allowlist aren't checked
+   * captions aren't checked
    */
   broken?: boolean;
 }
 
 /** The problems of the op folders under `opsDir`; empty when every rule holds */
-export function checkOpDocs(opsDir: string, allowlist: readonly string[]): string[] {
+export function checkOpDocs(opsDir: string): string[] {
   const problems: string[] = [];
   const folders: Folder[] = [];
   for (const dir of findOpDirs(opsDir)) {
@@ -74,7 +70,7 @@ export function checkOpDocs(opsDir: string, allowlist: readonly string[]): strin
       }
     } else if (raw === null) {
       folder.broken = true;
-    } else if (!folder.internal && !allowlist.includes(folder.id)) {
+    } else if (!folder.internal) {
       problems.push(
         `${rel}: ${folder.id} is a public op without an examples.json (one to four examples)`
       );
@@ -96,20 +92,5 @@ export function checkOpDocs(opsDir: string, allowlist: readonly string[]): strin
       }
     }
   }
-
-  const publicOps = new Map(folders.filter(f => !f.internal).map(f => [f.id, f]));
-  const hasFile = (f: Folder) => fs.existsSync(path.join(opsDir, f.rel, 'examples.json'));
-  allowlist.forEach((id, k) => {
-    if (k > 0 && allowlist[k - 1] >= id) {
-      problems.push(
-        allowlist[k - 1] === id
-          ? `the allowlist has ${id} twice`
-          : `the allowlist isn't sorted: ${id} comes after ${allowlist[k - 1]}`
-      );
-    }
-    const op = publicOps.get(id);
-    if (!op) problems.push(`the allowlist names ${id}, which isn't a public op: take it off`);
-    else if (!op.broken && hasFile(op)) problems.push(`${id} has examples: take it off the allowlist`);
-  });
   return problems;
 }

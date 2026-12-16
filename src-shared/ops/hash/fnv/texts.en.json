@@ -23,5 +23,9 @@
       }
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "two-variants": "FNV-1 multiplies and then XORs each byte, FNV-1a XORs first, and their results differ.",
+    "as-a-number": "The digest's bytes are big-endian: read that way, they are the number a library returns."
+  }
 }

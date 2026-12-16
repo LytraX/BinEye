@@ -29,5 +29,9 @@
   },
   "errors": {
     "seedRange": "Seed is {{value}}: {{variant}} takes a seed from 0 to {{max}}"
+  },
+  "examples": {
+    "two-of-64-bits": "XXH64 and XXH3-64 both give 8 bytes, and not the same ones.",
+    "seed-too-big": "XXH32 takes a seed of 32 bits: 4294967296 is one too many, and it's refused, not cut to 0."
   }
 }

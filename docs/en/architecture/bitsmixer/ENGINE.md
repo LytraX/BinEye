@@ -9347,10 +9347,7 @@ Every example is a test, so the documentation can never show a result the engine
 - **The check:** `scripts/bitsmixer/check-op-docs.mjs` (in `npm run check`, so in CI; its rules
   are `scripts/bitsmixer/lib/op-docs.ts`) requires an `examples.json` with one to four examples
   for every public op, a caption for every example and an example for every caption, each id once,
-  and each graph running its own op. Its **allowlist** holds the public ops that existed without
-  examples when the check came, sorted, and only shrinks: an op on it that gains examples fails
-  the check until it's taken off, and an id on it that isn't a public op fails it too. A new op is
-  never added to it: it comes with its examples.
+  and each graph running its own op.
 
 ## How to add a built-in chain
 

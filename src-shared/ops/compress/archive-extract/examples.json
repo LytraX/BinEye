@@ -1,0 +1,90 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "one-file",
+      "source": "Python's zipfile",
+      "graph": {
+        "nodes": {
+          "zip": {
+            "type": "input",
+            "value": {
+              "hex": "504b0304140000000000c04b2f5c5fdeb4a80e0000000e0000000a000000726561646d652e74787452656164206d652066697273742e504b0304140000000000c04b2f5c87b61fb009000000090000000e0000006e6f7465732f746f646f2e747874427579206d696c6b2e504b01021400140000000000c04b2f5c5fdeb4a80e0000000e0000000a0000000000000000000000800100000000726561646d652e747874504b01021400140000000000c04b2f5c87b61fb009000000090000000e00000000000000000000008001360000006e6f7465732f746f646f2e747874504b05060000000002000200740000006b0000000000"
+            }
+          },
+          "file": {
+            "type": "op",
+            "op": "compress.archive.extract",
+            "opVersion": 1,
+            "params": {
+              "entry": "notes/todo.txt"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "zip.out",
+            "to": "file.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The file",
+          "request": {
+            "node": "file"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Buy milk."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "name-without-folder",
+      "source": "Python's zipfile",
+      "graph": {
+        "nodes": {
+          "zip": {
+            "type": "input",
+            "value": {
+              "hex": "504b0304140000000000c04b2f5c5fdeb4a80e0000000e0000000a000000726561646d652e74787452656164206d652066697273742e504b0304140000000000c04b2f5c87b61fb009000000090000000e0000006e6f7465732f746f646f2e747874427579206d696c6b2e504b01021400140000000000c04b2f5c5fdeb4a80e0000000e0000000a0000000000000000000000800100000000726561646d652e747874504b01021400140000000000c04b2f5c87b61fb009000000090000000e00000000000000000000008001360000006e6f7465732f746f646f2e747874504b05060000000002000200740000006b0000000000"
+            }
+          },
+          "file": {
+            "type": "op",
+            "op": "compress.archive.extract",
+            "opVersion": 1,
+            "params": {
+              "entry": "todo.txt"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "zip.out",
+            "to": "file.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The file",
+          "request": {
+            "node": "file"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "compress.archive.extract.errors.notFound",
+            "errorValues": {
+              "name": "todo.txt"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

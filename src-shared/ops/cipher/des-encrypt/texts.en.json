@@ -55,5 +55,9 @@
   "errors": {
     "notBlocks": "{{mode}} with no padding takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
     "keyLength": "{{variant}} takes a key of {{need}} bytes: this one is {{size}} bytes"
+  },
+  "examples": {
+    "fips-81": "With its last space the text is 24 bytes, three whole blocks, so Padding can be None.",
+    "weak-key": "Encrypting twice with this key gives the text back: it's one of DES's four weak keys, and the Weak key output says 1."
   }
 }

@@ -1,0 +1,126 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "two-sums",
+      "source": "by hand, from RFC 1950 section 8.2",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "abc",
+              "valueType": "text"
+            }
+          },
+          "adler": {
+            "type": "op",
+            "op": "hash.adler32.checksum",
+            "opVersion": 1
+          },
+          "write": {
+            "type": "op",
+            "op": "bridge.number.write",
+            "opVersion": 1,
+            "params": {
+              "type": "int32",
+              "order": "big"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "adler.in"
+          },
+          {
+            "from": "adler.out",
+            "to": "write.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "As zlib writes it, big-endian",
+          "request": {
+            "node": "write"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "024d0127"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "order-of-letters",
+      "source": "by hand, from RFC 1950 section 8.2",
+      "graph": {
+        "nodes": {
+          "first": {
+            "type": "input",
+            "value": {
+              "text": "stop",
+              "valueType": "text"
+            }
+          },
+          "second": {
+            "type": "input",
+            "value": {
+              "text": "spot",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "hash.adler32.checksum",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "hash.adler32.checksum",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "first.out",
+            "to": "a.in"
+          },
+          {
+            "from": "second.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Of stop",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00022000c7017a04"
+            }
+          }
+        },
+        {
+          "name": "Of spot",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00022000c7017204"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
