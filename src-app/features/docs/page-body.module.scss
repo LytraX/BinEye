@@ -61,7 +61,9 @@
   border-bottom: 1px dashed var(--joy-palette-neutral-600);
 }
 
+// It takes no room, or a heading that fills its line would keep another one for it
 .anchor {
+  position: absolute;
   margin-left: 0.4em;
   font-weight: 400;
   opacity: 0;
