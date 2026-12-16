@@ -53,8 +53,13 @@ For example: `fix(bitsmixer): same error offset for a damaged zstd block however
 
 ## AI tools
 
-AI tools are fine. Whoever opens the pull request has read it, has run it, and answers for it.
-[AGENTS.md](AGENTS.md) holds the rules a review checks, for you and for your tools.
+AI tools are fine. Whoever opens the pull request has read it, has run it, and answers for it:
+
+- **You can explain it.** Questions in a review are for you, not for your tool.
+- **Expected values in tests come from a standard or another implementation,** never from an AI's answer.
+- **A pull request that nobody has read or run is closed** without a review.
+
+You don't have to say whether you used AI: the rules are the same either way. [AGENTS.md](AGENTS.md) holds the rules a review checks, for you and for your tools. [AI.txt](AI.txt) is the author's own statement on how BinEye was made.
 
 ## The license of a contribution
 
