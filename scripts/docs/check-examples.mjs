@@ -1,7 +1,7 @@
 // The documentation's BitsMixer examples on the real engine (docs/en/architecture/DOCS.md,
 // "Checks"): opens every page with one, presses *Open in BitsMixer* on each example and compares what
 // the document's nodes give with the op's examples.json, and what the views of a node's example show
-// with its drawing.
+// with its drawing. No node of the opened sheet may stand on another.
 // Run it by hand, with the dev server up, when the drawing,
 // the document it makes, an example or an op it uses changes.
 //
@@ -104,13 +104,31 @@ async function run(address, open, steps, views) {
     );
     return [node?.innerText, ...lines].join(' ').replace(/\s+/g, '');
   };
+  /** The nodes that stand on one another: the sheet is laid out by estimated sizes */
+  const overlaps = () => {
+    const boxes = [...document.querySelectorAll('[data-node-canvas-node]')]
+      .filter(node => node.getClientRects().length)
+      .map(node => ({ id: node.dataset.nodeCanvasNode, box: node.getBoundingClientRect() }));
+    return boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          b =>
+            a.box.left < b.box.right &&
+            b.box.left < a.box.right &&
+            a.box.top < b.box.bottom &&
+            b.box.top < a.box.bottom
+        )
+        .map(b => `${a.id} and ${b.id} overlap`)
+    );
+  };
   const seen = [];
   for (const { id, wanted } of views) {
     const missing = () => wanted.filter(words => !shown(id).includes(words));
     await until('value', () => !missing().length).catch(() => undefined);
     seen.push(...missing().map(words => `${id} misses ${words} in ${shown(id)}`));
   }
-  if (views.length) return seen;
+  if (views.length) return { values: seen, overlaps: overlaps() };
   const client = await runtime.engineClient();
   const values = [];
   for (const { request, expect } of steps) {
@@ -141,7 +159,7 @@ async function run(address, open, steps, views) {
         .join('')
     );
   }
-  return values;
+  return { values, overlaps: overlaps() };
 }
 
 /** What each view of a node's example has to show, without its spaces, and its marks apart */
@@ -220,17 +238,19 @@ try {
       }
     }
     const views = drawing ? viewsOf(drawing) : [];
-    const got = await page
+    const { values: got, overlaps } = await page
       .evaluate(
         `(${run})(${JSON.stringify(address)}, ${JSON.stringify(open)}, ${JSON.stringify(steps)}, ${JSON.stringify(views)})`
       )
-      .catch(error => [String(error.message)]);
-    const right = drawing
+      .catch(error => ({ values: [String(error.message)], overlaps: [] }));
+    const same = drawing
       ? !got.length
       : steps.every((step, i) => given(step, got[i]) === wanted(step));
+    const right = same && !overlaps.length;
     if (!right) wrong++;
     console.log(`${right ? 'ok   ' : 'WRONG'} ${open}`);
-    if (!right) console.log(`      expected ${steps.map(wanted)}\n      got      ${got}`);
+    for (const overlap of overlaps) console.log(`      ${overlap}`);
+    if (!same) console.log(`      expected ${steps.map(wanted)}\n      got      ${got}`);
   }
 } finally {
   page.close();

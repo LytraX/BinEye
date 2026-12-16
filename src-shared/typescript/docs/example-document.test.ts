@@ -1,6 +1,6 @@
 /** An example's lists as the app's List node holds them: its text, an item a line */
-import type { OpExample, OpSpec } from '../tools/bitsmixer/op-spec';
-import type { Drawing } from './drawing';
+import type { OpExample, OpSpec, OpTexts } from '../tools/bitsmixer/op-spec';
+import type { Drawing, DrawnOp } from './drawing';
 import { exampleDocument } from './example-document';
 
 type ListValue = Extract<OpExample['graph']['nodes'][string], { type: 'input' }>['value'] & {
@@ -19,7 +19,7 @@ function listDocument(list: ListValue['list']) {
     nodes: [{ id: 'items', kind: 'input', title: 'Items' }],
     wires: [],
   } as unknown as Drawing;
-  const noOp = (id: string): OpSpec => {
+  const noOp = (id: string): DrawnOp => {
     throw new Error(`no op ${id}`);
   };
   return exampleDocument('An op', example, drawing, noOp);
@@ -103,17 +103,15 @@ it('a wire that passes a node goes around it by a Reroute', () => {
     { id: 'pick', kind: 'op', title: 'Pick' },
   ];
   const drawing = { tool: 'bitsmixer', nodes, wires: [] } as unknown as Drawing;
-  const [sheet] = exampleDocument(
-    'An op',
-    example,
-    drawing,
-    id => specs.find(spec => spec.id === id) as OpSpec
-  ).sheets;
+  const [sheet] = exampleDocument('An op', example, drawing, id => ({
+    spec: specs.find(spec => spec.id === id) as OpSpec,
+    texts: {} as OpTexts,
+  })).sheets;
   const ends = sheet.edges.map(({ from, to }) => `${from.node} ${to.node}`);
   expect(ends.sort()).toEqual(['reroute1 pick', 'test pick', 'text reroute1', 'text test']);
   const at = (id: string) => sheet.nodes.find(node => node.id === id) as { x: number; y: number };
   // Its wire from the text is the flatter one: it goes over the node, and down after it
-  expect(at('reroute1').x + 32).toBe(at('test').x + 320);
+  expect(at('reroute1').x + 32).toBe(at('test').x + 300);
   expect(at('reroute1').y + 32).toBeLessThan(at('test').y);
 });
 
@@ -139,7 +137,48 @@ it('a list is shown whole, in a Tree view', () => {
     nodes: [result('all', 'list<text>'), result('one', 'text')],
     wires: [],
   } as unknown as Drawing;
-  const [{ nodes }] = exampleDocument('An op', example, drawing, () => ({}) as OpSpec).sheets;
+  const [{ nodes }] = exampleDocument('An op', example, drawing, () => ({}) as DrawnOp).sheets;
   const kinds = nodes.map(node => (node as unknown as { monitorType: string }).monitorType);
   expect(kinds).toEqual(['tree', 'text']);
+});
+
+it('what an op feeds stands clear of it, however wide its choices make it', () => {
+  const spec = {
+    id: 'a.wide',
+    version: 1,
+    inputs: [],
+    outputs: [{ id: 'out', type: 'text' }],
+    params: [{ id: 'set', type: 'enum', values: ['one'], default: 'one', control: 'choice' }],
+  } as unknown as OpSpec;
+  const documentOf = (choice: string) => {
+    const texts = {
+      params: { set: { label: 'Set', values: { one: choice } } },
+    } as unknown as OpTexts;
+    const example = {
+      id: 'one',
+      source: 'by hand',
+      graph: { nodes: { op: { type: 'op', op: 'a.wide', opVersion: 1 } }, wires: [] },
+      steps: [],
+    } as unknown as OpExample;
+    const drawing = {
+      tool: 'bitsmixer',
+      nodes: [
+        { id: 'op', kind: 'op', title: 'Wide' },
+        {
+          id: 'result',
+          kind: 'result',
+          title: 'Result',
+          inputs: [{ id: 'in', label: '', type: 'text', words: '' }],
+          value: { form: 'text', text: 'a' },
+        },
+      ],
+      wires: [{ from: { node: 'op', port: 'out' }, to: { node: 'result', port: 'in' } }],
+    } as unknown as Drawing;
+    const [{ nodes }] = exampleDocument('An op', example, drawing, () => ({ spec, texts })).sheets;
+    const x = (id: string) => (nodes.find(node => node.id === id) as { x: number }).x;
+    return x('result') - x('op');
+  };
+  expect(documentOf('Short')).toBe(300 + 90);
+  // 65 letters take the app's node to 604 px
+  expect(documentOf('m'.repeat(65))).toBeGreaterThan(604 + 40);
 });

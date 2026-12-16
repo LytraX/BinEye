@@ -6,23 +6,45 @@ import { createManifest } from '../format/bitsmixer/new-document';
 import type { ManifestDoc } from '../format/bitsmixer/schema';
 import { exampleInputProblem, listInputText } from '../tools/bitsmixer/example-input';
 import { numberValueText, readNumber } from '../tools/bitsmixer/number-value';
-import { paramShown, type OpExample, type OpPort, type OpSpec } from '../tools/bitsmixer/op-spec';
+import {
+  paramShown,
+  type OpExample,
+  type OpPort,
+  type OpSpec,
+  type OpTexts,
+} from '../tools/bitsmixer/op-spec';
 import { isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
 import { DECODE_TEXT } from '../tools/bitsmixer/projection/converters';
-import { nodeSpec } from '../tools/bitsmixer/projection/template';
+import { nodeSpec, TEMPLATE_OP } from '../tools/bitsmixer/projection/template';
 import { hexToBytes } from '../utils/hex';
-import { exampleWires, type Drawing, type DrawnWire, type PortRef } from './drawing';
+import { exampleWires, type Drawing, type DrawnOp, type DrawnWire, type PortRef } from './drawing';
 import { layoutGraph, type Lane, type NodeSize } from './drawing-layout';
 
 type GraphNode = OpExample['graph']['nodes'][string];
 type Json = Record<string, unknown>;
 
 /** About what the app's nodes take: their size follows their values, which aren't known here */
-const APP = { header: 24, row: 28, param: 34, strip: 42, gap: { x: 90, y: 40 } };
+const APP = { header: 24, row: 28, strip: 42, gap: { x: 90, y: 40 } };
+/** A parameter's row by its control; a key of more than 16 bytes takes a second line */
+const PARAM = {
+  row: 34,
+  text: 36,
+  bytes: 44,
+  longBytes: 70,
+  number: 58,
+  datePattern: 70,
+  more: 23,
+};
 /** A view's value is never lower than this */
 const MONITOR_LEAST = 160;
+/** A Tree view's, and the header and the list's line above it */
+const TREE = { least: 200, frame: 59 };
 const VALUE = { least: 96, most: 320, line: 20, width: 440, frame: 24 };
-const OP_WIDTH = 320;
+const OP_WIDTH = 300;
+/** The Template node has a width of its own */
+const TEMPLATE_WIDTH = 460;
+/** What a field takes beside its label, at its narrowest */
+const FIELD = { bytes: 330, text: 300 };
 
 const heightOfText = (text: string) => {
   const lines = text.split('\n').reduce((n, line) => n + 1 + Math.floor(line.length / 50), 0);
@@ -39,16 +61,55 @@ const tellsMore = (spec: OpSpec, params: Json) =>
       paramShown(spec, p, params)
   );
 
-function opSize(spec: OpSpec, params: Json): NodeSize {
+/** A label's width: a capital or a digit takes more than a small letter */
+const textWidth = (text: string) => text.length * 7.2 + (text.match(/[A-Z0-9]/g)?.length ?? 0) * 2;
+
+type Param = OpSpec['params'][number];
+
+function paramSize(param: Param, value: unknown, texts: OpTexts) {
+  const { label = '', values = {} } = texts.params[param.id] ?? {};
+  const name = textWidth(label);
+  // A button shows what is before the parenthesis (param-row.tsx, `valueTexts`)
+  const buttons = (param.values ?? []).map(v => textWidth(values[v]?.split(' (')[0] ?? '') + 20);
+  switch (param.control) {
+    case 'segmented':
+      return { width: name + buttons.reduce((sum, w) => sum + w, 50), height: PARAM.row };
+    case 'choice':
+      return { width: name + textWidth(values[String(value)] ?? '') + 90, height: PARAM.row };
+    case 'bytes': {
+      const hex = (value as { hex?: string } | undefined)?.hex ?? '';
+      return { width: name + FIELD.bytes, height: hex.length > 32 ? PARAM.longBytes : PARAM.bytes };
+    }
+    case 'text':
+    case 'regex':
+      return { width: name + FIELD.text, height: PARAM.text };
+    case 'datePattern':
+      return { width: name + FIELD.bytes, height: PARAM.datePattern };
+    case 'number':
+      return { width: OP_WIDTH, height: PARAM.number };
+    default:
+      return { width: OP_WIDTH, height: PARAM.row };
+  }
+}
+
+function opSize({ spec, texts }: DrawnOp, params: Json): NodeSize {
   const more = tellsMore(spec, params);
-  const rows = spec.params.filter(
-    p => (!p.advanced || more) && !p.internal && paramShown(spec, p, params)
-  );
+  const shown = spec.params.filter(p => !p.internal && paramShown(spec, p, params));
+  const rows = shown
+    .filter(p => !p.advanced || more)
+    .map(p => paramSize(p, params[p.id] ?? p.default, texts));
   const outputs = spec.outputs.filter(p => !p.internal && paramShown(spec, p, params));
   const inputs = APP.header + spec.inputs.slice(0, 4).length * APP.row;
-  const body = inputs + rows.length * APP.param + 10;
+  const body =
+    inputs +
+    rows.reduce((sum, row) => sum + row.height, 0) +
+    (shown.some(p => p.advanced) ? PARAM.more : 0) +
+    14;
   return {
-    width: OP_WIDTH,
+    width:
+      spec.id === TEMPLATE_OP
+        ? TEMPLATE_WIDTH
+        : Math.round(Math.max(OP_WIDTH, ...rows.map(row => row.width))),
     height: body + outputs.length * APP.strip,
     portY: (port, side) => {
       if (side === 'out')
@@ -67,9 +128,9 @@ function opSize(spec: OpSpec, params: Json): NodeSize {
   };
 }
 
-const valueSize = (height: number): NodeSize => ({
+const valueSize = (height: number, frame = VALUE.frame): NodeSize => ({
   width: VALUE.width,
-  height: height + VALUE.frame,
+  height: height + frame,
   portY: () => height / 2,
 });
 
@@ -77,7 +138,7 @@ const valueSize = (height: number): NodeSize => ({
 function listSize(type: string, text: string): NodeSize {
   const rows = type === 'number' ? 4 : 1;
   const lines = Math.min(12, Math.max(3, text.split('\n').length));
-  const body = APP.header + rows * APP.param + lines * VALUE.line + 10;
+  const body = APP.header + rows * PARAM.row + lines * VALUE.line + 10;
   return {
     width: VALUE.width,
     height: body + APP.strip,
@@ -126,14 +187,14 @@ export function exampleDocument(
   title: string,
   example: OpExample,
   drawing: Drawing,
-  specOf: (id: string) => OpSpec
+  opOf: (id: string) => DrawnOp
 ): ManifestDoc {
   const { nodes } = example.graph;
   /** Whether a text given here has to be one: an Input node gives bytes */
   const needsText = (to: PortRef) => {
     const node = nodes[to.node] as GraphNode | undefined;
     if (node?.type !== 'op') return false;
-    const spec = nodeSpec(specOf(node.op), node.params ?? {});
+    const spec = nodeSpec(opOf(node.op).spec, node.params ?? {});
     const port =
       spec.inputs.find(p => p.id === to.port) ?? spec.params.find(p => p.id === to.port)?.port;
     // An output that follows the input is text or bytes as it is
@@ -158,9 +219,10 @@ export function exampleDocument(
     const { id } = drawn;
     const node = nodes[id] as GraphNode | undefined;
     if (drawn.kind === 'result') {
-      const height = Math.max(MONITOR_LEAST, heightOfText(drawn.value?.text ?? drawn.error ?? ''));
+      const text = heightOfText(drawn.value?.text ?? drawn.error ?? '');
       // A Tree view shows all the items of a list, where the others show one at a time
       if (drawn.inputs.some(port => port.type.startsWith('list'))) {
+        const height = Math.max(TREE.least, text);
         add(
           id,
           {
@@ -171,10 +233,11 @@ export function exampleDocument(
             height,
             name: drawn.title,
           },
-          valueSize(height)
+          valueSize(height, TREE.frame)
         );
         continue;
       }
+      const height = Math.max(MONITOR_LEAST, text);
       const monitorType = drawn.value?.form === 'hex' ? 'hex' : 'text';
       const width = monitorType === 'hex' ? 600 : VALUE.width;
       add(
@@ -186,7 +249,7 @@ export function exampleDocument(
     }
     if (node?.type === 'op') {
       const params = node.params ?? {};
-      const spec = specOf(node.op);
+      const op = opOf(node.op);
       add(
         id,
         {
@@ -195,9 +258,9 @@ export function exampleDocument(
           opVersion: node.opVersion,
           params,
           forms: {},
-          ...(tellsMore(spec, params) ? { advanced: true } : {}),
+          ...(tellsMore(op.spec, params) ? { advanced: true } : {}),
         },
-        opSize(spec, params)
+        opSize(op, params)
       );
       continue;
     }
@@ -237,7 +300,7 @@ export function exampleDocument(
             : { bits: 64, signed: true }),
           name,
         },
-        valueSize(120)
+        valueSize(150)
       );
       continue;
     }
@@ -252,11 +315,12 @@ export function exampleDocument(
     const feeds = wires.filter(w => w.from.node === id);
     if (!feeds.some(w => needsText(w.to))) continue;
     const decode = `${id}Text`;
-    const spec = specOf(DECODE_TEXT);
+    const op = opOf(DECODE_TEXT);
+    const { spec } = op;
     add(
       decode,
       { type: 'op', op: DECODE_TEXT, opVersion: spec.version, params: {}, forms: {} },
-      opSize(spec, {})
+      opSize(op, {})
     );
     for (const wire of feeds) wire.from = { node: decode, port: spec.outputs[0].id };
     wires.push({

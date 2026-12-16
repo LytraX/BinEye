@@ -229,16 +229,16 @@ async function readGuides(
 }
 
 function readDocuments(tools: OpPageTools): Record<string, unknown> {
-  const specOf = (id: string): OpSpec => {
+  const opOf = (id: string) => {
     const op = tools.ops.get(id);
     if (!op) throw new Error(`there is no op "${id}"`);
-    return op.spec;
+    return op;
   };
   return Object.fromEntries(
     [...tools.ops.values()].flatMap(op =>
       op.examples.map(example => {
         const { open, drawing } = opExample(op, example, tools);
-        return [open, exampleDocument(op.texts.title, example, drawing, specOf)];
+        return [open, exampleDocument(op.texts.title, example, drawing, opOf)];
       })
     )
   );
