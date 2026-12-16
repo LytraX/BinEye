@@ -8,6 +8,9 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
   [CI checks](docs/en/setup/ci.md).
 - **An op is a folder** under `src-shared/ops/<category>/<name>/` with its spec, texts, code,
   vectors and examples: [How to add an op](docs/en/architecture/bitsmixer/ENGINE.md#how-to-add-an-op).
+- **Adding, changing or removing an op or a node** has a list of what goes with it: its page, its
+  examples, the guides it touches. Go through it:
+  [Adding, changing and removing](docs/en/architecture/LIFECYCLE.md).
 - **Vectors come from an independent source**: a standard, another implementation, a value worked
   out by hand. Never copy the op's own output into its expected values (same page).
 - **Versions count releases.** An op that changed since the last release is at that release's

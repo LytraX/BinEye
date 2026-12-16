@@ -268,6 +268,9 @@ operation's `palette.ts`).
 
 ## Adding a kind
 
+What else goes with a new or a changed node (guides, examples) is in
+[LIFECYCLE.md](../../LIFECYCLE.md).
+
 Example: a Boolean (LED) monitor, `monitor.led` (a subtype of a known type, without data of its
 own). Each step says where.
 
