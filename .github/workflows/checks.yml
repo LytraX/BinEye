@@ -83,6 +83,10 @@ jobs:
         env:
           BINEYE_BUNDLED_MODULES: ${{ runner.temp }}/bundled
 
+      # Fails when a page of the documentation comes out without its text
+      - name: Build the static pages
+        run: npm run build:pages -- --app "$RUNNER_TEMP/dist" --out "$RUNNER_TEMP/dist-pages"
+
       - name: Build the extension
         run: npm run build:vscode
         env:

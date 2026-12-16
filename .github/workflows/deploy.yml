@@ -5,6 +5,7 @@ name: Deploy
 # not files on the server. Nothing is built here. Targets:
 # - next: https://bineye-next.lytrax.io (a test site on its own origin). Any successful build.yml
 #   run; it needs the web artifact, and uploads whichever download artifacts the run has.
+#   The server asks search engines to leave this one out, by its host name (.htaccess).
 # - production: https://bineye.lytrax.io. Only a run built from a v* tag of a final version, with
 #   every artifact.
 # The run's artifacts are kept 7 days (build.yml), so deploy within that time.
@@ -110,7 +111,7 @@ jobs:
             tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) || fail "No tag v$version"
             [ "$tagged" = "$sha" ] || fail "Tag v$version is $tagged now, not the run's $sha"
             [ "$final" = true ] || fail "Production deploys a final version, not $version"
-            for name in "BinEye-$version-windows" "BinEye-$version-windows-arm64" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix"; do
+            for name in "BinEye-$version-web-pages" "BinEye-$version-windows" "BinEye-$version-windows-arm64" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix"; do
               grep -qxF "$name" <<< "$artifacts" || fail "Run $RUN_ID has no $name artifact"
             done
           fi
@@ -165,6 +166,16 @@ jobs:
           for f in index.html sw.js sw-handoff.js .htaccess manifest.webmanifest; do
             [ -f "$site/$f" ] || { echo "::error::The web build has no $f"; exit 1; }
           done
+
+          # The documentation's static pages, their sitemap and robots.txt. A page the site has and
+          # this version doesn't gets an empty file, since nothing is deleted there: the app answers
+          # in its place
+          if [ -d "$a/BinEye-$VERSION-web-pages" ]; then
+            cp -a "$a/BinEye-$VERSION-web-pages/." "$site/"
+            node scripts/docs/retired-pages.mjs "$site" "$SITE"
+          else
+            echo "Not in this run: the static pages"
+          fi
 
           mkdir -p "$site/docs/en"
           cp -a docs/en/app "$site/docs/en/app"
@@ -307,6 +318,23 @@ jobs:
           [ "$(curl -fsSL "$SITE/tools/words" | sha256sum)" = "$(sha256sum < index.html)" ] && echo "ok   /tools/words is the app" || { echo "::error::/tools/words isn't index.html"; bad=1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/downloads/no-such-file")
           [ "$code" = 404 ] && echo "ok   /downloads/no-such-file is 404" || { echo "::error::/downloads/no-such-file is $code"; bad=1; }
+          # A static page is served at its address, with its text, and the test site alone asks search
+          # engines to leave it out
+          if [ -d help-pages ]; then
+            same sitemap.xml
+            same robots.txt
+            last=$(find help-pages -name '*.html' -size +0 | sort | tail -1 | sed -E 's|^help-pages/(.*)\.html$|\1|')
+            for page in en en/install "$last"; do
+              got=$(curl -fsSL --retry 3 "$SITE/help/$page" | sha256sum) || got=missing
+              if [ "$got" = "$(sha256sum < "help-pages/$page.html")" ]; then echo "ok   /help/$page"; else echo "::error::$SITE/help/$page isn't its static page"; bad=1; fi
+            done
+            echo "page       $(header help/en/install cache-control)"
+            robots=$(header help/en/install x-robots-tag)
+            case "$TARGET $robots" in
+              next*noindex* | production*"(no "*) echo "ok   $robots" ;;
+              *) echo "::error::$TARGET answers $robots"; bad=1 ;;
+            esac
+          fi
           d="downloads/$VERSION"
           for f in "$d"/vscode/images/*; do same "$f"; done
           echo "image      $(header "$(ls "$d"/vscode/images/* | head -1)" content-type)"
