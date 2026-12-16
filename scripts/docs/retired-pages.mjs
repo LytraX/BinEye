@@ -26,8 +26,3 @@ for (const address of retired) {
   fs.writeFileSync(file, '');
   console.log(`retired: ${address}`);
 }
-console.log(
-  addresses
-    ? `${site}: ${addresses.length} pages, ${retired.length} of them retired`
-    : `${site} has no sitemap yet`
-);

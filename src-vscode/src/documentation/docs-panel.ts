@@ -6,16 +6,13 @@
 import type { Tool } from '@shared/domain/tools';
 import { parseDocsRequest, type DocsCommand } from '@shared/docs/vscode-panel';
 
-/** The panel's webview */
 export interface DocsView {
   /** Loads the app in it: at `address`, or without one where it was */
   load(address?: string): void;
-  /** Shows the panel where it is, with the focus */
   reveal(): void;
   post(command: DocsCommand): void;
 }
 
-/** Whether there are pages to go back and forward to, for the panel's buttons and their keys */
 export interface DocsPlace {
   back: boolean;
   forward: boolean;
@@ -24,7 +21,6 @@ export interface DocsPlace {
 export interface DocsHost {
   create(): DocsView;
   setPlace(place: DocsPlace): void;
-  /** An untitled document of `tool` with this text */
   openExample(tool: Tool, text: string): void;
   openSettings(): void;
 }
@@ -38,7 +34,6 @@ export class DocsPanel {
 
   constructor(private readonly host: DocsHost) {}
 
-  /** Shows the panel, at `address` when there is one, else at the page it has */
   open(address?: string): void {
     if (!this.view) {
       const view = this.host.create();
@@ -58,7 +53,6 @@ export class DocsPanel {
     view.load();
   }
 
-  /** The user closed `view` */
   closed(view: DocsView): void {
     if (this.view === view) this.attach(null);
   }

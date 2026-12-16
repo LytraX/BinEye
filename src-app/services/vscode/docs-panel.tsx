@@ -15,7 +15,6 @@ import { askExtension } from './documentation';
 
 const ADDRESS_KEY = 'bineye.documentation.address';
 
-/** Where the panel starts: where it was, the page it was opened for, or the first page */
 export function docsPanelStart(): string {
   const asked = document.querySelector<HTMLMetaElement>(`meta[name="${DOCS_ADDRESS_META}"]`);
   const addresses = [hostStorage.getItem(ADDRESS_KEY), asked?.content];
@@ -36,7 +35,7 @@ export function DocsPanel() {
   const latest = useRef({ navigate, address: '' });
   latest.current = { navigate, address: pathname + hash };
 
-  // Listening before the effect below says that the panel is there
+  // Stays above the effect that posts the panel's place: the extension may answer that at once
   useEffect(() => {
     const go = (delta: -1 | 1) => {
       const { keys, at } = visited.current;

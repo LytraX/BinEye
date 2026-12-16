@@ -5,7 +5,8 @@
  * the tool's own copy of its place follows in the same step.
  */
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
-import { twinPortId, type Point } from '../geometry/ports';
+import type { Point } from '@shared/domain/geometry';
+import { twinPortId } from '../geometry/ports';
 import { socketsOf, type EdgeSockets, type PortRef } from '../graph/edges';
 import type { DropOnEmpty } from './node-canvas';
 

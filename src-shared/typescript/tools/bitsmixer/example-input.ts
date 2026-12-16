@@ -12,7 +12,6 @@ interface ExampleList {
 }
 type ExampleInput = (Item & { valueType?: string }) | { list: ExampleList };
 
-/** A list is drawn either as texts or as hex */
 export const mixesForms = ({ items }: ExampleList): boolean =>
   items.some(item => 'hex' in item) && items.some(item => 'text' in item);
 
@@ -25,7 +24,6 @@ function itemLine(type: string, item: Item): string {
   return numberValueText(hexToBytes(item.hex)) ?? '';
 }
 
-/** A list's text in the List node, an item a line */
 export function listInputText({ type, items }: ExampleList): string {
   const lines = items.map(item => itemLine(type, item));
   // The node reads no item after a line break at the end, so an empty last item needs its own

@@ -7,7 +7,6 @@ type ListValue = Extract<OpExample['graph']['nodes'][string], { type: 'input' }>
   list: unknown;
 };
 
-/** The document of an example that is one list */
 function listDocument(list: ListValue['list']) {
   const example = {
     id: 'one',
@@ -26,7 +25,6 @@ function listDocument(list: ListValue['list']) {
   return exampleDocument('An op', example, drawing, noOp);
 }
 
-/** The List node's item type and text for an example's list */
 function listNode(list: ListValue['list']) {
   const { sheets, sources } = listDocument(list);
   const node = sheets[0].nodes[0] as unknown as { type: string; itemType: string };

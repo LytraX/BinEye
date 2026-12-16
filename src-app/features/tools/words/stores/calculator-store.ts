@@ -17,7 +17,8 @@ import {
   StoredFloatRounding,
 } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
-import { Point, SheetId } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
 import type { JunctionDirections } from '@shared/format/common/junction';
 import type { EdgeSockets, PortRef } from '@features/node-canvas/graph/edges';

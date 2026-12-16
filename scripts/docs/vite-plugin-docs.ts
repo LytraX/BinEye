@@ -52,7 +52,6 @@ function pagesModule(pages: readonly DocPage[]): string {
   return [...imports, `export default ${body};`, ''].join('\n');
 }
 
-/** In VS Code, in place of an example it doesn't have */
 function exampleElsewhere(address: string): Block {
   const { exampleWithKey, exampleOnWeb } = docsEn.page.op;
   const link: Inline = {

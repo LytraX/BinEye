@@ -11,7 +11,6 @@ import { BINEYE_URL } from '@utils/export-signature';
 export interface PageHead {
   title: string;
   description?: string;
-  /** The page's whole address on BinEye's site */
   canonical?: string;
 }
 

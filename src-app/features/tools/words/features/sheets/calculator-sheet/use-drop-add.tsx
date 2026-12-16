@@ -4,7 +4,7 @@
  * at the point before it's added, as from the sidebar.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Point } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
 import { useTranslation } from '@i18n';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import {

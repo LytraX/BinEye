@@ -39,7 +39,6 @@ for (const { dir, mark, what } of MARKS) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(dist, '.vite', 'manifest.json'), 'utf8'));
-/** What loads with a file of the manifest, itself included */
 function loadedWith(name, all = new Set()) {
   if (all.has(name)) return all;
   all.add(name);

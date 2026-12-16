@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import cc from 'classcat';
+import type { Point } from '@shared/domain/geometry';
 import type { Drawing, DrawnNode, DrawnPort, DrawnValue } from '@shared/docs/drawing';
 import { layoutGraph, type Lane } from '@shared/docs/drawing-layout';
 import {
@@ -55,15 +56,9 @@ function useScale(frame: RefObject<HTMLDivElement | null>, width: number): numbe
   return drawingScale(room, width);
 }
 
-interface Point {
-  x: number;
-  y: number;
-}
-
 const errorLines = (node: DrawnNode) =>
   node.error === undefined ? [] : wrapWords(node.error, ERROR_COLUMNS);
 
-/** A wire from port to port, straight where it passes the nodes of a column */
 function wirePath(from: Point, to: Point, lanes: readonly Lane[] = []): string {
   const curve = (a: Point, b: Point) =>
     getCurvedPath({ ...a, relativeX: 1 }, { ...b, relativeX: 0 });

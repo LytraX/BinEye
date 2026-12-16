@@ -12,8 +12,3 @@ export const SheetTypes = {
 } as const;
 
 export type SheetType = (typeof SheetTypes)[keyof typeof SheetTypes];
-
-export interface Point {
-  x: number;
-  y: number;
-}

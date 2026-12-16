@@ -136,7 +136,6 @@ export function openExampleDocument(document: DocumentV2): void {
   showWhole(document);
 }
 
-/** The document that just opened is shown whole, whatever the window's size */
 export function showWhole(document: DocumentV2): void {
   // Only a calculator has a canvas to fit
   if (document.sheets[0]?.type === SheetTypes.Calculator) sheetFit.request();

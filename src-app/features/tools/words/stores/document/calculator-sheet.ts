@@ -23,7 +23,7 @@ import { maskInt } from '@shared/format/common/int-value';
 import { normalizeAngle, type JunctionDirections } from '@shared/format/common/junction';
 import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Point } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
 import * as graph from '@features/node-canvas/graph/edges';
 import { dissolveNodeEdges, splitEdgeAt } from '@features/node-canvas/graph/junction';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';

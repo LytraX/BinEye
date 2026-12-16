@@ -27,7 +27,8 @@ import {
   Selection,
   SheetV2,
 } from '@shared/format/words';
-import { Point, SheetId } from '@shared/tools/words/domain/sheet';
+import type { Point } from '@shared/domain/geometry';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
 import * as sheetsModel from './document/sheets';
 import { DocumentData } from './document/sheets';

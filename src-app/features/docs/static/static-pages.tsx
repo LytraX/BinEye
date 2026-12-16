@@ -22,7 +22,6 @@ import body from '../page-body.module.scss';
 import { readPage } from '../pages';
 import { listsSystems } from '../readers-system';
 
-/** Every page's address, in the order of the groups they load in */
 export const addresses = Object.values(groups).flat();
 
 /** A page drawn: its head, the markup of the app's element, and the styles that aren't in a file */
@@ -31,7 +30,6 @@ export interface StaticPage {
   head: PageHead;
   html: string;
   styles: string[];
-  /** For the page's own script (settle.ts) */
   ownSystem: { className: string; text: string } | null;
 }
 
@@ -52,7 +50,7 @@ export async function drawStaticPage(address: string): Promise<StaticPage> {
   const page = await readPage(address);
   if (!page) throw new Error(`the documentation has no page at ${address}`);
   const t = i18n.t.bind(i18n);
-  // As App has it: what differs would move when the app takes the page over
+  // Keep this tree the same as App's: what differs would move when the app takes the page over
   const drawn = renderToStaticMarkup(
     <CssVarsProvider defaultMode="dark" theme={appTheme}>
       <CssBaseline />
@@ -84,5 +82,4 @@ export async function drawStaticPage(address: string): Promise<StaticPage> {
   };
 }
 
-// Nothing fades in
 startOverPage();

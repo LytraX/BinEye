@@ -66,7 +66,6 @@ function noReader() {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
 
-/** The module that draws a page, built for Node with the app's own configuration */
 async function drawingModule(dir) {
   await build({
     root: path.join(REPO, 'src-app'),
@@ -88,7 +87,6 @@ async function drawingModule(dir) {
   return import(pathToFileURL(path.join(dir, 'static-pages.mjs')).href);
 }
 
-/** The script inside each page, in one piece */
 async function settleScript() {
   const [{ output }] = await build({
     root: REPO,
@@ -190,7 +188,6 @@ const hashed = (name, text, extension) =>
 
 const readApp = file => fs.readFileSync(path.join(app, file), 'utf8');
 
-/** The app's font, the part of it for Latin letters */
 function textFont() {
   const found = fs
     .readdirSync(path.join(app, 'assets'))

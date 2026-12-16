@@ -85,7 +85,6 @@ function listSize(type: string, text: string): NodeSize {
   };
 }
 
-/** A Reroute is a dot */
 const DOT: NodeSize = { width: 32, height: 32, portY: () => 16 };
 
 /**

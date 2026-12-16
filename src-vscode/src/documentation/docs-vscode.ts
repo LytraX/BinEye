@@ -17,7 +17,6 @@ export const DOCS_VIEW_TYPE = 'bineye.documentation';
 export const DOCS_COMMAND = 'bineye.openDocumentation';
 export const DOCS_BACK_COMMAND = 'bineye.documentation.back';
 export const DOCS_FORWARD_COMMAND = 'bineye.documentation.forward';
-/** The `when` keys of going back and forward */
 export const CAN_GO_BACK = 'bineye.documentation.canGoBack';
 export const CAN_GO_FORWARD = 'bineye.documentation.canGoForward';
 

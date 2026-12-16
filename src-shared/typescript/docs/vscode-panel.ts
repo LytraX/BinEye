@@ -10,7 +10,6 @@ import { HELP_ROOT } from './address';
 /** The panel's page, where an editor's webview names its tool (`<meta name="bineye-tool">`) */
 export const DOCS_PAGE = 'documentation';
 
-/** What a BinEye webview shows: a tool's editor, or the documentation */
 export type WebviewPage = Tool | typeof DOCS_PAGE;
 
 /** The meta tag with the address the panel opens at; without one it opens where it was */
@@ -27,7 +26,6 @@ export type DocsRequest =
   | { type: 'bineye.docs.place'; back: boolean; forward: boolean }
   /** The panel: an example in an untitled document of its tool, whose text is `text` */
   | { type: 'bineye.docs.example'; tool: Tool; text: string }
-  /** The panel: BinEye's settings */
   | { type: 'bineye.docs.settings' }
   /** The panel: a part of it didn't load, so all of it again */
   | { type: 'bineye.docs.reload' };

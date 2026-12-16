@@ -8,7 +8,6 @@ import { nanoid } from 'nanoid';
 const NO_KEY = 'default';
 
 interface EntryState {
-  /** The router's own name of the entry */
   key?: string;
   docsEntry?: string;
 }
@@ -29,7 +28,6 @@ function entryKey(key: string): string {
   return docsEntry;
 }
 
-/** The name the place of the page at `address` is kept under, in the entry the router calls `key` */
 export const placeKey = (key: string, address: string) =>
   `bineye-docs-place:${entryKey(key)}:${address}`;
 
@@ -41,7 +39,7 @@ export function readPlace(key: string): number | null {
     const kept = sessionStorage.getItem(key);
     return kept === null ? null : Number(kept);
   } catch {
-    // Storage can be off: the page opens at its top or its heading
+    // sessionStorage throws where the browser blocks it: the page opens at its top or its heading
     return null;
   }
 }
@@ -50,6 +48,6 @@ export function keepPlace(key: string, top: number) {
   try {
     sessionStorage.setItem(key, String(Math.round(top)));
   } catch {
-    // As above
+    // Blocked, as in readPlace: a reload finds the top instead
   }
 }

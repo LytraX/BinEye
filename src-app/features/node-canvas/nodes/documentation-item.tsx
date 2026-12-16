@@ -37,7 +37,6 @@ function DocumentationItem({
   );
 }
 
-/** Nothing for a node without a page */
 export function documentationItem(address: string | null, close: () => void) {
   if (!address) return null;
   return <DocumentationItem key="documentation" address={address} close={close} />;

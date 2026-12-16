@@ -118,7 +118,6 @@ function paramValueText(
   return /[\n\r\t]/.test(text) ? JSON.stringify(text).slice(1, -1) : text;
 }
 
-/** A few bytes that are printable ASCII, as a separator is: their text, else null */
 function shortText(hex: string): string | null {
   const text = String.fromCharCode(...hexToBytes(hex));
   return /^[ -~]{1,4}$/.test(text) ? text : null;

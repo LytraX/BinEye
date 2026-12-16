@@ -21,7 +21,8 @@ export function staticPageIn(root: HTMLElement): string | null {
 export async function takeOverStaticPage(root: HTMLElement, address: string): Promise<void> {
   await readyDocPage(address);
   startOverPage();
-  // The app's own, which are there again when the documentation is left
+  // The server's page has its own head. usePageHead puts back what it finds at its start, so the
+  // app's title and description have to be there before it runs
   document.title = pkg.displayName;
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
   if (description) description.content = pkg.description;

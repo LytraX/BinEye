@@ -10,7 +10,6 @@ export function pageFile(address) {
   return `${PAGES_FOLDER}/${inside}.html`;
 }
 
-/** The addresses in a sitemap, or null when the text isn't one */
 export function sitemapAddresses(text) {
   if (!text.includes('<urlset')) return null;
   return [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);

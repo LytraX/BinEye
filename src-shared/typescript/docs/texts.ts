@@ -69,9 +69,7 @@ export interface DocsPageTexts {
     result: string;
     moreOutputs: string;
     moreInputs: string;
-    /** A list without items */
     emptyList: string;
-    /** A number's chosen width and reading */
     signed: string;
     unsigned: string;
   };
