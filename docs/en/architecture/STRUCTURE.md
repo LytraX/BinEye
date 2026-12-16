@@ -30,6 +30,7 @@ src-shared/typescript/
   shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))
   docs/               the documentation's page model, its drawings and its plain text, without React
                       or DOM (DOCS.md)
+  headless/           the command-line program's script, which runs without a page ([below](#src-cli))
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
                       Code's page)
 ```
@@ -91,6 +92,34 @@ src-app/
   control, `services/`, `utils/`, `domain/`).
 - Aliases: `@/words/features`, `@/words/stores`, `@/words/ui` and BitsMixer's alike; the rest of a
   tool's folder through `@features/tools/<tool>/…`.
+
+## `src-cli`
+
+`bineye-cli` runs a document without a window. It is C++ (`bm_engine_session`, the engine the app
+uses) with QuickJS-ng in it, and QuickJS-ng runs BinEye's own TypeScript: the two document formats,
+BitsMixer's graph and Words' evaluator.
+
+```
+src-cli/
+  CMakeLists.txt      a project of its own: the app's build doesn't know it
+  main.cpp            the arguments, and what is printed
+  script_host.*       the JavaScript engine, and the C++ functions the script can call
+src-shared/typescript/headless/
+  main.ts             the script's entry: a document in, JSON out
+  host.ts             those C++ functions, as one typed interface; a test gives its own
+  globals.ts          what a browser has and QuickJS doesn't
+scripts/cli/          the script's bundle, and the check of the ops' examples
+```
+
+```
+cmake -S src-cli -B <folder> -DVCPKG_TARGET_TRIPLET=x64-windows-static
+cmake --build <folder>
+```
+
+- What both programs need is in `src-shared/cpp`, not in `src-bin` or `src-cli`.
+- The script imports what the app runs. Code it needs can't import React or a store: that part moves
+  to a file of its own.
+- A large value stays in the engine. The script asks for a window of it.
 
 ## When code gets its own file
 

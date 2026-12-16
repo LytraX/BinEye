@@ -76,7 +76,7 @@ they check.
 
 `npm run check-comments` (`scripts/check-comments.mjs`, run by `npm run check` and in CI) fails on a
 task reference in a comment ("task 12", "Task 160 fix 1", "tasks 157–161") with its `file:line`, in
-every language of `src-app`, `src-shared`, `src-bin`, `src-vscode`, `scripts`, `cmake`, `.github`
+every language of `src-app`, `src-shared`, `src-bin`, `src-cli`, `src-vscode`, `scripts`, `cmake`, `.github`
 and `CMakeLists.txt`; strings, URLs and identifiers aren't comments and aren't read. History
 wording can't be told from a pattern: the reviews hold it.
 

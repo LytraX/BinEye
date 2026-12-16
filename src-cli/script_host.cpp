@@ -1,0 +1,375 @@
+#include "script_host.h"
+
+#include "core/platform.h"
+#include "core/rope.h"
+#include "session/replies.h"
+#include "text/codec.h"
+
+#include <nlohmann/json.hpp>
+#include <quickjs.h>
+
+#include <algorithm>
+#include <cstring>
+#include <filesystem>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+using json = nlohmann::json;
+namespace fs = std::filesystem;
+
+namespace bineye::cli {
+
+namespace {
+
+// The script's own limit; the thread's stack is larger (CMakeLists.txt)
+constexpr size_t kScriptStack = 4u << 20;
+// The most one window carries, as the app's transports do
+constexpr uint64_t kMaxWindow = 4u << 20;
+
+// A script value, freed with its scope
+class Value {
+public:
+    Value(JSContext* context, JSValue value) : context_(context), value_(value) {}
+    ~Value() { JS_FreeValue(context_, value_); }
+    Value(const Value&) = delete;
+    Value& operator=(const Value&) = delete;
+    JSValueConst get() const { return value_; }
+    Value property(const char* name) const {
+        return {context_, JS_GetPropertyStr(context_, value_, name)};
+    }
+
+private:
+    JSContext* context_;
+    JSValue value_;
+};
+
+fs::path pathOf(const std::string& utf8) {
+    return fs::path(std::u8string(utf8.begin(), utf8.end()));
+}
+
+std::string utf8Path(const fs::path& path) {
+    const std::u8string text = path.u8string();
+    return {text.begin(), text.end()};
+}
+
+// UTF-16 as UTF-8, half a surrogate pair as U+FFFD (the Encoding Standard's TextEncoder)
+std::string utf8FromUtf16(const uint16_t* units, size_t count) {
+    std::string out;
+    out.reserve(count);
+    for (size_t i = 0; i < count; ++i) {
+        uint32_t cp = units[i];
+        if (cp >= 0xD800 && cp <= 0xDFFF) {
+            const bool pair =
+                cp <= 0xDBFF && i + 1 < count && units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF;
+            cp = pair ? 0x10000 + ((cp - 0xD800) << 10) + (units[++i] - 0xDC00) : 0xFFFD;
+        }
+        uint8_t bytes[4];
+        const size_t n = text::utf8Of(cp, bytes);
+        out.append(reinterpret_cast<const char*>(bytes), n);
+    }
+    return out;
+}
+
+// What a decoder finds, as the Encoding Standard's TextDecoder gives it: one U+FFFD an error
+struct Utf16Sink {
+    std::vector<uint16_t> units;
+    bool damaged = false;
+
+    void codePoint(uint32_t cp) {
+        if (cp > 0xFFFF) {
+            units.push_back(static_cast<uint16_t>(0xD800 + ((cp - 0x10000) >> 10)));
+            cp = 0xDC00 + ((cp - 0x10000) & 0x3FF);
+        }
+        units.push_back(static_cast<uint16_t>(cp));
+    }
+    void invalid(const uint8_t*, size_t, uint64_t) {
+        damaged = true;
+        units.push_back(0xFFFD);
+    }
+};
+
+std::string stringOf(JSContext* context, JSValueConst value) {
+    size_t count = 0;
+    const uint16_t* units = JS_ToCStringLenUTF16(context, &count, value);
+    if (!units) return {};
+    std::string out = utf8FromUtf16(units, count);
+    JS_FreeCStringUTF16(context, units);
+    return out;
+}
+
+uint64_t offsetOf(JSContext* context, JSValueConst value) {
+    int64_t number = 0;
+    if (JS_ToInt64(context, &number, value) < 0 || number < 0) {
+        throw std::runtime_error("an offset or a length is a number from 0");
+    }
+    return static_cast<uint64_t>(number);
+}
+
+JSValue bytesValue(JSContext* context, const std::string& bytes) {
+    return JS_NewArrayBufferCopy(context, reinterpret_cast<const uint8_t*>(bytes.data()),
+                                 bytes.size());
+}
+
+JSValue textValue(JSContext* context, const std::string& text) {
+    return JS_NewStringLen(context, text.data(), text.size());
+}
+
+// A host function: what it throws is thrown to the script
+template <JSValue (*Body)(JSContext*, ScriptHost&, JSValueConst*)>
+JSValue hostFunction(JSContext* context, JSValueConst, int, JSValueConst* arguments) {
+    try {
+        auto* host = static_cast<ScriptHost*>(JS_GetContextOpaque(context));
+        return Body(context, *host, arguments);
+    } catch (const std::exception& e) {
+        return JS_ThrowInternalError(context, "%s", e.what());
+    }
+}
+
+JSValue hostOpenFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply = host.openFile(stringOf(context, a[0]));
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openFile>");
+}
+
+JSValue hostAbsolutePath(JSContext* context, ScriptHost&, JSValueConst* a) {
+    const fs::path path = fs::absolute(pathOf(stringOf(context, a[0])));
+    return textValue(context, utf8Path(path.lexically_normal()));
+}
+
+JSValue hostReadFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    std::string bytes;
+    if (!host.readFile(stringOf(context, a[0]), offsetOf(context, a[1]), offsetOf(context, a[2]),
+                       bytes)) {
+        return JS_ThrowInternalError(context, "the file can't be read");
+    }
+    return bytesValue(context, bytes);
+}
+
+JSValue hostCommand(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    return textValue(context, host.command(stringOf(context, a[0])));
+}
+
+JSValue hostWindow(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    std::string bytes;
+    const std::string reply = host.window(stringOf(context, a[0]), stringOf(context, a[1]),
+                                          offsetOf(context, a[2]), offsetOf(context, a[3]), bytes);
+    JSValue result = JS_NewObject(context);
+    JS_SetPropertyStr(context, result, "reply", textValue(context, reply));
+    JS_SetPropertyStr(context, result, "bytes", bytesValue(context, bytes));
+    return result;
+}
+
+JSValue hostEncodeUtf8(JSContext* context, ScriptHost&, JSValueConst* a) {
+    return bytesValue(context, stringOf(context, a[0]));
+}
+
+// (encoding, buffer, offset, length, fatal, keepBom)
+JSValue hostDecodeText(JSContext* context, ScriptHost&, JSValueConst* a) {
+    const text::Encoding* encoding = text::findEncoding(stringOf(context, a[0]));
+    size_t size = 0;
+    const uint8_t* buffer = JS_GetArrayBuffer(context, &size, a[1]);
+    const uint64_t offset = offsetOf(context, a[2]);
+    uint64_t length = offsetOf(context, a[3]);
+    // An empty buffer may have no address
+    if (!encoding || offset > size || length > size - offset || (!buffer && length)) {
+        return JS_ThrowInternalError(context, "decodeText: a known encoding and bytes inside");
+    }
+    const uint8_t* bytes = length ? buffer + offset : nullptr;
+    const bool fatal = JS_ToBool(context, a[4]) != 0;
+    if (!JS_ToBool(context, a[5])) {
+        uint8_t mark[4];
+        const size_t n = text::encodeCodePoint(*encoding, 0xFEFF, mark);
+        if (length >= n && std::memcmp(bytes, mark, n) == 0) {
+            bytes += n;
+            length -= n;
+        }
+    }
+    Utf16Sink sink;
+    sink.units.reserve(static_cast<size_t>(length));
+    text::Decoder decoder(*encoding);
+    decoder.push(bytes, static_cast<size_t>(length), sink);
+    decoder.end(sink);
+    if (fatal && sink.damaged) return JS_NULL;
+    return JS_NewStringUTF16(context, sink.units.data(), sink.units.size());
+}
+
+// The pending exception, with its stack
+std::string takeException(JSContext* context) {
+    const Value error(context, JS_GetException(context));
+    std::string text = stringOf(context, error.get());
+    const Value stack = error.property("stack");
+    if (JS_IsString(stack.get())) text += "\n" + stringOf(context, stack.get());
+    return text;
+}
+
+} // namespace
+
+ScriptHost::ScriptHost() {
+    runtime_ = JS_NewRuntime();
+    context_ = runtime_ ? JS_NewContext(runtime_) : nullptr;
+    if (!context_) throw std::bad_alloc();
+    JS_SetMaxStackSize(runtime_, kScriptStack);
+    JS_SetContextOpaque(context_, this);
+
+    const Value global(context_, JS_GetGlobalObject(context_));
+    JSValue host = JS_NewObject(context_);
+#ifdef _WIN32
+    const char* platform = "windows";
+#else
+    const char* platform = "posix";
+#endif
+    JS_SetPropertyStr(context_, host, "platform", JS_NewString(context_, platform));
+    const auto add = [&](const char* name, JSCFunction* function, int arguments) {
+        JS_SetPropertyStr(context_, host, name,
+                          JS_NewCFunction(context_, function, name, arguments));
+    };
+    add("openFile", hostFunction<hostOpenFile>, 1);
+    add("absolutePath", hostFunction<hostAbsolutePath>, 1);
+    add("readFile", hostFunction<hostReadFile>, 3);
+    add("command", hostFunction<hostCommand>, 1);
+    add("window", hostFunction<hostWindow>, 4);
+    add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
+    add("decodeText", hostFunction<hostDecodeText>, 6);
+    JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
+}
+
+ScriptHost::~ScriptHost() {
+    session_.reset();
+    JS_FreeContext(context_);
+    JS_FreeRuntime(runtime_);
+}
+
+void ScriptHost::load(std::string_view script) {
+    // QuickJS reads up to a closing zero
+    const std::string source(script);
+    const Value result(
+        context_, JS_Eval(context_, source.c_str(), source.size(), "cli.js", JS_EVAL_TYPE_GLOBAL));
+    if (JS_IsException(result.get())) throw std::runtime_error(takeException(context_));
+}
+
+ScriptHost::Result ScriptHost::run(const std::string& document) {
+    // The bundle's name is a `var` of the script (scripts/cli/build-script.mjs)
+    const Value global(context_, JS_GetGlobalObject(context_));
+    const Value bundle = global.property("bineyeCli");
+    const Value function = bundle.property("run");
+    const Value path(context_, textValue(context_, document));
+    JSValueConst arguments[] = {path.get()};
+    const Value promise(context_, JS_Call(context_, function.get(), bundle.get(), 1, arguments));
+    if (JS_IsException(promise.get())) throw std::runtime_error(takeException(context_));
+    JSContext* at = nullptr;
+    while (JS_ExecutePendingJob(runtime_, &at) > 0) {
+    }
+    const Value settled(context_, JS_PromiseResult(context_, promise.get()));
+    switch (JS_PromiseState(context_, promise.get())) {
+    case JS_PROMISE_FULFILLED:
+        break;
+    case JS_PROMISE_REJECTED: {
+        std::string message = stringOf(context_, settled.get());
+        const Value stack = settled.property("stack");
+        if (JS_IsString(stack.get())) message += "\n" + stringOf(context_, stack.get());
+        throw std::runtime_error(message);
+    }
+    default:
+        throw std::runtime_error("the script waits for something that never comes");
+    }
+    Result result;
+    result.text = stringOf(context_, settled.property("text").get());
+    int32_t code = 1;
+    JS_ToInt32(context_, &code, settled.property("exitCode").get());
+    result.exitCode = code;
+    return result;
+}
+
+bitsmixer::Session& ScriptHost::session() {
+    if (!session_) {
+        session_ = std::make_unique<bitsmixer::Session>(bitsmixer::SessionConfig{});
+        session_->setListener([this] {
+            {
+                std::lock_guard<std::mutex> lock(wakeMutex_);
+                woken_ = true;
+            }
+            wakeSignal_.notify_one();
+        });
+    }
+    return *session_;
+}
+
+std::string ScriptHost::openFile(const std::string& path) {
+    std::error_code error;
+    const fs::file_status status = fs::status(pathOf(path), error);
+    if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
+    if (status.type() != fs::file_type::regular) return R"({"error":"other"})";
+    const std::shared_ptr<const FileSource> file = FileSource::open(path);
+    if (!file) return R"({"error":"denied"})";
+    const std::string id = "file-" + std::to_string(files_.size() + 1);
+    files_[id] = file;
+    return json{{"file", id}, {"size", file->size()}}.dump();
+}
+
+bool ScriptHost::readFile(const std::string& id, uint64_t offset, uint64_t length,
+                          std::string& bytes) {
+    const auto found = files_.find(id);
+    if (found == files_.end() || offset > found->second->size()) return false;
+    const FileSource& file = *found->second;
+    bytes.resize(static_cast<size_t>(std::min(length, file.size() - offset)));
+    return file.readAt(offset, reinterpret_cast<uint8_t*>(bytes.data()), bytes.size());
+}
+
+std::string ScriptHost::command(const std::string& text) {
+    json reply;
+    try {
+        bitsmixer::Session& engine = session();
+        for (const auto& [id, file] : files_) {
+            // Nothing the program opens changes hands: an id and a size name a file for one run
+            if (!shared_.contains(id)) {
+                engine.addFile(id, file, id + ":" + std::to_string(file->size()), false);
+                shared_.insert(id);
+            }
+        }
+        reply = engine.command(json::parse(text));
+        reply["ok"] = true;
+    } catch (const std::exception&) {
+        reply = bitsmixer::caughtErrorReply();
+    }
+    return reply.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+std::string ScriptHost::window(const std::string& node, const std::string& port, uint64_t offset,
+                               uint64_t length, std::string& bytes) {
+    bitsmixer::Session& engine = session();
+    bitsmixer::Request request;
+    request.node = node;
+    request.port = port;
+    request.offset = offset;
+    request.length = std::min(length, kMaxWindow);
+    const uint64_t id = nextRequest_++;
+    json reply;
+    try {
+        engine.request(id, request, id);
+        for (bool done = false; !done;) {
+            {
+                std::unique_lock<std::mutex> lock(wakeMutex_);
+                wakeSignal_.wait(lock, [this] { return woken_; });
+                woken_ = false;
+            }
+            for (bitsmixer::Completion& c : engine.takeCompletions()) {
+                if (c.rid != id) continue;
+                done = true;
+                reply = bitsmixer::completionReply(c, kMaxWindow);
+                if (c.outcome != bitsmixer::Ticket::Outcome::Value) break;
+                bytes.resize(reply["length"].get<size_t>());
+                try {
+                    c.window.read(0, bytes.size(), reinterpret_cast<uint8_t*>(bytes.data()));
+                } catch (const std::exception&) {
+                    bytes.clear();
+                    reply = bitsmixer::failedWindowReply(reply);
+                }
+            }
+        }
+    } catch (const std::exception&) {
+        reply = bitsmixer::caughtErrorReply();
+    }
+    return reply.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+} // namespace bineye::cli

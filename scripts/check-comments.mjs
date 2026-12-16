@@ -24,6 +24,7 @@ const SCOPE = [
   'src-app',
   'src-shared',
   'src-bin',
+  'src-cli',
   'src-vscode',
   'scripts',
   'cmake',

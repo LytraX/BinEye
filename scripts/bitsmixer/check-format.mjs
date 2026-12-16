@@ -24,6 +24,7 @@ const files = spawnSync(
     'src-shared/ops',
     // The desktop host's BitsMixer code
     'src-bin/bitsmixer',
+    'src-cli',
   ],
   { cwd: REPO, encoding: 'utf8' }
 ).stdout.split('\n');
