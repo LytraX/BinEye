@@ -9,6 +9,7 @@
 // starts, never clamped. The words are little-endian, as section 4 reads them.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
+#include "core/op_memory.h"
 #include "core/store.h"
 #include "hash/digest.h"
 
@@ -151,14 +152,18 @@ private:
         } catch (const std::logic_error&) {
         }
         const uint64_t perN = 128 * uint64_t(r_);
-        const bool over = n_ > budget / perN;
-        if (over) {
+        auto refuse = [&] {
             long double needed = static_cast<long double>(perN) * static_cast<long double>(n_);
             uint64_t shown = needed >= 1.8e19L ? UINT64_MAX : static_cast<uint64_t>(needed);
             throw LimitError(spec::errors::memory,
                              {{"needed", byteCount(shown)}, {"budget", byteCount(budget)}});
+        };
+        if (n_ > budget / perN) refuse();
+        try {
+            v_.resize(static_cast<size_t>(n_ * 32 * r_));
+        } catch (const std::bad_alloc&) {
+            refuse();
         }
-        v_.resize(static_cast<size_t>(n_ * 32 * r_));
         x_.resize(32 * r_);
         t_.resize(32 * r_);
         password_ = hash::bytesOf(ctx.input(spec::inputs::in));
@@ -171,7 +176,8 @@ private:
     uint64_t n_ = 0;
     size_t r_ = 0, p_ = 0, length_ = 0;
     std::vector<uint8_t> password_, b_;
-    std::vector<uint32_t> v_, x_, t_;
+    std::vector<uint32_t, OpAllocator<uint32_t>> v_;
+    std::vector<uint32_t> x_, t_;
     size_t part_ = 0;
     uint64_t i_ = 0;
     bool mixing_ = false;

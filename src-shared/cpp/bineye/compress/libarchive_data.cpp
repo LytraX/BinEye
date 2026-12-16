@@ -1,5 +1,6 @@
 // libarchive_data.h says what's here.
 #include "compress/libarchive_data.h"
+#include "compress/op_lzma.h"
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -181,3 +182,8 @@ bool LibarchiveData::step(uint64_t bytes, const std::function<void(const uint8_t
 }
 
 } // namespace bineye::compress::archive
+
+// libarchive's liblzma streams (libarchive/include/bm_libarchive_config.h)
+extern "C" const lzma_allocator* bm_op_lzma_allocator() {
+    return bineye::compress::opLzmaAllocator();
+}

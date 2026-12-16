@@ -1,6 +1,7 @@
 #include "yaml_index.h"
 
 #include "comments.h"
+#include "core/op_memory.h"
 
 #include "scalar_text.h"
 
@@ -18,7 +19,6 @@
 #include <c4/yml/tag.hpp>
 
 #include <algorithm>
-#include <cstdlib>
 #include <cstring>
 #include <new>
 #include <string_view>
@@ -55,12 +55,12 @@ struct RymlFail {
     throw RymlFail{std::string(msg.str, msg.len), static_cast<size_t>(-1)};
 }
 void* rymlAllocate(size_t len, void*, void*) {
-    void* p = std::malloc(len ? len : 1);
+    void* p = opAlloc(len ? len : 1);
     if (!p) throw std::bad_alloc();
     return p;
 }
 void rymlFree(void* mem, size_t, void*) {
-    std::free(mem);
+    opFree(mem);
 }
 
 ry::Callbacks rymlCallbacks() {

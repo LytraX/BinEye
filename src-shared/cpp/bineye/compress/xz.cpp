@@ -2,8 +2,7 @@
 // 5.8.4. codec.h has the rules. One thread, no time, nothing of the machine: the same bytes
 // everywhere.
 #include "compress/chain.h"
-
-#include <lzma.h>
+#include "compress/op_lzma.h"
 
 namespace bineye::compress {
 namespace {
@@ -16,7 +15,7 @@ public:
 protected:
     void startStream() override {
         lzma_end(&z_);
-        z_ = LZMA_STREAM_INIT;
+        z_ = newLzmaStream();
         // Each xz stream on its own (the chain finds the next, and the padding between): no
         // LZMA_CONCATENATED, so bytes after the last one are this decoder's to count
         lzma_ret rc =
@@ -74,7 +73,7 @@ protected:
     bool padded() const override { return fmt_ == Format::Xz; }
 
 private:
-    lzma_stream z_ = LZMA_STREAM_INIT;
+    lzma_stream z_ = newLzmaStream();
     uint64_t max_;
 };
 
@@ -145,7 +144,7 @@ private:
         }
     }
 
-    lzma_stream z_ = LZMA_STREAM_INIT;
+    lzma_stream z_ = newLzmaStream();
     std::vector<uint8_t> buf_, out_;
 };
 

@@ -4,11 +4,18 @@
 // its input's size; zstd gives it itself when the whole input comes in the first and last call).
 #include "compress/chain.h"
 
+#include "core/op_memory.h"
+
+// ZSTD_customMem
+#define ZSTD_STATIC_LINKING_ONLY
 #include <zstd.h>
 #include <zstd_errors.h>
 
 namespace bineye::compress {
 namespace {
+
+const ZSTD_customMem kOpMemory = {[](void*, size_t n) { return opAlloc(n); },
+                                  [](void*, void* p) { opFree(p); }, nullptr};
 
 // A frame's window from its header (RFC 8878 3.1.1.1): the window descriptor, or the content
 // size for a single segment; 0 when the bytes don't hold the header yet
@@ -36,7 +43,7 @@ uint64_t frameWindow(const uint8_t* p, size_t n) {
 class ZstdDecoder : public ChainDecoder {
 public:
     explicit ZstdDecoder(uint64_t windowMax) : ChainDecoder(Format::Zstd), max_(windowMax) {
-        d_ = ZSTD_createDCtx();
+        d_ = ZSTD_createDCtx_advanced(kOpMemory);
         if (!d_) throw MemoryError();
         unsigned log = 10;
         while ((uint64_t{1} << (log + 1)) <= windowMax) ++log;
@@ -230,7 +237,7 @@ private:
 class ZstdEncoder : public Encoder {
 public:
     explicit ZstdEncoder(const EncodeOptions& o) {
-        c_ = ZSTD_createCCtx();
+        c_ = ZSTD_createCCtx_advanced(kOpMemory);
         if (!c_) throw MemoryError();
         ZSTD_CCtx_setParameter(c_, ZSTD_c_compressionLevel, o.level);
         ZSTD_CCtx_setParameter(c_, ZSTD_c_checksumFlag, o.zstdChecksum ? 1 : 0);

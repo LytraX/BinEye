@@ -54,7 +54,8 @@ struct DecodeError : std::exception {
     Failure failure;
 };
 
-// Out of memory inside a library (WebAssembly's malloc returns null): the op's LimitError
+// Out of memory inside a library, with no kept result left to drop for it (core/op_memory.h): the
+// op's LimitError
 struct MemoryError : std::exception {
     MemoryError() = default;
     // What the settings need, when the library can say (xz's preset)

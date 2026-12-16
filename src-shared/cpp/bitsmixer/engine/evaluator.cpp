@@ -2797,6 +2797,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         size_t used = 0;
         StepResult res = StepResult::Finished;
         try {
+            OpMemoryScope memory(store);
             res = step(*job, std::max<size_t>(maxChunks, 1), used);
         } catch (...) {
             // A bug in the engine (an op's typed errors are handled in step): end the job

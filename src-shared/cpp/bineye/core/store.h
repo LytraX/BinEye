@@ -25,6 +25,7 @@
 #include "errors.h"
 #include "hash.h"
 #include "mask.h"
+#include "op_memory.h"
 #include "platform.h"
 
 #include <array>
@@ -261,6 +262,12 @@ public:
     // Evicts every chunk it can (tests)
     void evictAll();
 
+    // Gives idle chunks' memory back to the system until `bytes` of it are free or nothing more
+    // can go; returns what it freed. For an op's own memory (op_memory.h)
+    uint64_t freeIdle(uint64_t bytes);
+    // The memory of the chunks nobody uses now: what freeIdle() could give at most
+    uint64_t idleBytes();
+
 private:
     friend class Chunk;
     friend class ChunkPin;
@@ -269,6 +276,8 @@ private:
 
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
+    // Evicts a chunk, or drops whole values when idle chunks can't be spilled
+    bool dropIdle();
     // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
@@ -288,6 +297,12 @@ private:
     void hashChunk(Chunk* c, const uint8_t* data);
     [[noreturn]] void throwFull(size_t n);
     ChunkPtr adopt(Chunk* c);
+
+    // The store's lock. An allocation that fails under it can't evict: eviction takes it too
+    class Lock : private NoEviction, public std::unique_lock<std::mutex> {
+    public:
+        explicit Lock(Store& s) : std::unique_lock<std::mutex>(s.mutex_) {}
+    };
 
     StoreConfig config_;
     ChunkHasher hasher_;

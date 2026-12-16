@@ -232,6 +232,8 @@ today, without the browser's reason.
   and before malloc gives a short one, one pooled buffer goes back to it. Without that, pooled
   buffers and short chunks together passed the budget and the memory sat at its maximum (task 109:
   113 MB pooled beside 401 MB of chunks).
+- **Kept results make room for an op's own memory** (ENGINE.md, "The core"): a library's allocation
+  that fails evicts the store's idle chunks, and gets the pooled buffers back, until it fits.
 - **A failed `memory.grow` is the node's error or a worker restart, never a broken page.** malloc
   returns null at the maximum, a chunk allocation that fails is the node's
   `engine.errors.outOfMemory` (the self-test fills the memory and checks it), and anything that
@@ -353,6 +355,7 @@ The web's own steps:
 | cancel by terminate | a slice stalled for 5 s: the cancel can't get in, and the transport terminates the worker after 1 s |
 | trap, abort | `unreachable` and `abort()` in the engine: the worker goes (`crash`), the next request works |
 | memory.grow fails | a worker of its own fills its memory to the maximum: a window that needs new chunks is the node's `outOfMemory`, and after the memory is given back the same worker answers |
+| an op's own memory | a worker of its own, its store full of finished values: XZ at its default preset and a scrypt of 128 MiB give their results, XZ's preset 9 is refused, and a kept value is still right |
 | hostile messages | 29 malformed messages: each refused, or dropped when it has no id; the same worker answers after |
 | protocol | a worker refuses a `hello` of another version, and ends |
 | disk cap | a worker with a 32 MiB budget and a 256 MiB cap: the full run is the node's `limitSpill`, the spill stays under the cap, the worker answers after |

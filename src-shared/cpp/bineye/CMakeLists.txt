@@ -16,7 +16,7 @@ set(BINEYE_SHARED_SOURCES
   compress/archive.cpp compress/bzip2.cpp compress/codec.cpp compress/deflate.cpp compress/tar.cpp
   compress/libarchive_data.cpp compress/rar.cpp compress/sevenzip.cpp compress/xz.cpp compress/zip.cpp compress/zstd.cpp
   core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
-  core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
+  core/number_text.cpp core/numeric.cpp core/op_memory.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp

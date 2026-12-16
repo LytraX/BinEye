@@ -225,18 +225,15 @@ try {
       window.__outputs = ${JSON.stringify(outputs)};`,
   });
   await page.send('Page.enable');
-  let category;
+  await page.send('Page.navigate', { url: `${options.url}/help/en/` });
+  for (let i = 0; i < 100; i++) {
+    if (await page.evaluate(`!!document.querySelector('[data-docs-kind]')`).catch(() => false))
+      break;
+    await sleep(200);
+  }
+  // One page and one engine for all: the results it keeps from the documents before have to make
+  // room for an op's own memory
   for (const { address, open, steps = [], drawing } of examples) {
-    // An engine for each category: one engine keeps the results of every document, and in a
-    // browser they leave XZ too little memory after a few hundred
-    if (category !== (category = open.split('/')[0])) {
-      await page.send('Page.navigate', { url: `${options.url}/help/en/?${category}` });
-      const there = `location.search === '?${category}' && !!document.querySelector('[data-docs-kind]')`;
-      for (let i = 0; i < 100; i++) {
-        if (await page.evaluate(there).catch(() => false)) break;
-        await sleep(200);
-      }
-    }
     const views = drawing ? viewsOf(drawing) : [];
     const { values: got, overlaps } = await page
       .evaluate(

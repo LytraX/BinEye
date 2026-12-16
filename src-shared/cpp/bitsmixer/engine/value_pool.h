@@ -51,6 +51,10 @@ private:
     };
     Store& store_;
     std::mutex mutex_;
+    // An allocation that fails under the pool's lock can't evict: eviction drops values here
+    struct Lock : private NoEviction, public std::lock_guard<std::mutex> {
+        explicit Lock(ValuePool& p) : std::lock_guard<std::mutex>(p.mutex_) {}
+    };
     std::list<Entry> lru_; // front: the most recently used
     std::unordered_map<ValueKey, std::list<Entry>::iterator, ValueKeyHash> index_;
     uint64_t dropped_ = 0;

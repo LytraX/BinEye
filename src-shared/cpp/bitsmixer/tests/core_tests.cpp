@@ -4,6 +4,7 @@
 #include "core/number.h"
 #include "core/number_text.h"
 #include "core/numeric.h"
+#include "core/op_memory.h"
 #include "core/wide.h"
 #include "engine/op.h"
 #include "engine/params.h"
@@ -207,6 +208,85 @@ void diskCap(Tally& t, const std::string& root) {
     t.check(e == "limitSpill" || e == "limitMemory", "everything held: a LimitError (" + e + ")");
     t.check(pool.get(keys[0], first) && all(first) == values[0], "and the held values are intact");
 #endif
+}
+
+// An op's own memory, in a ceiling like the web worker's: the results the pool keeps give way to
+// it, those in use stay, and it's refused only when nothing more can go
+void opMemory(Tally& t, const std::string& root) {
+    constexpr uint64_t kMiB = 1u << 20;
+    struct Ceiling {
+        explicit Ceiling(uint64_t bytes) { setOpMemoryCeiling(bytes); }
+        ~Ceiling() { setOpMemoryCeiling(0); }
+    };
+    const auto text = bytes(100'000, 3);
+    struct Case {
+        const char* what;
+        const char* op;
+        RawParams params;
+        const char* refused;
+    };
+    // What each takes in one piece at least: XZ's default preset 64 MiB, scrypt's V 64 MiB,
+    // Zstandard's level 19 an 8 MiB window and its tables
+    const Case cases[] = {
+        {"XZ compress, default preset", "compress.xz.compress", {}, "memoryNeed"},
+        {"scrypt, N 65536 and r 8",
+         "kdf.scrypt.derive",
+         {{"n", RawParam::ofInt(65536)}, {"r", RawParam::ofInt(8)}},
+         "memory"},
+        {"Zstandard compress, level 19",
+         "compress.zstd.compress",
+         {{"level", RawParam::ofInt(19)}},
+         "memory"},
+    };
+    for (const bool spill : {true, false}) {
+        for (const Case& c : cases) {
+            const std::string what = std::string(c.what) + (spill ? ", spill" : ", memory only");
+            const OpSpec* spec = findOp(c.op);
+            if (!t.check(spec != nullptr, what + ": the op")) continue;
+            StoreConfig cfg = config(128 * kMiB, kMiB, root);
+            cfg.spill = spill;
+            Store s(cfg);
+            ValuePool pool(s);
+            Rope in = ropeFromBytes(s, text.data(), text.size());
+            const auto want = all(runOp(s, *spec, c.params, {{"in", in}}).outputs.at(0));
+            std::vector<ValueKey> keys;
+            for (int i = 0; i < 110; ++i) {
+                const auto data = bytes(kMiB, static_cast<uint8_t>(i));
+                Rope r = ropeFromBytes(s, data.data(), data.size());
+                keys.push_back(r.key());
+                pool.put(keys.back(), std::move(r));
+            }
+            // The least recently used, so the first to go if nothing kept them
+            pool.hold(keys[0]);
+            Rope pinnedValue;
+            pool.get(keys[1], pinnedValue);
+            ChunkPin pin(pinnedValue.piece(0).chunk);
+            const auto pinned = all(pinnedValue);
+            const uint64_t full = s.used();
+            Ceiling ceiling(160 * kMiB);
+            std::string e = errorOf([&] {
+                t.check(all(runOp(s, *spec, c.params, {{"in", in}}).outputs.at(0)) == want,
+                        what + ": the same bytes over a full store");
+            });
+            t.check(e.empty(), what + ": not refused (" + e + ")");
+            t.check(full >= 110 * kMiB && s.used() < 100 * kMiB, what + ": kept results gave way");
+            Rope held;
+            t.check(pool.get(keys[0], held) && all(held) == bytes(kMiB, 0),
+                    what + ": the held value is there");
+            t.check(std::memcmp(pin.data(), pinned.data(), pinned.size()) == 0 &&
+                        pinnedValue.piece(0).chunk->resident(),
+                    what + ": the pinned chunk stayed in memory");
+            // Everything in use: nothing to drop, and the op's own refusal
+            std::vector<ChunkPin> pins;
+            for (int i = 0; i < 110; ++i) {
+                const auto data = bytes(kMiB, static_cast<uint8_t>(i));
+                pins.emplace_back(ropeFromBytes(s, data.data(), data.size()).piece(0).chunk);
+            }
+            e = errorOf([&] { runOp(s, *spec, c.params, {{"in", in}}); });
+            t.check(e == c.refused, what + ": refused when all of it is in use (" + e + ")");
+            t.check(all(Rope(pinnedValue)) == pinned, what + ": and the values are intact");
+        }
+    }
 }
 
 void sink(Tally& t, const std::string& root) {
@@ -478,6 +558,7 @@ void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) 
     group("ropes", [&] { ropes(t, spillRoot); });
     group("budget-and-spill", [&] { budgetAndSpill(t, spillRoot); });
     group("disk-cap", [&] { diskCap(t, spillRoot); });
+    group("op-memory", [&] { opMemory(t, spillRoot); });
     group("sink", [&] { sink(t, spillRoot); });
     group("params", [&] { params(t); });
     group("cancel", [&] { cancel(t, spillRoot); });
