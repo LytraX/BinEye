@@ -1,0 +1,52 @@
+---
+title: Formats and Detect
+description: Find out what some bytes are, unpack them, and see the fields of a file.
+order: 9
+words: detect, unknown, what is this, magic, badge, gzip, zip, png, format view, header, fields, file type, encoding, decompress
+---
+
+You have some data and don't know what it is. BitsMixer looks at the first bytes of every result, and shows a
+badge when it knows the format.
+
+## From a text to what is in it
+
+1. Paste this into an <Node id="bitsmixer/input" />:
+
+```
+H4sIAAAAAAAC/6tWKi5JLMnMz1OyUvLLLyrJUNJRKknNLUgtSiwpLUpVsoo2MtQz1TEy0jOMrQUAWTg6ci0AAAA=
+```
+
+2. Letters, digits and an `=` at the end look like Base64, so wire it to <Op id="encode.base64.decode" />. The
+   result is 65 bytes, and beside it is a badge: **GZIP**.
+3. Press the badge. It says why, *gzip stream*, and what you can do with it.
+
+<Picture src="formats-and-detect.png" caption="The badge's menu offers the next step" />
+
+4. Choose **Read with Deflate decompress**. The node appears, wired, and gives 45 bytes.
+5. Wire a <Node id="bitsmixer/monitor.text" /> after it: it was JSON all along,
+   `{"station":"North","temperature":[21.5,22.1]}`.
+
+## See the fields
+
+Choose **Open as format view** in the same menu. You get <Op id="parse.format.read" /> with a Tree view after it: one row
+for each field, with its name, its value and where it is in the file. Here the last one, `isize`, is 45, the size
+before it was compressed.
+
+Read format knows PNG, ZIP, gzip, tar and the program files of Windows, Linux and macOS.
+
+## Let the sheet use the answer
+
+The badge is for you. When other nodes need the answer, use an operation:
+
+- <Op id="analyse.format.detect" /> gives the format's name, and all the formats that match.
+- <Op id="text.encoding.detect" /> says which encoding a text is in.
+
+## When there is no badge
+
+Plain text, JSON and encrypted data have none. Look at them in a <Node id="bitsmixer/monitor.text" /> and in an
+<Node id="bitsmixer/monitor.entropy" />: bars that are high all along are compressed or encrypted data.
+
+## Where to go next
+
+- [Trees and records](/help/en/guides/bitsmixer/trees-and-records): take a field out and work with it.
+- [Settings from a wire](/help/en/guides/bitsmixer/settings-from-wires): follow an offset that the file holds.

@@ -1,0 +1,56 @@
+---
+title: Inputs and files
+description: Type text or hex, bring in a file, and choose between an Input, a File, a Number and a List.
+order: 2
+words: open a file, drop, paste, hex, text, encoding, UTF-8, Latin-1, embed, link, linked file, large file, input, number, list
+---
+
+Everything on a sheet starts from an input. What you type goes into an <Node id="bitsmixer/input" />, and a file from
+your disk into a <Node id="bitsmixer/file" />.
+
+## Type a text, see its bytes
+
+1. Press **Input** in the list at the left, and type `café` into it. The node's bottom line says 5 B and shows
+   `63 61 66 c3 a9`: the é is two bytes in UTF-8.
+2. Press **Hex** on the node. The same bytes can be edited as hex digits, with their characters beside them. Press
+   **Text** to go back.
+
+An Input holds bytes. The encoding, **UTF-8** here, is how they are read and how new typing is written. Press it and
+choose `Latin-1 (ISO-8859-1)`: the bytes stay, and now they read `cafÃ©`. Text that looks like this anywhere else is
+the same mistake: UTF-8 bytes read as Latin-1. Undo it with <Keys id="history.undo" />.
+
+## Bring in a file
+
+Drop a file on the sheet, or press **File** in the list and choose one. The node has its name, its size and its first
+bytes.
+
+<Picture src="inputs-and-files.png" caption="An Input with a text, and a File" />
+
+- **in the sheet**: the file is copied into your document. It's there wherever you open the document, and it doesn't
+  change when the file does.
+- **linked**: the document keeps only where the file is, and BinEye reads the parts it needs from there. That's how
+  a file of several gigabytes opens at once.
+
+A file of up to 16 MiB goes into the sheet, and a larger one is linked. The setting
+<Setting id="bitsmixer.embedAddedFilesUpTo" /> changes that size. For one file, press **linked** or **in the sheet** on its node: there
+you can embed a linked file, or save an embedded one as a file again.
+
+After a reload, a browser may ask before it lets BinEye read a linked file again. The sheet says so at its
+top: press **Grant**.
+
+## Which input to use
+
+| You have | Use |
+| --- | --- |
+| A text, hex digits or a small file you want to edit | <Node id="bitsmixer/input" />. Its folder button copies a file into it |
+| A file to read as it is | <Node id="bitsmixer/file" /> |
+| A number, for a calculation or a setting | <Node id="bitsmixer/input.number" /> |
+| Several values, one a line | <Node id="bitsmixer/input.list" /> |
+
+**Number** keeps every digit of a large integer, and takes `0x` before hex digits. **List** gives out all of its lines, and
+the next operation works on each one.
+
+## Where to go next
+
+- [Wires and value types](/help/en/guides/bitsmixer/wires-and-types): what happens between two nodes.
+- [Views](/help/en/guides/bitsmixer/views): look at the bytes as hex, text, a tree or a picture.

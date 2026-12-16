@@ -1,0 +1,57 @@
+---
+title: Work with lists
+description: Put many values through the same nodes, join them into one text, and add numbers up.
+order: 7
+words: list, each, many values, batch, join, split, lines, sum, average, count, sort, filter, unique, item, several
+---
+
+Wire a list into an operation that takes one value, and it runs once for each item. You build the nodes for one value,
+and they work for all.
+
+## Decode three names at once
+
+1. Add a <Node id="bitsmixer/input.list" /> and type one Base64 text on each line:
+
+```
+QWRh
+R3JhY2U=
+RWRzZ2Vy
+```
+
+2. Wire it to <Op id="encode.base64.decode" />. The node says *each · 3*: it ran three times, and its result is a list
+   too.
+3. Wire <Op id="list.join.join" /> after it. Under **Separator**, press **TEXT**, and type a comma and a
+   space as its value.
+4. Wire a <Node id="bitsmixer/monitor.text" /> after that. It shows `Ada, Grace, Edsger`.
+
+<Picture src="lists.png" caption="The list goes through the decoder item by item, and Join makes one text of it" />
+
+A Text view wired to the list itself, before Join, shows one item at a time: *1 / 3*, with arrows to step through
+them.
+
+## Add numbers up
+
+1. Add another List and set **Items** to `Numbers`. Type `12`, `30` and `7.5`, each on its own line.
+2. Wire it to <Op id="list.reduce.numbers" />. It gives the sum, 49.5.
+3. Set **By** to `Average`: 16.5.
+
+## Make a list from a text
+
+You don't have to type a list. <Op id="list.split.split" /> cuts a text or bytes at a separator, and at the line ends
+until you change it. Others take a list and change it:
+
+- <Op id="list.choose.sort" />, <Op id="list.choose.filter" /> and <Op id="list.choose.unique" /> put it in order and
+  leave items out.
+- <Op id="list.shape.count" /> says how many there are.
+- <Op id="list.shape.item-at" /> takes one out.
+
+## One bad item
+
+When one item fails, the node names it. With a `*` at the end of the second line above, it says
+*Item 2 of 3: Not Base64: the byte 0x2a at offset 8*. Join has no value until the item is right, so nothing
+is left out without your seeing it.
+
+## Where to go next
+
+- [Trees and records](/help/en/guides/bitsmixer/trees-and-records): take a list of values out of JSON.
+- [Templates and reports](/help/en/guides/bitsmixer/templates-and-reports): write each item into a text.

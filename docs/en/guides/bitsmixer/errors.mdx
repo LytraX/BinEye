@@ -1,0 +1,59 @@
+---
+title: Errors, and how to read them
+description: Find the node that failed, read what it found and where, and fix it.
+order: 6
+words: error, failed, red, no value, invalid, not valid UTF-8, warning, status, triangle, not Base64, offset, pattern
+---
+
+When an operation can't do its work, it says what it found and where, and gives no value. The rest of the sheet
+goes on.
+
+## Make one and fix it
+
+1. Put this text into an <Node id="bitsmixer/input" />. The last character is wrong:
+
+```
+SGVsbG8gd29ybGQ*
+```
+
+2. Wire it to <Op id="encode.base64.decode" />, and that to <Op id="hash.sha2.digest" />.
+
+<Picture src="errors.png" caption="Red is where it failed. The grey line only waits for it" />
+
+- **Red** is the node to look at: *Not Base64: the byte 0x2a at offset 15*. 0x2a is the `*`, and offset 15 is the
+  16th byte, as offsets count from 0.
+- **Grey**, *no value: Base64 decode failed*, is a node after it. Nothing is wrong there, and it needs no
+  change.
+
+Change the `*` to `=`. Both nodes have their results at once: 11 bytes, `Hello world`, and their hash, which starts with
+`64 ec 88 ca`.
+
+## Read a long message
+
+A message that doesn't fit ends in dots. Press the red triangle in the node's header to read all of it. The same
+button shows as small bars when there is only a note, for example about speed.
+
+## When the wire is red
+
+The small label on a wire between bytes and text can fail too. Give an Input the hex `63 61 66 e9` and wire it to
+<Op id="text.case.change" />: the label turns red, and the node says *Not valid UTF-8: the bytes e9 at offset 3*.
+
+The bytes are fine, they are in another encoding. Press the label and set **Encoding** to `Latin-1 (ISO-8859-1)`: the
+result is `CAFÉ`.
+
+## Common ones
+
+| You see | What to do |
+| --- | --- |
+| *no input* | Wire something into the node |
+| *no value: … failed* | Go to the node it names |
+| *Not valid UTF-8* | Choose the right encoding on the wire or in the node |
+| *Item 2 of 3: …* | The second value of a list failed. Fix it there |
+| A red setting on the node | Correct what is typed in it. The words under it say what is missing |
+
+Each operation's page has its errors with what they mean. *Documentation*, in the node's menu, opens it.
+
+## Where to go next
+
+- [Formats and Detect](/help/en/guides/bitsmixer/formats-and-detect): when you don't know what the data is.
+- [Compare and check](/help/en/guides/bitsmixer/compare-and-check): let the sheet tell you when a value is wrong.

@@ -1,0 +1,61 @@
+---
+title: Views
+description: See one value as a picture, as hex and as a tree, and find the bytes behind what you see.
+order: 5
+words: monitor, view, hex view, hex dump, text view, tree view, image, picture, entropy, SVG, go to offset, rename, copy, save
+---
+
+A view shows what comes out of a node and changes nothing. Several can look at the same value at once, each in its
+own way.
+
+## One picture, two views
+
+1. Paste this small picture, written as text, into an <Node id="bitsmixer/input" />:
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <circle cx="20" cy="20" r="16" fill="#3cb371"/>
+</svg>
+```
+
+2. Drag a wire out of the Input and choose <Node id="bitsmixer/monitor.image" />.
+3. Drag a second one out and choose <Node id="bitsmixer/monitor.hex" />.
+
+Change the colour in the text, `#3cb371`, to `#ff8800`. The circle turns orange, and the hex follows.
+
+## Find the bytes behind a value
+
+1. Wire <Op id="parse.xml.parse" /> after the Input, and a <Node id="bitsmixer/monitor.tree" /> after that, from its
+   **Tree** output.
+2. Open the `svg` row with the arrow before it, and press the `circle` row.
+
+The Hex view marks the 47 bytes of that element, and the Tree view's last line has its path, `/svg/circle`.
+
+<Picture src="views.png" caption="The same 117 bytes three times. The circle's row is selected in a Tree view, so its bytes are marked" />
+
+A block that you press in an <Node id="bitsmixer/monitor.entropy" /> is marked in the same way.
+
+## Which view to use
+
+| View | For |
+| --- | --- |
+| <Node id="bitsmixer/monitor.hex" /> | any bytes, of any size |
+| <Node id="bitsmixer/monitor.text" /> | text, in the encoding you choose |
+| <Node id="bitsmixer/monitor.tree" /> | a record, after an operation such as <Op id="parse.json.parse" /> |
+| <Node id="bitsmixer/monitor.image" /> | PNG, JPEG, SVG and other pictures |
+| <Node id="bitsmixer/monitor.entropy" /> | finding compressed or encrypted parts of a file |
+
+Each operation's bottom line is a small view too: the size and the first bytes of its result.
+
+## What every view has
+
+- Drag its lower right corner to make it larger.
+- Double-click its title to give it a name, such as *The file*.
+- The buttons at the right of its bar save what it shows to a file and, in most views, copy it.
+- A list shows one item at a time, with arrows to step through them.
+
+## Where to go next
+
+- [Trees and records](/help/en/guides/bitsmixer/trees-and-records): take a value out of the tree.
+- [The monitor sidebar](/help/en/guides/bitsmixer/monitor-sidebar): keep a view in sight, beside the sheet or in a
+  window of its own.

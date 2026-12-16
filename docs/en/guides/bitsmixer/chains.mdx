@@ -1,0 +1,63 @@
+---
+title: Chains and the library
+description: Turn nodes you use often into one node of your own, and keep it for other documents.
+order: 12
+words: chain, group, collapse, reuse, library, own operation, macro, subgraph, function, custom, parameter, expand, export
+---
+
+When you wire the same nodes again and again, make them one node. That is a chain. It works like any other operation,
+and the library keeps it for your other documents.
+
+## Make a chain
+
+This one gives the fingerprint of some bytes, in the form `64:ec:88:…`.
+
+1. Type `Hello world` into an <Node id="bitsmixer/input" />. Wire it to <Op id="hash.sha2.digest" />, then to
+   <Op id="encode.hex.encode" />, and that to a <Node id="bitsmixer/monitor.text" />.
+2. On the Hex encode, set **Separator** to `Colon (de:ad)`.
+3. Press the SHA-2's title, then <Keys id="selection.add" /> on the Hex encode's. Both are selected.
+4. Press <Keys id="chain.collapse" />.
+
+The two nodes are now one, and you are looking inside it. A **Chain input** and a **Chain output** stand where the
+wires came in and went out. Wire the last node to something before you make the chain, or it has no output.
+
+## Name it, and choose its settings
+
+Still inside:
+
+1. Right-click the word **Separator** on the Hex encode, and choose **Show on the chain**. The setting can then be
+   changed from outside.
+2. Press **⋯** beside *Chain 1* at the top, then **Properties…**. Set **Name** to `Fingerprint`.
+3. Press **Sheet 1** at the top to go back.
+
+<Picture src="chains.png" caption="The chain on the sheet, with the one setting that it shows" />
+
+Double-click the chain's title to go inside again. A change there applies to every place where this document uses the chain.
+
+## Keep it in the library
+
+Right-click its title and choose **Add to library**. From then on `Fingerprint` is in the list at the left, under
+**Chains**, in every BitsMixer document, and a search finds it.
+
+A document keeps its own copy of the chains it uses, so it opens elsewhere without your library. When the two copies
+differ, the chain's title shows a small mark. Press it to choose:
+
+- **Push to library**: the library takes your change.
+- **Keep it here**: only this document has it.
+- **Revert to the library's**: your change goes.
+
+<Note>
+In the browser the library is part of the site's data, and clearing that data deletes it. **Export…** in the
+chain's menu saves the chain as a file.
+</Note>
+
+## What to know
+
+- A chain takes a list as other nodes do: it runs once for each item.
+- **Expand** in its menu puts the nodes back on the sheet.
+- <Keys id="history.undo" /> takes back making a chain, as any other change.
+
+## Where to go next
+
+- [Work with lists](/help/en/guides/bitsmixer/lists): run your chain on many values.
+- [Compare and check](/help/en/guides/bitsmixer/compare-and-check): a Check inside a chain tests it on an example.

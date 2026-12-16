@@ -1,0 +1,46 @@
+---
+title: Templates and reports
+description: Put the sheet's values into a text, or into a page with headings and tables that you can save.
+order: 10
+words: template, report, slot, text, Markdown, HTML, table, save, export, document, fill, placeholder, print
+---
+
+Both take a text with slots, such as `${name}`, and put the sheet's values in them. A Template gives a text for the next
+node. A Report is a page to read and to save.
+
+## Fill in a text
+
+1. Add a <Node id="bitsmixer/input.list" /> with `Ada`, `Grace` and `Edsger`, each on its own line.
+2. Add a <Op id="text.template.fill" />. Its text is `Hello, ${name}!`, and the slot has a port: **name**.
+3. Wire the List to that port.
+
+The Template runs for each item and gives a list of three texts: `Hello, Ada!` and so on. Type another `${…}` in
+the text and another port appears.
+
+A value that goes into JSON, XML or a web address needs its special characters escaped. Press **None** beside the slot's
+name and choose `JSON`, `XML` or `URL`.
+
+## Write a report
+
+1. Add a List, set **Items** to `Numbers`, and type `21.5`, `22.1` and `23`, each on its own line.
+2. Wire it to <Op id="list.reduce.numbers" /> and set **By** to `Average`.
+3. Add a <Node id="bitsmixer/monitor.report" /> and type `# Temperatures`, then an empty line.
+4. Press **Insert slot**, the last button above the text, and choose the List. Its slot is written and wired.
+5. After another empty line type `The average is `, insert the slot for Reduce, and end with ` degrees.`
+6. Press the `${list}` slot in the text. Under **Display as**, choose `table`.
+
+<Picture src="templates-and-reports.png" caption="The text at the left, the page at the right" />
+
+The page follows the sheet. Change a number in the List, and the table and the average change with it.
+
+## What to know
+
+- The text is Markdown: `#` for a heading, `-` for a list. The buttons above the text write it for you.
+- **Split** shows the text and the page. Press it to choose `Edit` or `Preview`, only one of them.
+- The save button writes the page as HTML, or the text as Markdown with the values in it.
+- A slot can show bytes as a hex dump, and a record as a tree: press the slot and choose under **View**.
+
+## Where to go next
+
+- [Compare and check](/help/en/guides/bitsmixer/compare-and-check): put a verdict in the report.
+- [Work with lists](/help/en/guides/bitsmixer/lists): sort and filter the values first.
