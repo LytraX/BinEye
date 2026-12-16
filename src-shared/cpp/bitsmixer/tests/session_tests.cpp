@@ -425,6 +425,8 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                         !waitFor(s, 700, c, 10) &&
                         s.evaluator().status("size").state != NodeState::Done,
                     "session " + mode + ": a pending text input has no completed window");
+            t.check(s.evaluator().waitIdle(5000) && s.pendingCount() == 2,
+                    "session " + mode + ": nothing runs while an op waits for a pending input");
             const auto hex = "3c703e34323c2f703e";
             const auto hash = std::string(64, 'a');
             const auto id = "report-" + hash;
@@ -437,6 +439,11 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             const json ref = {{"content", {{"id", id}, {"hash", hash}}}, {"valueType", "text"}};
             s.command(
                 {{"cmd", "edit"}, {"edit", {{"setInput", {{"node", "report"}, {"value", ref}}}}}});
+            t.check(waitFor(s, 701, c, 5000) && c.outcome == Ticket::Outcome::Stale,
+                    "session " + mode + ": the input's value ends a request that waited for it");
+            s.request(701, measured, 0);
+            t.check(waitFor(s, 701, c, 5000) && c.outcome == Ticket::Outcome::Value,
+                    "session " + mode + ": an op that waited runs on the input's value");
             s.request(702, page, 0);
             t.check(waitFor(s, 702, c, 5000) && c.outcome == Ticket::Outcome::Value &&
                         text(c.window) == "<p>42</p>",
