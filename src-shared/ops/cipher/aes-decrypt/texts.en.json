@@ -57,5 +57,10 @@
     "badPadding": "The PKCS #7 padding of the last block (at offset {{offset}}) isn't valid: wrong key or IV, or no padding",
     "notBlocks": "{{mode}} takes whole 16-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
     "badTag": "The tag doesn't match: the output isn't authentic (wrong key, nonce, associated data or tag, or changed ciphertext)"
+  },
+  "examples": {
+    "cbc": "With the key and the IV it was encrypted with, the block gives the 15 bytes of text, without its padding.",
+    "wrong-key": "The second key ends in another character: CTR has no tag to check, so other bytes come out, and no error.",
+    "gcm-changed-byte": "The ciphertext's first byte was changed: the tag doesn't match, and GCM gives no text."
   }
 }

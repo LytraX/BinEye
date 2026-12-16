@@ -1,0 +1,106 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "twice",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "once": {
+            "type": "op",
+            "op": "cipher.rot.rot13",
+            "opVersion": 1
+          },
+          "twice": {
+            "type": "op",
+            "op": "cipher.rot.rot13",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "once.in"
+          },
+          {
+            "from": "once.out",
+            "to": "twice.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Once",
+          "request": {
+            "node": "once"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Zrrg zr ng abba"
+            }
+          }
+        },
+        {
+          "name": "Twice",
+          "request": {
+            "node": "twice"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet me at noon"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ascii-letters-only",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Café 24",
+              "valueType": "text"
+            }
+          },
+          "rot": {
+            "type": "op",
+            "op": "cipher.rot.rot13",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "rot.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "rot"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Pnsé 24"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

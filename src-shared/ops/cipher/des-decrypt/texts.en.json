@@ -56,5 +56,9 @@
     "notBlocks": "{{mode}} takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
     "badPadding": "The PKCS #7 padding of the last block (at offset {{offset}}) isn't valid: the key or IV is wrong, or the bytes aren't this cipher's, or they have no padding",
     "keyLength": "{{variant}} takes a key of {{need}} bytes: this one is {{size}} bytes"
+  },
+  "examples": {
+    "fips-81": "CBC needs the IV besides the key; this text was encrypted without padding, so Padding is None.",
+    "parity-bits": "The second key differs in the lowest bit of every byte and gives the same text: DES doesn't use those bits."
   }
 }

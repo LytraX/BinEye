@@ -42,5 +42,9 @@
   "errors": {
     "notBlocks": "{{mode}} takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
     "badPadding": "The PKCS #7 padding of the last block (at offset {{offset}}) isn't valid: the key or IV is wrong, or the bytes aren't this cipher's, or they have no padding"
+  },
+  "examples": {
+    "ecb": "These 8 bytes were encrypted without padding, so Padding is None here too.",
+    "wrong-key": "The key has lost its z, and the padding shows it; by chance a wrong key can leave a valid padding, and then other bytes come out."
   }
 }

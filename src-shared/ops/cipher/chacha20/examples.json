@@ -1,0 +1,137 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "decrypt",
+      "source": "RFC 8439 section 2.4.2, its first 10 bytes",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "6e2e359a2568f98041ba"
+            }
+          },
+          "back": {
+            "type": "op",
+            "op": "cipher.chacha20.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+              },
+              "nonce": {
+                "hex": "000000000000004a00000000"
+              },
+              "counter": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "back.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Decrypted",
+          "request": {
+            "node": "back"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Ladies and"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nonce-used-twice",
+      "source": "PyCryptodome's ChaCha20",
+      "graph": {
+        "nodes": {
+          "first": {
+            "type": "input",
+            "value": {
+              "text": "Meet at noon",
+              "valueType": "text"
+            }
+          },
+          "second": {
+            "type": "input",
+            "value": {
+              "text": "Meet at nine",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "cipher.chacha20.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+              },
+              "nonce": {
+                "hex": "a0a1a2a3a4a5a6a7a8a9aaab"
+              }
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "cipher.chacha20.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+              },
+              "nonce": {
+                "hex": "a0a1a2a3a4a5a6a7a8a9aaab"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "first.out",
+            "to": "a.in"
+          },
+          {
+            "from": "second.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "badf9290ec7a8a8ecd8ae730"
+            }
+          }
+        },
+        {
+          "name": "Second",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "badf9290ec7a8a8ecd8ce63b"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

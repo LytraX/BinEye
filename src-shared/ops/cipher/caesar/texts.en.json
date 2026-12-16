@@ -25,5 +25,9 @@
       "tooltip": "How many places, 0 to 25"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "wraps-around": "Three places on from x, y and z are a, b and c; the digit, the comma and the spaces stay.",
+    "back": "Decrypt gives the text back with the shift it was encrypted with, and other letters with another."
+  }
 }

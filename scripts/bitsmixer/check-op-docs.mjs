@@ -17,19 +17,6 @@ import { OPS_DIR } from './lib/ops.mjs';
 import { importRepo } from './lib/ts-hooks.mjs';
 
 const ALLOWLIST = [
-  'cipher.aes.decrypt',
-  'cipher.aes.encrypt',
-  'cipher.blowfish.decrypt',
-  'cipher.blowfish.encrypt',
-  'cipher.chacha20.crypt',
-  'cipher.chacha20.poly1305-decrypt',
-  'cipher.chacha20.poly1305-encrypt',
-  'cipher.des.decrypt',
-  'cipher.des.encrypt',
-  'cipher.rc4.crypt',
-  'cipher.rot.caesar',
-  'cipher.rot.rot13',
-  'cipher.rot.rot47',
   'compress.archive.extract',
   'compress.archive.list',
   'compress.bzip2.compress',

@@ -1,0 +1,148 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "there-and-back",
+      "source": "PyCryptodome's ARC4",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Plaintext",
+              "valueType": "text"
+            }
+          },
+          "there": {
+            "type": "op",
+            "op": "cipher.rc4.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "4b6579"
+              }
+            }
+          },
+          "back": {
+            "type": "op",
+            "op": "cipher.rc4.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "4b6579"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "there.in"
+          },
+          {
+            "from": "there.out",
+            "to": "back.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Encrypted",
+          "request": {
+            "node": "there"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "bbf316e8d940af0ad3"
+            }
+          }
+        },
+        {
+          "name": "Decrypted",
+          "request": {
+            "node": "back"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Plaintext"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "drop",
+      "source": "PyCryptodome's ARC4",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Plaintext",
+              "valueType": "text"
+            }
+          },
+          "none": {
+            "type": "op",
+            "op": "cipher.rc4.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "4b6579"
+              }
+            }
+          },
+          "drop": {
+            "type": "op",
+            "op": "cipher.rc4.crypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "4b6579"
+              },
+              "drop": 1536
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "none.in"
+          },
+          {
+            "from": "text.out",
+            "to": "drop.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Drop 0",
+          "request": {
+            "node": "none"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "bbf316e8d940af0ad3"
+            }
+          }
+        },
+        {
+          "name": "Drop 1536",
+          "request": {
+            "node": "drop"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3332430278b9e12f0d"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "cbc",
+      "source": "PyCryptodome's AES",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "83c5fead51352789d5d6fcf72c51c434"
+            }
+          },
+          "aes": {
+            "type": "op",
+            "op": "cipher.aes.decrypt",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "000102030405060708090a0b0c0d0e0f"
+              },
+              "iv": {
+                "hex": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "aes.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "aes"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet me at noon"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-key",
+      "source": "PyCryptodome's AES-CTR",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ade09fe0b9869e"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "our 16-byte key.",
+              "valueType": "text"
+            }
+          },
+          "other": {
+            "type": "input",
+            "value": {
+              "text": "our 16-byte key!",
+              "valueType": "text"
+            }
+          },
+          "right": {
+            "type": "op",
+            "op": "cipher.aes.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ctr"
+            }
+          },
+          "wrong": {
+            "type": "op",
+            "op": "cipher.aes.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ctr"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "right.in"
+          },
+          {
+            "from": "key.out",
+            "to": "right.key"
+          },
+          {
+            "from": "data.out",
+            "to": "wrong.in"
+          },
+          {
+            "from": "other.out",
+            "to": "wrong.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The right key",
+          "request": {
+            "node": "right"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "At noon"
+            }
+          }
+        },
+        {
+          "name": "The wrong key",
+          "request": {
+            "node": "wrong"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7310b03a96496a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gcm-changed-byte",
+      "source": "PyCryptodome's AES-GCM",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ab0fd1dd58e77671530ed5deab38a6"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "our 16-byte key.",
+              "valueType": "text"
+            }
+          },
+          "tag": {
+            "type": "input",
+            "value": {
+              "hex": "d6dee706e625d97179de445c322728c2"
+            }
+          },
+          "gcm": {
+            "type": "op",
+            "op": "cipher.aes.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "gcm"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "gcm.in"
+          },
+          {
+            "from": "key.out",
+            "to": "gcm.key"
+          },
+          {
+            "from": "tag.out",
+            "to": "gcm.tag"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "gcm"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "cipher.aes.decrypt.errors.badTag"
+          }
+        }
+      ]
+    }
+  ]
+}

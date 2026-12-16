@@ -1,0 +1,113 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "ecb",
+      "source": "the Blowfish reference code's test value",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "324ed0fef413a203"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "abcdefghijklmnopqrstuvwxyz",
+              "valueType": "text"
+            }
+          },
+          "fish": {
+            "type": "op",
+            "op": "cipher.blowfish.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb",
+              "padding": "none"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "fish.in"
+          },
+          {
+            "from": "key.out",
+            "to": "fish.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "fish"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BLOWFISH"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-key",
+      "source": "PyCryptodome's Blowfish",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "34e17ea1ed1c4943"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "abcdefghijklmnopqrstuvwxy",
+              "valueType": "text"
+            }
+          },
+          "fish": {
+            "type": "op",
+            "op": "cipher.blowfish.decrypt",
+            "opVersion": 1,
+            "params": {
+              "mode": "ecb"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "fish.in"
+          },
+          {
+            "from": "key.out",
+            "to": "fish.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "fish"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "cipher.blowfish.decrypt.errors.badPadding",
+            "errorValues": {
+              "offset": "0"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

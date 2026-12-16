@@ -15,5 +15,9 @@
       "tooltip": "Keystream bytes to discard first (RC4-drop[n]); SSH's arcfour128 and arcfour256 drop 1536 (RFC 4345)"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "there-and-back": "Encrypting and decrypting are the same: with the same key, the second time gives the text back.",
+    "drop": "Drop leaves out the keystream's start, so the same key gives other bytes: decrypting needs the same Drop."
+  }
 }

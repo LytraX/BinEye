@@ -27,5 +27,9 @@
   },
   "errors": {
     "counterOverflow": "ChaCha20's block counter is 32 bits: from Counter {{counter}} there are {{limit}} bytes of keystream, and this input is longer"
+  },
+  "examples": {
+    "decrypt": "Encrypting and decrypting are the same: these bytes were made with this key, nonce and counter, which give the text back.",
+    "nonce-used-twice": "Two texts under one key and one nonce: they start with the same 9 bytes, and the results do too."
   }
 }

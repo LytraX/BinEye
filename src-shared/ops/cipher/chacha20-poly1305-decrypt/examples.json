@@ -1,0 +1,167 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "with-its-tag",
+      "source": "PyCryptodome's ChaCha20-Poly1305",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0c1fdcdbbccd3fe6ae043e68e895cb"
+            }
+          },
+          "tag": {
+            "type": "input",
+            "value": {
+              "hex": "1ca36096a91ce79f7fdf3b9ea8ba343d"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "our key of thirty-two bytes here",
+              "valueType": "text"
+            }
+          },
+          "nonce": {
+            "type": "input",
+            "value": {
+              "text": "noon's nonce",
+              "valueType": "text"
+            }
+          },
+          "to": {
+            "type": "input",
+            "value": {
+              "text": "to: Ada",
+              "valueType": "text"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "cipher.chacha20.poly1305-decrypt",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "open.in"
+          },
+          {
+            "from": "tag.out",
+            "to": "open.tag"
+          },
+          {
+            "from": "key.out",
+            "to": "open.key"
+          },
+          {
+            "from": "nonce.out",
+            "to": "open.nonce"
+          },
+          {
+            "from": "to.out",
+            "to": "open.aad"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet me at noon"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "other-associated-data",
+      "source": "PyCryptodome's ChaCha20-Poly1305",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0c1fdcdbbccd3fe6ae043e68e895cb"
+            }
+          },
+          "tag": {
+            "type": "input",
+            "value": {
+              "hex": "1ca36096a91ce79f7fdf3b9ea8ba343d"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "our key of thirty-two bytes here",
+              "valueType": "text"
+            }
+          },
+          "nonce": {
+            "type": "input",
+            "value": {
+              "text": "noon's nonce",
+              "valueType": "text"
+            }
+          },
+          "to": {
+            "type": "input",
+            "value": {
+              "text": "to: Ben",
+              "valueType": "text"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "cipher.chacha20.poly1305-decrypt",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "open.in"
+          },
+          {
+            "from": "tag.out",
+            "to": "open.tag"
+          },
+          {
+            "from": "key.out",
+            "to": "open.key"
+          },
+          {
+            "from": "nonce.out",
+            "to": "open.nonce"
+          },
+          {
+            "from": "to.out",
+            "to": "open.aad"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Plaintext",
+          "request": {
+            "node": "open"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "cipher.chacha20.poly1305-decrypt.errors.badTag"
+          }
+        }
+      ]
+    }
+  ]
+}
