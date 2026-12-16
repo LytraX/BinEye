@@ -92,6 +92,8 @@ export interface LoadDocumentMessage {
   fileName: string;
   isUntitled: boolean;
   revision: number;
+  /** The document just opened as an example: its calculator is shown whole */
+  example?: boolean;
 }
 
 /** The answer to a `ready` whose protocol isn't the extension's. Its shape never changes. */

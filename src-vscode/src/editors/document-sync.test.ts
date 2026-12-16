@@ -63,6 +63,16 @@ describe('DocumentSync', () => {
     ]);
   });
 
+  it('says with the first load, and no other, that the document opens as an example', () => {
+    const sync = new DocumentSync('Untitled-1', true, true);
+    const posted: ExtensionToWebviewMessage[] = [];
+    sync.addEditor('left', message => posted.push(message));
+    sync.ready('left', READY, 'A');
+    sync.textChanged('B');
+    expect(posted).toMatchObject([{ text: 'A', example: true }, { text: 'B' }]);
+    expect(posted[1]).not.toHaveProperty('example');
+  });
+
   it('answers a ready of another protocol with protocolMismatch and ignores the editor', async () => {
     const t = setup('A');
     expect(t.sync.ready('left', { type: 'ready', protocol: 0, role: 'editor' }, 'A')).toBe(false);

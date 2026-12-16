@@ -18,7 +18,7 @@ import {
   LoadDocumentMessage,
   VSCODE_PROTOCOL_VERSION,
 } from '@shared/tools/words/vscode/protocol';
-import { openDocument } from '@/words/stores';
+import { openDocument, showWhole } from '@/words/stores';
 import { vscodeTool } from '@utils/system';
 import pkg from '@root/package.json';
 import { postToExtension, setLoadedRevision } from '@features/tools/words/vscode/channel';
@@ -72,6 +72,7 @@ export function applyLoadDocument(message: LoadDocumentMessage): void {
   }
 
   openDocument(document, { name: message.fileName }, { keepViewState: true, unsaved: false });
+  if (message.example) showWhole(document);
   setLoadedRevision(message.revision);
   useVscodeHostStore.setState({ status: 'ready', tool: 'words' }, true);
 }

@@ -50,7 +50,9 @@ export class DocumentSync {
 
   constructor(
     private readonly fileName: string,
-    private readonly isUntitled: boolean
+    private readonly isUntitled: boolean,
+    /** It opens as an example: said with the first load, as the view is the user's after it */
+    private example = false
   ) {}
 
   addEditor(id: string, post: PostMessage): void {
@@ -152,7 +154,9 @@ export class DocumentSync {
       fileName: this.fileName,
       isUntitled: this.isUntitled,
       revision: editor.revision,
+      ...(this.example && { example: true }),
     });
+    this.example = false;
   }
 }
 

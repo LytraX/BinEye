@@ -32,8 +32,8 @@ jest.mock('@utils/store/host-storage', () => {
   };
 });
 
-const HOME = '/help/docs';
-const PAGE = '/help/docs/en/words';
+const HOME = '/help/en/';
+const PAGE = '/help/en/guides/words';
 
 function Where() {
   const { pathname, hash } = useLocation();
@@ -81,7 +81,7 @@ it('says at its start, and after each move, where it can go', () => {
   expect(where()).toBe(HOME);
   expect(place()).toMatchObject({ back: false, forward: true });
   // Another page from here drops those after it
-  say({ type: 'bineye.docs.show', address: '/help/docs/en/bitsmixer' });
+  say({ type: 'bineye.docs.show', address: '/help/en/guides/bitsmixer' });
   expect(place()).toMatchObject({ back: true, forward: false });
 });
 

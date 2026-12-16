@@ -8,7 +8,7 @@ import * as path from 'node:path';
 import type { DocsCommand } from '@shared/docs/vscode-panel';
 import { DocsPanel, type DocsPlace, type DocsView } from './docs-panel';
 
-const ADDRESS = '/help/docs/en/bitsmixer/ops/aes-decrypt';
+const ADDRESS = '/help/en/reference/bitsmixer/ops/cipher/aes-decrypt';
 
 class FakeView implements DocsView {
   loads: (string | undefined)[] = [];
@@ -60,8 +60,10 @@ describe('the panel', () => {
     docs.open(ADDRESS);
     expect(views[0].loads).toEqual([ADDRESS]);
     shown();
-    docs.open('/help/docs/en/words');
-    expect(views[0].posted).toEqual([{ type: 'bineye.docs.show', address: '/help/docs/en/words' }]);
+    docs.open('/help/en/guides/words');
+    expect(views[0].posted).toEqual([
+      { type: 'bineye.docs.show', address: '/help/en/guides/words' },
+    ]);
   });
 
   it('keeps a page asked for while its app loads', () => {

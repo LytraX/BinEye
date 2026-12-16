@@ -94,7 +94,7 @@ describe("BitsMixer's editor (VSCODE.md)", () => {
 });
 
 describe("the documentation's panel (HOST.md)", () => {
-  const address = '/help/docs/en/bitsmixer/ops/aes-decrypt';
+  const address = '/help/en/reference/bitsmixer/ops/cipher/aes-decrypt';
   const html = bundledAppHtml(
     CSP_SOURCE,
     'n0nce',

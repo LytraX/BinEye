@@ -30,6 +30,9 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
   private nextEditorId = 1;
 
+  /** The untitled documents that open as an example, by URI, until they open */
+  private readonly examples = new Set<string>();
+
   /**
    * `legacyBackups`: what 1.x left in `workspaceState`, read at activation; `settings`: the app's
    * settings, kept in step with every webview; `documentation` takes a message for the
@@ -51,6 +54,11 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     );
   }
 
+  /** The document at `uri`, which isn't open yet, is an example: it is shown whole as it opens */
+  openAsExample(uri: vscode.Uri): void {
+    this.examples.add(uri.toString());
+  }
+
   public async resolveCustomTextEditor(
     document: vscode.TextDocument,
     webviewPanel: vscode.WebviewPanel,
@@ -67,7 +75,11 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
     let sync = this.syncs.get(key);
     if (!sync) {
-      sync = new DocumentSync(fileNameOfPath(document.uri.path), document.isUntitled);
+      sync = new DocumentSync(
+        fileNameOfPath(document.uri.path),
+        document.isUntitled,
+        this.examples.delete(key)
+      );
       this.syncs.set(key, sync);
     }
     const documentSync = sync;

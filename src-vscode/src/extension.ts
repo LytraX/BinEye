@@ -76,7 +76,7 @@ export function activate(context: vscode.ExtensionContext) {
     );
 
     const docs = registerDocumentation(context, settings, {
-      words: newDocument,
+      words: text => newDocument(text, uri => editorProvider.openAsExample(uri)),
       bitsmixer: text => newBitsMixerSheet(bitsMixer, text),
     });
 
@@ -117,15 +117,19 @@ export function activate(context: vscode.ExtensionContext) {
 
 /**
  * A new untitled document with `content`, or with a new document as the app's New makes it, in its
- * own BinEye editor. VS Code creates it, so it is a plain untitled document like Ctrl+N's: it has its own
- * name (`Untitled-N`) and no associated file, so Save asks where to save
- * (docs/en/architecture/HOST.md#new-documents).
+ * own BinEye editor; `beforeShown` gets its URI first. VS Code creates it, so it is a plain
+ * untitled document like Ctrl+N's: it has its own name (`Untitled-N`) and no associated file, so
+ * Save asks where to save (docs/en/architecture/HOST.md#new-documents).
  */
-async function newDocument(content = serializeDocument(createEmptyDocument())): Promise<void> {
+async function newDocument(
+  content = serializeDocument(createEmptyDocument()),
+  beforeShown?: (uri: vscode.Uri) => void
+): Promise<void> {
   const document = await vscode.workspace.openTextDocument({
     language: WORDS_LANGUAGE_ID,
     content,
   });
+  beforeShown?.(document.uri);
   await vscode.commands.executeCommand('vscode.openWith', document.uri, EDITOR_VIEW_TYPE);
 }
 
