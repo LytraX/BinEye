@@ -16,18 +16,7 @@
 import { OPS_DIR } from './lib/ops.mjs';
 import { importRepo } from './lib/ts-hooks.mjs';
 
-const ALLOWLIST = [
-  'compress.archive.extract',
-  'compress.archive.list',
-  'compress.bzip2.compress',
-  'compress.bzip2.decompress',
-  'compress.deflate.compress',
-  'compress.deflate.decompress',
-  'compress.xz.compress',
-  'compress.xz.decompress',
-  'compress.zstd.compress',
-  'compress.zstd.decompress',
-];
+const ALLOWLIST = [];
 
 const { checkOpDocs } = await importRepo('scripts/bitsmixer/lib/op-docs.ts');
 const problems = checkOpDocs(OPS_DIR, ALLOWLIST);

@@ -19,5 +19,9 @@
   },
   "errors": {
     "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  },
+  "examples": {
+    "block-size": "The file's fourth byte is its block size, as a digit from 1 to 9.",
+    "empty-input": "An empty input gives 14 bytes: the header, the mark of the end and a check of 0."
   }
 }

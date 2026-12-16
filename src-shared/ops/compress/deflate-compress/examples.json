@@ -1,0 +1,183 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "stored",
+      "source": "by hand, from RFC 1951 section 3.2.4",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hello",
+              "valueType": "text"
+            }
+          },
+          "raw": {
+            "type": "op",
+            "op": "compress.deflate.compress",
+            "opVersion": 1,
+            "params": {
+              "format": "raw",
+              "level": 0
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "raw.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Raw deflate",
+          "request": {
+            "node": "raw"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010500faff68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "short-text-grows",
+      "source": "Python's gzip; RFC 1952",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hi",
+              "valueType": "text"
+            }
+          },
+          "gzip": {
+            "type": "op",
+            "op": "compress.deflate.compress",
+            "opVersion": 1
+          },
+          "size": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "gzip.in"
+          },
+          {
+            "from": "gzip.out",
+            "to": "size.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Size in bytes",
+          "request": {
+            "node": "size"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080016"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "echo echo echo",
+              "valueType": "text"
+            }
+          },
+          "fast": {
+            "type": "op",
+            "op": "compress.deflate.compress",
+            "opVersion": 1,
+            "params": {
+              "level": 1
+            }
+          },
+          "small": {
+            "type": "op",
+            "op": "compress.deflate.compress",
+            "opVersion": 1,
+            "params": {
+              "level": 9
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "compress.deflate.decompress",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "compress.deflate.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "fast.in"
+          },
+          {
+            "from": "text.out",
+            "to": "small.in"
+          },
+          {
+            "from": "fast.out",
+            "to": "a.in"
+          },
+          {
+            "from": "small.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "From level 1",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo"
+            }
+          }
+        },
+        {
+          "name": "From level 9",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

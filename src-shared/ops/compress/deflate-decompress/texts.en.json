@@ -36,5 +36,10 @@
     "trailing": "{{count}} bytes after the last {{format}} stream, from byte {{offset}}, aren't {{format}}. Slice them off if they belong there",
     "mostOutput": "The decompressed {{format}} data passed Most output ({{limit}} bytes). Raise it if the data is meant to be this large: a few bytes that expand this far may be a decompression bomb",
     "memory": "There isn't enough memory to decompress {{format}}"
+  },
+  "examples": {
+    "gzip": "A gzip file that another program made; every gzip file starts with 1F 8B.",
+    "zlib-not-gzip": "A zlib stream holds the same kind of data in another wrapping: read as gzip it's refused, and the error names zlib.",
+    "changed-byte": "One byte of the stored text was changed, hello to jello: it doesn't fit the file's CRC-32, and that's an error."
   }
 }

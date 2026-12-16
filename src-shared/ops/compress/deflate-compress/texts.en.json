@@ -28,5 +28,10 @@
   },
   "errors": {
     "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  },
+  "examples": {
+    "stored": "At level 0 the text is stored as it is, after five bytes: 01 for the last block, its length 5, and the same number with its bits inverted.",
+    "short-text-grows": "Two letters come out longer than they were: a gzip file has at least 18 bytes of header and trailer.",
+    "levels": "Level changes how well the data is packed, and not what it unpacks to."
   }
 }

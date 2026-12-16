@@ -1,0 +1,167 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "check",
+      "source": "the .xz file format, section 2.1.1.2",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hello",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "compress.xz.compress",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "compress.xz.compress",
+            "opVersion": 1,
+            "params": {
+              "check": "crc32"
+            }
+          },
+          "x": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 7,
+              "toEnd": false,
+              "length": 1
+            }
+          },
+          "y": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 7,
+              "toEnd": false,
+              "length": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "a.in"
+          },
+          {
+            "from": "text.out",
+            "to": "b.in"
+          },
+          {
+            "from": "a.out",
+            "to": "x.in"
+          },
+          {
+            "from": "b.out",
+            "to": "y.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "CRC64",
+          "request": {
+            "node": "x"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "04"
+            }
+          }
+        },
+        {
+          "name": "CRC32",
+          "request": {
+            "node": "y"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "there-and-back",
+      "source": "Python's lzma",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hello",
+              "valueType": "text"
+            }
+          },
+          "xz": {
+            "type": "op",
+            "op": "compress.xz.compress",
+            "opVersion": 1
+          },
+          "size": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          },
+          "back": {
+            "type": "op",
+            "op": "compress.xz.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "xz.in"
+          },
+          {
+            "from": "xz.out",
+            "to": "size.in"
+          },
+          {
+            "from": "xz.out",
+            "to": "back.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Size in bytes",
+          "request": {
+            "node": "size"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080040"
+            }
+          }
+        },
+        {
+          "name": "Unpacked",
+          "request": {
+            "node": "back"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "hello"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

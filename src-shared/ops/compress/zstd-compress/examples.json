@@ -1,0 +1,172 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "checksum",
+      "source": "by hand, from RFC 8878 section 3.1.1",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "hello",
+              "valueType": "text"
+            }
+          },
+          "with": {
+            "type": "op",
+            "op": "compress.zstd.compress",
+            "opVersion": 1
+          },
+          "without": {
+            "type": "op",
+            "op": "compress.zstd.compress",
+            "opVersion": 1,
+            "params": {
+              "checksum": false
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "with.in"
+          },
+          {
+            "from": "text.out",
+            "to": "without.in"
+          },
+          {
+            "from": "with.out",
+            "to": "a.in"
+          },
+          {
+            "from": "without.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With the checksum",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080012"
+            }
+          }
+        },
+        {
+          "name": "Without it",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000008000e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "echo echo echo",
+              "valueType": "text"
+            }
+          },
+          "fast": {
+            "type": "op",
+            "op": "compress.zstd.compress",
+            "opVersion": 1,
+            "params": {
+              "level": 1
+            }
+          },
+          "small": {
+            "type": "op",
+            "op": "compress.zstd.compress",
+            "opVersion": 1,
+            "params": {
+              "level": 19
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "compress.zstd.decompress",
+            "opVersion": 1
+          },
+          "b": {
+            "type": "op",
+            "op": "compress.zstd.decompress",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "fast.in"
+          },
+          {
+            "from": "text.out",
+            "to": "small.in"
+          },
+          {
+            "from": "fast.out",
+            "to": "a.in"
+          },
+          {
+            "from": "small.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "From level 1",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo"
+            }
+          }
+        },
+        {
+          "name": "From level 19",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "echo echo echo"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

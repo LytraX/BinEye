@@ -141,5 +141,9 @@
     "encryptedNotRead": "{{name}} is encrypted ({{scheme}}): not read here, as libarchive doesn't decrypt it",
     "methodWords": "{{name}} is compressed with {{method}}: not read here",
     "anti": "{{name}} is an anti-item: a 7z update's mark that the file is deleted, with no data"
+  },
+  "examples": {
+    "one-file": "Entry is the file's whole path, as List archive gives it.",
+    "name-without-folder": "The same file isn't found by its name without the folder."
   }
 }

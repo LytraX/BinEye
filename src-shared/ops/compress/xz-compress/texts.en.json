@@ -42,5 +42,9 @@
   "errors": {
     "memoryNeed": "This preset needs {{need}} bytes of memory to compress as {{format}}, more than there is here (BinEye in a browser has 512 MB in all): choose a lower preset",
     "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  },
+  "examples": {
+    "check": "The file's eighth byte says which check it has: 04 is CRC64, the usual one, and 01 is CRC32.",
+    "there-and-back": "Five letters come out longer, for the header, the index and the check that a file has; unpacked they are the same."
   }
 }

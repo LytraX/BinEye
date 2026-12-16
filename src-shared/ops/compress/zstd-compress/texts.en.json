@@ -23,5 +23,9 @@
   },
   "errors": {
     "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  },
+  "examples": {
+    "checksum": "Five letters are 14 bytes as a Zstandard frame, and the checksum at its end is 4 more.",
+    "levels": "Level changes how well the data is packed, and not what it unpacks to."
   }
 }
