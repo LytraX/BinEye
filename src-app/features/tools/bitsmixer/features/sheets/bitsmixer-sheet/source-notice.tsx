@@ -38,7 +38,9 @@ export function SourceNotice() {
           ? t('tools.bitsmixer.sources.restrictedLineOne')
           : t('tools.bitsmixer.sources.restrictedLine', { count: line.count })
         : line.kind === 'permission'
-          ? t('tools.bitsmixer.sources.permissionLine', { count: line.count })
+          ? line.count === 1
+            ? t('tools.bitsmixer.sources.permissionLineOne')
+            : t('tools.bitsmixer.sources.permissionLine', { count: line.count })
           : line.linkedOnly
             ? line.count === 1
               ? t('tools.bitsmixer.sources.attentionOne')
