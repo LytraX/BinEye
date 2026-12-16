@@ -129,11 +129,17 @@ function decimalOf(number: string): string {
   return kept ? `${kept}e${Number(power) - fraction.length + digits.length - kept.length}` : '0';
 }
 
+/** The most digits that tell every double from its neighbours: programs write 0.1 with all of them */
+const DOUBLE_DIGITS = 17;
+
 /** Whether a JSON number is one for every reader: a double keeps all its digits */
 function fitsDouble(number: string): boolean {
   const value = Number(number);
   if (/^-?\d+$/.test(number)) return Number.isSafeInteger(value);
-  return Number.isFinite(value) && decimalOf(String(value)) === decimalOf(number);
+  const decimal = decimalOf(number);
+  const digits = Math.max(1, decimal.indexOf('e'));
+  if (!Number.isFinite(value) || digits > DOUBLE_DIGITS) return false;
+  return decimalOf(value.toExponential(digits - 1)) === decimal;
 }
 
 const TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[-\d][\d.eE+-]*|true|false|null|[[\]{},:]/g;
