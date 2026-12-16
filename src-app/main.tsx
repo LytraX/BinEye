@@ -1,3 +1,4 @@
+import '@i18n';
 import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
 import { isCppBackend, isPWA, isVSCode } from '@utils/system';

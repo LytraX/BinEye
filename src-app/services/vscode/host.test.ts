@@ -18,6 +18,7 @@ interface Modules {
 async function freshModules(): Promise<Modules> {
   let modules: Modules | undefined;
   await jest.isolateModulesAsync(async () => {
+    await import('@i18n');
     modules = {
       host: await import('./host'),
       stores: await import('@/words/stores'),
