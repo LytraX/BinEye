@@ -689,12 +689,15 @@ The nonce is 128 bits from `crypto.getRandomValues`, new for every HTML. Bundled
 | Directive | Value | Needed by |
 | --- | --- | --- |
 | `default-src` | `'none'` | everything not listed is refused |
-| `script-src` | `'nonce-…'` | the entry module (the bundle is one file, so nothing else); no inline scripts, no `eval` |
+| `script-src` | `'nonce-…'` | the entry module, one file that imports no other (`scripts/check-vscode-bundle.mjs` checks it); no inline scripts, no `eval` |
 | `style-src` | `cspSource 'unsafe-inline'` | the app's CSS file; the styles emotion (MUI Joy) injects |
 | `font-src` | `cspSource` | Inter (`@fontsource`, from the CSS) |
 | `img-src` | `data:` | the PNG export loads its SVG from a `data:` URL (`rasterize.ts`) |
 | `connect-src` | `cspSource` | the SVG export fetches the Inter woff2 again to embed it (`fonts.ts`) |
 | `base-uri`, `form-action` | `'none'` | not used |
+
+BitsMixer's editor adds what its engine needs (bitsmixer/VSCODE.md). The documentation's panel adds
+`cspSource` to `script-src`, for its chunks, and to `img-src`, for the guides' pictures.
 
 The dev-server page has the same directives with the dev server's origin in place of `cspSource`
 (`script-src` also allows that origin, since its modules are separate files), plus the HMR socket
@@ -711,8 +714,8 @@ folder's name when several are open. Clicking a row opens the document in the Bi
 New command appears twice more: in the view title (with Refresh) and in the editor title while a
 BinEye editor is active (`activeCustomEditorId == bineye.words.editor`). **BinEye: Open Document…**
 covers files outside the workspace (open dialog filtered to `*.bineye`); it and New are the
-welcome buttons when a workspace has no documents yet, next to Help, which opens the extension's
-Details page (its README) with VS Code's own `extension.open` command — no network needed.
+welcome buttons when a workspace has no documents yet, next to **Open Documentation**, which the view
+title's book opens too ([below](#the-documentations-panel)).
 
 - **Listing** (`src-vscode/src/view/documents.ts`, pure and unit-tested; `documents-view.ts` is the
   provider): one `workspace.findFiles('**/*.bineye')` per folder, results capped at 1000 (the view
@@ -737,6 +740,39 @@ Details page (its README) with VS Code's own `extension.open` command — no net
 Checked in VS Code Insiders 1.145 (task 57): listing and exclusions in a single- and a multi-root
 workspace, welcome in both base themes, row click, watcher add/delete, Refresh, both New buttons
 and the palette titles by hand, and all of it in [the smoke test](../../../scripts/e2e/README.md#vscode-smokemjs-the-extension-in-vs-code-insiders).
+
+### The documentation's panel
+
+**BinEye: Open Documentation** (`bineye.openDocumentation`) opens the app's documentation
+([DOCS.md](DOCS.md)) in a webview panel of its own, from the extension's files, so it works offline.
+`src-vscode/src/documentation/` has the extension's side: `docs-panel.ts` the rules, tested without
+VS Code, and `docs-vscode.ts` the panel. `src-app/services/vscode/docs-panel.tsx` is the page's side,
+and the messages are in `src-shared/typescript/docs/vscode-panel.ts`.
+
+- **The page** is the same bundle, told what it is by `<meta name="bineye-tool"
+  content="documentation">` (`isVSCodeDocs`), and the page to open at by `bineye-docs-address`. It
+  speaks neither tool's protocol. The editors load nothing of the documentation:
+  `scripts/check-vscode-bundle.mjs` fails when a chunk of theirs does.
+- **There is one panel.** Opening it again shows it, at the page asked for when there is one. A page
+  asked for while the app loads waits until it listens.
+- **The ways in** besides the command are the view title's book, *Documentation* in a node's menu and
+  the link under a sheet's `?`. An editor sends `bineye.docs.open` with an address; the extension
+  takes nothing else of the documentation's messages from an editor, and no address outside `/help`.
+- **An example** goes to the extension as the text of a document (`bineye.docs.example`) and opens as
+  an untitled one in its editor. Words' first `loadDocument` says `example`, and the app shows the
+  whole sheet; BitsMixer's `ready` is answered with the sheet as `start`. Both count as changed, so
+  hot exit keeps them.
+- **Back and forward:** a webview has no buttons for them, so the panel follows its router's history
+  and says after each move which way it can go (`bineye.docs.place`). From this come the buttons in
+  the editor title and their keys, Alt+Left and Alt+Right (Cmd+[ and Cmd+] on a Mac), which work only
+  while the panel is active. The page handles the mouse's own buttons.
+- **Links:** one of the documentation stays in the panel, one to BinEye's settings opens VS Code's,
+  and one to the web goes to VS Code, which opens it in the browser and may ask first.
+- **After a reload of the window** VS Code gives the panel back through its serializer. The page keeps
+  its address in the webview's state and starts there, with no history. VS Code makes a panel for a tab
+  only when the tab is shown, so opening the documentation before that closes the waiting tab and
+  makes a new panel.
+- **Colours** are the app's, dark, as in the editors.
 
 ### Building the extension
 

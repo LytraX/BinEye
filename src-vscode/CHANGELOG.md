@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The documentation in VS Code:** *BinEye: Open Documentation* opens the guides, every node and operation of
+  Words and BitsMixer, the shortcuts and a search over all of it, in a tab of its own and offline. A node's menu
+  has *Documentation*, which opens its page, and the `?` in a sheet's toolbar links it too. An example opens as a
+  new document in its editor.
 - **The calculator's ports say what they carry** by their shape: a circle is a number, a diamond one
   bit (a Switch, a compare, a flag), a square a mapper's link. A wired port is bright and a free one
   faded, and its hover says in words what it takes or gives and what it's wired to. The toolbar's

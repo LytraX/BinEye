@@ -49,15 +49,17 @@ the notes ────────┘                                           
   index at the first search, the examples' documents at the first one opened. The installed web app
   keeps all of them, so the documentation works offline. What doesn't load says so in its place, with
   *Try again*, which loads the whole page again.
-- **VS Code's build** has no documentation view: the plugin puts the install notes alone
-  (`features/help/install-notes.tsx`) in its place.
+- **VS Code's build** has all of it, in a panel of its own
+  ([HOST.md](HOST.md#the-documentations-panel)), without the examples that hold a private key:
+  `vsce` refuses to pack one, whoever's it is. Their place has a link to the page on the web
+  (`scripts/docs/without-private-keys.ts`).
 
 **The ways in** are the book in the side bar, the start screen, Settings > About, the `?` of a
 sheet's toolbar, and *Documentation* in a node's menu, which opens the node's page. Each tool has the
 address from what its reference is made of (`node-page.ts`), without the documentation being loaded.
 A chain, and a node this version doesn't know, have no page and no entry. The tools stay mounted
-behind a page, so coming back finds the sheet, its place, the selection and the undo history. VS Code
-shows none of these.
+behind a page, so coming back finds the sheet, its place, the selection and the undo history. In VS Code
+the `?` and *Documentation* open the panel, and the editor stays behind it.
 
 With the dev server up, a changed guide, note or op shows at the next load of the page.
 
