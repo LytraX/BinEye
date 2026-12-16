@@ -33,7 +33,9 @@ src-app/features/tools/bitsmixer/features/document/
 
 - **A binary `CustomEditorProvider`** (`bineye.bitsmixer.editor`, `priority: default`) for
   `*.bitsmixer.bineye`: the explorer, Quick Open and `vscode.open` open a sheet in it. One editor
-  per document; the webview keeps its context when hidden.
+  per document: the page holds the document, and VS Code can open a second one all the same (Split
+  Editor into Next Group), so the provider closes it, shows the first and says so. The webview keeps
+  its context when hidden.
 - **The page is the app's** (`/tools/bitsmixer`), never a fork: the extension's HTML names the
   tool in `<meta name="bineye-tool" content="bitsmixer">`, the app reads it at its start
   (`vscodeTool` in `src-app/utils/system.ts`), sends none of Words' messages and routes to

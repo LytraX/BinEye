@@ -65,8 +65,8 @@ document in its editor. Go back and forward with the arrows in the tab's title, 
 - **Undo and redo** (Ctrl+Z, Ctrl+Y) go one edit at a time.
 - **A Words document in two editors**, split or with a text editor beside BinEye, stays the same in
   both, and a change on disk (for example from git) shows too.
-- **Keep a BitsMixer document in one editor.** Two editors of one don't follow each other. After a
-  change on disk, run **File: Revert File** to read it again.
+- **A BitsMixer document has one editor.** Splitting it shows the one that is open. After a change on
+  disk, run **File: Revert File** to read it again.
 
 ## Settings
 
