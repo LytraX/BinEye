@@ -181,7 +181,7 @@ bineye_cpp_settings(bm_engine)
 target_link_libraries(bm_engine PUBLIC bm_engine_ops bm_engine_core)
 
 # The hosts' side: the graph's JSON form and the commands (session/)
-add_library(bm_engine_session STATIC session/graph_form.cpp session/session.cpp
+add_library(bm_engine_session STATIC session/graph_form.cpp session/replies.cpp session/session.cpp
   session/session_docs.cpp)
 bineye_cpp_settings(bm_engine_session)
 target_link_libraries(bm_engine_session PUBLIC bm_engine nlohmann_json::nlohmann_json)
