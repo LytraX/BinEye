@@ -8,22 +8,11 @@
 // check` runs this, and so does CI.
 //
 //   node scripts/bitsmixer/check-op-docs.mjs
-//
-// ALLOWLIST: the public ops that existed without examples when this check came, sorted. It only
-// shrinks: an op on it that gains examples fails the check until it is taken off, and an id on it
-// that isn't a public op fails it too. A new op is never added to the list: it comes with its
-// examples.
 import { OPS_DIR } from './lib/ops.mjs';
 import { importRepo } from './lib/ts-hooks.mjs';
 
-const ALLOWLIST = [];
-
 const { checkOpDocs } = await importRepo('scripts/bitsmixer/lib/op-docs.ts');
-const problems = checkOpDocs(OPS_DIR, ALLOWLIST);
+const problems = checkOpDocs(OPS_DIR);
 for (const p of problems) console.log(p);
-console.log(
-  problems.length
-    ? `op docs: ${problems.length} problem(s)`
-    : `op docs: ok (${ALLOWLIST.length} public ops still without examples)`
-);
+console.log(problems.length ? `op docs: ${problems.length} problem(s)` : 'op docs: ok');
 process.exit(problems.length ? 1 : 0);

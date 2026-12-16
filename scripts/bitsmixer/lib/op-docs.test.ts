@@ -59,12 +59,12 @@ describe("an op's examples, required by the check", () => {
   it('every public op with examples and captions, an internal op with none: no problem', () => {
     op('text/upper', { examples: ['one', 'two'], captions: captioned('one', 'two') });
     op('text/index', { internal: true });
-    expect(checkOpDocs(ops, [])).toEqual([]);
+    expect(checkOpDocs(ops)).toEqual([]);
   });
 
   it('a public op without examples.json', () => {
     op('text/upper');
-    expect(checkOpDocs(ops, [])).toEqual([
+    expect(checkOpDocs(ops)).toEqual([
       'text/upper: text.upper.run is a public op without an examples.json (one to four examples)',
     ]);
   });
@@ -72,7 +72,7 @@ describe("an op's examples, required by the check", () => {
   it('five examples', () => {
     const five = ['a', 'b', 'c', 'd', 'e'];
     op('text/upper', { examples: five, captions: captioned(...five) });
-    expect(checkOpDocs(ops, [])).toEqual([
+    expect(checkOpDocs(ops)).toEqual([
       'text/upper/examples.json: examples: Too big: expected array to have <=4 items',
     ]);
   });
@@ -80,8 +80,8 @@ describe("an op's examples, required by the check", () => {
   it('a caption without an example', () => {
     op('text/upper', { examples: ['one'], captions: captioned('one', 'two') });
     op('text/lower', { examples: ['one'], captions: captioned('one') });
-    op('text/title', { captions: captioned('alone') });
-    expect(checkOpDocs(ops, ['text.title.run'])).toEqual([
+    op('text/title', { internal: true, captions: captioned('alone') });
+    expect(checkOpDocs(ops)).toEqual([
       'text/title: the caption examples.alone has no example',
       'text/upper: text.upper.run examples: the caption examples.two has no example',
     ]);
@@ -89,14 +89,14 @@ describe("an op's examples, required by the check", () => {
 
   it('an example without a caption', () => {
     op('text/upper', { examples: ['one', 'two'], captions: captioned('one') });
-    expect(checkOpDocs(ops, [])).toEqual([
+    expect(checkOpDocs(ops)).toEqual([
       'text/upper: text.upper.run examples: "two" has no caption (texts.en.json examples.two)',
     ]);
   });
 
   it('an id twice', () => {
     op('text/upper', { examples: ['one', 'one'], captions: captioned('one') });
-    expect(checkOpDocs(ops, [])).toEqual([
+    expect(checkOpDocs(ops)).toEqual([
       'text/upper: text.upper.run examples: the id "one" is used twice',
     ]);
   });
@@ -109,7 +109,7 @@ describe("an op's examples, required by the check", () => {
       file,
       fs.readFileSync(file, 'utf8').replace(`"op":"${id}"`, '"op":"text.lower.run"')
     );
-    expect(checkOpDocs(ops, [])).toEqual([
+    expect(checkOpDocs(ops)).toEqual([
       `text/upper: ${id} examples: "one": the graph doesn't use ${id}`,
     ]);
   });
@@ -120,7 +120,7 @@ describe("an op's examples, required by the check", () => {
     const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
     doc.examples[0].steps.push(doc.examples[0].steps[0]);
     fs.writeFileSync(file, JSON.stringify(doc));
-    expect(checkOpDocs(ops, [])).toEqual([
+    expect(checkOpDocs(ops)).toEqual([
       'text/upper: text.upper.run examples: "one": the step name "out" is used twice',
     ]);
   });
@@ -128,50 +128,8 @@ describe("an op's examples, required by the check", () => {
   it('a file that is not JSON names its path', () => {
     op('text/upper', { captions: captioned('one') });
     fs.writeFileSync(path.join(ops, 'text/upper/examples.json'), '{ "examples": [');
-    const problems = checkOpDocs(ops, []);
+    const problems = checkOpDocs(ops);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(/^text\/upper\/examples\.json: /);
-  });
-});
-
-describe('the allowlist only shrinks', () => {
-  it('a listed op without examples: no problem', () => {
-    op('text/lower');
-    op('text/upper');
-    expect(checkOpDocs(ops, ['text.lower.run', 'text.upper.run'])).toEqual([]);
-  });
-
-  it("a listed op whose examples.json isn't JSON: only the file's problem", () => {
-    op('text/upper', { captions: captioned('one') });
-    fs.writeFileSync(path.join(ops, 'text/upper/examples.json'), '{ "examples": [');
-    const problems = checkOpDocs(ops, ['text.upper.run']);
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toMatch(/^text\/upper\/examples\.json: /);
-  });
-
-  it('a listed op that has examples', () => {
-    op('text/upper', { examples: ['one'], captions: captioned('one') });
-    expect(checkOpDocs(ops, ['text.upper.run'])).toEqual([
-      'text.upper.run has examples: take it off the allowlist',
-    ]);
-  });
-
-  it("a listed id that isn't a public op", () => {
-    op('text/index', { internal: true });
-    expect(checkOpDocs(ops, ['text.gone.run', 'text.index.run'])).toEqual([
-      "the allowlist names text.gone.run, which isn't a public op: take it off",
-      "the allowlist names text.index.run, which isn't a public op: take it off",
-    ]);
-  });
-
-  it('a list out of order, or with an id twice', () => {
-    op('text/lower');
-    op('text/upper');
-    expect(checkOpDocs(ops, ['text.upper.run', 'text.lower.run'])).toEqual([
-      "the allowlist isn't sorted: text.lower.run comes after text.upper.run",
-    ]);
-    expect(checkOpDocs(ops, ['text.lower.run', 'text.lower.run', 'text.upper.run'])).toEqual([
-      'the allowlist has text.lower.run twice',
-    ]);
   });
 });
