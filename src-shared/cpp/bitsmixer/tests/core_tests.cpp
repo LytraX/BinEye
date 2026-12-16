@@ -315,6 +315,167 @@ void opMemory(Tally& t, const std::string& root) {
     }
 }
 
+enum class Stop { Never, Cancel, Fail };
+// An input that cancels the run, or fails, at the first read after the op took memory
+struct StoppingInput : ChunkSource {
+    const std::vector<uint8_t>& data;
+    const Store& store;
+    CancelToken& cancel;
+    Stop stop;
+    StoppingInput(const std::vector<uint8_t>& d, const Store& s, CancelToken& c, Stop how)
+        : data(d), store(s), cancel(c), stop(how) {}
+    uint64_t size() const override { return data.size(); }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        if (store.opUsed() > 0) {
+            if (stop == Stop::Fail) return false;
+            if (stop == Stop::Cancel) cancel.cancel();
+        }
+        std::memcpy(dst, data.data() + offset, n);
+        return true;
+    }
+};
+
+// The same memory counted in the budget: room made before it's taken, all of it given back, and
+// what can't fit refused before anything is dropped
+void opMemoryCount(Tally& t, const std::string& root) {
+    constexpr uint64_t kMiB = 1u << 20;
+    auto data = bytes(kMiB, 1);
+    auto fill = [&](Store& s, ValuePool& pool, int n) {
+        for (int i = 0; i < n; ++i) {
+            data[0] = static_cast<uint8_t>(i);
+            Rope r = ropeFromBytes(s, data.data(), data.size());
+            const ValueKey key = r.key();
+            pool.put(key, std::move(r));
+        }
+    };
+    // Nested deep: the parser's own memory is its stack
+    std::string yaml(2000, '[');
+    for (int i = 0; i < 10'000; ++i) yaml += "a, ";
+    const std::string cut = yaml + "}"; // an error after the stack grew
+    yaml += "a" + std::string(2000, ']');
+    const auto text = bytes(500'000, 3);
+    const std::vector<uint8_t> yamlBytes(yaml.begin(), yaml.end());
+    const std::vector<uint8_t> cutBytes(cut.begin(), cut.end());
+    struct Case {
+        const char* what;
+        const char* op;
+        RawParams params;
+        const std::vector<uint8_t>& in;
+    };
+    const Case cases[] = {
+        {"XZ", "compress.xz.compress", {}, text},
+        {"Zstandard", "compress.zstd.compress", {{"level", RawParam::ofInt(19)}}, text},
+        {"bzip2", "compress.bzip2.compress", {}, text},
+        {"scrypt",
+         "kdf.scrypt.derive",
+         {{"n", RawParam::ofInt(65536)}, {"r", RawParam::ofInt(8)}},
+         text},
+        {"YAML", "parse.yaml.parse", {{"maxDepth", RawParam::ofInt(4096)}}, yamlBytes},
+    };
+    for (const Case& c : cases) {
+        const OpSpec* spec = findOp(c.op);
+        if (!t.check(spec != nullptr, std::string(c.what) + ": the op")) continue;
+        for (const Stop stop : {Stop::Never, Stop::Cancel, Stop::Fail}) {
+            const std::string what = std::string(c.what) + (stop == Stop::Never    ? ""
+                                                            : stop == Stop::Cancel ? " cancelled"
+                                                                                   : " failing");
+            StoreConfig cfg = config(128 * kMiB, kMiB, root);
+            cfg.spill = false;
+            Store s(cfg);
+            ValuePool pool(s);
+            CancelToken cancel;
+            const auto& input = stop == Stop::Fail && &c.in == &yamlBytes ? cutBytes : c.in;
+            auto source = std::make_shared<StoppingInput>(input, s, cancel, stop);
+            Rope in;
+            for (size_t at = 0; at < input.size(); at += 65536)
+                in.append(s.sourceChunk(source, at, std::min<size_t>(65536, input.size() - at)));
+            fill(s, pool, 120);
+            RunOptions opt;
+            opt.cancel = &cancel;
+            opt.stepBytes = 65536;
+            opt.afterStep = [&] {
+                if (stop == Stop::Never || !s.opUsed()) return;
+                if (stop == Stop::Fail) throw EngineError(bineye::engine_errors::limitOutput);
+                cancel.cancel();
+            };
+#ifdef __EMSCRIPTEN__
+            // YAML reads all of it before its parser takes memory, and runs in one step: only
+            // another thread can cancel it there
+            if (stop == Stop::Cancel && &c.in == &yamlBytes) continue;
+#else
+            std::atomic<bool> done{false};
+            std::thread watcher([&] {
+                while (stop == Stop::Cancel && !done && !cancel.cancelled())
+                    if (s.opUsed()) cancel.cancel();
+            });
+#endif
+            const std::string e = errorOf([&] { runOp(s, *spec, c.params, {{"in", in}}, opt); });
+#ifndef __EMSCRIPTEN__
+            done = true;
+            watcher.join();
+#endif
+            const StoreStats st = s.stats();
+            t.check(e.empty() == (stop == Stop::Never) && st.opTakes > 0,
+                    what + ": as meant, its memory counted " + e);
+            t.check(st.peak <= st.budget, what + ": chunks and op memory within the budget (" +
+                                              std::to_string(st.peak) + ")");
+            t.check(st.opUsed == 0, what + ": all of it given back");
+        }
+    }
+    const OpSpec* xz = findOp("compress.xz.compress");
+    if (!t.check(xz != nullptr, "XZ: the op")) return;
+    struct Limit {
+        const char* what;
+        uint64_t budget, process;
+        int preset, kept;
+        bool runs;
+    };
+    // The default preset takes 94 MiB, preset 9 674
+    for (const Limit& l : {Limit{"over a small budget, in the process", 64, 128, 6, 60, true},
+                           Limit{"past the process", 64, 96, 6, 60, false},
+                           Limit{"preset 9", 448, 512, 9, 200, false}}) {
+        StoreConfig cfg = config(l.budget * kMiB, kMiB, root);
+        cfg.spill = false;
+        cfg.memoryLimit = l.process * kMiB;
+        Store s(cfg);
+        ValuePool pool(s);
+        Rope in = ropeFromBytes(s, text.data(), 100'000);
+        fill(s, pool, l.kept);
+        const uint64_t before = s.used();
+        std::string e =
+            errorOf([&] { runOp(s, *xz, {{"preset", RawParam::ofInt(l.preset)}}, {{"in", in}}); });
+        t.check(e == (l.runs ? "" : "memoryNeed"), std::string(l.what) + ": " + e);
+        t.check(s.opUsed() == 0, std::string(l.what) + ": given back");
+        if (l.runs)
+            t.check(s.stats().peak <= (94 + 17) * kMiB, std::string(l.what) + ": chunks made way");
+        else
+            t.check(s.used() >= before - 2 * kMiB && pool.dropped() == 0,
+                    std::string(l.what) + ": refused with every kept result still there");
+    }
+    {
+        Store s(config(64 * kMiB, kMiB, root));
+        OpMemoryScope scope(s);
+        void* a = opCalloc(1, 100'000);
+        t.check(a && s.opUsed() == 100'000, "a block counts as asked for");
+        std::memset(a, 7, 100'000);
+        void* b = opRealloc(a, 200'000);
+        t.check(b && s.opUsed() == 200'000 && static_cast<uint8_t*>(b)[99'999] == 7,
+                "a block made larger keeps its bytes");
+        void* small = opAlloc(100);
+        t.check(s.opUsed() == 200'000, "a small one doesn't count");
+#ifdef __EMSCRIPTEN__
+        opFree(b);
+#else
+        std::thread([&] { opFree(b); }).join();
+#endif
+        opFree(small);
+        opFree(std::malloc(200'000));
+        t.check(s.opUsed() == 0, "freed on another thread, and malloc's own");
+        t.check(opAlloc(SIZE_MAX - kMiB) == nullptr && s.opUsed() == 0,
+                "refused: null, not thrown");
+    }
+}
+
 void sink(Tally& t, const std::string& root) {
     Store s(config(64 << 20, 1000, root));
     ChunkSink out(s, 2500);
@@ -585,6 +746,7 @@ void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) 
     group("budget-and-spill", [&] { budgetAndSpill(t, spillRoot); });
     group("disk-cap", [&] { diskCap(t, spillRoot); });
     group("op-memory", [&] { opMemory(t, spillRoot); });
+    group("op-memory-count", [&] { opMemoryCount(t, spillRoot); });
     group("sink", [&] { sink(t, spillRoot); });
     group("params", [&] { params(t); });
     group("cancel", [&] { cancel(t, spillRoot); });

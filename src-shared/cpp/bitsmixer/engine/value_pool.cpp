@@ -6,7 +6,8 @@
 namespace bineye::bitsmixer {
 
 ValuePool::ValuePool(Store& store) : store_(store) {
-    store_.setPressureHandler([this](uint64_t bytes) { return relieve(bytes); });
+    store_.setPressureHandler([this](uint64_t bytes) { return relieve(bytes); },
+                              [this] { return droppable(); });
 }
 
 ValuePool::~ValuePool() {
@@ -80,6 +81,14 @@ void ValuePool::erase(const ValueKey& key) {
 size_t ValuePool::count() {
     Lock l(*this);
     return lru_.size();
+}
+
+uint64_t ValuePool::droppable() {
+    Lock l(*this);
+    uint64_t n = 0;
+    for (const Entry& e : lru_)
+        if (e.holds == 0) n += e.value.size();
+    return n;
 }
 
 bool ValuePool::relieve(uint64_t bytes) {

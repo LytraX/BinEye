@@ -354,10 +354,13 @@ static size_t g_poolSize = 0;
 static std::vector<uint8_t*> g_pool;
 static uint64_t g_chunkBytes = 0; // handed out, not freed yet (the worker's heap numbers)
 
-uint64_t chunkTrim() {
-    const uint64_t bytes = static_cast<uint64_t>(g_pool.size()) * g_poolSize;
-    for (uint8_t* q : g_pool) free(q);
-    g_pool.clear();
+uint64_t chunkTrim(uint64_t keep) {
+    uint64_t bytes = 0;
+    while (!g_pool.empty() && g_pool.size() * uint64_t{g_poolSize} > keep) {
+        free(g_pool.back());
+        g_pool.pop_back();
+        bytes += g_poolSize;
+    }
     return bytes;
 }
 

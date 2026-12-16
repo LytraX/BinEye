@@ -69,8 +69,9 @@ uint32_t processId();
 inline constexpr size_t kHeapChunk = 64 * 1024;
 uint8_t* chunkAlloc(size_t n);
 void chunkFree(uint8_t* p, size_t n);
-// Gives the pooled buffers back to the system; returns their bytes (0 where nothing is pooled)
-uint64_t chunkTrim();
+// Gives the pooled buffers past `keep` bytes back to the system; returns their bytes (0 where
+// nothing is pooled)
+uint64_t chunkTrim(uint64_t keep = 0);
 
 // The memory an op may still take for its own work, in bytes: in a web worker its memory's
 // maximum less what's in use (the chunks' buffers included, but for the pooled ones: they go back

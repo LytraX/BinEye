@@ -106,18 +106,19 @@
 #define HAVE_LIBZ 1
 
 /* The readers' memory (a RAR window, a 7z folder's dictionary, PPMd's model) through the engine's
- * (bineye/core/op_memory.h). What these give is freed by free(). The headers come first: the names
- * are macros after them */
+ * (bineye/core/op_memory.h). The headers come first: the names are macros after them */
 #include <stdlib.h>
 #include <string.h>
 #include <lzma.h>
 void* bm_op_malloc(size_t n);
 void* bm_op_calloc(size_t count, size_t size);
 void* bm_op_realloc(void* p, size_t n);
+void bm_op_free(void* p);
 const lzma_allocator* bm_op_lzma_allocator(void);
 #define malloc bm_op_malloc
 #define calloc bm_op_calloc
 #define realloc bm_op_realloc
+#define free bm_op_free
 #define lzma_raw_decoder(stream, filters) \
     ((stream)->allocator = bm_op_lzma_allocator(), lzma_raw_decoder((stream), (filters)))
 

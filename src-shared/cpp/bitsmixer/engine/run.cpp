@@ -27,9 +27,7 @@ void CancelToken::checkDeadline() const {
 }
 
 uint64_t OpContext::memoryAvailable() const {
-    // What the store's idle chunks hold counts as free: they give way to an op's allocation
-    const uint64_t free = plat::memoryForOps(), idle = store_ ? store_->idleBytes() : 0;
-    return std::min(free > UINT64_MAX - idle ? UINT64_MAX : free + idle, memoryLimit);
+    return std::min(store_ ? store_->roomForOp() : plat::memoryForOps(), memoryLimit);
 }
 
 Store& OpContext::store() const {

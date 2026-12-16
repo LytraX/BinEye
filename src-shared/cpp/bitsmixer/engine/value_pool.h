@@ -41,6 +41,8 @@ public:
     // Drops unheld values, least recently used first, until about `bytes` are freed or none is
     // left; true if it dropped any. The store calls it with its lock released.
     bool relieve(uint64_t bytes);
+    // The bytes of the values relieve() may drop
+    uint64_t droppable();
 
 private:
     struct Entry {

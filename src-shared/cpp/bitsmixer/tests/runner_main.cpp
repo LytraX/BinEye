@@ -150,6 +150,7 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
         opt.feed = feed;
         opt.inputTypes = cr.vc.types;
         RunResult r = runOp(store, cr.spec, cr.vc.params, inputs, opt);
+        cr.t.check(store.opUsed() == 0, cr.label + ": the op's memory is given back");
         for (size_t i = 0; i < r.outputs.size(); ++i) {
             auto f = r.failures.find(i);
             // An output's own error stands for its hash
@@ -165,11 +166,57 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
                                       : std::find(cr.spec.errors.begin(), cr.spec.errors.end(),
                                                   e.id().name) != cr.spec.errors.end();
         cr.t.check(declared, cr.label + ": an undeclared error " + o.errorKey);
+        cr.t.check(store.opUsed() == 0, cr.label + ": the op's memory is given back on an error");
     } catch (const std::exception& e) {
         o.crashed = true;
         o.crash = e.what();
     }
     return o;
+}
+
+// An input that cancels the run at the first read after the op took memory
+struct CancellingInput : ChunkSource {
+    const std::vector<uint8_t>& bytes;
+    const Store& store;
+    CancelToken& cancel;
+    CancellingInput(const std::vector<uint8_t>& b, const Store& s, CancelToken& c)
+        : bytes(b), store(s), cancel(c) {}
+    uint64_t size() const override { return bytes.size(); }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        if (store.opUsed() > 0) cancel.cancel();
+        std::memcpy(dst, bytes.data() + offset, n);
+        return true;
+    }
+};
+
+// The op cancelled while it holds memory: all of it is given back. False when the run ended before
+bool cancelledHolding(const CaseRun& cr, Store& store) {
+    CancelToken cancel;
+    RunOptions opt;
+    opt.inputTypes = cr.vc.types;
+    opt.cancel = &cancel;
+    if (cr.spec.shape == Shape::Whole) {
+        opt.stepBytes = 64u << 10;
+        opt.afterStep = [&] {
+            if (store.opUsed() > 0) cancel.cancel();
+        };
+    }
+    try {
+        RunInputs inputs;
+        for (auto& [port, value] : cr.vc.inputs) {
+            auto source = std::make_shared<CancellingInput>(value.bytes, store, cancel);
+            const size_t n = value.bytes.size(), piece = std::max<size_t>(512, n / 1024);
+            Rope r;
+            for (size_t at = 0; at < n; at += piece)
+                r.append(store.sourceChunk(source, at, std::min(piece, n - at)));
+            inputs[port] = std::move(r);
+        }
+        runOp(store, cr.spec, cr.vc.params, inputs, opt);
+    } catch (const Cancelled&) {
+        return true;
+    } catch (const OpError&) {
+    }
+    return false;
 }
 
 // BM_RECORD_DUMP: every record a case's op gives, written there as minified JSON, as
@@ -259,8 +306,11 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
             own = std::make_unique<Store>(storeConfig(budget, kDefaultChunkSize, spillRoot));
         Store& store =
             shared ? cache->get(cache->main, budget, kDefaultChunkSize, spillRoot) : *own;
+        const uint64_t takes = store.stats().opTakes;
         first = runWith(cr, store, FeedPlan{}, {});
         peak = store.stats().peak;
+        if (store.stats().opTakes > takes && cancelledHolding(cr, store))
+            record("cancel", store.opUsed() == 0, "the op's memory is given back");
         // vector: the expected result
         bool ok = !first.crashed;
         std::string detail = first.describe();

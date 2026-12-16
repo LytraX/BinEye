@@ -83,7 +83,7 @@ private:
     }
 
     const cipher::SlhSet* set_ = nullptr;
-    std::vector<uint8_t> m_;             // the encoded message, which the call reads twice
+    OpVector<uint8_t> m_;                // the encoded message, which the call reads twice
     std::unique_ptr<cipher::PkeyCtx> c_; // ready to sign; it holds the key
 };
 

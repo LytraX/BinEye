@@ -523,7 +523,7 @@ async function failures(t: Selftest): Promise<void> {
   t.step("an op's own memory");
   // A worker of its own, its store filled with finished values: XZ's default preset wants 94 MB and
   // this scrypt 128 MiB in one piece, outside the store. The kept values make room for them; a
-  // preset that the 512 MB can't hold at all is still refused
+  // preset that the 512 MB can't hold at all is refused, and drops none of them
   {
     const tr = makeTransport();
     extraTransports.push(tr);
@@ -581,16 +581,20 @@ async function failures(t: Selftest): Promise<void> {
     const back = await ask('back');
     const afterXz = Number((await c.stats()).used);
     const scrypt = await ask('scrypt');
+    const before9 = Number((await c.stats()).used);
     const xz9 = await ask('xz9');
+    const after9 = Number((await c.stats()).used);
     const keptStill = await ask('kept0');
-    const seen = { full, afterXz, back, scrypt, xz9, keptStill };
+    const seen = { full, afterXz, back, scrypt, before9, xz9, after9, keptStill };
     t.check(
-      "kept results make room for an op's own memory, and what can't fit at all is refused",
+      "kept results make room for an op's own memory, and what can't fit at all is refused with them in place",
       full > 400 * 2 ** 20 &&
         back.hex === bytes('an op and its memory').hex &&
         // hashlib.scrypt in Python
         scrypt.hex === 'c2071233af7bbe61585462b1f1e38324299497e9114e275b595b925b38323267' &&
         xz9.key === 'compress.xz.compress.errors.memoryNeed' &&
+        before9 > 100 * 2 ** 20 &&
+        after9 >= before9 &&
         keptStill.hex === bytes('ABCDEFGHIJKLMNOPQRSTUVWXABCDEFGH').hex,
       seen
     );

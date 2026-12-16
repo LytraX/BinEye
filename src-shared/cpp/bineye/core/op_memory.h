@@ -1,18 +1,18 @@
 #pragma once
 // The memory an op takes outside the store: a library's own (liblzma, zstd, bzip2, libarchive), an
-// op's arrays. The store keeps results only to be quick, so they give way to it: when an
-// allocation fails while an op works (OpMemoryScope), the store's idle chunks go until it fits,
-// and it fails only when nothing more can go. A chunk that's pinned and a value that's held stay.
+// op's arrays. The store keeps results only to be quick, so they give way to it while an op works
+// (OpMemoryScope). A chunk that's pinned and a value that's held stay.
 //
-// - C++'s `new` needs nothing: the scope installs a new-handler.
-// - A C library gets the functions below through its own allocator hook. opFree() is free(): what
-//   they give can be freed by either.
-//
-// While nothing fails they're malloc, so an op is as fast as with it.
+// - The functions below count what they give in the store's budget for as long as it's held
+//   (Store::takeForOp), and make the room first. A C library gets them through its own allocator
+//   hook, an op's large arrays through OpAllocator. They never throw: the callers are C.
+// - What they give goes back through opFree() only: free() would leave it counted.
+// - C++'s `new` isn't counted. The scope installs a new-handler: when one fails, idle chunks go
+//   until it fits.
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <new>
+#include <vector>
 
 namespace bineye {
 
@@ -40,15 +40,20 @@ public:
     NoEviction& operator=(const NoEviction&) = delete;
 };
 
-void* opAlloc(size_t n);
-void* opCalloc(size_t count, size_t size);
-void* opRealloc(void* p, size_t n);
-inline void opFree(void* p) {
-    std::free(p);
-}
+void* opAlloc(size_t n) noexcept;
+void* opCalloc(size_t count, size_t size) noexcept;
+void* opRealloc(void* p, size_t n) noexcept;
+// Takes malloc's memory too, as a library mixes them
+void opFree(void* p) noexcept;
+// Whether this much fits once everything idle is gone. For a library that takes its memory in
+// pieces: without asking, the first ones evict values for a run the last one refuses
+bool opFits(uint64_t bytes) noexcept;
 
-// Tests: the memory the store and one allocation through the functions above may take together,
-// as a web worker's 512 MB; 0: the system's own
+// A store that ends: what's still held of it counts nowhere
+void forgetOpMemory(Store& store) noexcept;
+
+// Tests: malloc refuses what would take the store's chunks and the op memory past this; 0: the
+// system's own
 void setOpMemoryCeiling(uint64_t bytes);
 
 // A container's allocator through opAlloc
@@ -70,5 +75,8 @@ struct OpAllocator {
         return true;
     }
 };
+
+template <class T>
+using OpVector = std::vector<T, OpAllocator<T>>;
 
 } // namespace bineye

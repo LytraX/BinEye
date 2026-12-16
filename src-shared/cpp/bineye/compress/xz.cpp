@@ -94,6 +94,9 @@ class XzEncoder : public Encoder {
 public:
     XzEncoder(Format f, const EncodeOptions& o) {
         uint32_t preset = static_cast<uint32_t>(o.level) | (o.extreme ? LZMA_PRESET_EXTREME : 0);
+        // A preset's memory (674 MiB for 9: more than the web worker has) said in the error
+        const uint64_t need = lzma_easy_encoder_memusage(preset);
+        if (!opFits(need)) throw MemoryError(need);
         lzma_ret rc;
         if (f == Format::Xz) {
             rc = lzma_easy_encoder(&z_, preset, checkOf(o.check));
@@ -102,8 +105,7 @@ public:
             if (lzma_lzma_preset(&opt, preset)) throw MemoryError();
             rc = lzma_alone_encoder(&z_, &opt);
         }
-        // A preset's memory (674 MiB for 9: more than the web worker has) said in the error
-        if (rc != LZMA_OK) throw MemoryError(lzma_easy_encoder_memusage(preset));
+        if (rc != LZMA_OK) throw MemoryError(need);
         buf_.reserve(kFeed);
         out_.resize(kFeed + kFeed / 2 + 1024);
     }

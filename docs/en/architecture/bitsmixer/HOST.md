@@ -71,8 +71,10 @@ fd 2, where a `fprintf(stderr)` would write into it. Shown on the M4 with the st
 loaded machine is preempted: 119 of 200 starts ended with 4 before, 0 of 200 after; unslowed, 0 of
 1,000 either way under load (the window is microseconds there).
 
-**Limits.** The engine's own memory budget (`StoreConfig`) is the real limit: its chunks never go
-over it, and an op that would gets `LimitError`. The OS limit is the backstop, at the budget plus a
+**Limits.** The engine's own memory budget (`StoreConfig`) is the real limit: its chunks and
+the ops' own memory stay under it together, and an op whose chunks would go over gets `LimitError`.
+(An op that needs more than the budget and less than the OS limit still runs: ENGINE.md, "An op's
+own memory".) The OS limit is the backstop, at the budget plus a
 headroom:
 
 | | The OS limit | When it's hit |
@@ -404,7 +406,7 @@ the channel.
 
 | Kind | From | Payload |
 | --- | --- | --- |
-| 1 Hello | host | `{ protocol, budget, spillLimit, spillRoot, threads, test }`: the first frame |
+| 1 Hello | host | `{ protocol, budget, limit, spillLimit, spillRoot, threads, test }`: the first frame; `limit`: the most the engine's process may hold (the OS limit below, or the watchdog's) |
 | 2 Command | host | `{ cmd, ... }` (below) |
 | 3 Reply | engine | the answer to the frame of the same id: `{ ok: true, ... }` or `{ ok: false, error: { code, message, key?, values? } }` |
 | 4 Event | engine | `{ event: "status", generation, nodes: { id: status } }`: 10 a second at most while work goes on, and once when it stops |
@@ -419,6 +421,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 
 - **1** (task 108): the frames above.
 - **2** (task 112): the File frame's `writable`; the document commands.
+- **3**: the Hello frame's `limit`.
 
 **Commands:**
 

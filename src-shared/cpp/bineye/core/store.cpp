@@ -195,6 +195,16 @@ void Store::shrink(Chunk* c, size_t size) {
     released_.notify_all();
 }
 
+// The engine's own memory beside the chunks and the ops': its threads, its tables, the frames it
+// reads. macOS' malloc keeps more of what was freed, and its limit is on the footprint
+#ifdef __APPLE__
+constexpr uint64_t kEngineOwn = 28ull << 20;
+#else
+constexpr uint64_t kEngineOwn = 16ull << 20;
+#endif
+// Below it takeForOp() doesn't ask what's free: on the web that walks the whole heap
+constexpr uint64_t kAsk = 1ull << 20;
+
 bool Store::dropIdle() {
     GraveyardGuard g;
     PressureHandler handler;
@@ -238,11 +248,54 @@ uint64_t Store::freeIdle(uint64_t bytes) {
     return freed;
 }
 
-uint64_t Store::idleBytes() {
+uint64_t Store::roomForOp() {
+    // Not under the store's lock: the pool's is taken before it
+    DroppableBytes droppable;
+    if (!config_.spill) {
+        Lock l(*this);
+        droppable = droppable_;
+    }
+    uint64_t most = droppable ? droppable() : UINT64_MAX;
     Lock l(*this);
-    uint64_t n = 0;
-    for (const Chunk* c : lru_) n += c->reserved_;
-    return n;
+    // With no spill a chunk goes only with the value that holds it
+    const uint64_t idle = std::min(idle_, most);
+    uint64_t room = plat::memoryForOps();
+    room = room > UINT64_MAX - idle ? UINT64_MAX : room + idle;
+    if (config_.memoryLimit) {
+        const uint64_t chunks = std::max(used_ - idle, std::min(kChunkFloor, config_.memoryBudget));
+        const uint64_t taken = chunks + opUsed_ + kEngineOwn;
+        room = std::min(room, config_.memoryLimit - std::min(config_.memoryLimit, taken));
+    }
+    return room;
+}
+
+bool Store::takeForOp(uint64_t n) {
+    NoEviction guard;
+    if (n >= kAsk && n > roomForOp()) return false;
+    {
+        Lock l(*this);
+        stats_.opTakes++;
+        opUsed_ += n; // first, so no chunk takes the room being made
+    }
+    try {
+        while (over(0) && dropIdle()) {
+        }
+    } catch (...) {
+        giveBackFromOp(n);
+        throw;
+    }
+    Lock l(*this);
+    const uint64_t both = used_ + opUsed_;
+    if (both > peak_) peak_ = both;
+    // Pooled buffers are memory too, and the budget doesn't know them
+    plat::chunkTrim(config_.memoryBudget - std::min(config_.memoryBudget, both));
+    return true;
+}
+
+void Store::giveBackFromOp(uint64_t n) {
+    Lock l(*this);
+    opUsed_ -= n;
+    released_.notify_all();
 }
 
 ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
@@ -315,6 +368,7 @@ Store::Store(const StoreConfig& config) : config_(config) {
 }
 
 Store::~Store() {
+    forgetOpMemory(*this);
     if (stats_.chunksLive != 0) {
         // A chunk that outlives its store would free into a dead store: a bug, stopped here
         std::fprintf(stderr, "bineye::Store destroyed with %llu live chunks\n",
@@ -368,15 +422,17 @@ std::vector<std::string> Store::sweepStaleSpill(const std::string& root) {
     return removed;
 }
 
-void Store::setPressureHandler(PressureHandler h) {
+void Store::setPressureHandler(PressureHandler h, DroppableBytes droppable) {
     Lock l(*this);
     pressure_ = std::move(h);
+    droppable_ = std::move(droppable);
 }
 
 StoreStats Store::stats() {
     Lock l(*this);
     StoreStats s = stats_;
     s.used = used_;
+    s.opUsed = opUsed_;
     s.peak = peak_;
     s.spillFileBytes = spillEnd_;
     s.spillLiveBytes = spillLive_;
@@ -390,6 +446,7 @@ void Store::hashChunk(Chunk* c, const uint8_t* data) {
 
 void Store::lruRemove(Chunk* c) {
     if (!c->inLru_) return;
+    idle_ -= c->reserved_;
     lru_.erase(c->lruIt_);
     c->inLru_ = false;
 }
@@ -419,7 +476,7 @@ void Store::flushGraveyard(std::unique_lock<std::mutex>& l) {
 void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
     auto deadline = Clock::now() + std::chrono::milliseconds(config_.waitMs);
     bool askedPressure = false;
-    while (used_ + n > config_.memoryBudget) {
+    while (over(n)) {
         if (evictOne(l)) continue;
         // The references evictOne() kept from being dropped under the lock may be the last ones:
         // let them go (outside the lock) before asking for more or waiting
@@ -445,7 +502,7 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
         throwFull(n);
     }
     used_ += n;
-    if (used_ > peak_) peak_ = used_;
+    if (used_ + opUsed_ > peak_) peak_ = used_ + opUsed_;
 }
 
 // Room for one more reference in the graveyard. Asked before the reference is taken: one dropped
@@ -658,6 +715,7 @@ void Store::unpin(Chunk* c) {
     lru_.push_front(c);
     c->lruIt_ = lru_.begin();
     c->inLru_ = true;
+    idle_ += c->reserved_;
 }
 
 void Store::retainSource(Chunk* c) {

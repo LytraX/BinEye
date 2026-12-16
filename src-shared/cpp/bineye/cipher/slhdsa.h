@@ -5,6 +5,7 @@
 
 #include "cipher/pq.h"
 #include "core/errors.h"
+#include "core/op_memory.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -45,9 +46,9 @@ inline const SlhSet& slhSet(int index) {
 // with no piece that size (the web worker's 512 MiB, full of cached values) is the engine's own
 // error
 template <typename V>
-std::vector<uint8_t> slhMessage(const std::vector<uint8_t>& context, const V& message) {
+OpVector<uint8_t> slhMessage(const std::vector<uint8_t>& context, const V& message) {
     const size_t head = 2 + context.size();
-    std::vector<uint8_t> m;
+    OpVector<uint8_t> m;
     try {
         m.resize(head + static_cast<size_t>(message.size()));
     } catch (const std::bad_alloc&) {

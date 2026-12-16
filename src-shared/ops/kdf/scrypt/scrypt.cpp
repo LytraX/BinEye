@@ -176,7 +176,7 @@ private:
     uint64_t n_ = 0;
     size_t r_ = 0, p_ = 0, length_ = 0;
     std::vector<uint8_t> password_, b_;
-    std::vector<uint32_t, OpAllocator<uint32_t>> v_;
+    OpVector<uint32_t> v_;
     std::vector<uint32_t> x_, t_;
     size_t part_ = 0;
     uint64_t i_ = 0;

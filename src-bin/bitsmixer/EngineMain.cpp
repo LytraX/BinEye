@@ -230,6 +230,7 @@ private:
         bineye::bitsmixer::SessionConfig cfg;
         uint64_t v = 0;
         if (getU64(h, "budget", v) && v >= (16u << 20)) cfg.store.memoryBudget = v;
+        if (getU64(h, "limit", v)) cfg.store.memoryLimit = v;
         if (getU64(h, "spillLimit", v)) cfg.store.spillLimit = v;
         if (getU64(h, "threads", v) && v <= 256) cfg.threads = static_cast<size_t>(v);
         if (h.contains("spillRoot") && h["spillRoot"].is_string()) {

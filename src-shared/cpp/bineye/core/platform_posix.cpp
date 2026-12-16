@@ -183,7 +183,7 @@ uint64_t memoryForOps() {
     return UINT64_MAX;
 }
 
-uint64_t chunkTrim() {
+uint64_t chunkTrim(uint64_t) {
     return 0;
 }
 

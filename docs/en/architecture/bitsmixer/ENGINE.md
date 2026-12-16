@@ -125,7 +125,7 @@ BinEye's `core/` and BitsMixer's `engine/`:
 | File | What it is |
 | --- | --- |
 | `core/store.h` | The chunk store: immutable chunks of 1 MiB under one memory budget, an LRU, and spill to disk. Going over the budget is a `LimitError`, never a crash. |
-| `core/op_memory.h` | An op's memory outside the store (a library's, an op's arrays): the store's idle chunks give way to it ("An op's own memory", below). |
+| `core/op_memory.h` | An op's memory outside the chunks (a library's, an op's arrays): counted in the store's budget while it's held, idle chunks making room first ("An op's own memory", below). |
 | `core/rope.h` | A value's bytes: a rope of pieces of chunks. Slicing and concatenating copy no bytes. A rope's key is structural: the chunk hashes, offsets and lengths of its pieces. |
 | `core/value.h` | An input value: a rope's size, random access and pinned runs (an op's `ctx.input(i)`). |
 | `core/hash.h` | The chunk hash (xxh3-128 under a random secret made per launch) and key hashing (BLAKE3). The secret and the chunk hashes never leave the engine. The hash algorithm's id is part of every key. |
@@ -170,20 +170,37 @@ The store's rules:
   chunk's read back, now evict chunks one at a time until one fits (`Store::allocEvicting`):
   each evicted buffer goes back whole to the pool, or to malloc beside its neighbours. Idle chunks
   that can't be spilled go with the cached values that hold them (`Store::dropIdle`).
-- **An op's own memory** (`core/op_memory.h`): a library an op calls, and an op's arrays, take
-  memory outside the store, so results kept only to be quick would leave it none in the web
-  worker. While an op runs (`OpMemoryScope`, set by the evaluator around each slice), a failed
-  allocation evicts idle chunks, as a chunk's does, until it fits; it fails only when nothing more
-  can go. Never a pinned chunk or a held value.
-  - C++'s `new` has it through a new-handler, with nothing to do in an op. A C library gets
-    `opAlloc` and `opFree` through its allocator hook: liblzma (`compress/op_lzma.h`), zstd,
-    bzip2, ryml, and libarchive (`libarchive/include/bm_libarchive_config.h`). **A new library that can
-    take more than a few MB needs its hook too**; one without keeps to what's free.
-  - An allocation of 1 MiB or more through `opAlloc` also leaves 16 MiB free where the host knows
-    its memory's maximum (the web worker), for the engine's own small allocations.
-  - Natively the system gives until the desktop's limit on the engine process (its budget plus
-    64 MiB) is reached, and then the same happens. While nothing fails it's `malloc`.
-  - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`).
+- **An op's own memory** (`core/op_memory.h`): a library an op calls, and an op's large arrays,
+  take memory outside the store's chunks, so results kept only to be quick would leave it none. It
+  counts in the store's budget beside the chunks for as long as it's held, on every host: chunks and
+  op memory together stay under the budget, and what's above it (64 MiB on the desktop and in the
+  web worker) stays for the rest of the engine.
+  - **Room first:** `opAlloc` asks the store (`Store::takeForOp`), which counts the block and evicts
+    idle chunks until both fit, then allocates. Never a pinned chunk or a held value. A chunk
+    reserved while the op runs finds the same count, so the room isn't taken back.
+  - **What can't fit is refused first, with nothing evicted** (null, never an exception: the callers
+    are C). `Store::roomForOp` says the most there is: what's free where the host knows it (the web
+    worker), else the limit on the engine's process (`StoreConfig::memoryLimit`, from the host's
+    Hello), less what's in use, the chunks' 16 MiB below, and the engine's own memory; plus every
+    idle chunk. A library that takes its memory in pieces is asked for as a whole first (`opFits`:
+    XZ compress), or its first pieces would evict values for a run its last piece refuses.
+  - **An op larger than the budget still runs when the process can hold it:** a budget isn't a
+    reason to refuse it. The chunks keep 16 MiB then, or the op couldn't write its result; the
+    total passes the budget for that long.
+  - **The count falls by what it rose:** a block of 64 KiB or more is listed by its address, so
+    whoever frees it needs no size. It goes back through `opFree`, libarchive's `free` too; a plain
+    `free()` would leave it counted. Smaller blocks aren't counted.
+  - A C library gets `opAlloc` and `opFree` through its allocator hook: liblzma
+    (`compress/op_lzma.h`), zstd, bzip2, ryml, and libarchive
+    (`libarchive/include/bm_libarchive_config.h`). An op's own array uses `OpVector`: scrypt's
+    table, SLH-DSA's message, the line diff's. **A new library or array that can take more than a
+    few MB needs one of them**: C++'s `new` isn't counted.
+  - **When an allocation fails anyway** (memory in pieces, or taken by something not counted) while
+    an op runs (`OpMemoryScope`, set by the evaluator around each slice), idle chunks are evicted
+    until it fits; C++'s `new` has this through a new-handler.
+  - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`), and an
+    eviction that runs out of memory itself ends without one: it never throws to the library, and
+    never ends the engine.
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
   isn't known. A value that ends in its first chunk, at most a quarter full, is copied into a buffer
   of its own size (`ChunkWriter::fit`), so one of a few bytes holds 4 KiB. A long run's short chunks
@@ -3552,9 +3569,11 @@ them and lands within one):**
   only its key's number (4 bytes); no offsets.
 - **Memory:** before any buffer grows (the lines' numbers, the keys, the table, the arena, the
   hunks, the stack, and the carry holding a line a piece's end cut), what the diff would hold is
-  checked against what the host gives (`OpContext::memoryAvailable`: on the web the heap's most
-  less what's in use, kept 32 MiB short, and the store's idle chunks, which give way ("An op's own
-  memory"); natively unbounded; `RunOptions::memoryLimit` lowers it in the tests). A buffer grows to
+  checked against what the host gives (`OpContext::memoryAvailable`, the store's `roomForOp` ("An
+  op's own memory"): on the web the heap's most less what's in use, kept 32 MiB short, on the
+  desktop the limit on the engine's process less what's in use, and the store's idle chunks, which
+  give way; `RunOptions::memoryLimit` lowers it in the tests). The arrays count as the op's own
+  memory. A buffer grows to
   twice its size, or when that doesn't fit, to what it needs and an eighth more. Past it, the
   rest of the values is counted (lines only, no keys) and the op refuses: "Too large to compare as
   lines here: 25,000,000 lines need about 2.4 GB" (`tooLarge`), never a failed allocation.
@@ -5190,13 +5209,13 @@ get in on the web's one thread.
 **Memory:** XZ preset 9 (and 9e) needs 65 MiB to decompress (its 64 MiB dictionary) and 674 MiB to
 compress (liblzma's figure, 705,794,219 bytes: its match finder); preset 6 compresses in 94 MiB,
 7 in 186, 8 in 370. Zstandard's largest window is 128 MiB, plus its block buffers. All of these are
-mallocs outside the store's budget. **In the web worker** (512 MiB in all, the store's budget 448
+an op's own memory ("The core"), counted in the store's budget. **In the web worker** (512 MiB in all, the store's budget 448
 MiB), measured in Chrome Beta: XZ compresses at presets 0 to 8 (8 took its heap to 485 MB);
 **preset 9 can't compress there at all**: it's XZ compress's `memoryNeed` ("This preset needs
 705794219 bytes of memory to compress as xz, more than there is here (BinEye in a browser has 512
-MB in all): choose a lower preset"). The store's idle chunks make room for a library's memory ("An
-op's own memory", above), so results kept from before never refuse a preset: `memoryNeed` and
-`memory` are for what can't fit with nothing left to drop, never a crash (`-sABORTING_MALLOC=0`).
+MB in all): choose a lower preset"). Idle results make room for it, so results kept from before never refuse a preset: `memoryNeed`
+and `memory` are for what can't fit with nothing left to drop, said before anything is dropped, and
+never a crash (`-sABORTING_MALLOC=0`).
 Natively the ceiling is the desktop's limit on the engine process.
 
 ### Entropy and Byte frequency

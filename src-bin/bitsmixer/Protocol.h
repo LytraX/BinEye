@@ -17,14 +17,14 @@ namespace bineye::bitsmixer::proto {
 
 // The protocol's version: raised on any change to the frames or their payloads (HOST.md lists
 // each version)
-constexpr uint32_t kVersion = 2;
+constexpr uint32_t kVersion = 3;
 
 constexpr uint32_t kMagic = 0x31484D42; // "BMH1"
 // The largest payload either side accepts; a larger one is read past and refused
 constexpr uint32_t kMaxPayload = 16u << 20;
 
 enum class Kind : uint16_t {
-    Hello = 1,   // host -> engine: { protocol, budget, spillLimit, spillRoot, threads, test }
+    Hello = 1,   // host -> engine: { protocol, budget, limit, spillLimit, spillRoot, ... }
     Command = 2, // host -> engine: { cmd, ... } (HOST.md, "Commands")
     Reply = 3,   // engine -> host: the answer to the frame of the same id
     Event = 4,   // engine -> host: { event: "status", generation, nodes }

@@ -276,6 +276,7 @@ struct EngineHost::Impl {
         Json hello = Json::object();
         hello.setU("protocol", bineye::bitsmixer::proto::kVersion)
             .setU("budget", cfg.budget)
+            .setU("limit", cfg.budget + cfg.osLimitExtra)
             .setU("spillLimit", cfg.spillLimit)
             .setB("test", cfg.test);
         if (!cfg.spillRoot.empty()) hello.set("spillRoot", cfg.spillRoot);
