@@ -253,6 +253,19 @@ describe('choosing one', () => {
   );
 
   it.each([
+    ['above the visible sheet: the sheet pans until it shows', -450, -344],
+    ['in the visible sheet: nothing moves', -300, -300],
+  ])('its header is %s', (_, from, to) => {
+    engine.setViewport({ x: 7, y: from, zoom: 1 });
+    addTo(dropFrom('n', 'output'), paletteOf('operation.div'), null);
+    const { id } = sheet().nodes[NODES.length];
+    measure(id, 'input-a', 'receiver', true);
+    // Dropped at 400 with the socket in the middle of 80
+    expect(engine.getNodePosition(id)?.y).toBe(360);
+    expect(engine.getViewport()).toEqual({ x: 7, y: to, zoom: 1 });
+  });
+
+  it.each([
     ['at its first frame', 16],
     ['long after its step closed', 3000],
   ])('is one step with the node’s final place, measured %s', (_, wait) => {

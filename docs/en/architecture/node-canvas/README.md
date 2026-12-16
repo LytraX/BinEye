@@ -609,6 +609,8 @@ right lands on a top twin, one drawn backwards more up than left on a bottom one
 `heldCorner` (where the node is put until it's measured), `socketsOfDrop` (the dragged end keeps its
 socket), and `placeLanding`, which puts the socket on the point and then calls the tool with the exact
 place, for its own copy. So a tool's document changes twice: the node with its wire, then its place.
+The socket stays on the point near the sheet's top edge too: when the node's header would be above it,
+the tool pans the sheet down until it shows (`engine.revealHeader`).
 
 **Quick add** is the same popover without a wire: the tool opens it from a right-click on empty canvas
 (`onEmptyCanvas(target)`, `canvas/empty-canvas.ts`: the ground, not a node, a wire, a port, or what

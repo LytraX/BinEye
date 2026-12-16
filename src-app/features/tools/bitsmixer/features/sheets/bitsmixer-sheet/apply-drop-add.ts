@@ -35,5 +35,9 @@ export function applyDropAdd(
     store.removeNode(id);
     return;
   }
-  placeLanding(engine, landing, landingTwin, drop.world, followPlace(id));
+  const follow = followPlace(id);
+  placeLanding(engine, landing, landingTwin, drop.world, at => {
+    follow(at);
+    engine.revealHeader(id);
+  });
 }
