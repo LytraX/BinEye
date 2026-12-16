@@ -473,6 +473,31 @@ void opMemoryCount(Tally& t, const std::string& root) {
         t.check(s.stats().peak <= cfg.memoryLimit - 16 * kMiB, what + ": inside the process");
     }
     {
+        // Kept values on disk free no memory, so a chunk written beside a large op drops none
+        StoreConfig cfg = config(64 * kMiB, kMiB, root);
+        cfg.memoryLimit = 192 * kMiB;
+        Store s(cfg);
+        ValuePool pool(s);
+        std::vector<ChunkPin> pins;
+        for (int i = 0; i < 50; ++i) {
+            data[0] = static_cast<uint8_t>(i);
+            Rope r = ropeFromBytes(s, data.data(), data.size());
+            if (i < 20) {
+                pins.emplace_back(r.piece(0).chunk);
+            } else {
+                const auto key = r.key();
+                pool.put(key, std::move(r));
+            }
+        }
+        OpMemoryScope scope(s);
+        void* p = opAlloc(60 * kMiB);
+        data[0] = 99;
+        const Rope written = ropeFromBytes(s, data.data(), data.size());
+        t.check(p && all(written) == data && pool.dropped() == 0 && pool.count() == 30,
+                "a chunk beside a large op drops no kept value that's on disk");
+        opFree(p);
+    }
+    {
         Store s(config(64 * kMiB, kMiB, root));
         OpMemoryScope scope(s);
         void* a = opCalloc(1, 100'000);

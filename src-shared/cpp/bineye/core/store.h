@@ -280,7 +280,7 @@ public:
     // An op's own memory counts in the budget with the chunks while it's held (op_memory.h), so
     // what's above the budget stays for the rest of the engine. takeForOp() evicts idle chunks
     // until both fit. False, with nothing evicted, when the memory couldn't hold it with every
-    // idle chunk gone.
+    // idle chunk gone; also when less went than was idle.
     //
     // One that fits in the memory but not in the budget is given: a small budget isn't a reason
     // to refuse an op. The chunks keep kChunkFloor of memory then, or the op couldn't write, and
@@ -305,6 +305,10 @@ private:
                used_ + n > std::min(kChunkFloor, config_.memoryBudget);
     }
     bool fitsProcess(uint64_t n) const;
+    // With no spill a chunk goes only with the value that holds it: the bytes of those that can.
+    // Called without the lock, as the pool's is taken before it
+    uint64_t droppableBytes();
+    uint64_t roomLocked(uint64_t droppable) const; // roomForOp(), under the lock
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
     void shrink(Chunk* c, size_t size); // one being written, its writer's alone

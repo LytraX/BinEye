@@ -43,8 +43,7 @@ inline const SlhSet& slhSet(int index) {
 // The message as FIPS 205's slh_sign (algorithm 22) and slh_verify (24) encode it: M' = 0 ‖ |ctx| ‖
 // ctx ‖ M. One buffer, as signing hashes it twice; OpenSSL gets it with "message-encoding" 0, or it
 // would make a second copy. `message` is any value with size() and read(offset, n, dst). A heap
-// with no piece that size (the web worker's 512 MiB, full of cached values) is the engine's own
-// error
+// with no piece that size is the engine's own error
 template <typename V>
 OpVector<uint8_t> slhMessage(const std::vector<uint8_t>& context, const V& message) {
     const size_t head = 2 + context.size();

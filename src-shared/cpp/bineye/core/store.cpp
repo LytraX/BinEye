@@ -248,17 +248,24 @@ uint64_t Store::freeIdle(uint64_t bytes) {
     return freed;
 }
 
-uint64_t Store::roomForOp() {
-    // Not under the store's lock: the pool's is taken before it
+uint64_t Store::droppableBytes() {
+    if (config_.spill) return UINT64_MAX;
     DroppableBytes droppable;
-    if (!config_.spill) {
+    {
         Lock l(*this);
         droppable = droppable_;
     }
-    uint64_t most = droppable ? droppable() : UINT64_MAX;
+    return droppable ? droppable() : UINT64_MAX;
+}
+
+uint64_t Store::roomForOp() {
+    const uint64_t droppable = droppableBytes();
     Lock l(*this);
-    // With no spill a chunk goes only with the value that holds it
-    const uint64_t idle = std::min(idle_, most);
+    return roomLocked(droppable);
+}
+
+uint64_t Store::roomLocked(uint64_t droppable) const {
+    const uint64_t idle = std::min(idle_, droppable);
     uint64_t room = plat::memoryForOps();
     room = room > UINT64_MAX - idle ? UINT64_MAX : room + idle;
     if (config_.memoryLimit) {
@@ -276,9 +283,11 @@ bool Store::fitsProcess(uint64_t n) const {
 
 bool Store::takeForOp(uint64_t n) {
     NoEviction guard;
-    if (n >= kAsk && n > roomForOp()) return false;
+    const bool ask = n >= kAsk;
+    const uint64_t droppable = ask ? droppableBytes() : 0;
     {
         Lock l(*this);
+        if (ask && n > roomLocked(droppable)) return false;
         stats_.opTakes++;
         opUsed_ += n; // first, so no chunk takes the room being made
     }
@@ -290,6 +299,13 @@ bool Store::takeForOp(uint64_t n) {
         throw;
     }
     Lock l(*this);
+    // Less went than was idle (pinned meanwhile, or the spill is full). macOS would still give the
+    // memory, and the host would then end the engine
+    if (ask && config_.memoryLimit && used_ + opUsed_ + kEngineOwn > config_.memoryLimit) {
+        opUsed_ -= n;
+        released_.notify_all();
+        return false;
+    }
     const uint64_t both = used_ + opUsed_;
     if (both > peak_) peak_ = both;
     // Pooled buffers are memory too, and the budget doesn't know them
@@ -481,12 +497,16 @@ void Store::flushGraveyard(std::unique_lock<std::mutex>& l) {
 void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
     auto deadline = Clock::now() + std::chrono::milliseconds(config_.waitMs);
     bool askedPressure = false, waited = false;
+    // Whether an op's memory is all that's in the way: the chunks alone within the budget are right
+    // while the process holds both
+    auto besideOp = [&] { return opUsed_ && used_ + n <= config_.memoryBudget && fitsProcess(n); };
     while (over(n)) {
         if (evictOne(l)) continue;
         // The references evictOne() kept from being dropped under the lock may be the last ones:
         // let them go (outside the lock) before asking for more or waiting
         flushGraveyard(l);
-        if (pressure_ && !askedPressure) {
+        // With a spill the idle values are on disk by now: dropping them would free no memory
+        if (pressure_ && !askedPressure && !(config_.spill && besideOp())) {
             // Drop whole values, with the lock released: their chunks' destructors take it
             PressureHandler h = pressure_;
             stats_.pressureCalls++;
@@ -500,12 +520,9 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
             if (freed) continue;
             askedPressure = true;
         }
-        // Nothing can go, and an op's memory is what's in the way: the chunks alone within the
-        // budget are right while the process holds both. Other threads' pins get a moment first
-        if (opUsed_ && used_ + n <= config_.memoryBudget) {
-            if ((waited || Clock::now() >= deadline) && fitsProcess(n)) break;
-            waited = true;
-        }
+        // Other threads' pins get a moment first
+        if ((waited || Clock::now() >= deadline) && besideOp()) break;
+        waited = true;
         if (Clock::now() < deadline) {
             released_.wait_for(l, std::chrono::milliseconds(5));
             continue;
