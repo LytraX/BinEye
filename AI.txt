@@ -1,0 +1,68 @@
+BinEye AI Statement
+
+Date: December 16, 2026
+
+My name is Christos Lytras and I am human.
+
+This application is developed and written by me with the assistance of AI technology.
+
+This application is not something I saw somewhere and I thought it was cool to copy using
+AI with prompts. I am building and evolving this application since 1999.
+
+The first program was created in QBasic 4.5, I was at school back then; teacher assigned
+the class an exercise to write a program that converts Base10 integers to Base16;
+I took the exercise and created the program in QBasic and I was thrilled.
+I then spent weeks adding more base converters into it, Base2, Base8 and all could convert
+from their sources.
+
+As I later discovered and learned Visual Basic on Windows, I port it there using Windows
+UI controls and elements writing in VB6, a simple version first, a proof of concept.
+Then I took it more seriously and created a 32bit integer breakdown tree to 16bit words
+and 8bit bytes, their decimal, hexadecimal, octal and binary arithmetic representation
+and conversion; I also added RGB color projection and conversion.
+
+In 2007, as my C++ knowledge has advanced, I took it as a challenge to convert the whole
+app to a Windows C++ GUI application; I used MFC (Microsoft Foundation Class) to write it
+from scratch; 32bit integer to 8bit bytes breakdown, with RGBA colors including Alpha
+channel and byte representation; it was working very nice with structured multi-level
+classes and data objects.
+
+In 2025, I wanted to revive it and make this multi-platform to support Web, macOS, Linux
+and Windows all with one codebase, one application and one look and feel; I was thinking
+about Electron and Tauri, but then I decided to just go full with C++, vcpkg and
+use Webview C++ bindings to write all the UI using Web technologies HTML, CSS, JS with the
+first public release around October that year. Most of the code was written by me with the
+old traditional way, writing code, searching the internet, trying many things, a little
+bit of StackOverflow and the glimpse of AI prompts to ask things and find solutions to
+problems. Then the Bits Calculator came in: a sheet that supports multiple operations as
+nodes that can be connected with other nodes to represent binary operations on integer and
+float numbers; it was good.
+
+After almost a year, I wanted to add some advanced functionality to the application:
+a full data processing tool that can do data analysis and manipulation operations provided
+in nodes with ports that users can have multiple connections and branches to represent
+complex data structures, composition, decomposition and analysis. This was a very complex
+task that me alone would have taken me years to accomplish, and I started designing and
+developing using AI to accelerate this process to support more that 200 operations in 20+
+categories.
+
+Why am I writing all this under a document for an AI statement? Because I feel deeply
+offended when people label this application as "AI slop" and rejecting it saying it's
+vibe-coded using prompts. Yes, plenty of code, especially regarding operation
+specifications and implementations, tests, documentation and infra are assisted or
+entirely written by AI, but a big chunk of this is not only written by my own hands, it is
+a part of my life, a piece of my childhood following me.
+
+I do not have to apologize to anyone for using AI agents to accelerate a one-man-show high
+complexity multi-platform application development.
+
+I am writing code and programs for almost 30 years, and I have written millions of code
+lines with my own hands, from DOS QBasic and Pascal to Visual Basic and Visual C++, Java
+and C#, JavaScript, PHP, Python and even raw assembly GUI apps using MASM32 and Win32 API.
+
+I have deep knowledge of low and high-level languages, best practices, good patterns, and
+due to my 20+ years of professional experience, I can put clear boundaries whether AI is
+assisting me rather than driving me.
+
+The human,
+Christos Lytras
