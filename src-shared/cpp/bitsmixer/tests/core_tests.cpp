@@ -472,6 +472,7 @@ void opMemoryCount(Tally& t, const std::string& root) {
         t.check(s.opUsed() == 0, what + ": given back");
         t.check(s.stats().peak <= cfg.memoryLimit - 16 * kMiB, what + ": inside the process");
     }
+#ifndef __EMSCRIPTEN__ // it has no spill here
     {
         // Kept values on disk free no memory, so a chunk written beside a large op drops none
         StoreConfig cfg = config(64 * kMiB, kMiB, root);
@@ -497,6 +498,7 @@ void opMemoryCount(Tally& t, const std::string& root) {
                 "a chunk beside a large op drops no kept value that's on disk");
         opFree(p);
     }
+#endif
     {
         Store s(config(64 * kMiB, kMiB, root));
         OpMemoryScope scope(s);
