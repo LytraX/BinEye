@@ -135,7 +135,10 @@ async function run(address, open, steps, views) {
     }
     const { bytes, size } = read;
     values.push(
-      [...new Uint8Array(bytes.slice(0, size))].map(b => b.toString(16).padStart(2, '0')).join('')
+      // A window read ahead of the whole value has no size: its bytes are what there is
+      [...new Uint8Array(bytes.slice(0, size ?? undefined))]
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('')
     );
   }
   return values;
@@ -204,13 +207,18 @@ try {
       window.__outputs = ${JSON.stringify(outputs)};`,
   });
   await page.send('Page.enable');
-  await page.send('Page.navigate', { url: `${options.url}/help/en/` });
-  for (let i = 0; i < 100; i++) {
-    if (await page.evaluate(`!!document.querySelector('[data-docs-kind]')`).catch(() => false))
-      break;
-    await sleep(200);
-  }
+  let category;
   for (const { address, open, steps = [], drawing } of examples) {
+    // An engine for each category: one engine keeps the results of every document, and in a
+    // browser they leave XZ too little memory after a few hundred
+    if (category !== (category = open.split('/')[0])) {
+      await page.send('Page.navigate', { url: `${options.url}/help/en/?${category}` });
+      const there = `location.search === '?${category}' && !!document.querySelector('[data-docs-kind]')`;
+      for (let i = 0; i < 100; i++) {
+        if (await page.evaluate(there).catch(() => false)) break;
+        await sleep(200);
+      }
+    }
     const views = drawing ? viewsOf(drawing) : [];
     const got = await page
       .evaluate(
