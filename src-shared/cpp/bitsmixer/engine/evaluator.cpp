@@ -4159,8 +4159,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     start = off;
                     uint64_t n = std::min(j.length, size - off);
                     std::vector<uint8_t> buf(static_cast<size_t>(n));
+                    // A window of the whole value, from an op that can fail past what a window
+                    // reads: a run costs no more, and only it says that the value is good and its
+                    // size final.
+                    const bool whole = known >= 0 && off == 0 && n == size;
                     // An op may decline a window for this run: the value is run instead.
-                    if (w->readWindow(ctx, off, buf.size(), buf.data())) {
+                    if (whole && st.spec->failsOnInput) {
+                        declined = true;
+                    } else if (w->readWindow(ctx, off, buf.size(), buf.data())) {
                         sinks[0].write(buf.data(), buf.size());
                         window = sinks[0].finish();
                         exactSize = known;

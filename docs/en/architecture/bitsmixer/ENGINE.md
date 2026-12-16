@@ -8436,10 +8436,12 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   A successful seek whose output size is exact includes that full size in the window reply, when
   the size is what a run would give: the op can't fail on its input (`failsOnInput` false, so
   nothing past the window can fail it, as a stored ZIP entry's CRC-32 does), and the size is within
-  the node's output limit (over it, a run ends at the limit). Otherwise the window has no size, and
-  the page shows "≥ N B so far". An instance's output reports done from such a seek for its
-  expanded value key while nothing ran the value: a run's own state (cancelled, an error, cut) is
-  what the instance says. The evaluator keeps this fact while the key is live. The window itself is
+  the node's output limit (over it, a run ends at the limit). A window that is all of the value,
+  from an op that can fail, isn't computed alone: its ticket joins a run, which costs no more and
+  gives the size, or the failure (graph scenario `seek-size`). Otherwise the window has no size, and
+  the page shows "≥ N B so far": a preview of a longer value. An instance's output reports done from
+  such a seek for its expanded value key while nothing ran the value: a run's own state (cancelled,
+  an error, cut) is what the instance says. The evaluator keeps this fact while the key is live. The window itself is
   still computed without materializing the full output. A window that ends past the node's output
   limit is one no run gives: a whole op's (or a holding op's) seek fails on the limit
   (`limitOutput`), and that failure is kept as the value's failed run, so the node's state and its
@@ -8676,8 +8678,8 @@ passes' memo.
 
 **Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). **`until: fails`
 needs an op some inputs fail** (task 123 fix 1): every op's spec says so in `failsOnInput` (`true`
-for the decoders, Parse JSON, the pins, Unpad, Slice, AES-CBC decrypt, Decode and Encode text;
-`false` for the encoders, XOR, Reverse, the ciphers that accept any bytes, Format JSON), and
+for the decoders, Parse JSON, the pins, Unpad, AES-CBC decrypt, Decode and Encode text;
+`false` for the encoders, XOR, Reverse, Slice, the ciphers that accept any bytes, Format JSON), and
 `failsWith` names the parameter that decides which inputs fail, where one does (Base64 decode's
 Strict). An encoder never fails, so *until it fails* ran it to its pass limit: `setRepeat` asking
 it of an op with `failsOnInput: false` is refused (`repeatNeverFails`), and a graph that comes

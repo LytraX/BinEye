@@ -499,7 +499,6 @@ describe('BitsMixer ops', () => {
     const FAILS = [
       'bits.arithmetic.add-key',
       'bytes.pad.unpad',
-      'bytes.range.slice',
       'bytes.range.stride',
       'cipher.aes.decrypt',
       'cipher.chacha20.crypt',
