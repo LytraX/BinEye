@@ -96,6 +96,7 @@ Rope ChunkSink::takeSealed() {
 }
 
 Rope ChunkSink::finish() {
+    if (writer_ && fill_ == written_) writer_->fit(fill_);
     sealCurrent();
     Rope r = std::move(out_);
     out_ = Rope();

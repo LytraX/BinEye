@@ -198,6 +198,10 @@ public:
     ChunkWriter& operator=(ChunkWriter&&) = default;
     uint8_t* data() { return data_; }
     size_t capacity() const { return capacity_; }
+    // Gives back most of what `size` bytes don't use. Only for a value that ends in its first
+    // chunk: a long run's short chunks stay whole, and the pool takes their buffers back as they
+    // are
+    void fit(size_t size);
     ChunkPin seal(size_t size);
 
 private:
@@ -276,6 +280,7 @@ private:
 
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
+    void shrink(Chunk* c, size_t size); // one being written, its writer's alone
     // Evicts a chunk, or drops whole values when idle chunks can't be spilled
     bool dropIdle();
     // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits

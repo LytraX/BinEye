@@ -184,6 +184,10 @@ The store's rules:
   - Natively the system gives until the desktop's limit on the engine process (its budget plus
     64 MiB) is reached, and then the same happens. While nothing fails it's `malloc`.
   - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`).
+- **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
+  isn't known. A value that ends in its first chunk, at most a quarter full, is copied into a buffer
+  of its own size (`ChunkWriter::fit`), so one of a few bytes holds 4 KiB. A long run's short chunks
+  stay whole: the pool takes their buffers back as they are.
 - **A spill extent can be split** (task 140): a freed extent waits for a chunk of its length; with
   none, the shortest longer one is taken and its rest freed again. Before, a spill at its cap whose
   extents were all freed whole chunks' (a decompression bomb stopped at `limitSpill`) refused

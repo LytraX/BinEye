@@ -179,6 +179,22 @@ struct GraveyardGuard {
     ~GraveyardGuard() { dead.clear(); }
 };
 
+// Only where at least three quarters are free, so a copy costs less than the hash that follows
+void Store::shrink(Chunk* c, size_t size) {
+    const size_t need = roundUp(std::max<size_t>(size, 1)), had = c->reserved_;
+    if (need > had / 4) return;
+    uint8_t* fitted = plat::chunkAlloc(need);
+    if (!fitted) return;
+    std::memcpy(fitted, c->data_, size);
+    uint8_t* whole = c->data_;
+    Lock l(*this);
+    c->data_ = fitted;
+    c->reserved_ = need;
+    plat::chunkFree(whole, had);
+    used_ -= had - need;
+    released_.notify_all();
+}
+
 bool Store::dropIdle() {
     GraveyardGuard g;
     PressureHandler handler;
@@ -261,6 +277,13 @@ ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
     chunk_ = s.adopt(c);
     data_ = p;
     capacity_ = capacity;
+}
+
+void ChunkWriter::fit(size_t size) {
+    Chunk* c = chunk_.get();
+    c->store_->shrink(c, std::min(size, capacity_));
+    data_ = c->data_;
+    capacity_ = std::min(capacity_, c->reserved_);
 }
 
 ChunkPin ChunkWriter::seal(size_t size) {

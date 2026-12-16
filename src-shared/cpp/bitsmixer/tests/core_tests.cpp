@@ -287,6 +287,32 @@ void opMemory(Tally& t, const std::string& root) {
             t.check(all(Rope(pinnedValue)) == pinned, what + ": and the values are intact");
         }
     }
+    {
+        // Through the sink an op writes to, which doesn't know how much is coming
+        Store s(config(64 * kMiB, kMiB, root));
+        const auto data = bytes(static_cast<size_t>(2 * kMiB + 1), 9);
+        auto written = [&](size_t n, bool flushed) {
+            ChunkSink out(s);
+            out.write(data.data(), n);
+            if (flushed) {
+                out.flush();
+                out.write(data.data(), 1);
+            }
+            return out.finish();
+        };
+        {
+            const Rope few = written(5, false);
+            t.check(s.used() == 4096 &&
+                        all(few) == std::vector<uint8_t>(data.begin(), data.begin() + 5),
+                    "a value of 5 bytes holds 4 KiB, not a whole chunk");
+        }
+        {
+            const Rope more = written(data.size(), false);
+            t.check(s.used() == 3 * kMiB && all(more) == data, "a long value's chunks stay whole");
+        }
+        const Rope run = written(5, true);
+        t.check(s.used() == 2 * kMiB && run.size() == 6, "and a flushed run's");
+    }
 }
 
 void sink(Tally& t, const std::string& root) {
