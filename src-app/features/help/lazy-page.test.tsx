@@ -52,6 +52,13 @@ it('Try again loads the app again once the server answers', async () => {
   await waitFor(() => expect(console.error).toHaveBeenCalledWith(reloading));
 });
 
+it('a page made ready shows at its first render', async () => {
+  const Page = lazyPage(() => Promise.resolve({ default: () => <p>The page</p> }));
+  await Page.ready();
+  render(<Page />);
+  expect(screen.getByText('The page')).toBeInTheDocument();
+});
+
 it('an error of the page itself is the app’s', async () => {
   const Broken = () => {
     throw new Error('broken');

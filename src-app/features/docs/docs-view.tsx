@@ -15,6 +15,7 @@ import { isTyping } from '@utils/typing-target';
 import { ContentsTree } from './contents-tree';
 import { DocsSearch } from './docs-search';
 import { DocPageView, UnknownPage } from './doc-page';
+import { pageHead, usePageHead } from './page-head';
 import { useDocPage } from './pages';
 import { usePagePlace } from './use-page-place';
 import styles from './docs-view.module.scss';
@@ -42,9 +43,13 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
   const shown = state.kind === 'page' ? state.page : null;
   usePagePlace(page, shown ? address : null);
 
-  const title = shown?.title ?? (state.kind === 'unknown' ? t('docs.unknownTitle') : null);
-  useWindowTitle(
-    title && (shown?.kind === 'home' ? t('docs.homeWindowTitle') : t('docs.windowTitle', { title }))
+  const unknown = state.kind === 'unknown';
+  usePageHead(
+    shown
+      ? pageHead(shown, t)
+      : unknown
+        ? { title: t('docs.windowTitle', { title: t('docs.unknownTitle') }) }
+        : null
   );
 
   const focusPage = () => page.current?.focus({ preventScroll: true });
@@ -145,9 +150,7 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
         </aside>
         <main ref={page} className={styles.page} tabIndex={-1} data-page-scroller data-docs-page>
           {state.kind === 'page' && <DocPageView key={address} page={state.page} onChoose={go} />}
-          {state.kind === 'unknown' && (
-            <UnknownPage address={pathname} home={docAddress(language)} onChoose={go} />
-          )}
+          {unknown && <UnknownPage address={pathname} home={docAddress(language)} onChoose={go} />}
           {state.kind === 'loading' && <p className={styles.message}>{t('docs.loading')}</p>}
           {state.kind === 'failed' && <LoadFailed />}
         </main>
@@ -158,16 +161,3 @@ function Docs({ language, address }: { language: DocLanguage; address: string })
 
 /** Whether the window has it: *Contents* is there only where there's no room for them */
 const isDrawn = (element: HTMLElement | null) => !!element?.getClientRects().length;
-
-/** The window's title while the documentation shows; the app's own comes back when it's left */
-function useWindowTitle(title: string | null) {
-  useEffect(() => {
-    const before = document.title;
-    return () => {
-      document.title = before;
-    };
-  }, []);
-  useEffect(() => {
-    if (title) document.title = title;
-  }, [title]);
-}

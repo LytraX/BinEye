@@ -12,6 +12,8 @@
   min-height: 0;
   padding: 4px 8px 24px;
   overflow: hidden auto;
+  // It stays where it's put: the browser would move it by a pixel as the font comes
+  overflow-anchor: none;
   font-size: 0.8125rem;
   scrollbar-width: none;
 

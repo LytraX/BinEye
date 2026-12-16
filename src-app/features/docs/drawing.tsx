@@ -27,6 +27,7 @@ import { wrapWords } from '@shared/docs/text-format';
 import { getCurvedPath } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { categoryStyle } from './category-style';
+import { drawingScale } from './drawing-scale';
 import { TOOL_LOOKS, type ToolLook } from './tool-look';
 import styles from './drawing.module.scss';
 
@@ -38,10 +39,6 @@ const frameStyle = ({ sheet, ground }: ToolLook) =>
     '--node-background-color': ground,
   }) as CSSProperties;
 const PORT_RADIUS = 6;
-/** The graph's own padding on both sides, as in drawing.module.scss */
-const SIDE_PADDING = 44;
-/** How much smaller a graph is drawn to show all of it; one that needs less scrolls at full size */
-const LEAST_SCALE = 0.85;
 
 /** The scale that shows a graph of this width whole in its frame */
 function useScale(frame: RefObject<HTMLDivElement | null>, width: number): number {
@@ -55,8 +52,7 @@ function useScale(frame: RefObject<HTMLDivElement | null>, width: number): numbe
     observer.observe(element);
     return () => observer.disconnect();
   }, [frame]);
-  const scale = room ? Math.min(1, room / (width + SIDE_PADDING)) : 1;
-  return scale < LEAST_SCALE ? 1 : scale;
+  return drawingScale(room, width);
 }
 
 interface Point {
@@ -254,13 +250,19 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
   const { t } = useTranslation();
   const { lines, folds } = shownLines(node, open);
   const looks = node.value?.looks;
-  const count = folds && !open ? shownLines(node, true).lines.length : lines.length;
+  const all = folds && !open ? shownLines(node, true).lines : lines;
   return (
     <>
       {node.error === undefined ? (
         <pre className={styles.value}>
           {node.value?.src && <img className={styles.picture} src={node.value.src} alt="" />}
           {looks ? <LookRows lines={lines} looks={looks} /> : lines.join('\n')}
+          {/* What is folded is in the page all the same, for who reads it without a script */}
+          {all.length > lines.length && (
+            <span hidden data-rest>
+              {['', ...all.slice(lines.length)].join('\n')}
+            </span>
+          )}
           {/* Without it the browser leaves out an empty line at the end */}
           {!looks && !node.value?.note && lines.at(-1) === '' && <br />}
           {node.value?.note && (
@@ -276,7 +278,7 @@ function Value({ node, open, onToggle }: { node: DrawnNode; open: boolean; onTog
       )}
       {folds && (
         <button type="button" className={styles.fold} aria-expanded={open} onClick={onToggle}>
-          {open ? t('docs.foldValue') : t('docs.showValue', { count })}
+          {open ? t('docs.foldValue') : t('docs.showValue', { count: all.length })}
         </button>
       )}
     </>

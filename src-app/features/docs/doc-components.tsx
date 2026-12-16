@@ -3,11 +3,12 @@
  * components.ts has their properties and their text form). A component without a view here doesn't
  * compile.
  */
-import { Fragment, useContext, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { LuArrowUpRight, LuInfo } from 'react-icons/lu';
 import type { DocComponentData, DocComponentName, PageLink } from '@shared/docs/components';
+import { MAC_KEYS_ATTRIBUTE } from '@shared/docs/static-page';
 import { docExampleId, readExampleDocument } from '@features/examples';
 import type { SettingsLocationState } from '@features/settings/registry';
 import { formatShortcut, shownOnMac } from '@ui/menu/utils';
@@ -72,13 +73,19 @@ function Example({ data: { caption, drawing, open } }: { data: DocComponentData[
   );
 }
 
+/** Whether a page is drawn for readers of every system: its shortcuts have a Mac's keys with them */
+export const ForEverySystem = createContext(false);
+
 function Keys({ data: { ways, mac } }: { data: DocComponentData['Keys'] }) {
-  return ((shownOnMac && mac) || ways).map((way, i) => (
+  const shown = ((shownOnMac && mac) || ways).map((way, i) => (
     <Fragment key={i}>
       {i > 0 && ' '}
       <kbd className={styles.keys}>{formatShortcut(way, key => key)}</kbd>
     </Fragment>
   ));
+  if (!useContext(ForEverySystem)) return shown;
+  const onMac = (mac ?? ways).map(way => formatShortcut(way, key => key, 'macos'));
+  return <span {...{ [MAC_KEYS_ATTRIBUTE]: JSON.stringify(onMac) }}>{shown}</span>;
 }
 
 function Setting({ data: { title, address } }: { data: DocComponentData['Setting'] }) {

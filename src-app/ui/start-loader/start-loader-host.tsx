@@ -16,6 +16,7 @@ import {
   loaderVisibleAt,
   startDone,
   startProgress,
+  startsOverPage,
   startStage,
   useStartStore,
   type StartTool,
@@ -64,7 +65,7 @@ export function StartLoaderHost() {
   // The delay the HTML's loader had left, at this mount: negative once it was shown
   const delayMs = useMemo(() => loaderVisibleAt(origin) - performance.now(), [origin]);
 
-  if (gone && !failure) return null;
+  if ((gone || startsOverPage()) && !failure) return null;
   // A start that ended before the loader's time never shows it
   if (doneAt !== null && doneAt < loaderVisibleAt(origin) && !failure) return null;
 

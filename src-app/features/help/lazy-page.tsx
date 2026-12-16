@@ -22,18 +22,28 @@ class LoadBoundary extends Component<{ children: ReactNode }, { error: Error | n
   }
 }
 
-export function lazyPage(load: () => Promise<{ default: ComponentType }>): ComponentType {
+/** A page that loads when it's first shown, or before that by `ready`: then it's there at once */
+export type LazyPage = ComponentType & { ready: () => Promise<void> };
+
+export function lazyPage(load: () => Promise<{ default: ComponentType }>): LazyPage {
+  let loaded: ComponentType | null = null;
   const View = lazy(() =>
     load().catch((error: unknown) => {
       console.error('a help page', error);
       throw new LoadError('a help page did not load');
     })
   );
-  return function LazyPage() {
+  function Page() {
+    const Shown = loaded ?? View;
     return (
       <LoadBoundary>
-        <View />
+        <Shown />
       </LoadBoundary>
     );
+  }
+  // Before the page is first shown: another component in its place would begin it anew
+  const ready = async () => {
+    loaded = (await load()).default;
   };
+  return Object.assign(Page, { ready });
 }

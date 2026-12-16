@@ -85,7 +85,8 @@ export function docs({ vscode }: { vscode: boolean }): Plugin {
       if (vscode) {
         return DOCUMENTATION.test(id)
           ? "export { InstallNotes as Documentation } from './install-notes';\n" +
-              'export const readDocExample = async () => null;\n'
+              'export const readDocExample = async () => null;\n' +
+              'export const readyDocPage = async () => undefined;\n'
           : null;
       }
       if (!id.startsWith(`\0${ROOT_ID}`)) return null;

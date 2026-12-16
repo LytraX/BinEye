@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, MemoryRouter } from 'react-router';
 import { SnackbarProvider } from 'notistack';
 import CssBaseline from '@mui/joy/CssBaseline';
-import { CssVarsProvider, extendTheme } from '@mui/joy/styles';
+import { CssVarsProvider } from '@mui/joy/styles';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { EditPopper } from '@ui/edit-popper';
@@ -14,8 +14,7 @@ import { HostOpenFile } from '@services/host-open-file';
 import { isVSCode } from '@utils/system';
 import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
-import { layers } from '@ui/layers';
-import { valuePopoverListbox } from '@ui/popover/value-popover-select';
+import { appTheme } from '@ui/app-theme';
 import { StartQuestions } from '@features/start-questions/start-questions';
 import { updates } from '@features/updates';
 import { AppRoutes } from './app-routes';
@@ -25,12 +24,6 @@ import '@styles/snackbar.scss';
 // A VS Code webview's URL is its own index.html (with a query), which no route matches: the app
 // keeps its location in memory there
 const Router = isVSCode ? MemoryRouter : BrowserRouter;
-const theme = extendTheme({
-  zIndex: { modal: layers.modal, snackbar: layers.snackbar, tooltip: layers.tooltip },
-  components: {
-    JoySelect: { defaultProps: { slotProps: { listbox: { modifiers: [valuePopoverListbox] } } } },
-  },
-});
 
 export function App() {
   useAppKeyboardShortcuts();
@@ -41,7 +34,7 @@ export function App() {
   useEffect(() => updates?.start(), []);
 
   return (
-    <CssVarsProvider defaultMode="dark" theme={theme}>
+    <CssVarsProvider defaultMode="dark" theme={appTheme}>
       <CssBaseline />
       <MenuTheme />
       <SnackbarProvider

@@ -6,3 +6,4 @@ import docs from '@i18n/languages/en/docs';
 i18n.addResourceBundle('en', 'translation', { docs }, true, false);
 
 export { DocsView as default } from './docs-view';
+export { readPage } from './pages';
