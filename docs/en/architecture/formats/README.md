@@ -57,7 +57,7 @@ Document entry points, all through `tryLoadDocumentData` (and so the codec):
 
 | Entry point | Code | Input | File passed to `openDocument` |
 | --- | --- | --- | --- |
-| Open (toolbar) | `use-main-toolbar-handler.ts` | file text | `{name, path}` (`path` only on desktop) |
+| Open (toolbar) | `use-main-toolbar-handler.ts` | file text | `{name, path, handle}` (`path` only on desktop, `handle` only in Chrome and Edge and never in the session) |
 | Desktop start arguments | `use-index-controller-handler.ts` | file text | `{name, path}` |
 | VS Code custom editor | `src-app/services/vscode/host.ts` (`loadDocument` message, [Hosts](../HOST.md#vs-code)) | the text document's text (an empty text is a new document) | `{name}` from the extension's `fileName`, not unsaved; the restored view state of sheets still in the document is kept |
 

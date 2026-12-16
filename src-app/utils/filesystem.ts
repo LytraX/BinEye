@@ -56,6 +56,11 @@ export interface FileFilter {
 /** Chromium's `FileSystemHandle.remove()`, not in the TypeScript DOM types */
 type RemovableFileHandle = FileSystemFileHandle & { remove?: () => Promise<void> };
 
+/** Chromium's permissions of a handle, not in the TypeScript DOM types */
+type PermittedFileHandle = FileSystemFileHandle & {
+  requestPermission?: (o: { mode: 'readwrite' }) => Promise<PermissionState>;
+};
+
 /** Slack for file times when telling a file the picker created from an older one (FAT: 2 s) */
 const PICKED_FILE_TIME_MARGIN = 2000;
 
@@ -516,6 +521,15 @@ export class FileSystemAdapter {
         suggestedName: suggestedName || 'untitled',
         types: fileTypes(filter),
       });
+    } else {
+      // A file that was opened may only be read until the user allows more. Asked here, as
+      // `createWritable` throws the same error for a no and for a file that can't be written
+      const permission = await (handle as PermittedFileHandle).requestPermission?.({
+        mode: 'readwrite',
+      });
+      if (permission !== undefined && permission !== 'granted') {
+        return { success: false, error: 'user-cancelled' };
+      }
     }
 
     await writeToHandle(handle, content);

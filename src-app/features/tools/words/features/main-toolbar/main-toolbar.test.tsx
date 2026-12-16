@@ -130,8 +130,21 @@ describe('the actions', () => {
     await press('Save');
     await waitFor(() => expect(useViewStateStore.getState().isUnsaved).toBe(false));
     await choose(SAVE_MENU, 'Save As');
-    expect(save.mock.calls.map(([, target]) => (target as { path?: string }).path)).toEqual([
-      saved.path,
+    expect(save.mock.calls.map(([, target]) => target?.path)).toEqual([saved.path, undefined]);
+  });
+
+  it('in a browser, Save writes through the handle of the save before; Save As does not', async () => {
+    const handle = { name: 'a.words.bineye' } as FileSystemFileHandle;
+    const save = jest
+      .spyOn(fileSystem, 'saveFile')
+      .mockResolvedValue({ success: true, fileHandle: { name: handle.name, handle } });
+    await press('Save');
+    act(() => void addSheet('number'));
+    await press('Save');
+    await choose(SAVE_MENU, 'Save As');
+    expect(save.mock.calls.map(([, target]) => target?.handle)).toEqual([
+      undefined,
+      handle,
       undefined,
     ]);
   });

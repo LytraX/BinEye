@@ -19,6 +19,8 @@ import { SheetId } from '@shared/tools/words/domain/sheet';
 export interface DocumentFile {
   name: string;
   path?: string;
+  /** Chrome and Edge: what Save writes to. Not in the session, so a reload ends it */
+  handle?: FileSystemFileHandle;
 }
 
 /** What the session persists as `view` */
@@ -72,9 +74,11 @@ export function isUntouched({ isNew, isUnsaved }: ViewState): boolean {
   return isNew && !isUnsaved;
 }
 
-/** Only the name and path of a file (a file handle may carry more) */
+/** Only these fields of a file (the file system's may carry more) */
 function copyFile(file: DocumentFile | null): DocumentFile | null {
-  return file ? { name: file.name, ...(file.path !== undefined ? { path: file.path } : {}) } : null;
+  if (!file) return null;
+  const { name, path, handle } = file;
+  return { name, ...(path !== undefined ? { path } : {}), ...(handle ? { handle } : {}) };
 }
 
 function copySheetView({ focusedBlock, scroll, flags }: SheetViewV2): SheetViewV2 {

@@ -478,6 +478,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - Words: a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port. It
   was refused before, though the mapper's port lit up.
 - Words: the Bits Mapper picks the bit under the pointer on an 8-bit number too.
+- Words in Chrome and Edge: Save writes to the file you opened or saved before, where it asked for the
+  place each time.
 - Words: the list of *Rows* on a number sheet closes with Esc and with a press outside it.
 - The links at the top of the side bar have names: a screen reader reads them, and they show when
   you point at them.

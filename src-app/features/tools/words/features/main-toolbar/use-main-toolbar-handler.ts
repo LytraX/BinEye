@@ -45,12 +45,7 @@ export function useMainToolbarHandler() {
       const fileData = serializeDocument(useDocumentStore.getState().getDocument());
       const file = await fileSystem.saveFile(
         fileData,
-        documentFile
-          ? {
-              name: documentFile?.name,
-              path: !askForFile ? documentFile?.path : undefined,
-            }
-          : undefined,
+        askForFile ? undefined : (documentFile ?? undefined),
         documentFile?.name,
         BINEYE_FILE_FILTER
       );
