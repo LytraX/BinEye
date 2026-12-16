@@ -267,4 +267,7 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
 | Every example of BitsMixer, opened from its page, gives the results it says; a view in a node's example shows what is drawn | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
 
-Run the last one when an example, the drawing's layout or the way an example opens changes.
+`node scripts/docs/affected.mjs` lists what a changed op or node may make untrue in the guides and the
+examples ([LIFECYCLE.md](LIFECYCLE.md#changing-or-fixing-one)).
+
+Run the last check when an example, the drawing's layout or the way an example opens changes.

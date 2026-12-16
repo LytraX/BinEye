@@ -9140,6 +9140,9 @@ the four curves as present. `enable-ec_nistp_64_gcc_128` stays out (the README s
 
 ## How to add an op
 
+This is how it's built. What else goes with a new or a changed op (its page, the guides and examples it
+touches) is in [LIFECYCLE.md](../LIFECYCLE.md).
+
 The structured-data categories are:
 
 - **Parse** (`parse`): reads JSON, YAML, TOML, XML, HTML, CSV and media into records. A P-list
