@@ -25,7 +25,7 @@ import type {
   TreeMonitorNode as TreeMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { recordChipText, recordLineText } from '@/bitsmixer/features/nodes/record-in-view';
-import { recordFactsOf } from '@/bitsmixer/features/nodes/record-facts';
+import { recordFactsOf } from '@shared/tools/bitsmixer/record/record-facts';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-node';
 import { TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node/tree-monitor-view';
 import {

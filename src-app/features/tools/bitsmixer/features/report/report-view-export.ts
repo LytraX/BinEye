@@ -41,7 +41,7 @@ import {
 import { decodeImage, IMAGE_CHUNK } from '../image/use-image-data';
 import { readListInfo, readListItem } from '../lists/use-list';
 import { itemPreview } from '../lists/list-strip';
-import { recordFactsOf } from '../nodes/record-facts';
+import { recordFactsOf } from '@shared/tools/bitsmixer/record/record-facts';
 import { recordLineText } from '../nodes/record-in-view';
 import { autoEncodingId, autoFrom } from '../text/use-auto-encoding';
 import {

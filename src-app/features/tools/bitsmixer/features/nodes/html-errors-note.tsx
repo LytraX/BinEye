@@ -21,7 +21,7 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { RecordFacts } from './record-facts';
+import type { RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import styles from './bm-node.module.scss';
 
 /** The errors the list shows (the count says how many in all) */

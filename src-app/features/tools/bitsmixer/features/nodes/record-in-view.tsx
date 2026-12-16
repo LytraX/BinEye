@@ -23,7 +23,7 @@ import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
-import { formatName, type RecordFacts } from './record-facts';
+import { formatName, type RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import styles from './bm-node.module.scss';
 import { NodeActionButton } from './node-action-button';
 

@@ -14,7 +14,7 @@ import { findFreeNear } from '@features/node-canvas/placement/placement';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { QUERY_OP } from './use-query-count';
+import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useQueryFieldFocus } from './query-field';
 
 /** The room between the Tree monitor and the new node */

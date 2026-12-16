@@ -13,7 +13,8 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { numberValueShown } from '@/bitsmixer/utils/value-text';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
-import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
+import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
+import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import styles from '../bm-node.module.scss';
 
 /**

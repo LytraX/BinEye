@@ -430,10 +430,7 @@ export function graphProjection(specOf: OpLookup) {
         // corresponding formatter after the page reads the record's format.
         const from = intoEnd(e);
         if (!from) continue;
-        const carried = outputTypeOf(sheet, e.from);
-        const converter = converterOf(sheet, e);
-        const type =
-          converter && !passesThrough(converter) ? convertedType(carried, converter.op) : carried;
+        const type = wireType(sheet, e);
         for (const slot of reportMarkdown(target).occurrences) {
           if (reportPortId(slot.name) !== e.to.port) continue;
           const settings = readReportView(slot.options, type);
@@ -492,11 +489,11 @@ export function graphProjection(specOf: OpLookup) {
         slot !== null &&
         templateRules(template.params).find(r => r.name === slot)?.bytes === 'detect'
       ) {
-        const carried = outputTypeOf(sheet, e.from);
-        const conv = converterOf(sheet, e);
-        const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
         const detector = specOf(DETECT_OP);
-        if (type === 'bytes' && detector?.outputs.some(output => output.id === 'content')) {
+        if (
+          wireType(sheet, e) === 'bytes' &&
+          detector?.outputs.some(output => output.id === 'content')
+        ) {
           const hint = templateDetectId(e.to.node, slot);
           nodes[hint] = { type: 'op', op: DETECT_OP, opVersion: detector.version, params: {} };
           wires.push({ from, to: hint + '.in' });
@@ -511,11 +508,11 @@ export function graphProjection(specOf: OpLookup) {
         const from = e && !e.converter?.raw ? intoEnd(e) : null;
         if (!from || !e) continue;
         wires.push({ from, to: `${id}.${slot}` });
-        const carried = outputTypeOf(sheet, e.from);
-        const conv = converterOf(sheet, e);
-        const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
         const detector = specOf(DETECT_OP);
-        if (type !== 'bytes' || !detector?.outputs.some(output => output.id === 'content'))
+        if (
+          wireType(sheet, e) !== 'bytes' ||
+          !detector?.outputs.some(output => output.id === 'content')
+        )
           continue;
         const hint = treeDetectId(id, port);
         nodes[hint] = { type: 'op', op: DETECT_OP, opVersion: detector.version, params: {} };
@@ -795,5 +792,12 @@ export function graphProjection(specOf: OpLookup) {
     return engineEndOf(sheet, edge.from);
   }
 
-  return { projectGraph, engineEndOf, wireSource };
+  /** The type of the value a wire gives its port: what it carries, converted when one runs on it */
+  function wireType(sheet: BmSheet, edge: BmEdge): string {
+    const carried = outputTypeOf(sheet, edge.from);
+    const conv = converterOf(sheet, edge);
+    return conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+  }
+
+  return { projectGraph, engineEndOf, wireSource, wireType };
 }

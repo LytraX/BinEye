@@ -10,6 +10,11 @@
  * - VS Code's Restricted Mode (VSCODE.md, "Trust"): a link waits whatever its approval, its line
  *   says why, and Allow shows disabled.
  */
+import {
+  sourceName,
+  unreadSourceLine,
+  type SourceLine,
+} from '@shared/tools/bitsmixer/links/unread-source';
 import type { SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { EMBED_HARD_MAX_BYTES } from '@/bitsmixer/features/document/embed-limits';
 
@@ -33,12 +38,6 @@ export type SourceAction =
   | 'update'
   | 'pickUpdate'
   | 'linkOrigin';
-
-export interface SourceLine {
-  /** The text's key under tools.bitsmixer.sources */
-  key: string;
-  values: Record<string, string | number>;
-}
 
 export interface SourceView {
   glyph: SourceGlyph | null;
@@ -82,11 +81,6 @@ export interface SourceFacts {
   time?: (iso: string) => string;
   /** The web: the browser kept the picked file's handle (Chromium), so it can be read again */
   kept?: boolean;
-}
-
-function nameOf(s: SourceRuntime): string {
-  const r = s.ref as { name?: unknown; id: string };
-  return typeof r.name === 'string' ? r.name : r.id;
 }
 
 function str(v: unknown): string | null {
@@ -178,7 +172,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
     fingerprint?: { size?: number };
     path?: { relative?: string | null; absolute?: string | null };
   };
-  const name = nameOf(s);
+  const name = sourceName(s.ref);
   const size = f.size(s.size ?? 0);
   const linked = ref.kind === 'file' && ref.mode === 'linked';
   const where = s.resolvedPath ?? ref.path?.absolute ?? ref.path?.relative ?? name;
@@ -247,20 +241,16 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
         actions: ['reload', 'removeLink'],
       };
     }
-    case 'missing': {
-      const tried = [ref.path?.relative, ref.path?.absolute].filter(Boolean).join(' or ');
+    case 'missing':
       return {
         glyph: 'brokenLink',
         alert: true,
         lines: [
-          tried
-            ? { key: 'missing', values: { name, tried } }
-            : { key: 'missingNowhere', values: { name } },
+          unreadSourceLine({ ref: s.ref, state: s.state }),
           ...(s.detail === 'resolveTimeout' ? [{ key: 'resolveTimeout', values: {} }] : []),
         ],
         actions: [f.host === 'web' ? 'pickAgain' : 'locate', 'removeLink'],
       };
-    }
     case 'needs-permission':
       return {
         glyph: 'lock',
@@ -306,16 +296,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
       return {
         glyph: 'dimLink',
         alert: false,
-        lines: [
-          {
-            key: `unsupported.${why}`,
-            values: {
-              name,
-              path: where,
-              encoding: encodingIdOf(ref),
-            },
-          },
-        ],
+        lines: [unreadSourceLine({ ref: s.ref, state: s.state, why, path: s.resolvedPath })],
         actions:
           why === 'pickAgain' || why === 'noPath' || why === 'otherPlatform'
             ? [f.host === 'vscode' ? 'locate' : 'pickAgain', 'removeLink']
@@ -328,12 +309,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
       return {
         glyph: 'warning',
         alert: true,
-        lines: [
-          {
-            key: `blocked.${s.detail === 'virus' || s.detail === 'locked' || s.detail === 'uncHost' ? s.detail : 'denied'}`,
-            values: { name },
-          },
-        ],
+        lines: [unreadSourceLine({ ref: s.ref, state: s.state, why: s.detail })],
         actions: ['retry'],
       };
     case 'error':
@@ -342,7 +318,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
         alert: true,
         lines: [
           s.detail === 'entryMissing'
-            ? { key: 'entryMissing', values: {} }
+            ? unreadSourceLine({ ref: s.ref, state: 'entryMissing' })
             : { key: 'raw', values: { text: s.detail ?? '' } },
         ],
         actions: linked ? ['retry', 'removeLink'] : ['removeLink'],
@@ -384,10 +360,4 @@ export function sheetLine(
     return ref.kind === 'file' && ref.mode === 'linked';
   });
   return { kind: 'attention', count: attention.length, linkedOnly };
-}
-
-/** A data source's text encoding id, for the line that says this build lacks it */
-function encodingIdOf(ref: object): string {
-  const id = (ref as { encoding?: unknown }).encoding;
-  return typeof id === 'string' ? id : '';
 }

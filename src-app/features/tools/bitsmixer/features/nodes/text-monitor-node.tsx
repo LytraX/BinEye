@@ -71,7 +71,7 @@ import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encod
 import { monitorHeader } from './monitor-header';
 import { copyRange, MonitorCopyButton, useMonitorCopy } from './monitor-copy-button';
 import { MonitorSizeChip } from './monitor-size-chip';
-import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { useRecordJson } from './record-json';

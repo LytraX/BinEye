@@ -10,7 +10,7 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ScalarSummary } from '../scalar-value';
-import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useRecordFacts } from '../record-facts';
 import { RecordChip } from '../record-in-view';
 import { typeWords } from '../type-words';

@@ -84,6 +84,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/node-sources';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { embeddedValue } from '@shared/tools/bitsmixer/projection/embedded-data';
+import { unreadDataReason } from '@shared/tools/bitsmixer/links/unread-source';
 import {
   lookFields,
   lookOf,
@@ -733,14 +734,12 @@ export class Documents {
       if (!bytes) {
         // A text in an encoding this build doesn't have (a newer document's): said in words, with
         // the encoding's id; never read as another encoding
-        const id = (ref as { encoding?: unknown }).encoding;
-        const unknown = ref.form === 'text' && typeof id === 'string' && !encodingOf(id);
         return {
           ref,
           state: 'unsupported-here',
           value: null,
           size: null,
-          detail: unknown ? 'encoding' : 'newer',
+          detail: unreadDataReason(ref),
         };
       }
       return { ref, state: 'ready', value: { hex: bytesToHex(bytes) }, size: bytes.length };
