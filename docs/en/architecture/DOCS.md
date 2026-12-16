@@ -129,6 +129,52 @@ node scripts/docs/text.mjs words/bits-sheet       # a page, by its address or th
 `renderText` (`text.ts`) writes a page in 80 columns, tables aligned, a drawing as its values. The
 composed pages in `docs/en/app` use the same code (`text-format.ts`).
 
+### The static pages
+
+On the web every page's text is in the HTML the server sends, for search engines, a slow connection
+and a browser without JavaScript. `npm run build:pages` (`scripts/docs/static-pages.mjs`) makes these
+files from a finished `npm run build`, into a folder of their own:
+
+| In `dist-pages/` | What |
+| --- | --- |
+| `site/help-pages/en/….html` | a page: the app's own `index.html` with the page drawn in `#root`, its title, description and canonical address |
+| `site/assets/help-pages-<hash>.css` | the theme and the components' styles, which the app writes itself when it runs |
+| `site/sitemap.xml`, `site/robots.txt` | every page's address, and where the sitemap is |
+| `reference.json` | every reference page's text form, with its address, id, title and other names. For a command line to carry; it isn't put on the server |
+
+`dist/` stays as it was: the desktop app embeds it, and the service worker's precache is made from it.
+In `build.yml` the static pages are an artifact of their own (`…-web-pages`), which only the deploy
+takes.
+
+- **Drawing them.** `src-app/features/docs/static/static-pages.tsx` draws the app's frame and the view
+  with React's server renderer. Vite builds it for Node with the app's configuration, so the styles'
+  and the pictures' names are the app's. What it imports may not need a `document` while it loads.
+- **What depends on the reader** (a Mac's keys, their own system first, a wide drawing's scale, the
+  place they were at before a reload) is done by a small script inside the page before it's painted,
+  `settle.ts`. It uses the same functions as the app. Something new of that kind in a page goes there
+  too, or it moves when the app starts.
+- **The app starts over it** (`features/help/static-start.ts`): it reads the view and the page's group
+  first, then draws the page in place of the static one, at the place the reader is at, with no loader
+  and no fade-in. When a part doesn't load, the static page stays: its text and links work. Until the
+  app is there the search and the buttons take no press (`inert`); without JavaScript they don't show,
+  and what they would unfold does.
+- **The addresses** stay as they are, with or without a slash at the end, and no redirect: the
+  server's rule (`src-app/public/.htaccess`) answers `/help/en/install` with
+  `help-pages/en/install.html`, and any other address under `/help` with the app. The files' own
+  addresses are 404. They are cached as `index.html` is: not at all.
+- **A page that goes away.** A deploy never deletes a file, so `scripts/docs/retired-pages.mjs`
+  compares the site's sitemap with the new version's pages, and puts an empty file in the place of
+  each that is gone. The server's rule passes an empty
+  file by, so the app answers, and says there is no such page.
+- **Search engines** are asked to leave the test site out by its host name, in `.htaccess`
+  (`X-Robots-Tag: noindex`).
+- **Offline** the service worker gives the app for every address, with the documentation's chunks from
+  its precache. The static pages aren't in it.
+
+The script fails when a page of the site has no static page, when one lacks a word of its text form or
+its title, and when one names a style or a file that isn't there. `checks.yml` runs it on every pull
+request.
+
 ## Adding a guide
 
 1. Write `docs/en/guides/<section>/<name>.mdx`. The section is a tool's name, `install` or `app`; the
@@ -211,6 +257,7 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | --- | --- |
 | The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every node, operation and bits sheet operation has a page or a row, a description and an example; every shortcut has its row with its words; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
+| Every page has a static one, with its title and all the words of its text form | `npm run build:pages`, after `npm run build` |
 | Every example of Words gives what it says, computed by the app's evaluator | `examples.test.ts` in `words/features/docs/` |
 | Every example of BitsMixer's other nodes has a valid document with the nodes drawn | `docs-pages.test.tsx` |
 | Every setting on the settings screen is on the page, with its name, and the other way round | `settings-docs.test.tsx` |

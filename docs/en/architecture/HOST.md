@@ -81,6 +81,8 @@ the app start and work offline. It is the only host with one.
 - **Headers** (`src-app/public/.htaccess`): `index.html` `no-store`; `sw.js`, `sw-handoff.js` and
   `manifest.webmanifest` `no-cache`; hashed assets `immutable`. Cloudflare gives `.js` files a 4 hour
   browser max-age whatever the server says, hence `updateViaCache: 'none'`.
+- **The documentation's static pages** ([DOCS.md](DOCS.md#the-static-pages)) are `no-store` too, and
+  not precached: the worker answers `/help/…` with the app, as any navigation.
 - **Deploys** upload `index.html` before `sw.js` ([Development, Deploying](../setup/development.md#deploying-deployyml)): a new worker precaches
   whatever `index.html` the server has when it installs.
 
