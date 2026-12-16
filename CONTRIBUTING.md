@@ -44,8 +44,10 @@ BinEye, with a short reason.
 - **Types:** `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
 - **Scope**, optional: the part it touches, such as `bitsmixer`, `calculator`, `words`, `desktop`,
   `vscode`, `windows`, `macos`, `linux`.
-- **The subject** is one change in plain words, at most 100 characters, with no full stop. Reasons
-  and details go in the body, after an empty line.
+- **The subject** is one change in plain words, at most 100 characters, with no full stop.
+- **The body** is optional, and most commits need none. Write one for what the subject and the diff
+  can't show: what caused a bug, why it's done this way and not the obvious one, a limit or an effect
+  someone will meet later.
 
 For example: `fix(bitsmixer): same error offset for a damaged zstd block however it is read`.
 
