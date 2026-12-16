@@ -1,0 +1,70 @@
+---
+title: Files, tabs and undo
+description: Save your work to a file, keep several sheets in it, and take back what you did.
+order: 2
+words: save, save as, open, new, document, file, sheet, tab, rename, close, unsaved changes, undo, redo, history, words.bineye, bitsmixer.bineye
+---
+
+Words and BitsMixer have the same row at the top: what you do with the file, undo and redo, and the document's
+name.
+
+<Picture src="files-tabs-undo.png" caption="The row of a document with two sheets. The dot says that it has unsaved changes" />
+
+## Save a document
+
+1. Press **Numbers** on the start screen, type `255` over the 0 and press <Keys keys="Enter" />. A dot appears
+   before the name.
+2. Press **Save**. A new document has no file yet, so you are asked for a name and a place.
+
+The dot goes, and comes back with the next change. The arrow beside Save has **Save As**, for a second file.
+
+A Words document ends in `.words.bineye` and a BitsMixer one in `.bitsmixer.bineye`. **Open** takes both, and opens
+each in its tool.
+
+What the next Save does depends on where BinEye runs:
+
+| Where | Save |
+| --- | --- |
+| The desktop app | writes to the same file |
+| Chrome and Edge | BitsMixer writes to the same file; Words asks for the place each time |
+| Firefox and Safari | downloads a new file each time |
+
+In VS Code the document is a file of the editor: you save and undo as with any other file, and this row isn't
+there.
+
+## Work that isn't saved yet
+
+BinEye keeps the open document as you work, even before it has a file. Reload the page, and your numbers are there with
+the dot still before the name. It's one document for each tool: press the tool's button in the side bar to
+come back to it.
+
+**New**, **Open** and the × after the name put another document in its place. If there are unsaved changes, BinEye
+asks first, and **Cancel** leaves everything as it was.
+
+## Keep several sheets
+
+- **+** beside the tabs adds a sheet. Words asks which kind, a number sheet or a calculator sheet.
+- Double-click a tab to rename it, and press <Keys keys="Enter" />.
+- The × on the open tab closes it, and so does the middle mouse button. A sheet with something in it
+  asks first.
+
+All the sheets are saved in the one file.
+
+## Undo
+
+Press <Keys id="history.undo" /> to take back the last change, and <Keys id="history.redo" /> to do it again. The two
+arrows after Save do the same, and say what it will be when you point at them.
+
+Try it with a whole sheet: close one and confirm it, then undo. It comes back with all that was in it.
+
+- The steps are the document's, not the sheet's. If the last change was on another sheet, undo goes there.
+- Each tool has steps of its own. Undo in Words never changes BitsMixer's document.
+- Undo back to what you saved, and the dot goes.
+- Save keeps the steps. Opening another document or reloading the page ends them.
+- While you type in a text field, undo is for your typing.
+
+## Where to go next
+
+- [All shortcuts](/help/en/reference/shortcuts), with the ones for tabs.
+- [A number, bit by bit](/help/en/guides/words/bits-sheet) or
+  [your first BitsMixer sheet](/help/en/guides/bitsmixer/first-sheet), if you haven't made one yet.
