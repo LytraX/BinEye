@@ -1,13 +1,10 @@
 # bineye-cli: BinEye's command-line program. BitsMixer's engine (src-shared/cpp) and BinEye's own
 # TypeScript (src-shared/typescript/headless), run in QuickJS; no window, webview or GTK.
 #
-# Built on its own, never by the app's build:
-#   cmake -S src-cli -B <dir> -G Ninja -DCMAKE_BUILD_TYPE=Release
-#         -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake
-#         [-DVCPKG_TARGET_TRIPLET=<triplet>] [-DBM_NODE=<node>] [-DBINEYE_CLI_SCRIPT=<cli.js>]
-# It needs Node for the op table and the script's bundle, and the repository's node_modules for the
-# bundle. BINEYE_CLI_SCRIPT is a bundle made elsewhere (scripts/cli/build-script.mjs), for a machine
-# without node_modules.
+# Built on its own, never by the app's build, with the presets beside this file
+# (docs/en/setup/development.md, "The command-line program"). It needs Node for the op table and the
+# script's bundle, and the repository's node_modules for the bundle. BINEYE_CLI_SCRIPT is a bundle
+# made elsewhere (scripts/cli/build-script.mjs), for a machine without node_modules.
 cmake_minimum_required(VERSION 3.21)
 
 get_filename_component(CLI_REPO "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
@@ -42,15 +39,14 @@ set(CLI_SCRIPT "${CLI_SCRIPT_DIR}/cli.js")
 if(BINEYE_CLI_SCRIPT)
   configure_file("${BINEYE_CLI_SCRIPT}" "${CLI_SCRIPT}" COPYONLY)
 else()
-  file(GLOB_RECURSE CLI_SCRIPT_SOURCES CONFIGURE_DEPENDS
-    "${CLI_REPO}/src-shared/typescript/*.ts"
-    "${CLI_REPO}/src-shared/ops/*.json"
-    "${CLI_REPO}/src-app/features/tools/words/*.ts"
-    "${CLI_REPO}/src-app/utils/*.ts")
+  # The ops' JSON by folder, so that a new op is seen; the script names its other sources itself
+  file(GLOB_RECURSE CLI_OPS_JSON CONFIGURE_DEPENDS "${CLI_REPO}/src-shared/ops/*.json")
   add_custom_command(
     OUTPUT "${CLI_SCRIPT}"
     COMMAND "${BM_NODE}" "${CLI_REPO}/scripts/cli/build-script.mjs" --out "${CLI_SCRIPT}"
-    DEPENDS ${CLI_SCRIPT_SOURCES} "${CLI_REPO}/scripts/cli/build-script.mjs"
+            --depfile "${CLI_SCRIPT}.d"
+    DEPENDS ${CLI_OPS_JSON} "${CLI_REPO}/scripts/cli/build-script.mjs" "${CLI_REPO}/tsconfig.json"
+    DEPFILE "${CLI_SCRIPT}.d"
     WORKING_DIRECTORY "${CLI_REPO}"
     COMMENT "Bundling the command-line program's script"
     VERBATIM)

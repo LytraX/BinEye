@@ -102,6 +102,7 @@ BitsMixer's graph and Words' evaluator.
 ```
 src-cli/
   CMakeLists.txt      a project of its own: the app's build doesn't know it
+  CMakePresets.json   how it is built
   main.cpp            the arguments, and what is printed
   script_host.*       the JavaScript engine, and the C++ functions the script can call
 src-shared/typescript/headless/
@@ -111,10 +112,7 @@ src-shared/typescript/headless/
 scripts/cli/          the script's bundle, and the check of the ops' examples
 ```
 
-```
-cmake -S src-cli -B <folder> -DVCPKG_TARGET_TRIPLET=x64-windows-static
-cmake --build <folder>
-```
+How to build it: [Development, The command-line program](../setup/development.md#the-command-line-program).
 
 - What both programs need is in `src-shared/cpp`, not in `src-bin` or `src-cli`.
 - The script imports what the app runs. Code it needs can't import React or a store: that part moves

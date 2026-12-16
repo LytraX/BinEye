@@ -2,6 +2,7 @@ build/
 build-release/
 build-release-portable/
 build-arm64/
+build-cli/
 node_modules/
 dist/
 # The documentation's static pages, for a web server (npm run build:pages)

@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "bineye-cli (macOS, Linux)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build-cli",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "BM_NODE": { "type": "STRING", "value": "node" }
+      }
+    },
+    {
+      "name": "windows",
+      "displayName": "bineye-cli (Windows x64)",
+      "inherits": "release",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" }
+    }
+  ]
+}
