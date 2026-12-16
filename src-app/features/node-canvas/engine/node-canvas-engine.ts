@@ -118,6 +118,8 @@ interface EdgeEntry {
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 5;
 const VIEWPORT_COMMIT_DELAY = 200;
+/** Between the sheet's edge and a header that is panned into view (px) */
+const HEADER_MARGIN = 16;
 
 const EMPTY_PORTS: ReadonlyMap<string, PortLayout> = new Map();
 
@@ -260,6 +262,15 @@ export class NodeCanvasEngine {
       y: rect.height / 2 - (first.y + first.height / 2) * zoom,
       zoom,
     });
+  }
+
+  /** Pan down, only as far as it takes, when a node's header is above the visible sheet */
+  revealHeader(id: string): void {
+    const node = this.getNodeRect(id);
+    if (!node) return;
+    const { x, y, zoom } = this.viewport;
+    const top = node.y * zoom;
+    if (top + y < 0) this.setViewport({ x, y: HEADER_MARGIN - top, zoom });
   }
 
   getContainerRect(): DOMRect | null {

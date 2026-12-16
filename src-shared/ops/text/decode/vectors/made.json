@@ -1588,7 +1588,8 @@
         "values": {
           "encoding": "UTF-8",
           "bytes": "f0 9f 98",
-          "offset": "5"
+          "offset": "5",
+          "count": "3"
         }
       }
     },
@@ -1642,7 +1643,8 @@
         "values": {
           "encoding": "UTF-16 LE",
           "bytes": "3d d8",
-          "offset": "2"
+          "offset": "2",
+          "count": "2"
         }
       }
     },
@@ -1696,7 +1698,8 @@
         "values": {
           "encoding": "UTF-16 BE",
           "bytes": "d8 3d",
-          "offset": "2"
+          "offset": "2",
+          "count": "2"
         }
       }
     },
@@ -1750,7 +1753,8 @@
         "values": {
           "encoding": "UTF-32 LE",
           "bytes": "00 d8 00 00",
-          "offset": "4"
+          "offset": "4",
+          "count": "4"
         }
       }
     },
@@ -1804,7 +1808,8 @@
         "values": {
           "encoding": "UTF-32 BE",
           "bytes": "00 00 d8 00",
-          "offset": "4"
+          "offset": "4",
+          "count": "4"
         }
       }
     },
@@ -1858,7 +1863,8 @@
         "values": {
           "encoding": "Greek (Windows-1253)",
           "bytes": "aa",
-          "offset": "1"
+          "offset": "1",
+          "count": "1"
         }
       }
     },
@@ -1912,7 +1918,8 @@
         "values": {
           "encoding": "DOS Greek 2 (869)",
           "bytes": "80",
-          "offset": "1"
+          "offset": "1",
+          "count": "1"
         }
       }
     },
@@ -1966,7 +1973,8 @@
         "values": {
           "encoding": "Japanese (Shift_JIS)",
           "bytes": "81",
-          "offset": "1"
+          "offset": "1",
+          "count": "1"
         }
       }
     },
@@ -2020,7 +2028,8 @@
         "values": {
           "encoding": "Japanese (EUC-JP)",
           "bytes": "8f a1",
-          "offset": "1"
+          "offset": "1",
+          "count": "2"
         }
       }
     },
@@ -2074,7 +2083,8 @@
         "values": {
           "encoding": "Japanese (ISO-2022-JP)",
           "bytes": "0a",
-          "offset": "6"
+          "offset": "6",
+          "count": "1"
         }
       }
     },
@@ -2128,7 +2138,8 @@
         "values": {
           "encoding": "Chinese simplified (GBK)",
           "bytes": "81",
-          "offset": "1"
+          "offset": "1",
+          "count": "1"
         }
       }
     },
@@ -2182,7 +2193,8 @@
         "values": {
           "encoding": "Chinese simplified (gb18030)",
           "bytes": "81",
-          "offset": "1"
+          "offset": "1",
+          "count": "1"
         }
       }
     },
@@ -2236,7 +2248,8 @@
         "values": {
           "encoding": "Chinese traditional (Big5)",
           "bytes": "81",
-          "offset": "3"
+          "offset": "3",
+          "count": "1"
         }
       }
     },
@@ -2290,7 +2303,8 @@
         "values": {
           "encoding": "Korean (EUC-KR)",
           "bytes": "c9 a1",
-          "offset": "1"
+          "offset": "1",
+          "count": "2"
         }
       }
     },
@@ -3581,7 +3595,8 @@
         "values": {
           "encoding": "UTF-8",
           "bytes": "80",
-          "offset": "5"
+          "offset": "5",
+          "count": "1"
         }
       }
     },
@@ -3600,7 +3615,8 @@
         "values": {
           "encoding": "UTF-16 BE",
           "bytes": "d8 00",
-          "offset": "4"
+          "offset": "4",
+          "count": "2"
         }
       }
     },

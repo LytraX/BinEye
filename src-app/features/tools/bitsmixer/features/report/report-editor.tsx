@@ -437,6 +437,7 @@ export function ReportEditor({
           closeLabel={t(`${K}.slotOptions.close`)}
           onClose={() => setPicked(undefined)}
           className={styles.slotOptionsSurface}
+          placement="bottom-start"
         >
           <div className={styles.slotOptions}>
             {occurrence.bare && <p>{t(`${K}.slotOptions.bare`)}</p>}

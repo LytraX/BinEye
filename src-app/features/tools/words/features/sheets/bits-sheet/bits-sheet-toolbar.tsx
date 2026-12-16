@@ -189,7 +189,11 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
             }
             slotProps={{
               input: {
-                sx: { display: 'none' },
+                // Out of sight, but able to take the focus: the list closes by the input's blur and
+                // its Escape key, so a `display: none` input leaves it open
+                sx: { position: 'absolute', width: 0, minWidth: 0, p: 0, opacity: 0 },
+                readOnly: true,
+                'aria-label': t('tools.words.numberRows'),
               },
             }}
             size="sm"

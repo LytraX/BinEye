@@ -68,8 +68,8 @@ function documentFilters(name: string): Record<string, string[]> {
 }
 
 export class BmDocument implements vscode.CustomDocument {
-  /** The editor's page (one editor per document) */
-  editor: { channel: BmChannel; files: OpenFiles } | null = null;
+  /** The document's one editor, and its page */
+  editor: { panel: vscode.WebviewPanel; channel: BmChannel; files: OpenFiles } | null = null;
   /**
    * The side file the backups of the current working copy mirror it into (VSCODE.md, "Backups"):
    * its path, the working copy's generation, its size
@@ -247,6 +247,17 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     panel: vscode.WebviewPanel,
     _token: vscode.CancellationToken
   ): Promise<void> {
+    if (document.editor) {
+      // VS Code can open a second editor even with `supportsMultipleEditorsPerDocument: false`
+      // (Split Editor into Next Group, a duplicated group after a window reload). The page holds
+      // the document, so a second one would start from the file and take over the saves
+      panel.dispose();
+      document.editor.panel.reveal();
+      void vscode.window.showInformationMessage(
+        'BitsMixer shows a document in one editor at a time.'
+      );
+      return;
+    }
     panel.webview.options = {
       enableScripts: true,
       localResourceRoots: [appRoot(this.context.extensionUri)],
@@ -257,7 +268,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       req => this.handle(document, files, req),
       (line, error) => (error ? bmLog().error(line) : bmLog().info(line))
     );
-    document.editor = { channel, files };
+    document.editor = { panel, channel, files };
     const settingsPage = this.settings.attach(m => void panel.webview.postMessage(m));
     const sub = panel.webview.onDidReceiveMessage(m => {
       if (!settingsPage.receive(m) && !this.documentation(m)) channel.receive(m);

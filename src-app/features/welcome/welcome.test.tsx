@@ -250,6 +250,7 @@ describe('unsaved changes', () => {
 });
 
 describe('Open a file', () => {
+  const handle = { name: 'a.words.bineye' } as FileSystemFileHandle;
   const pick = (name: string, text: string) => {
     const file = new File([text], name);
     // jsdom's File has no arrayBuffer or text
@@ -261,7 +262,7 @@ describe('Open a file', () => {
     jest.spyOn(fileSystem, 'pickFile').mockResolvedValue({ name, file } as never);
     jest
       .spyOn(fileSystem, 'readPicked')
-      .mockResolvedValue({ content: text, fileHandle: { name } } as never);
+      .mockResolvedValue({ content: text, fileHandle: { name, handle } });
     return file;
   };
   const wordsFile = () => pick('a.words.bineye', readFixture('1.5.4/document.words.bineye'));
@@ -277,7 +278,8 @@ describe('Open a file', () => {
     await press('Open a file…');
     await waitFor(() => expect(place()).toBe('/tools/words'));
     expect(useViewStateStore.getState()).toMatchObject({
-      file: { name: 'a.words.bineye' },
+      // Save writes to the file that was opened
+      file: { name: 'a.words.bineye', handle },
       isNew: false,
       isUnsaved: false,
     });

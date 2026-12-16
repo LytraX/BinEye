@@ -17,6 +17,7 @@ export function ValuePopover({
   onClose,
   restoreFocus,
   className,
+  placement = 'bottom-end',
   children,
 }: {
   anchor: HTMLElement;
@@ -27,6 +28,7 @@ export function ValuePopover({
   onClose: () => void;
   restoreFocus?: () => void;
   className?: string;
+  placement?: 'bottom-start' | 'bottom-end';
   children: ReactNode;
 }) {
   const id = useId();
@@ -123,7 +125,7 @@ export function ValuePopover({
       open
       anchorEl={anchorEl}
       popperRef={popper}
-      placement="bottom-end"
+      placement={placement}
       onDismiss={onClose}
       slotProps={{ root: { style: { zIndex: layers.valuePopover } } }}
     >

@@ -13,6 +13,7 @@ import {
   matchKey,
   recordSources,
   useHighlight,
+  useMarksGoWith,
 } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
@@ -62,6 +63,7 @@ export function useQueryMatches(nodeId: string, focused: boolean): void {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused, t, root, marked, record.version, record.stale, valuesKey, nodeId]);
 
+  useMarksGoWith(nodeId);
   // The focus gone: the marks go
   useEffect(() => {
     if (focused) return;

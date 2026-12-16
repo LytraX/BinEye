@@ -107,6 +107,20 @@ describe('the actions', () => {
     expect(openPickedDocument).toHaveBeenCalledTimes(1);
   });
 
+  it('Open asks about Words’ changes only when the file is for Words', async () => {
+    act(() => void addSheet('number'));
+    await press('Open');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    const confirm = jest.mocked(openPickedDocument).mock.lastCall?.[1];
+    await expect(confirm?.('bitsmixer')).resolves.toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    act(() => void confirm?.('words'));
+    expect(screen.getByRole('dialog', { name: 'Unsaved Changes' })).toBeInTheDocument();
+    await press('Cancel');
+  });
+
   it('Save writes the document’s file; Save As asks where', async () => {
     const save = jest
       .spyOn(fileSystem, 'saveFile')
@@ -116,8 +130,21 @@ describe('the actions', () => {
     await press('Save');
     await waitFor(() => expect(useViewStateStore.getState().isUnsaved).toBe(false));
     await choose(SAVE_MENU, 'Save As');
-    expect(save.mock.calls.map(([, target]) => (target as { path?: string }).path)).toEqual([
-      saved.path,
+    expect(save.mock.calls.map(([, target]) => target?.path)).toEqual([saved.path, undefined]);
+  });
+
+  it('in a browser, Save writes through the handle of the save before; Save As does not', async () => {
+    const handle = { name: 'a.words.bineye' } as FileSystemFileHandle;
+    const save = jest
+      .spyOn(fileSystem, 'saveFile')
+      .mockResolvedValue({ success: true, fileHandle: { name: handle.name, handle } });
+    await press('Save');
+    act(() => void addSheet('number'));
+    await press('Save');
+    await choose(SAVE_MENU, 'Save As');
+    expect(save.mock.calls.map(([, target]) => target?.handle)).toEqual([
+      undefined,
+      handle,
       undefined,
     ]);
   });

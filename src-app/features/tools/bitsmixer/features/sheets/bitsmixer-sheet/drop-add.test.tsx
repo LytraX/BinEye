@@ -408,16 +408,25 @@ describe('the popover frame', () => {
     expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
   });
 
-  it('Enter takes the pinned entry when the search finds it, or finds nothing', () => {
+  it('Enter takes the pinned entry when the search finds it', () => {
     const onPick = jest.fn();
     render(<DropAddPopover entries={entries} at={at} onPick={onPick} onCancel={jest.fn()} />);
     const input = screen.getByRole('textbox');
-    for (const value of ['dot', 'nothing like it']) {
-      fireEvent.change(input, { target: { value: 'base64' } });
-      fireEvent.change(input, { target: { value } });
-      fireEvent.keyDown(input, { key: 'Enter' });
-      expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
-    }
+    fireEvent.change(input, { target: { value: 'dot' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
+  });
+
+  it('Enter takes nothing when the search finds nothing, until an arrow chooses a row', () => {
+    const onPick = jest.fn();
+    render(<DropAddPopover entries={entries} at={at} onPick={onPick} onCancel={jest.fn()} />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'nothing like it' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
   });
 
   it('a press beside the search leaves it the focus', () => {

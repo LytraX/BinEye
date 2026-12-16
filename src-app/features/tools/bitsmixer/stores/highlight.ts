@@ -11,6 +11,7 @@
  *   opens its folds to the first; the hex and text monitors show the first through `range`.
  * View state, never saved.
  */
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { parserOpIds } from '@/bitsmixer/engine/ops';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
@@ -115,3 +116,15 @@ export const useHighlight = create<HighlightState>((set, get) => ({
     set({ pick: { value, offset, seq: (get().pick?.seq ?? 0) + 1 } });
   },
 }));
+
+/** The marks that `node` made in the other views go when it does */
+export function useMarksGoWith(node: string): void {
+  useEffect(
+    () => () => {
+      const h = useHighlight.getState();
+      if (h.range?.tree === node) h.setRange(null);
+      if (h.matches?.query === node) h.setMatches(null);
+    },
+    [node]
+  );
+}

@@ -19,7 +19,7 @@ import {
 } from '@shared/tools/bitsmixer/record/record';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { RecordFacts } from './record-facts';
 import styles from './bm-node.module.scss';
@@ -35,6 +35,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<HtmlParseError[] | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
+  useMarksGoWith(nodeId);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The value the offsets are in: the parser's input
   const source = useSheetStore(s => {

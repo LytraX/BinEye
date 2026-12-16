@@ -8,7 +8,7 @@
 import { useEffect } from 'react';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
+import { recordSources, useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -93,11 +93,5 @@ export function useItemErrorHighlight(nodeId: string): void {
     // key stands for the range
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, values, nodeId]);
-  useEffect(
-    () => () => {
-      const h = useHighlight.getState();
-      if (h.range?.tree === nodeId) h.setRange(null);
-    },
-    [nodeId]
-  );
+  useMarksGoWith(nodeId);
 }

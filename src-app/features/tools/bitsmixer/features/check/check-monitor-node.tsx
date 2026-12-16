@@ -24,6 +24,7 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { useCheckResults, type FailingRow } from '@/bitsmixer/stores/check-results';
@@ -101,6 +102,7 @@ export function CheckMonitorView({
 }) {
   const { t: tr } = useTranslation();
   const t = asTr(tr);
+  useMarksGoWith(node.id);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const graph = useMemo(

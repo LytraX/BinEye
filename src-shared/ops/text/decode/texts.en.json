@@ -31,7 +31,8 @@
     }
   },
   "errors": {
-    "invalid": "Not valid {{encoding}}: the bytes {{bytes}} at offset {{offset}}"
+    "invalid_one": "Not valid {{encoding}}: the byte {{bytes}} at offset {{offset}}",
+    "invalid": "Not valid {{encoding}}: the {{count}} bytes {{bytes}} at offset {{offset}}"
   },
   "examples": {
     "greek-code-page": "A Greek word from an old file: one byte a letter, in Windows-1253.",

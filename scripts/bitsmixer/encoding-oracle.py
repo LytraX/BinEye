@@ -634,7 +634,7 @@ def decode_error(p, data):
     except UnicodeDecodeError as e:
         bad = e.object[e.start:e.end]
         return {'encoding': _ENTRIES[use]['name'], 'bytes': ' '.join('%02x' % b for b in bad),
-                'offset': str(drop + e.start)}
+                'offset': str(drop + e.start), 'count': str(len(bad))}
 
 
 def _text_of(data):

@@ -1379,7 +1379,7 @@ chip or an `any` port. A bytes input takes a text wire (its bytes) as an exact m
 a text input takes a bytes wire only behind its _Decode text_ chip, and lands lowest for it. An
 op whose list output follows its input (a bare spec `list`) is offered to list ports in the input
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
-or alias; Enter takes the first row, or the best match once something is typed; Escape or a click outside leaves nothing.
+or alias; Enter takes the first row, or the best match once something is typed (nothing when there is none); Escape or a click outside leaves nothing.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
 moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules
@@ -3931,7 +3931,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
 - **`bytes` into a port that takes only `text`** (an op's input or a text parameter's port; a list
   of bytes too, decoded per item): the wire is accepted with a **Decode text** chip, UTF-8 and
   _Invalid bytes: Error_ (the user, 2026-11-24), never _Detect_. Binary data is the chip's error,
-  naming the first byte that isn't UTF-8 ("Not valid UTF-8: the bytes 89 at offset 0"), never
+  naming the first byte that isn't UTF-8 ("Not valid UTF-8: the byte 89 at offset 0"), never
   U+FFFD flowing on.
 - **`text` into a `bytes` port** (task 120 fix 1's `UTF-8` chip): an **Encode text** chip, UTF-8
   by default, its encoding, _Unencodable_ and BOM changeable. **At UTF-8 without a BOM it's a

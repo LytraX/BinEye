@@ -1,4 +1,38 @@
-import { base64FromDataUrl, blobToBase64 } from './filesystem';
+import { base64FromDataUrl, blobToBase64, FileSystemAdapter } from './filesystem';
+
+describe('saving to a file opened in Chrome or Edge', () => {
+  const pickers = { showOpenFilePicker: jest.fn(), showSaveFilePicker: jest.fn() };
+  const save = (permission: PermissionState) => {
+    const write = jest.fn();
+    const handle = {
+      requestPermission: () => Promise.resolve(permission),
+      createWritable: () => Promise.resolve({ write, close: jest.fn() }),
+      getFile: () => Promise.resolve(new File([], 'a.words.bineye')),
+    } as unknown as FileSystemFileHandle;
+    return {
+      write,
+      result: new FileSystemAdapter().saveFile('{}', { name: 'a.words.bineye', handle }),
+    };
+  };
+
+  beforeEach(() => void Object.assign(window, pickers));
+  afterEach(() => {
+    for (const name of Object.keys(pickers)) Reflect.deleteProperty(window, name);
+  });
+
+  it('writes to it and asks for no place', async () => {
+    const { write, result } = save('granted');
+    await expect(result).resolves.toMatchObject({ success: true });
+    expect(write).toHaveBeenCalledWith('{}');
+    expect(pickers.showSaveFilePicker).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when the user does not let the page change the file', async () => {
+    const { write, result } = save('denied');
+    await expect(result).resolves.toEqual({ success: false, error: 'user-cancelled' });
+    expect(write).not.toHaveBeenCalled();
+  });
+});
 
 describe('base64FromDataUrl', () => {
   it('returns the data after the comma', () => {

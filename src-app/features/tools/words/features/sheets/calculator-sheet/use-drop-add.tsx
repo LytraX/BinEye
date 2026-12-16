@@ -84,6 +84,7 @@ export function addAt(
       finishHistoryPlacement(node.id, () => now.updateNodePosition(node.id, x, y));
     clearTimeout(unplaced);
     release();
+    if (added) engine.revealHeader(node.id);
   });
 }
 

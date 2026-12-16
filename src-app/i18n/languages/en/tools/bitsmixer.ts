@@ -1938,6 +1938,7 @@ export default {
     reviewOne: 'This sheet links to a file. Review…',
     reviewTitle: 'Links to read',
     permissionLine: '{{count}} linked files need your permission',
+    permissionLineOne: 'A linked file needs your permission',
     attention: '{{count}} linked files need attention',
     attentionOne: 'A linked file needs attention',
     // Some of them embedded (an embedded file, an Input node's data)

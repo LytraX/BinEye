@@ -24,12 +24,11 @@ export const BINEYE_FILE_FILTER: FileFilter = {
 
 /**
  * Picks a file and opens it. `confirm` is asked once the picked document's tool is known, before
- * anything of that tool's is replaced: false leaves everything as it is. Without it, the caller
- * asked about Words' document before, and BitsMixer keeps its own open document's changes
+ * anything of that tool's is replaced: false leaves everything as it is
  */
 export async function openPickedDocument(
   navigate: NavigateFunction,
-  confirm?: (tool: Tool) => Promise<boolean>
+  confirm: (tool: Tool) => Promise<boolean>
 ): Promise<void> {
   try {
     const picked = await fileSystem.pickFile(BINEYE_FILE_FILTER);
@@ -40,13 +39,12 @@ export async function openPickedDocument(
         : 'unknown';
     switch (kind) {
       case 'bitsmixer': {
-        if (confirm && !(await confirm('bitsmixer'))) return;
-        const asked = confirm !== undefined;
+        if (!(await confirm('bitsmixer'))) return;
         // Not waited for: the tool shows a large file's progress
         void requestBitsMixerOpen(
           picked.path
-            ? { path: picked.path, asked }
-            : { file: picked.file as File, handle: picked.handle ?? null, asked }
+            ? { path: picked.path, asked: true }
+            : { file: picked.file as File, handle: picked.handle ?? null, asked: true }
         );
         void navigate(TOOL_ROUTES.bitsmixer);
         return;
@@ -60,11 +58,12 @@ export async function openPickedDocument(
     const file = await fileSystem.readPicked(picked);
     const loaded = tryLoadDocumentData({ showErrorSnack: true, data: file.content });
     if (!loaded.success) return;
-    if (confirm && !(await confirm('words'))) return;
+    if (!(await confirm('words'))) return;
 
     const opened = {
       name: file.fileHandle.name || 'Untitled.words.bineye',
       path: file.fileHandle.path,
+      handle: file.fileHandle.handle,
     };
     openDocument(loaded.data, opened);
     // The document is what the file holds, also when the browser gives no path (File System
