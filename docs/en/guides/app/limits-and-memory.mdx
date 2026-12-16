@@ -1,0 +1,59 @@
+---
+title: Limits and memory
+description: Work with data larger than the memory, stop a long run, and see what happens at a limit.
+order: 6
+words: limit, memory, large file, gigabyte, slow, speed, cancel, stop, disk, size, exceeds the limit, cut, performance, WebAssembly
+---
+
+BitsMixer reads large data in pieces, so a file can be larger than the memory it uses. Here is a gigabyte to try it with.
+
+## A gigabyte through a hash
+
+1. Add <Op id="generate.fill.zeros" /> from the list at the left. Press its **Size**, type `1 GiB` over the 256, and press
+   <Keys keys="Enter" />. The bytes are there at once: the node shows only the first ones.
+2. Drag a wire out of it and choose <Op id="hash.sha2.digest" />. The hash needs every byte, so this one
+   takes some seconds. The line under the node's title shows how far it is.
+3. Set **Variant** to `SHA-224`, and press the turning circle beside the title. The node says *Cancelled*, and
+   **Run** starts it again.
+
+<Picture src="limits-and-memory.png" caption="1 GiB of zeros, and its SHA-256" />
+
+The rest of the sheet stays usable while a node runs. Until the new result is there, the node shows the one before.
+
+## Memory
+
+| | In memory | Then on disk |
+| --- | --- | --- |
+| The desktop app | 1 GiB | up to 16 GiB |
+| A browser, VS Code | 448 MiB | up to 8 GiB |
+
+This is for the results of one document in BitsMixer. What doesn't fit goes to a temporary file that BinEye
+removes by itself. A note on the node says so, as reading from the disk is slower.
+
+The desktop app is also the fastest: it runs on the processor directly and on several threads. In a browser and
+in VS Code the small bars beside a node's title tell you where that makes a difference.
+
+## When a limit is reached
+
+Some operations take only so much. Wire the gigabyte into <Op id="encode.base58.encode" />, and the node says:
+*Exceeds the limit: the input is 1073741824, and this operation takes at most 65536*. Both are bytes, and 65536 is
+64 KiB. Nothing else on the sheet is affected, only the nodes after this one wait.
+
+Take a part with <Op id="bytes.range.slice" />, or use another operation. Each operation's page lists its limits.
+
+## The sizes to know
+
+| What | Limit |
+| --- | --- |
+| A linked file | none of BinEye's own: it's read where it is |
+| A file in the sheet | 4 GiB. Above 256 MiB you are asked first, as every save carries it |
+| A file loaded into an <Node id="bitsmixer/input" /> | 16 MiB, or more with <Setting id="bitsmixer.embedAddedFilesUpTo" /> |
+| A text edited in an Input | 1 MiB. Larger ones are edited as hex |
+| An integer, in Words and BitsMixer | 1024 bits |
+| Undo | the last 200 steps |
+
+## Where to go next
+
+- [Errors](/help/en/guides/bitsmixer/errors): how to read what a node says.
+- [Inputs and files](/help/en/guides/bitsmixer/inputs-and-files): when a file is linked.
+- [All operations](/help/en/reference/bitsmixer), each with its limits.

@@ -1,0 +1,52 @@
+---
+title: Export a picture
+description: Save a sheet as a PNG or an SVG, and know what can be read in it.
+order: 4
+words: export, image, picture, PNG, SVG, screenshot, share, print, scale, resolution, password, key, metadata
+---
+
+A calculator sheet and a BitsMixer sheet can be saved as a picture, to put in a document or a message. A bits sheet has
+no export.
+
+## Save the sheet
+
+1. Open the sheet. In BitsMixer, a chain that is open gives a picture of the chain.
+2. Press **Export** over the sheet. For a PNG, choose how large it is under **PNG scale**: `2×` has twice the sheet's
+   width and height in pixels.
+3. Choose **Export as PNG…** or **Export as SVG…**. You are asked for a name and a place, or the browser
+   downloads the file.
+
+<Picture src="export-a-picture.png" caption="An exported PNG. The key is in it, as it is on the sheet" />
+
+The picture has the whole sheet, also the nodes that are outside the window now, and the zoom doesn't matter. Only
+the open sheet is in it, not the other tabs.
+
+## PNG or SVG
+
+| | PNG | SVG |
+| --- | --- | --- |
+| Opens in | everything | browsers and drawing programs |
+| Made larger | gets blurred | stays sharp |
+| The text in it | is part of the picture | can be selected, searched and copied |
+
+A very large sheet may come out at a smaller scale than you chose, to stay within the size that an image can have. BinEye
+tells you when that happens.
+
+## What can be read in it
+
+- **What the nodes show.** That includes typed keys and passwords, as in the picture above: BinEye covers nothing.
+- **Messages on the nodes.** One about a linked file that isn't found names the place where it looked for it.
+- **In an SVG, a little more.** Where the edge of a node or a view cuts a piece of text, the file can hold all of
+  that piece.
+
+A view gives the part it is scrolled to, and not the rest of its data. So scroll, or make the view smaller, until it
+shows what you want.
+
+The file itself says that BinEye made it, with the version and the web address. It has no user name, no document name, no path
+and no time in it. The name it suggests is the sheet's.
+
+## Where to go next
+
+- [What a document holds](/help/en/guides/app/what-a-document-holds), if you send the document and not a picture.
+- [Templates and reports](/help/en/guides/bitsmixer/templates-and-reports): a page of text with the values you choose.
+- The setting <Setting id="bitsmixer.sheet.exportPngScale" /> is the same choice as the one in the menu.
