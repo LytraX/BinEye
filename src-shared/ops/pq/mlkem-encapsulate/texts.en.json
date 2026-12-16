@@ -35,5 +35,9 @@
   "errors": {
     "ekLength": "An {{set}} encapsulation key is {{want}} bytes; this is {{got}}",
     "badKey": "Not an {{set}} key: FIPS 203's check of it failed (a value out of range, or the decapsulation key's hash of its encapsulation key differs)"
+  },
+  "examples": {
+    "ciphertext-and-secret": "From the public key come a ciphertext to send, 768 bytes in ML-KEM-512, and a secret of 32 bytes to keep.",
+    "other-randomness": "Other randomness gives another secret for the same public key."
   }
 }

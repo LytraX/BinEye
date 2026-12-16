@@ -1,0 +1,180 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "same-secret",
+      "source": "Python, from FIPS 203, checked on ACVP's test vectors; the seeds and the randomness are theirs",
+      "graph": {
+        "nodes": {
+          "pair": {
+            "type": "op",
+            "op": "pq.mlkem.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512",
+              "seed": {
+                "hex": "47b893474672ba92e4b12ee44fb32953af8e8503b5fb471d1614fb8a021a660a1f8cb39e9e30bc458a0dc5408884b1187fb217018df760fa57317703b844a0a9"
+              }
+            }
+          },
+          "enc": {
+            "type": "op",
+            "op": "pq.mlkem.encapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512",
+              "randomness": {
+                "hex": "dcacfe4de1c115da106acd1eefeafdc7f0f4e5707453ee2d6b0d69d34cc0ef4a"
+              }
+            }
+          },
+          "dec": {
+            "type": "op",
+            "op": "pq.mlkem.decapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pair.ek",
+            "to": "enc.ek"
+          },
+          {
+            "from": "pair.dk",
+            "to": "dec.dk"
+          },
+          {
+            "from": "enc.ciphertext",
+            "to": "dec.ciphertext"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The sender's",
+          "request": {
+            "node": "enc",
+            "port": "secret"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "9693863e3c2fd8ddd49dbee67d93860cda866a3495f9876eaf39e78b209818b7"
+            }
+          }
+        },
+        {
+          "name": "The receiver's",
+          "request": {
+            "node": "dec"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "9693863e3c2fd8ddd49dbee67d93860cda866a3495f9876eaf39e78b209818b7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "another-key",
+      "source": "Python, from FIPS 203, checked on ACVP's test vectors; the seeds and the randomness are theirs",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ecf4f4fc391bb98393032b21471b8912992e8e08b2a3a9605310fe9645d98dea1493684f792ed3b4f0c09b1d83aef7262f15c674edc9b5c8c582103d32c398e89a8009be2f2e8bfd65f05e45e5c160b0603c1fae7ba6331a66c687902b1b78767f18abfb26f1ebcd99b276cd399ffb2f4509de15b5ac020265fc74ca0a34ce90fd0ff081f06d6f042036f3fd60b8b5a6201f80319864920aa86f4934701a25040fca444212db0cbd717cb9d8a30b8b57330889be683806d1959605bdc3fb2921d992bfb910dd0fa29953a79781f221ecad769d991d03b60331e1fb7b3da81fd3d35ed7d1bb87fb84cff1b9d77bec509c39ab236c20581d0d710310cab8b1ad4644c812d4dcc9816ff1eee2568ef5b54f10a24bb81d277d894a7b3f8ba5aedc2e1ce7a297c618b04c78c8d4b1156bf85bfae3b544515957dc576b933ce67182346c04def97cfc7a5f09f1f8c89e8d283a0b8546ce669a4d35f59985b98f6e06b9952c9fee74f56d7718a7da6196c80948ec777900516e398be5455e2561e1989d912aab004ff45b079e676c7fa06088ba60cbe5cb652f71a2baf883edde58ebdaf29391b88a63cd0b9cbf7ffaf9773165bb2dd1da5ec363eb2301a105eb88d36d089129044e664594f5fd840f01a519ffc18a0800a9ea3469f7b290eeea31f8ec5ce8e202e6769e32feb2334e336764cb2898930077c4e46c89a0f172755f6a23c8f15435b0f0ac88bf0237b90d4084f24b168742071e0330d87a2971ccc32f2e9994b23c534afda25cfabf784ffdfccf570b5ad71fcdebfbd3f8e4d2aad1a5e48e0d6151bd05d2e9c43f466c0690061396e9aff53bff09c2d1790b61e86ceecb73a335ba91b875957128fcc376912812824f2a8dc79261b4ce33d7bb771359670e7be597cfe521ae81433f67e3749977e028080f4dbf946311fd091bb795c2dd6fd3f98db879458e6afe5e137866af8f1d4e77d316b0a28a189a9570522f6c894d4455b0fe2bd8a7e94556440dbabc3c20221a777f03f4aac979c1af5f47618dfb12aa5ce218de753858dde52975559046e021428823e83324137b1367bc0876"
+            }
+          },
+          "pair": {
+            "type": "op",
+            "op": "pq.mlkem.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512",
+              "seed": {
+                "hex": "47b893474672ba92e4b12ee44fb32953af8e8503b5fb471d1614fb8a021a660a1f8cb39e9e30bc458a0dc5408884b1187fb217018df760fa57317703b844a0a9"
+              }
+            }
+          },
+          "other": {
+            "type": "op",
+            "op": "pq.mlkem.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512",
+              "seed": {
+                "hex": "3def73c558e1f5f2bfb4f6eaa36ee200cdf54580958cc2176282628ff508a016b9958575128f97022525266064f9422e83f75fbdcd0f2bc2648655f0e31a17e5"
+              }
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "pq.mlkem.decapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512"
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "pq.mlkem.decapsulate",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pair.dk",
+            "to": "a.dk"
+          },
+          {
+            "from": "data.out",
+            "to": "a.ciphertext"
+          },
+          {
+            "from": "other.dk",
+            "to": "b.dk"
+          },
+          {
+            "from": "data.out",
+            "to": "b.ciphertext"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "With its own key",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "9693863e3c2fd8ddd49dbee67d93860cda866a3495f9876eaf39e78b209818b7"
+            }
+          }
+        },
+        {
+          "name": "With another key",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "69fd97c859f4dce4b2abc83b666cbe43f3b5bdf2ceae82c628be31152eff120b"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

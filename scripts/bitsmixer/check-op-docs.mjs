@@ -27,12 +27,6 @@ const ALLOWLIST = [
   'compress.xz.decompress',
   'compress.zstd.compress',
   'compress.zstd.decompress',
-  'pq.mldsa.keygen',
-  'pq.mldsa.sign',
-  'pq.mldsa.verify',
-  'pq.mlkem.decapsulate',
-  'pq.mlkem.encapsulate',
-  'pq.mlkem.keygen',
 ];
 
 const { checkOpDocs } = await importRepo('scripts/bitsmixer/lib/op-docs.ts');

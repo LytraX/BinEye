@@ -46,5 +46,9 @@
   "errors": {
     "skLength": "An {{set}} private key is {{want}} bytes; this is {{got}}",
     "badPrivateKey": "Not an {{set}} private key: OpenSSL refused it"
+  },
+  "examples": {
+    "sign": "An ML-DSA-44 signature is 2,420 bytes, however short the message is; this one is shown by its SHA-256.",
+    "hedged": "Hedged, with randomness in Rnd, gives another signature of the same message, and it's valid too."
   }
 }

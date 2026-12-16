@@ -40,5 +40,9 @@
   },
   "errors": {
     "pkLength": "An {{set}} public key is {{want}} bytes; this is {{got}}"
+  },
+  "examples": {
+    "changed-message": "The signature is valid for the message that was signed; for another one Valid is false, and Reason says why.",
+    "context": "The message was signed with the context v1: it verifies with that context, and not without it."
   }
 }

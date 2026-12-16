@@ -29,5 +29,9 @@
       "empty": "Press Generate or supply bytes"
     }
   },
-  "errors": {}
+  "errors": {},
+  "examples": {
+    "key-pair": "This seed always gives these two keys, of 800 and 1,632 bytes; the first is shown by its SHA-256.",
+    "key-in-a-key": "The decapsulation key holds the whole encapsulation key: in ML-KEM-512 from offset 768, shown here by its first 16 bytes."
+  }
 }

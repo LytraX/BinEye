@@ -1,0 +1,197 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "sign",
+      "source": "Python, from FIPS 204, checked on ACVP's test vectors; the seed and the randomness are theirs",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "pair": {
+            "type": "op",
+            "op": "pq.mldsa.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44",
+              "seed": {
+                "hex": "7194b13c95231010afd2c909992bd2003ba6f437c3886bdbe3f6b867a14ba161"
+              }
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "pq.mldsa.sign",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44"
+            }
+          },
+          "size": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          },
+          "sha": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "sign.in"
+          },
+          {
+            "from": "pair.privateKey",
+            "to": "sign.privateKey"
+          },
+          {
+            "from": "sign.signature",
+            "to": "size.in"
+          },
+          {
+            "from": "sign.signature",
+            "to": "sha.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Signature's size",
+          "request": {
+            "node": "size"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010007409"
+            }
+          }
+        },
+        {
+          "name": "Signature's SHA-256",
+          "request": {
+            "node": "sha"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "fbe94851c3b8f9b2292c65d5e2ce6004e3b51b0ea8b42836c87c01ecccd99ea7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hedged",
+      "source": "Python, from FIPS 204, checked on ACVP's test vectors; the seed and the randomness are theirs",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "text": "Meet me at noon",
+              "valueType": "text"
+            }
+          },
+          "pair": {
+            "type": "op",
+            "op": "pq.mldsa.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44",
+              "seed": {
+                "hex": "7194b13c95231010afd2c909992bd2003ba6f437c3886bdbe3f6b867a14ba161"
+              }
+            }
+          },
+          "sign": {
+            "type": "op",
+            "op": "pq.mldsa.sign",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44",
+              "randomness": "hedged",
+              "rnd": {
+                "hex": "d61f6a291543b6fc8431f98fbfca3798471ee5892894e2c56e6bb639e4e91fc6"
+              }
+            }
+          },
+          "sha": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          },
+          "verify": {
+            "type": "op",
+            "op": "pq.mldsa.verify",
+            "opVersion": 1,
+            "params": {
+              "set": "mldsa44"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "sign.in"
+          },
+          {
+            "from": "pair.privateKey",
+            "to": "sign.privateKey"
+          },
+          {
+            "from": "sign.signature",
+            "to": "sha.in"
+          },
+          {
+            "from": "message.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "pair.publicKey",
+            "to": "verify.publicKey"
+          },
+          {
+            "from": "sign.signature",
+            "to": "verify.signature"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Signature's SHA-256",
+          "request": {
+            "node": "sha"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "f4e0e50f992c7555f5d9ff2662dea44b75904dce50801355ff0c3f52a78b6707"
+            }
+          }
+        },
+        {
+          "name": "Valid",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

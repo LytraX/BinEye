@@ -1,0 +1,165 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "key-pair",
+      "source": "ACVP's ML-KEM-512 keyGen tcId 1",
+      "graph": {
+        "nodes": {
+          "pair": {
+            "type": "op",
+            "op": "pq.mlkem.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512",
+              "seed": {
+                "hex": "47b893474672ba92e4b12ee44fb32953af8e8503b5fb471d1614fb8a021a660a1f8cb39e9e30bc458a0dc5408884b1187fb217018df760fa57317703b844a0a9"
+              }
+            }
+          },
+          "sha": {
+            "type": "op",
+            "op": "hash.sha2.digest",
+            "opVersion": 1
+          },
+          "ek": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          },
+          "dk": {
+            "type": "op",
+            "op": "bytes.measure.size",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "pair.ek",
+            "to": "sha.in"
+          },
+          {
+            "from": "pair.ek",
+            "to": "ek.in"
+          },
+          {
+            "from": "pair.dk",
+            "to": "dk.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Encapsulation key's SHA-256",
+          "request": {
+            "node": "sha"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7e4a2b716a684c1ad33c43c808782da9e1a72f14ccda82723f712d49f53a9f28"
+            }
+          }
+        },
+        {
+          "name": "Encapsulation key's size",
+          "request": {
+            "node": "ek"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010002003"
+            }
+          }
+        },
+        {
+          "name": "Decapsulation key's size",
+          "request": {
+            "node": "dk"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000010006006"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "key-in-a-key",
+      "source": "FIPS 203 Algorithm 16",
+      "graph": {
+        "nodes": {
+          "pair": {
+            "type": "op",
+            "op": "pq.mlkem.keygen",
+            "opVersion": 1,
+            "params": {
+              "set": "mlkem512",
+              "seed": {
+                "hex": "47b893474672ba92e4b12ee44fb32953af8e8503b5fb471d1614fb8a021a660a1f8cb39e9e30bc458a0dc5408884b1187fb217018df760fa57317703b844a0a9"
+              }
+            }
+          },
+          "ek": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "length": 16
+            }
+          },
+          "dk": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 768,
+              "toEnd": false,
+              "length": 16
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pair.ek",
+            "to": "ek.in"
+          },
+          {
+            "from": "pair.dk",
+            "to": "dk.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Encapsulation key's start",
+          "request": {
+            "node": "ek"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "28266a088b3482439bca01afb7ca5c61"
+            }
+          }
+        },
+        {
+          "name": "Decapsulation key from 768",
+          "request": {
+            "node": "dk"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "28266a088b3482439bca01afb7ca5c61"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
