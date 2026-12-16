@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 export const PARSER_OPS = new Set([
@@ -69,11 +69,5 @@ export function useParseErrorHighlight(nodeId: string, op: string): void {
       h.setRange(null);
     }
   }, [offset, source, nodeId]);
-  useEffect(
-    () => () => {
-      const h = useHighlight.getState();
-      if (h.range?.tree === nodeId) h.setRange(null);
-    },
-    [nodeId]
-  );
+  useMarksGoWith(nodeId);
 }

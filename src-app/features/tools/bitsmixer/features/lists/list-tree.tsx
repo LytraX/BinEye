@@ -32,7 +32,7 @@ import {
 } from '@/bitsmixer/features/tree/row-value';
 import { numberText, numberWidth } from '@/bitsmixer/features/tree/pin-model';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { itemPreview } from './list-strip';
 import { listSources } from './list-sources';
@@ -184,13 +184,7 @@ export function ListTree({
     }
   };
   // The mark goes with the monitor
-  useEffect(
-    () => () => {
-      const h = useHighlight.getState();
-      if (h.range?.tree === monitor) h.setRange(null);
-    },
-    [monitor]
-  );
+  useMarksGoWith(monitor);
 
   const rowCopy = useRowCopy();
   useEffect(() => {
