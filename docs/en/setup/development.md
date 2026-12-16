@@ -60,7 +60,11 @@ clang-format 20.1.8, the version CI uses, on the `PATH` or named by `CLANG_FORMA
 
 ### Comments
 
-A comment says what the code does and why: the cause and its effect, true of the code as it stands.
+A comment is for what the code can't show: why it is done this way, a pitfall, an order that
+matters, a limit that comes from outside (a browser, VS Code, a format). It helps the next person, or
+AI tool, to change the code without breaking it. One that repeats what a name or the next line
+already says is left out. It is true of the code as it stands.
+
 It doesn't say which task wrote it, which fix round changed it, what the code used to do ("used to",
 "no longer", "before X", "now"), or who asked for it or found the problem. That history belongs in
 the commit message and the task's own notes. A comment that only pointed at a task goes; one whose

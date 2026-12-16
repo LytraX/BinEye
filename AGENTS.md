@@ -13,8 +13,8 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 - **Versions count releases.** An op that changed since the last release is at that release's
   version + 1, however often it changed; `check-version-bump.mjs` says which number it needs
   ([How to add an op](docs/en/architecture/bitsmixer/ENGINE.md#how-to-add-an-op), "Versions").
-- **Comments say what the code does and why**, true of the code as it stands: no task numbers, no
-  history of fixes ([Development, Comments](docs/en/setup/development.md#comments)).
+- **A comment says what the code can't show**: why, a pitfall, a limit from outside. None that
+  repeats the code, no task numbers, no history of fixes ([Development, Comments](docs/en/setup/development.md#comments)).
 - **No organization is named as the reason for anything**, in code, comments, docs or texts. A
   standard is cited plainly (RFC 8259, FIPS 197).
 - **No new dependency without an issue** that agreed on it first; its license must be on the list
