@@ -22,8 +22,8 @@ namespace bineye::cli {
 
 namespace {
 
-// The script's own limit; the thread's stack is larger (CMakeLists.txt)
-constexpr size_t kScriptStack = 4u << 20;
+// The script's own limit, so that going too deep is an error it can throw
+constexpr size_t kScriptStack = kThreadStack - (2u << 20);
 // The most one window carries, as the app's transports do
 constexpr uint64_t kMaxWindow = 4u << 20;
 

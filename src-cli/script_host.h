@@ -5,6 +5,7 @@
 #include "session/session.h"
 
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -17,6 +18,11 @@ struct JSContext;
 struct JSRuntime;
 
 namespace bineye::cli {
+
+// The stack of the thread a ScriptHost is made and used on (CMakeLists.txt, for Windows). Only what
+// is used of it takes memory; a level of script calls takes kilobytes of it, and the sheets' code
+// goes one or more levels deeper with every node on a path
+constexpr size_t kThreadStack = 64u << 20;
 
 class ScriptHost {
 public:

@@ -144,7 +144,7 @@ export async function runBitsMixer(
     id: string,
     seen = new Set<string>()
   ): RunError | undefined {
-    if (seen.has(id)) return undefined;
+    if (!unread.size || seen.has(id)) return undefined;
     seen.add(id);
     const node = sheet.nodes.find(n => n.id === id);
     const source = node && 'source' in node && node.source ? unread.get(node.source) : undefined;

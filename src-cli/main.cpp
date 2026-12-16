@@ -14,6 +14,8 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <io.h>
+#else
+#include <pthread.h>
 #endif
 
 CMRC_DECLARE(bineye_cli);
@@ -53,7 +55,28 @@ int wmain(int argc, wchar_t** argv) {
     return runCommand(arguments);
 }
 #else
+struct Run {
+    std::vector<std::string> arguments;
+    int exitCode = 1;
+};
+
 int main(int argc, char** argv) {
-    return runCommand({argv + 1, argv + argc});
+    // The system decides the main thread's stack, and it's smaller than the script's
+    Run run{{argv + 1, argv + argc}};
+    const auto body = [](void* at) -> void* {
+        Run& its = *static_cast<Run*>(at);
+        its.exitCode = runCommand(its.arguments);
+        return nullptr;
+    };
+    pthread_attr_t attributes;
+    pthread_t thread;
+    if (pthread_attr_init(&attributes) != 0 ||
+        pthread_attr_setstacksize(&attributes, bineye::cli::kThreadStack) != 0 ||
+        pthread_create(&thread, &attributes, body, &run) != 0) {
+        std::fputs("bineye-cli: no thread to run on\n", stderr);
+        return 1;
+    }
+    pthread_join(thread, nullptr);
+    return run.exitCode;
 }
 #endif

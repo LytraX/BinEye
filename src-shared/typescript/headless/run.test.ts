@@ -140,7 +140,7 @@ describe('a BitsMixer document', () => {
   });
   const hashOf = (source: object, monitorType = 'hex') =>
     manifest(
-      [input, opNode('sha', 'hash.sha256'), monitor(monitorType)],
+      [input, opNode('sha', 'hash.sha1.digest'), monitor(monitorType)],
       [wire('in', 'sha'), wire('sha', 'm')],
       [source]
     );

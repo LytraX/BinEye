@@ -62,6 +62,6 @@ add_executable(bineye-cli main.cpp script_host.cpp script_host.h)
 bineye_cpp_settings(bineye-cli)
 target_link_libraries(bineye-cli PRIVATE bm_engine_session qjs bineye_cli_script)
 if(WIN32)
-  # As much as the other systems give a program's first thread: the script may use half of it
-  target_link_options(bineye-cli PRIVATE /STACK:8388608)
+  # kThreadStack in script_host.h
+  target_link_options(bineye-cli PRIVATE /STACK:67108864)
 endif()
