@@ -2,7 +2,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONTROL_KEYS } from './control-keys';
-import { isShortcut, SHORTCUTS, waysOf, type Pressed, type ShortcutId } from './shortcuts';
+import {
+  isShortcut,
+  SHORTCUTS,
+  waysOf,
+  type KeysSpec,
+  type Pressed,
+  type ShortcutId,
+} from './shortcuts';
 
 /** `ctrl+shift+Z`, with the key's place where it isn't the letter's own: `alt+∫@KeyB` */
 function press(text: string): Pressed {
@@ -106,12 +113,19 @@ it('VS Code’s keybindings are the list’s', () => {
   const { contributes } = JSON.parse(fs.readFileSync(file, 'utf8')) as {
     contributes: { keybindings: { command: string; key: string; mac: string }[] };
   };
-  const listed: Record<string, ShortcutId> = {
-    'bineye.bitsmixer.collapse': 'chain.collapse',
-    redo: 'history.redo',
+  const listed: Record<string, KeysSpec> = {
+    'bineye.bitsmixer.collapse': SHORTCUTS['chain.collapse'],
+    redo: SHORTCUTS['history.redo'],
+    'bineye.documentation.back': CONTROL_KEYS['docs.back'],
+    'bineye.documentation.forward': CONTROL_KEYS['docs.forward'],
   };
+  const inVSCode = (way: string) => way.toLowerCase().replace('arrow', '');
   for (const { command, key, mac } of contributes.keybindings) {
-    const way = SHORTCUTS[listed[command]].keys[0].toLowerCase();
-    expect([command, key, mac]).toEqual([command, way, way.replace('ctrl', 'cmd')]);
+    const { keys, mac: onMac = keys } = listed[command];
+    expect([command, key, mac]).toEqual([
+      command,
+      inVSCode(keys[0]),
+      inVSCode(onMac[0]).replace('ctrl', 'cmd'),
+    ]);
   }
 });

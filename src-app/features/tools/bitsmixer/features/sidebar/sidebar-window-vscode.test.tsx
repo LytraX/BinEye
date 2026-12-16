@@ -3,6 +3,7 @@
  * tab's menu, and its pins are neither read nor written.
  */
 import '@i18n';
+import { MemoryRouter } from 'react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -46,12 +47,13 @@ it('has the sidebar without its window', () => {
       <SidebarControls />
       <MonitorSidebar />
       <NodeMenu nodeId={id} at={{ anchor: { x: 0, y: 0 } }} onClose={() => undefined} />
-    </NodeCanvasEngineProvider>
+    </NodeCanvasEngineProvider>,
+    { wrapper: MemoryRouter }
   );
   expect(document.querySelector('[data-bm-sidebar-window-button]')).toBeNull();
   expect(items().some(t => /window/i.test(t ?? ''))).toBe(false);
   expect(items()).toContain('Copy ID');
-  expect(document.querySelector('[data-node-documentation]')).toBeNull();
+  expect(document.querySelector('[data-node-documentation]')).not.toBeNull();
   act(() => {
     sidebarTabs.choose(id);
     sidebarTabs.pin(id);
