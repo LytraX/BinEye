@@ -8,13 +8,11 @@ import BitsMixerIcon from '@assets/bitsmixericon.svg?react';
 import cc from 'classcat';
 import { docAddress } from '@shared/docs/address';
 import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { UpdateNotice, updates } from '@features/updates';
 import { SETTINGS_ROUTE, type SettingsLocationState } from '@features/settings/registry';
 
-const TOOL_LINKS: Record<Tool, { Icon: typeof WordsIcon; name: string }> = {
-  words: { Icon: WordsIcon, name: 'Words' },
-  bitsmixer: { Icon: BitsMixerIcon, name: 'BitsMixer' },
-};
+const TOOL_ICONS: Record<Tool, typeof WordsIcon> = { words: WordsIcon, bitsmixer: BitsMixerIcon };
 
 /**
  * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the documentation
@@ -69,19 +67,23 @@ export function SideBar() {
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <IconButton className="home" component={Link} to="/">
-          <AppIcon width={24} height={24} aria-label="About the app" />
+        <IconButton className="home" component={Link} to="/" aria-label={t('ui.startScreen.open')}>
+          <AppIcon width={24} height={24} />
+          <HoverHint hint={() => t('ui.startScreen.open')} placement="right" />
         </IconButton>
         {TOOLS.map(tool => {
-          const { Icon, name } = TOOL_LINKS[tool];
+          const Icon = TOOL_ICONS[tool];
+          const name = t(`tools.${tool}.name`);
           return (
             <IconButton
               key={tool}
               className={cc({ active: toolOfPath(location.pathname) === tool })}
               component={Link}
               to={TOOL_ROUTES[tool]}
+              aria-label={name}
             >
-              <Icon width={24} height={24} aria-label={name} />
+              <Icon width={24} height={24} />
+              <HoverHint hint={() => name} placement="right" />
             </IconButton>
           );
         })}

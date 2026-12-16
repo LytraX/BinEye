@@ -201,6 +201,10 @@ export default {
       'BinEye is free software under the GNU AGPL, version 3. What you make with it is yours.',
     installNotes: 'Install notes',
   },
+  startScreen: {
+    // The side bar's first link
+    open: 'Start screen',
+  },
   help: {
     // The documentation, in the side menu and on the start screen
     open: 'Documentation',
