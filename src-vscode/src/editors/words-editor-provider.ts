@@ -32,12 +32,14 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
   /**
    * `legacyBackups`: what 1.x left in `workspaceState`, read at activation; `settings`: the app's
-   * settings, kept in step with every webview
+   * settings, kept in step with every webview; `documentation` takes a message for the
+   * documentation, and says whether it was one
    */
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly legacyBackups: LegacyBackups,
-    private readonly settings: SettingsSync
+    private readonly settings: SettingsSync,
+    private readonly documentation: (message: unknown) => boolean
   ) {
     // One listener for all documents: every change goes to the editors that don't show it yet
     context.subscriptions.push(
@@ -77,7 +79,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     const settingsPage = this.settings.attach(m => void webviewPanel.webview.postMessage(m));
     const messageSubscription = webviewPanel.webview.onDidReceiveMessage(
       async (message: unknown) => {
-        if (settingsPage.receive(message)) return;
+        if (settingsPage.receive(message) || this.documentation(message)) return;
         if (isReadyMessage(message)) {
           if (!documentSync.ready(editorId, message, document.getText())) {
             void vscode.window.showErrorMessage(

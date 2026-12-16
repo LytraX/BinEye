@@ -7,7 +7,7 @@ import {
   manifestEntry,
   newNonce,
 } from './app-html';
-import type { Tool } from '@shared/domain/tools';
+import type { WebviewPage } from '@shared/docs/vscode-panel';
 import type { SettingsSnapshot } from '@shared/settings/vscode-settings';
 import { logger } from './utils/logger';
 
@@ -22,24 +22,25 @@ export function appRoot(extensionUri: vscode.Uri): vscode.Uri {
 /**
  * The webview HTML that loads the app: the Vite dev server when the extension runs in development
  * mode and `BINEYE_DEV_SERVER_URL` is set, otherwise the bundled `dist/`; with the settings'
- * current values (`settings`)
+ * current values (`settings`), and the page the documentation opens at (`docsAddress`)
  */
 export async function getBinEyeContent(
   webview: vscode.Webview,
   context: vscode.ExtensionContext,
-  tool: Tool = 'words',
-  settings?: SettingsSnapshot
+  shown: WebviewPage = 'words',
+  settings?: SettingsSnapshot,
+  docsAddress?: string
 ): Promise<string> {
   const devServerUrl = devServerSetting(context);
   if (devServerUrl !== undefined) {
     const devServer = devServerOf(devServerUrl);
     if (devServer) {
       logger.info('Loading the app from the dev server', devServer.origin);
-      return devServerAppHtml(devServer, newNonce(), tool, settings);
+      return devServerAppHtml(devServer, newNonce(), shown, settings, docsAddress);
     }
     logger.warn(`${DEV_SERVER_ENV} isn't an http(s) URL, loading dist/:`, devServerUrl);
   }
-  return bundledContent(webview, appRoot(context.extensionUri), tool, settings);
+  return bundledContent(webview, appRoot(context.extensionUri), shown, settings, docsAddress);
 }
 
 /** `BINEYE_DEV_SERVER_URL`, only in development mode */
@@ -55,8 +56,9 @@ function devServerSetting(context: vscode.ExtensionContext): string | undefined 
 async function bundledContent(
   webview: vscode.Webview,
   root: vscode.Uri,
-  tool: Tool,
-  settings?: SettingsSnapshot
+  shown: WebviewPage,
+  settings?: SettingsSnapshot,
+  docsAddress?: string
 ): Promise<string> {
   const manifestUri = vscode.Uri.joinPath(root, '.vite', 'manifest.json');
 
@@ -81,7 +83,8 @@ async function bundledContent(
     newNonce(),
     uri(entry.file),
     entry.css.map(uri),
-    tool,
-    settings
+    shown,
+    settings,
+    docsAddress
   );
 }

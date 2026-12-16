@@ -53,6 +53,9 @@ const page: DocsPageTexts = {
     outputs: 'Outputs',
     parameters: 'Parameters',
     examples: 'Examples',
+    exampleWithKey:
+      'The extension for VS Code has no example with a private key in it. This one is',
+    exampleOnWeb: 'on BinEye’s site',
     errors: 'Errors',
     more: 'More',
     alsoFoundAs: 'Also found as',

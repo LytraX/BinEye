@@ -62,6 +62,8 @@ export interface BmInit {
    * size and generation, which the page keeps, so the next backup only appends
    */
   backup: { size: number; gen: string } | null;
+  /** What a new sheet starts as, a document's manifest as JSON (an example); absent: an empty one */
+  start?: string;
 }
 
 /** A save dialog's file type: its name, and its extensions without the dot */

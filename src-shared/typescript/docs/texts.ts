@@ -23,6 +23,9 @@ export interface DocsPageTexts {
     outputs: string;
     parameters: string;
     examples: string;
+    /** In place of an example the VS Code extension doesn't carry; a link to the page follows it */
+    exampleWithKey: string;
+    exampleOnWeb: string;
     errors: string;
     more: string;
     alsoFoundAs: string;

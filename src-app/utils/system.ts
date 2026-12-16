@@ -1,4 +1,5 @@
 import { isTool, type Tool } from '@shared/domain/tools';
+import { DOCS_PAGE } from '@shared/docs/vscode-panel';
 import { OsPlatform, OsPlatforms, PlatformArchitecture, PlatformArchitectures } from './types';
 
 if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
@@ -10,10 +11,15 @@ if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
 export const vscodeApi = typeof acquireVsCodeApi !== 'undefined' ? acquireVsCodeApi() : null;
 export const isVSCode = vscodeApi !== null;
 /**
- * In VS Code, the tool the webview is for: the extension's HTML names BitsMixer's in a meta tag
- * (src-vscode/src/app-html.ts); Words' editor names none. Null outside VS Code.
+ * What a VS Code webview is for: the extension's HTML names it in a meta tag
+ * (src-vscode/src/app-html.ts), but for Words' editor
  */
-export const vscodeTool: Tool | null = isVSCode ? webviewTool() : null;
+const webviewPage = isVSCode ? webviewPageName() : null;
+/** The documentation's panel in VS Code, which is no editor */
+export const isVSCodeDocs = webviewPage === DOCS_PAGE;
+/** In VS Code, the tool the webview is the editor of. Null outside VS Code and in the documentation. */
+export const vscodeTool: Tool | null =
+  !isVSCode || isVSCodeDocs ? null : isTool(webviewPage) ? webviewPage : 'words';
 export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
@@ -22,10 +28,9 @@ export const isPWA = isPWAInstalled();
 export const isMsStorePackage = isMsPackage();
 export const supportsExternalUrlOpening = typeof window.openExternalUrl === 'function';
 
-function webviewTool(): Tool {
-  if (typeof document === 'undefined') return 'words';
-  const named = document.querySelector?.('meta[name="bineye-tool"]')?.getAttribute('content');
-  return isTool(named) ? named : 'words';
+function webviewPageName(): string | null {
+  if (typeof document === 'undefined') return null;
+  return document.querySelector?.('meta[name="bineye-tool"]')?.getAttribute('content') ?? null;
 }
 
 function isPWAInstalled() {

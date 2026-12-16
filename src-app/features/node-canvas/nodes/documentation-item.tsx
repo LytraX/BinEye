@@ -1,11 +1,13 @@
 /**
  * *Documentation* for a node's menu, in both tools: the page of what the node is. The tools stay as
- * they are while another page shows, so coming back finds the sheet, its place and its selection.
+ * they are while another page shows, so coming back finds the sheet, its place and its selection. In
+ * VS Code the page opens in the documentation's panel.
  */
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import type { MenuItemProps } from '@ui/menu/types';
+import { openDocsPanel } from '@services/vscode/documentation';
 import { isVSCode } from '@utils/system';
 
 interface DocumentationItemProps {
@@ -28,14 +30,15 @@ function DocumentationItem({
       data={{ 'data-node-documentation': address }}
       onAction={() => {
         close();
-        void navigate(address);
+        if (isVSCode) openDocsPanel(address);
+        else void navigate(address);
       }}
     />
   );
 }
 
-/** Nothing for a node without a page, and in VS Code, which has no documentation to open */
+/** Nothing for a node without a page */
 export function documentationItem(address: string | null, close: () => void) {
-  if (!address || isVSCode) return null;
+  if (!address) return null;
   return <DocumentationItem key="documentation" address={address} close={close} />;
 }

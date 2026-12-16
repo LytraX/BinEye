@@ -1,7 +1,6 @@
 /**
  * The documentation as the rest of the app knows it: its view, a chunk of its own, and an op's
- * example as a document, for BitsMixer to open again. VS Code's build has another module in this
- * one's place (scripts/docs/vite-plugin-docs.ts): its app has the install notes alone.
+ * example as a document, for BitsMixer to open again.
  */
 import { lazyPage } from './lazy-page';
 

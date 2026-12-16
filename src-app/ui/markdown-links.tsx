@@ -1,9 +1,11 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Link } from '@mui/joy';
 import i18n from 'i18next';
+import { isHelpAddress } from '@shared/docs/vscode-panel';
 import { showSnack } from '@shared/ui/snack';
-import { supportsExternalUrlOpening } from '@utils/system';
+import { openDocsPanel } from '@services/vscode/documentation';
+import { isVSCode, isVSCodeDocs, supportsExternalUrlOpening } from '@utils/system';
 
 /**
  * Opens an external link on the desktop. The binding rejects (never throws: the host answers with
@@ -27,10 +29,20 @@ const desktopLink = (href: string) => ({
   },
 });
 
+/** In an editor in VS Code the documentation isn't a route: it has a panel of its own */
+const linkToPanel = (href: string) =>
+  isVSCode && !isVSCodeDocs && isHelpAddress(href)
+    ? (event: MouseEvent) => {
+        event.preventDefault();
+        openDocsPanel(href);
+      }
+    : undefined;
+
 /**
  * The link renderer for the Markdown embedded in the app (the welcome screen, the help pages).
  * Shared by `@features/welcome` and `@features/help`, so links behave the same everywhere:
- * - `/...` is an in-app route: it navigates inside the app, on every host
+ * - `/...` is an in-app route: it navigates inside the app, on every host; from an editor in VS Code
+ *   the documentation's open in its panel
  * - everything else (downloads, the Store, the privacy policy) opens outside the app:
  *   `window.openExternalUrl` on the desktop, a new tab on the web; the VS Code webview hands
  *   `target="_blank"` http(s) links to the system browser
@@ -38,7 +50,13 @@ const desktopLink = (href: string) => ({
 export const markdownLinkRenderer = {
   link: (href: string, text: ReactNode) =>
     href.startsWith('/') ? (
-      <Link key={`md-route-${href}`} component={RouterLink} to={href} sx={{ fontSize: 'inherit' }}>
+      <Link
+        key={`md-route-${href}`}
+        component={RouterLink}
+        to={href}
+        onClick={linkToPanel(href)}
+        sx={{ fontSize: 'inherit' }}
+      >
         {text}
       </Link>
     ) : (

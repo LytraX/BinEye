@@ -39,6 +39,9 @@
   "private": true,
   "type": "commonjs",
   "main": "./out/extension.js",
+  "activationEvents": [
+    "onWebviewPanel:bineye.documentation"
+  ],
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -131,6 +134,26 @@
         "category": "BinEye"
       },
       {
+        "command": "bineye.openDocumentation",
+        "title": "Open Documentation",
+        "category": "BinEye",
+        "icon": "$(book)"
+      },
+      {
+        "command": "bineye.documentation.back",
+        "title": "Back",
+        "category": "BinEye",
+        "icon": "$(arrow-left)",
+        "enablement": "bineye.documentation.canGoBack"
+      },
+      {
+        "command": "bineye.documentation.forward",
+        "title": "Forward",
+        "category": "BinEye",
+        "icon": "$(arrow-right)",
+        "enablement": "bineye.documentation.canGoForward"
+      },
+      {
         "command": "bineye.bitsmixer.collapse",
         "title": "Collapse Selection into a Chain",
         "category": "BinEye",
@@ -138,6 +161,18 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "bineye.documentation.back",
+        "key": "alt+left",
+        "mac": "cmd+[",
+        "when": "activeWebviewPanelId == 'bineye.documentation' && bineye.documentation.canGoBack && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
+      },
+      {
+        "command": "bineye.documentation.forward",
+        "key": "alt+right",
+        "mac": "cmd+]",
+        "when": "activeWebviewPanelId == 'bineye.documentation' && bineye.documentation.canGoForward && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
+      },
       {
         "command": "bineye.bitsmixer.collapse",
         "key": "ctrl+g",
@@ -181,6 +216,11 @@
           "command": "bineye.refreshDocuments",
           "when": "view == bineye.documents",
           "group": "navigation@2"
+        },
+        {
+          "command": "bineye.openDocumentation",
+          "when": "view == bineye.documents",
+          "group": "navigation@3"
         }
       ],
       "editor/title": [
@@ -193,9 +233,27 @@
           "command": "bineye.bitsmixer.newSheet",
           "when": "activeCustomEditorId == bineye.bitsmixer.editor",
           "group": "navigation"
+        },
+        {
+          "command": "bineye.documentation.back",
+          "when": "activeWebviewPanelId == 'bineye.documentation'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "bineye.documentation.forward",
+          "when": "activeWebviewPanelId == 'bineye.documentation'",
+          "group": "navigation@2"
         }
       ],
       "commandPalette": [
+        {
+          "command": "bineye.documentation.back",
+          "when": "activeWebviewPanelId == 'bineye.documentation'"
+        },
+        {
+          "command": "bineye.documentation.forward",
+          "when": "activeWebviewPanelId == 'bineye.documentation'"
+        },
         {
           "command": "bineye.refreshDocuments",
           "when": "false"
@@ -340,7 +398,7 @@
     "viewsWelcome": [
       {
         "view": "bineye.documents",
-        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[New BitsMixer Sheet](command:bineye.bitsmixer.newSheet)\n[Open Document…](command:bineye.openDocument)\n[Help & install notes](command:extension.open?%5B%22lytrax.bineye%22%5D)"
+        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[New BitsMixer Sheet](command:bineye.bitsmixer.newSheet)\n[Open Document…](command:bineye.openDocument)\n[Open Documentation](command:bineye.openDocumentation)"
       }
     ]
   },

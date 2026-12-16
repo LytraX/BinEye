@@ -2,7 +2,7 @@
  * What the start screen's buttons do. Each opens a document in its tool, after the tool's own
  * question when its open document has unsaved changes; the other tool's document isn't touched.
  * The screen stays in use while an example's document is read: only what was pressed last opens,
- * and nothing once the screen was left.
+ * and nothing once the screen was left. In VS Code an example opens in an editor of its own.
  */
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
@@ -17,8 +17,17 @@ import {
   unsavedBitsMixerDocument,
 } from '@features/tools/bitsmixer/open-request';
 import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
+import { serializeDocument } from '@shared/format/words';
+import { openExampleInEditor } from '@services/vscode/documentation';
+import { isVSCode } from '@utils/system';
 import { newDocument, openExampleDocument, useViewStateStore } from '@/words/stores';
 import { usePrompts } from '@/words/ui/use-prompts';
+
+function readWords(data: unknown) {
+  const loaded = tryLoadDocumentData({ data, showErrorSnack: false });
+  if (!loaded.success) throw new Error(loaded.error);
+  return loaded.data;
+}
 
 export function useStartActions() {
   const { t } = useTranslation();
@@ -67,15 +76,16 @@ export function useStartActions() {
     const isLast = begin();
     try {
       const document = await example.load();
-      // Asked once it's here: the open document can change while it's read
-      if (!isLast() || !(await confirm(tool))) return;
-      if (tool === 'bitsmixer') {
-        await requestBitsMixerOpen({ example: example.id, document });
-      } else {
-        const loaded = tryLoadDocumentData({ data: document, showErrorSnack: false });
-        if (!loaded.success) throw new Error(loaded.error);
-        openExampleDocument(loaded.data);
+      if (!isLast()) return;
+      if (isVSCode) {
+        const text = tool === 'words' ? serializeDocument(readWords(document)) : undefined;
+        openExampleInEditor(tool, text ?? JSON.stringify(document));
+        return;
       }
+      // Asked once it's here: the open document can change while it's read
+      if (!(await confirm(tool))) return;
+      if (tool === 'bitsmixer') await requestBitsMixerOpen({ example: example.id, document });
+      else openExampleDocument(readWords(document));
       if (isLast()) void navigate(TOOL_ROUTES[tool]);
     } catch (error) {
       if (!isLast()) return;
