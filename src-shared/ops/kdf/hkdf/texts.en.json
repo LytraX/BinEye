@@ -55,5 +55,10 @@
   "errors": {
     "tooLong": "Length is {{length}}: HKDF with {{hash}} gives at most {{max}} bytes (255 × {{size}}, RFC 5869 section 2.3)",
     "shortPrk": "The pseudorandom key is {{size}} bytes: Expand takes at least the hash's size, {{min}} (RFC 5869 section 2.3)"
+  },
+  "examples": {
+    "secret-salt-and-info": "A secret, a salt and an info give a key of as many bytes as Length says, here 42.",
+    "two-keys": "One secret gives two different keys when Info differs: enc for the key to encrypt with, mac for the MAC's.",
+    "expand-alone": "Expand alone takes the key that Extract makes, at least 32 bytes with SHA-256: these 17 bytes are refused."
   }
 }

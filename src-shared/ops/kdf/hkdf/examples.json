@@ -1,0 +1,185 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "secret-salt-and-info",
+      "source": "RFC 5869 Appendix A.1",
+      "graph": {
+        "nodes": {
+          "secret": {
+            "type": "input",
+            "value": {
+              "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+            }
+          },
+          "salt": {
+            "type": "input",
+            "value": {
+              "hex": "000102030405060708090a0b0c"
+            }
+          },
+          "info": {
+            "type": "input",
+            "value": {
+              "hex": "f0f1f2f3f4f5f6f7f8f9"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.hkdf.derive",
+            "opVersion": 1,
+            "params": {
+              "length": 42
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "secret.out",
+            "to": "key.in"
+          },
+          {
+            "from": "salt.out",
+            "to": "key.salt"
+          },
+          {
+            "from": "info.out",
+            "to": "key.info"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key",
+          "request": {
+            "node": "key"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-keys",
+      "source": "Python's hmac, by RFC 5869",
+      "graph": {
+        "nodes": {
+          "secret": {
+            "type": "input",
+            "value": {
+              "text": "one shared secret",
+              "valueType": "text"
+            }
+          },
+          "a": {
+            "type": "op",
+            "op": "kdf.hkdf.derive",
+            "opVersion": 1,
+            "params": {
+              "info": {
+                "hex": "656e63"
+              },
+              "length": 16
+            }
+          },
+          "b": {
+            "type": "op",
+            "op": "kdf.hkdf.derive",
+            "opVersion": 1,
+            "params": {
+              "info": {
+                "hex": "6d6163"
+              },
+              "length": 16
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "secret.out",
+            "to": "a.in"
+          },
+          {
+            "from": "secret.out",
+            "to": "b.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "To encrypt with",
+          "request": {
+            "node": "a"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "379db8fed2e0021e4dfaaea511c3a2f9"
+            }
+          }
+        },
+        {
+          "name": "For the MAC",
+          "request": {
+            "node": "b"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "abf6ef2d8752897dcc9313e08fe5f729"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "expand-alone",
+      "source": "by hand, from RFC 5869 section 2.3",
+      "graph": {
+        "nodes": {
+          "secret": {
+            "type": "input",
+            "value": {
+              "text": "one shared secret",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.hkdf.derive",
+            "opVersion": 1,
+            "params": {
+              "mode": "expand"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "secret.out",
+            "to": "key.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key",
+          "request": {
+            "node": "key"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "kdf.hkdf.derive.errors.shortPrk",
+            "errorValues": {
+              "size": "17",
+              "min": "32"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

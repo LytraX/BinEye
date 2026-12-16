@@ -38,5 +38,9 @@
     "rp": "r × p is {{rp}}: RFC 7914 takes less than 2³⁰",
     "nr": "N is {{n}} with r {{r}}: RFC 7914 takes N less than 2^(128 × r ÷ 8)",
     "memory": "scrypt needs {{needed}} of memory (128 × N × r), more than the run's memory budget of {{budget}}: lower N or r, or raise the budget"
+  },
+  "examples": {
+    "rfc-7914": "With N 1,024 and r 8, making the key needs 128 × 1,024 × 8 bytes of memory, 1 MiB.",
+    "n-a-power-of-two": "N has to be a power of two: 1,000 is refused, and 1,024 works."
   }
 }
