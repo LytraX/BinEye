@@ -6,7 +6,7 @@ import {
   type LinkedFileDoc,
   type SourceDoc,
 } from '../format/bitsmixer/schema';
-import type { BmChain, BmGraph, BmInputValue, BmNodeStatus } from '../tools/bitsmixer/client/types';
+import type { BmGraph, BmInputValue, BmNodeStatus } from '../tools/bitsmixer/client/types';
 import { encodingOf, loadEncoding } from '../tools/bitsmixer/encodings/encodings';
 import {
   Approvals,
@@ -34,6 +34,7 @@ import { QUERY_OP } from '../tools/bitsmixer/record/record-facts';
 import { bytesToHex } from '../utils/hex';
 import { NeedsPage, readValue, settleValue, ValueError } from './engine-value';
 import { documentNode, EngineRefusal, engineCommand, nodeFields, runError } from './host';
+import { nodesBefore, type NodeBefore } from './nodes-before';
 import {
   DocumentError,
   type NamedNode,
@@ -48,7 +49,7 @@ const specOf = (id: string) => SPECS.get(id);
 
 const { fromManifest } = manifestReader(specOf);
 const { projectGraph, wireSource, wireType } = graphProjection(specOf);
-const { missingInput, passingPair } = portRules(specOf);
+const { missingInput } = portRules(specOf);
 
 const TEXTS = 'tools.bitsmixer.document';
 const SOURCE_TEXTS = 'tools.bitsmixer.sources';
@@ -58,6 +59,7 @@ const DOC = 'document';
 /** A view with no wire, and one whose wire brings nothing */
 const NOT_WIRED = 'tools.bitsmixer.sidebar.noInput';
 const NO_INPUT = 'tools.bitsmixer.strip.noInput';
+const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */
 const NEVER_READY = 'cli.output.neverReady';
 
@@ -160,9 +162,15 @@ async function linkedValue(ref: LinkedFileDoc, document: string): Promise<BmInpu
   switch (found.state) {
     case 'ready':
       return { file: found.file };
-    case 'awaiting-approval':
+    case 'awaiting-approval': {
+      const { path, real } = found;
+      const led = classify(real ?? path, bineyeHost.platform, remoteDrive);
+      // A link on disk that leads to a device or a system folder
+      if (led.kind === 'refused')
+        return unreadError({ ref, state: 'unsupported-here', why: led.reason, path });
       // Opening a network path signs in to its server: the app asks first, and here nobody can
-      return { key: 'cli.source.network', values: { name: sourceName(ref), path: found.path } };
+      return { key: 'cli.source.network', values: { name: sourceName(ref), path } };
+    }
     case 'missing':
       return unreadError({ ref, state: found.state });
     case 'blocked':
@@ -198,54 +206,16 @@ interface Sources {
   unread: ReadonlyMap<string, RunError>;
 }
 
-type GraphNode = BmChain['nodes'][string];
-
-/** What a sheet's values are made from: its nodes and wires, as the app and the engine have them */
-interface SheetGraph {
-  sheet: ReadSheet;
-  graph: BmGraph;
-}
-
-/** A node and those it gets its value from, nearest first; a chain's inner ones by their paths */
-function* nodesBefore(
-  { sheet, graph }: SheetGraph,
-  start: string
-): Generator<[path: string, node: GraphNode]> {
-  const waiting = [start];
-  for (const id of waiting) {
-    const node = graph.nodes[id];
-    if (node) yield* withInner(graph, id, node);
-    // Bypassed, only the input it passes on counts
-    const passed = passingPair(sheet.nodes.find(n => n.id === id))?.from;
-    for (const { from, to } of graph.wires ?? []) {
-      if (passed === undefined ? !to.startsWith(`${id}.`) : to !== `${id}.${passed}`) continue;
-      const before = from.slice(0, from.lastIndexOf('.'));
-      if (!waiting.includes(before)) waiting.push(before);
-    }
-  }
-}
-
-function* withInner(
-  graph: BmGraph,
-  path: string,
-  node: GraphNode
-): Generator<[path: string, node: GraphNode]> {
-  yield [path, node];
-  if (node.type !== 'chain' || node.bypass) return;
-  for (const [id, inner] of Object.entries(graph.chains?.[node.chain]?.nodes ?? {}))
-    yield* withInner(graph, `${path}/${id}`, inner);
-}
-
 /** The node whose value a page gives (graph.ts: `pending`), if a node needs one */
-function pageNodeBefore(made: SheetGraph, start: string): string | undefined {
-  for (const [path, node] of nodesBefore(made, start))
+function pageNodeBefore(before: NodeBefore[]): string | undefined {
+  for (const [path, node] of before)
     if (node.type === 'input' && 'pending' in node.value) return documentNode(path.split('/')[0]);
   return undefined;
 }
 
 /** Where a limit stopped a value that this node's is made from: it has only what came before */
-function limitBefore(made: SheetGraph, start: string): StoppedAt | undefined {
-  const paths = [...nodesBefore(made, start)].map(([path]) => path);
+function limitBefore(before: NodeBefore[]): StoppedAt | undefined {
+  const paths = before.map(([path]) => path);
   const { nodes } = engineCommand({ cmd: 'status', nodes: paths });
   const states = nodes as Record<string, BmNodeStatus>;
   for (const path of paths) {
@@ -256,11 +226,11 @@ function limitBefore(made: SheetGraph, start: string): StoppedAt | undefined {
 }
 
 /** One sheet in the engine, which holds one at a time, as the app's active one */
-class SheetRun implements SheetGraph {
-  readonly sheet: ReadSheet;
+class SheetRun {
+  private readonly sheet: ReadSheet;
   private readonly sources: Sources;
   private readonly pins = new Map<string, RunError | null>();
-  readonly graph: BmGraph;
+  private readonly graph: BmGraph;
 
   /** Throws an `EngineRefusal` for a sheet the engine doesn't take */
   constructor(sheet: ReadSheet, sources: Sources) {
@@ -292,8 +262,10 @@ class SheetRun implements SheetGraph {
     try {
       settleValue({ node, port: 'out' });
     } catch (caught) {
+      if (!(caught instanceof ValueError || caught instanceof NeedsPage)) throw caught;
       if (caught instanceof ValueError) ({ error } = caught);
-      else if (!(caught instanceof NeedsPage)) throw caught;
+      // A pin whose path doesn't fit the tree's value: the sheet gives it no node in the engine
+      if (error?.key === NO_NODE) error = { key: NO_INPUT, node: tree };
     }
     this.pins.set(node, error);
     return error;
@@ -327,7 +299,7 @@ class SheetRun implements SheetGraph {
       if (this.missing(from.node) === null) {
         const tree = nodes.find(n => n.id === from.node)?.kind === 'monitor.tree';
         const cause = tree ? this.pinError(from.node, from.port) : null;
-        return cause ? { ...none, cause } : none;
+        return cause && cause.key !== NO_INPUT ? { ...none, cause } : none;
       }
       at = from.node;
     }
@@ -350,11 +322,11 @@ class SheetRun implements SheetGraph {
         json: json in graph.nodes ? { node: json, port: 'out' } : null,
         query: start?.kind === 'op' && start.op === QUERY_OP,
       });
-      return { ...value, stoppedAt: limitBefore(this, from.node) };
+      return { ...value, stoppedAt: limitBefore(nodesBefore(graph, specOf, from)) };
     } catch (error) {
       if (error instanceof ValueError) return { type, error: error.error };
       if (!(error instanceof NeedsPage)) throw error;
-      const needs = pageNodeBefore(this, from.node);
+      const needs = pageNodeBefore(nodesBefore(graph, specOf, from));
       return needs
         ? { needs }
         : { type, error: { key: NEVER_READY, node: documentNode(from.node) } };

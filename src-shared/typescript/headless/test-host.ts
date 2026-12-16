@@ -16,6 +16,8 @@ export interface StandIn {
   /** A file's bytes, or why it can't be opened though it's there */
   files?: Record<string, Uint8Array | string | { error: OpenFailure }>;
   platform?: LinkPlatform;
+  /** Links on disk, by their path: where each leads */
+  leadsTo?: Record<string, string>;
   /** Windows' mapped network drives */
   remoteDrives?: string;
   /** The engine refuses each sheet that has this node */
@@ -49,7 +51,7 @@ export function installHost(given: StandIn): StandInLog {
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
-    realPath: path => (files.has(path) ? path : null),
+    realPath: path => given.leadsTo?.[path] ?? (files.has(path) ? path : null),
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
     openFile(path) {
       log.opened.push(path);

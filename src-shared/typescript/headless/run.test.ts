@@ -236,6 +236,15 @@ describe('a BitsMixer document', () => {
     expect(log.opened).toEqual([String.raw`C:\work\doc.bineye`]);
   });
 
+  it('never opens a link on disk that leads to a device, and calls it no network path', async () => {
+    const { result, log } = await runDocument({
+      manifest: hashOf({ ...link, path: { relative: 'big.bin', platform: 'posix' } }),
+      leadsTo: { '/work/big.bin': '/dev/zero' },
+    });
+    expect(result.outputs[0].error?.key).toMatch(/^tools\.bitsmixer\.sources\.unsupported\./);
+    expect(log.opened).toEqual(['/work/doc.bineye']);
+  });
+
   it('names the encoding that this build lacks', async () => {
     const { result } = await runDocument({
       manifest: hashOf({ ...text, value: 'x', encoding: 'klingon-8' }),
