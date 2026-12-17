@@ -147,7 +147,7 @@ export async function runBatch(
   }
   const read = [
     ...filesRead(given.arguments.document, set, given),
-    ...paths.map(path => ({ path, what: say('cli.write.read.each', { file: path }) })),
+    ...paths.map(path => ({ path, what: say('cli.write.read.each') })),
   ];
   for (const files of into.values()) refuseReadFiles(files.values(), read);
   const seconds = secondsIn(given);

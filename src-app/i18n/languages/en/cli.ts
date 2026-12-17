@@ -350,7 +350,7 @@ export default {
       document: 'the document',
       input: 'the file given to “{{name}}”',
       inputs: 'the file of --inputs',
-      each: 'one of the files of --each ({{file}})',
+      each: 'one of the files of --each',
     },
     noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
   },
